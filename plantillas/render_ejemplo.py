@@ -14,7 +14,7 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 AQUI = Path(__file__).parent
 env = Environment(loader=FileSystemLoader(AQUI), undefined=StrictUndefined, autoescape=True)
-PLANTILLAS = ["carta_prescripcion", "reclamo_sernac", "acuerdo_pago"]
+PLANTILLAS = ["demanda_prescripcion", "carta_prescripcion", "reclamo_sernac", "acuerdo_pago"]
 
 
 def render(nombre: str, datos: dict) -> str:

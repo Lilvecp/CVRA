@@ -1,10 +1,11 @@
 # Plantillas de documentos
 
-Los 3 documentos que genera el agente, como plantillas Jinja2 que el backend llena y convierte a PDF.
+Los 4 documentos que genera el agente, como plantillas Jinja2 que el backend llena y convierte a PDF.
 
 | Plantilla | Cuándo se genera | Datos propios |
 | --- | --- | --- |
-| `carta_prescripcion.html` | Deuda con R01 o R06 (posiblemente prescrita) | `deuda`, `citas` |
+| `demanda_prescripcion.html` | Deuda con R01 o R06: **entregable principal**, borrador que revisa y firma el abogado (la prescripción se alega con demanda) | `demanda`, `hallazgo`, `deuda`, `citas`, `adjuntos` |
+| `carta_prescripcion.html` | Opcional, misma deuda: pide al cobrador que deje de cobrar mientras se tramita | `deuda`, `citas` |
 | `reclamo_sernac.html` | R02, R03, R04 o R05 (cobro o cobranza ilegal) | `deuda`, `hallazgos`, `contactos`, `gastos`, `citas`, `fallos`, `adjuntos` |
 | `acuerdo_pago.html` | Después de `registrar_acuerdo` y del pago Payku | `deuda`, `acuerdo`, `montos`, `citas`, `pago` |
 

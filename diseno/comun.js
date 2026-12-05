@@ -114,8 +114,8 @@ const CASO = {
     { id: 'deu_01', acreedor: 'Banco Austral', cobrador: 'Recupera Chile SpA', tipo: 'Pagaré', capital: 850000, gastos: 0,
       vencimiento: '14-08-2025', estado: 'prescrita', regla: 'R01', norma: 'Ley 18.092 arts. 98 y 100',
       titulo: 'Posiblemente prescrita',
-      texto: 'Pagaré vencido hace 16 meses y sin demanda notificada. No pagar ni reconocer esta deuda: se responde con carta.',
-      antes: 850000, despues: 0, accion: 'Generar carta de prescripción', comision: 'Comisión $0', defendido: 850000 },
+      texto: 'Pagaré vencido hace 16 meses y sin demanda notificada. No pagar ni reconocer esta deuda: el abogado alega la prescripción con demanda.',
+      antes: 850000, despues: 0, accion: 'Borrador de demanda listo', comision: 'Comisión $0', defendido: 850000 },
     { id: 'deu_02', acreedor: 'Tienda Rubí', cobrador: 'Cobranzas Delta SpA', tipo: 'Tarjeta de crédito', capital: 1000000, gastos: 150000,
       vencimiento: '02-09-2026', estado: 'ilegal', regla: 'R02 · R04', norma: 'Ley 19.496 art. 37 (Ley 21.320)',
       titulo: 'Cobro ilegal',
@@ -179,7 +179,7 @@ function franjaCaso(plataDefendida) {
       <div class="min-w-0">
         <a href="index.html" class="text-xs font-medium text-suave hover:underline">← Bandeja del estudio</a>
         <h1 class="titulo text-2xl">Caso ${CASO.cliente}</h1>
-        <div class="text-xs text-suave"><span class="num">${CASO.id}</span> · RUT <span class="num">${CASO.rut}</span> · Mandato firmado (poder simple) el 05-12-2026</div>
+        <div class="text-xs text-suave"><span class="num">${CASO.id}</span> · RUT <span class="num">${CASO.rut}</span> · Poder simple ante notario del 05-12-2026</div>
       </div>
       <div class="rounded-marca bg-defendidabg px-4 py-2 text-right text-defendida">
         <div class="text-[11px] font-bold uppercase tracking-wider">Plata defendida</div>

@@ -23,9 +23,14 @@
     </div>
     <div class="grid content-start gap-3 rounded-marca bg-acento p-5 text-acentotexto">
       <div class="text-xs font-bold uppercase tracking-wider opacity-80">Siguiente paso</div>
-      <div class="titulo text-xl">Llamar a Cobranzas Delta y negociar</div>
-      <p class="text-sm opacity-85">El agente se identifica como IA mandatada, cita el art. 37 y propone hasta <span class="num font-bold">$820.000</span> con eliminación del registro. Nunca negocia la deuda posiblemente prescrita.</p>
-      <a href="3-llamada.html" class="mt-1 rounded-marca bg-panel px-4 py-3 text-center font-semibold text-texto">Iniciar llamada →</a>
+      <div class="titulo text-xl">Negociar con Cobranzas Delta</div>
+      <p class="text-sm opacity-85">El agente cita el art. 37 y propone hasta <span class="num font-bold">$820.000</span> con eliminación del registro. Nunca negocia la deuda posiblemente prescrita. Elige el canal:</p>
+      <div class="grid grid-cols-3 gap-2 text-center text-sm font-semibold">
+        <span class="rounded-marca border border-current/30 px-2 py-2 opacity-80">Correo</span>
+        <span class="rounded-marca border border-current/30 px-2 py-2 opacity-80">WhatsApp</span>
+        <a href="3-llamada.html" class="rounded-marca bg-panel px-2 py-2 text-texto">Voz →</a>
+      </div>
+      <p class="text-xs opacity-75">Por voz, el agente se identifica como IA mandatada y avisa que graba.</p>
     </div>
   </section>
 </main>
@@ -75,7 +80,8 @@ document.getElementById('tarjetas').innerHTML = CASO.deudas.map(d => {
 }).join('');
 
 document.getElementById('docs').innerHTML = [
-  ['Carta de prescripción a Recupera Chile SpA', 'Ley 18.092 arts. 98 y 100 · fallo CS citado', 'prescrita'],
+  ['Borrador de demanda de prescripción contra Banco Austral', 'Ley 18.092 art. 98 · CC art. 2493 · para firma del abogado', 'prescrita'],
+  ['Carta al cobrador (opcional)', 'Pide suspender la cobranza mientras se tramita', 'prescrita'],
   ['Reclamo SERNAC contra Cobranzas Delta SpA', 'Ley 19.496 art. 37 · 4 llamadas en una semana', 'ilegal'],
   ['Recálculo de gastos de cobranza', 'Tope 9% hasta 10 UF y 6% sobre 10 UF', 'alerta'],
 ].map(([t, d, k]) => `
