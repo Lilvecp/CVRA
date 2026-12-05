@@ -33,12 +33,13 @@
 <table class="datos">
   <tr><th>Título</th><td>{{ deuda.tipo }} · operación {{ deuda.operacion }}</td></tr>
   <tr><th>Monto informado</th><td class="num">{{ deuda.monto_cobrado }}</td></tr>
-  <tr><th>Fecha de vencimiento</th><td class="num">{{ deuda.fecha_vencimiento }}</td></tr>
+  <tr><th>Exigible desde</th><td class="num">{{ deuda.fecha_vencimiento }}</td></tr>
   <tr><th>Tiempo transcurrido</th><td>{{ deuda.tiempo_transcurrido }}</td></tr>
 </table>
 <p>
-  2. Desde la fecha de vencimiento ha transcurrido en exceso el plazo legal de prescripción sin que se haya notificado
-  demanda judicial alguna al demandante.
+  2. Desde que la obligación se hizo exigible ha transcurrido en exceso el plazo legal de prescripción sin que se haya
+  notificado demanda judicial alguna al demandante.
+  {% if hallazgo.get('revisar_exigibilidad') %}<b>Revisar:</b> {{ hallazgo.revisar_exigibilidad }}{% endif %}
 </p>
 <p>
   3. Según los antecedentes revisados, no consta que el demandante haya reconocido la deuda con posterioridad a su
@@ -47,6 +48,8 @@
 
 <h2>II. El derecho</h2>
 {% for cita in citas %}{{ bloque_cita(cita) }}{% endfor %}
+{% if fallos %}<p>La jurisprudencia de la Excma. Corte Suprema ha resuelto en el mismo sentido:</p>
+{% for f in fallos %}{{ bloque_cita(f, fallo=true) }}{% endfor %}{% endif %}
 <p>
   En consecuencia, la acción de cobro de la obligación descrita se encuentra extinguida por prescripción, lo que se
   alega expresamente en este acto conforme al artículo 2493 del Código Civil.
@@ -72,6 +75,12 @@
   <b>SEGUNDO OTROSÍ:</b> sírvase S.S. tener presente que designo abogado patrocinante y confiero poder a
   {{ estudio.abogado }}, habilitado para el ejercicio de la profesión, con domicilio en {{ estudio.direccion }}.
 </p>
+
+<div class="destacado" style="border-color:#0B8A5F">
+  <b>Verificación de citas.</b> Cada norma y cada fallo de este borrador viene de Croma (LeyChile y PJUD), con su fuente,
+  {% if fallos %}rol, {% endif %}fecha de consulta y enlace. El modelo de lenguaje no escribe citas. El abogado confirma cada una
+  antes de firmar. Este recuadro no forma parte del escrito.
+</div>
 
 <div class="firmas">
   <div><div class="linea-firma">{{ cliente.nombre }}<span>Demandante</span></div></div>

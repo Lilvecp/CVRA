@@ -80,6 +80,16 @@ Detalle en [transcripciones/abogado-2026-12-05.md](transcripciones/abogado-2026-
 - El canal telefónico de cobranza pierde fuerza: la voz pasa a ser opcional.
 - Los estudios gastan poco en software (referencia: ~US$150 al mes en un LLM genérico). El precio se valida con su civilista.
 
+## Lo que aprendimos de una jueza (5 dic)
+
+Detalle en [transcripciones/jueza-2026-12-05.md](transcripciones/jueza-2026-12-05.md). No usar su nombre ni el juzgado.
+
+- Muchos deudores no se defienden: el plazo para oponer excepciones es corto y, si no tienen domicilio conocido, se los notifica por avisos que nadie ve.
+- La prescripción corre desde que la deuda es exigible. Con cláusula de aceleración, basta una cuota impaga para que se haga exigible el total.
+- Los intereses sobre la tasa máxima convencional los tiene que alegar la parte: el juez no los ve de oficio. Sube la prioridad de R09.
+- Para confiar en una defensa hecha con IA: normativa actualizada y jurisprudencia real. Ya hay abogados sancionados por citar fallos inventados por IA. Por eso en Defensor las citas vienen de Croma, no del LLM.
+- Las municipalidades cobran patentes con buena parte de la deuda ya prescrita: posible expansión.
+
 ## Proceso real de cobranza
 
 | Etapa | Qué pasa | Dónde entra Defensor |
