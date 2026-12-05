@@ -46,10 +46,11 @@ def hoy() -> date:
     return date.fromisoformat(fijo) if fijo else datetime.now(ZONA).date()
 
 
-def crear_caso(s: Store, datos: CasoCrear, trace_id: str) -> Caso:
-    caso = Caso(id=s.nuevo_id("cas"), usuario=datos.usuario, techo_clp=datos.techo_clp, simulado=datos.simulado)
+def crear_caso(s: Store, datos: CasoCrear, trace_id: str, simulado: bool = False) -> Caso:
+    """`simulado` lo decide el servidor (solo el endpoint de demo), nunca el cliente."""
+    caso = Caso(id=s.nuevo_id("cas"), usuario=datos.usuario, techo_clp=datos.techo_clp, simulado=simulado)
     s.casos[caso.id] = caso
-    s.evento(caso, "caso_creado", "usuario", trace_id, {"techo_clp": datos.techo_clp, "simulado": datos.simulado})
+    s.evento(caso, "caso_creado", "usuario", trace_id, {"techo_clp": datos.techo_clp, "simulado": simulado})
     if datos.deudas:
         agregar_deudas(s, caso, datos.deudas, trace_id)
     return caso
@@ -244,6 +245,7 @@ def bandeja(s: Store, dias_alerta: int = 90, fecha: date | None = None) -> list[
                     {h.deuda_id for h in hallazgos if h.salida == "posiblemente_prescrita"}
                 ),
                 interrupciones_r01b=sum(1 for h in hallazgos if h.regla == "R01b"),
+                intereses_sobre_tmc=sum(1 for h in hallazgos if h.regla == "R09"),
                 plazos_por_vencer=sorted(plazos, key=lambda x: x.dias_restantes),
                 plata_en_juego_clp=sum(d.monto_capital_clp + d.gastos_cobranza_cobrados_clp for d in deudas),
                 plata_defendida_clp=caso.plata_defendida_clp,

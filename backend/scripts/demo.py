@@ -72,6 +72,7 @@ def main() -> None:
         filas = c.post("/api/demo/sinteticos?n=100").json()
         print(f"    posiblemente prescritas: {sum(f['posiblemente_prescritas'] for f in filas)}")
         print(f"    interrupciones (R01b):   {sum(f['interrupciones_r01b'] for f in filas)}")
+        print(f"    intereses sobre la TMC:  {sum(f['intereses_sobre_tmc'] for f in filas)}")
         print(f"    plazos por vencer (90d): {sum(len(f['plazos_por_vencer']) for f in filas)}")
         print(f"    plata en juego:          ${clp(sum(f['plata_en_juego_clp'] for f in filas))}")
         print(f"    plata defendida:         ${clp(sum(f['plata_defendida_clp'] for f in filas))}")

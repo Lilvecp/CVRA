@@ -20,6 +20,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app import casos, sinteticos
+from app.eventos.persistencia import Persistencia
 from app.eventos.store import NoEncontrado, store
 from app.modelos import (
     Acuerdo,
@@ -47,6 +48,9 @@ FECHA_DEMO = "2026-12-06"
 #   obligatoria: sin ella la API no arranca (falla cerrado).
 MODO_DEMO = os.getenv("MODO_DEMO", "0") == "1"
 API_KEY = os.getenv("API_KEY")
+# DB_PATH: archivo SQLite donde se guarda el estado tras cada escritura. Sin él, solo memoria.
+DB_PATH = os.getenv("DB_PATH")
+persistencia: Persistencia | None = None
 
 
 def sembrar_demo() -> Caso:
@@ -59,11 +63,23 @@ def sembrar_demo() -> Caso:
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    global persistencia
     if not MODO_DEMO and not API_KEY:
         raise RuntimeError("Falta API_KEY. Defínela, o usa MODO_DEMO=1 para desarrollo local.")
-    if MODO_DEMO:
+    cargado = False
+    if DB_PATH:
+        persistencia = Persistencia(DB_PATH)
+        cargado = persistencia.cargar(store)
+    if MODO_DEMO and not cargado:
         sembrar_demo()
-    yield
+        if persistencia:
+            persistencia.guardar(store)
+    try:
+        yield
+    finally:
+        if persistencia:
+            persistencia.cerrar()
+            persistencia = None
 
 
 def requiere_api_key(request: Request, x_api_key: Annotated[str | None, Header()] = None) -> None:
@@ -96,6 +112,15 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type", "X-Api-Key", "X-Trace-Id"],
 )
+
+
+@app.middleware("http")
+async def guardar_tras_escribir(request: Request, call_next):
+    """Toda escritura (incluidos los rechazos, que dejan eventos) se guarda en SQLite."""
+    respuesta = await call_next(request)
+    if persistencia and request.method == "POST" and respuesta.status_code < 500:
+        persistencia.guardar(store)
+    return respuesta
 
 
 @app.exception_handler(NoEncontrado)
@@ -222,7 +247,7 @@ def generar_sinteticos(trace_id: Trace, n: int = Query(100, ge=1, le=500), semil
     fecha = casos.hoy()
     ids = set()
     for datos in sinteticos.generar(n, fecha, semilla):
-        caso = casos.crear_caso(store, datos, trace_id)
+        caso = casos.crear_caso(store, datos, trace_id, simulado=True)
         casos.diagnosticar_caso(store, caso, trace_id, fecha)
         ids.add(caso.id)
     return [f for f in casos.bandeja(store) if f.caso_id in ids]

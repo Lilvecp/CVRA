@@ -25,6 +25,13 @@ def test_el_orden_de_entrada_no_cambia_la_firma_y_verificar_detecta_cambios():
     assert not verificar("/api/transaction", {**PARAMS, "amount": 1}, "t", f)
 
 
+def test_rechaza_anidados_y_firmas_mal_formadas():
+    with pytest.raises(TypeError):
+        firmar("/api/x", {"a": {"b": 1}}, "t")
+    assert not verificar("/api/transaction", PARAMS, "t", "zz" * 32)
+    assert not verificar("/api/transaction", PARAMS, "t", "abc")
+
+
 @pytest.mark.skip(reason="Falta el vector de ejemplo de la documentación de Payku (docs.payku.com da 404); pedirlo en la mesa")
 def test_vector_oficial_payku():
     raise NotImplementedError

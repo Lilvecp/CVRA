@@ -80,5 +80,34 @@ class Store:
     def timeline(self, caso: Caso) -> list[Evento]:
         return [self.eventos[i] for i in caso.eventos]
 
+    # --- Persistencia (app/eventos/persistencia.py) ---
+
+    _COLECCIONES = {
+        "casos": Caso,
+        "deudas": Deuda,
+        "hallazgos": Hallazgo,
+        "acuerdos": Acuerdo,
+        "pagos": Pago,
+        "eventos": Evento,
+    }
+
+    def exportar(self) -> dict[str, Any]:
+        with self._lock:
+            datos: dict[str, Any] = {
+                nombre: {k: v.model_dump(mode="json") for k, v in getattr(self, nombre).items()}
+                for nombre in self._COLECCIONES
+            }
+            datos["contadores"] = dict(self._contadores)
+            datos["diagnosticadas"] = sorted(self.diagnosticadas)
+            return datos
+
+    def importar(self, datos: dict[str, Any]) -> None:
+        with self._lock:
+            self.reiniciar()
+            for nombre, modelo in self._COLECCIONES.items():
+                setattr(self, nombre, {k: modelo.model_validate(v) for k, v in datos.get(nombre, {}).items()})
+            self._contadores.update(datos.get("contadores", {}))
+            self.diagnosticadas = set(datos.get("diagnosticadas", []))
+
 
 store = Store()
