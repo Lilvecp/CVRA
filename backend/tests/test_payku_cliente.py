@@ -44,6 +44,10 @@ def client(monkeypatch):
         yield c
 
 
+def _estado_pago(client, pago_id: str) -> str:
+    return next(p["estado"] for p in client.get("/api/casos/cas_01/completo").json()["pagos"] if p["id"] == pago_id)
+
+
 def _crear_pago(client) -> dict:
     a = client.post("/api/casos/cas_01/acuerdos", json={"deuda_id": "deu_01", "monto_clp": 620_000}).json()
     r = client.post("/api/casos/cas_01/pagos", json={"acuerdo_id": a["id"], "beneficiario_rut": "97.000.000-3"})
@@ -65,15 +69,18 @@ def test_webhook_no_confia_en_el_cuerpo(client):
     pago = _crear_pago(client)
     # El cuerpo dice success, pero Payku (GET) sigue en pending: no se marca como pagado.
     r = client.post(f"/api/payku/notificacion?caso=cas_01&pago={pago['id']}", json={"status": "success"})
-    assert r.json()["estado"] == "pending"
+    assert r.json() == {"ok": True}  # no le devuelve el estado a quien llama (D64)
+    assert _estado_pago(client, pago["id"]) == "pending"
     assert client.get("/api/casos/cas_01").json()["estado"] != "pagado"
+    # el cuerpo enviado no queda guardado en la línea de tiempo
+    assert '"status": "success"' not in client.get("/api/casos/cas_01/timeline").text
 
 
 def test_webhook_confirma_cuando_payku_dice_success(client):
     pago = _crear_pago(client)
     PaykuFalso.estado = "success"
-    r = client.post(f"/api/payku/notificacion?caso=cas_01&pago={pago['id']}", json={"status": "success"})
-    assert r.json()["estado"] == "success"
+    client.post(f"/api/payku/notificacion?caso=cas_01&pago={pago['id']}", json={"status": "success"})
+    assert _estado_pago(client, pago["id"]) == "success"
     assert client.get("/api/casos/cas_01").json()["estado"] == "pagado"
     tipos = [e["tipo"] for e in client.get("/api/casos/cas_01/timeline").json()]
     assert "webhook_recibido" in tipos and "pago_confirmado" in tipos
@@ -103,3 +110,59 @@ def test_error_de_payku_responde_502(client, monkeypatch):
     a = client.post("/api/casos/cas_01/acuerdos", json={"deuda_id": "deu_01", "monto_clp": 620_000}).json()
     r = client.post("/api/casos/cas_01/pagos", json={"acuerdo_id": a["id"], "beneficiario_rut": "97.000.000-3"})
     assert r.status_code == 502
+
+
+def test_webhook_de_pago_inexistente_o_cerrado_no_escribe_nada(client):
+    eventos = lambda: len(client.get("/api/casos/cas_01/timeline").json())
+    antes = eventos()
+    assert client.post("/api/payku/notificacion?caso=cas_01&pago=pag_99").status_code == 400
+    assert client.post("/api/payku/notificacion?caso=cas_99&pago=pag_01").status_code == 404
+    assert eventos() == antes
+    pago = _crear_pago(client)
+    PaykuFalso.estado = "success"
+    client.post(f"/api/casos/cas_01/pagos/{pago['id']}/verificar")  # ya pagado
+    antes = eventos()
+    import app.main as m
+    m._ultima_consulta_webhook.clear()
+    client.post(f"/api/payku/notificacion?caso=cas_01&pago={pago['id']}")
+    assert eventos() == antes
+
+
+def test_webhook_limita_la_frecuencia_por_pago(client):
+    pago = _crear_pago(client)
+    consultas = []
+    original = PaykuFalso.obtener_transaccion
+    PaykuFalso.obtener_transaccion = lambda self, tx: consultas.append(tx) or original(self, tx)
+    try:
+        for _ in range(10):
+            client.post(f"/api/payku/notificacion?caso=cas_01&pago={pago['id']}")
+    finally:
+        PaykuFalso.obtener_transaccion = original
+    assert len(consultas) == 1
+
+
+def test_la_api_sigue_respondiendo_mientras_payku_tarda(client):
+    """El candado no se mantiene durante la llamada de red a Payku (D64)."""
+    import threading
+    import time
+
+    pago = _crear_pago(client)
+    liberar = threading.Event()
+    original = PaykuFalso.obtener_transaccion
+
+    def lento(self, tx):
+        liberar.wait(5)
+        return original(self, tx)
+
+    PaykuFalso.obtener_transaccion = lento
+    try:
+        hilo = threading.Thread(target=lambda: client.post(f"/api/casos/cas_01/pagos/{pago['id']}/verificar"))
+        hilo.start()
+        time.sleep(0.2)  # la verificación está esperando a Payku
+        t0 = time.monotonic()
+        assert client.get("/api/casos/cas_01").status_code == 200
+        assert time.monotonic() - t0 < 1.0
+    finally:
+        liberar.set()
+        hilo.join(5)
+        PaykuFalso.obtener_transaccion = original
