@@ -6,7 +6,7 @@ Next.js + Tailwind. Las decisiones están en [docs/decisiones-camilo.md](../docs
 
 ```bash
 make api      # API en :8000 (o la que uses), con backend/.env para Payku real
-make front    # este front en :3000
+make front-next   # este front en :3000 (make front es el de diseno/ en :3001)
 ```
 
 `frontend/.env.local` (no va al repo):

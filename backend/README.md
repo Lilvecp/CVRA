@@ -11,8 +11,8 @@ make test    # 12 casos de la especificación + R04 a R09 + firma Payku + flujo 
 make demo    # recorre el caso completo y la bandeja con 100 casos simulados, sin claves
 ```
 
-Con `make api` (que pone `MODO_DEMO=1`) se carga el caso simulado `fixtures/ocr_mock.json` como `cas_01`, ya diagnosticado.
-`POST /api/demo/reiniciar` lo vuelve a dejar limpio. El JSON completo de ejemplo está en
+Con `make api` (que pone `MODO_DEMO=1` y guarda en `data/defensor.db`) se carga el caso simulado `fixtures/ocr_mock.json` como `cas_01`, ya diagnosticado.
+Si ya había datos guardados, se cargan en vez de sembrar de nuevo; `POST /api/demo/reiniciar` lo vuelve a dejar limpio. El JSON completo de ejemplo está en
 `fixtures/caso_ejemplo.json`.
 
 ## Endpoints
@@ -47,6 +47,7 @@ Header opcional `X-Trace-Id` para seguir una operación en la línea de tiempo.
 | `MODO_DEMO` | `0` (`make api` pone `1`) | Caso simulado al arrancar, reinicio y pago simulado |
 | `API_KEY` | sin definir | Exige el header `X-Api-Key`. **Fuera de `MODO_DEMO` es obligatoria: sin ella no arranca** |
 | `HONORARIOS_ESTUDIO_PCT` | `0` | Honorarios del estudio en el split, % sobre la cuota, encima de lo que recibe el acreedor |
+| `DB_PATH` | sin definir (`make api` usa `data/defensor.db`) | Archivo SQLite donde se guarda el estado; sin él, solo memoria |
 | `CORS_ORIGINS` | `http://localhost:3000` | Orígenes permitidos para el front, separados por coma |
 
 Las reglas (plazos, topes, normas, textos) se editan en `app/reglas/reglas.yaml`; la UF en `config/uf.json`, los feriados en `config/feriados.json` y la TMC de R09 en `config/tmc.json` (vacía hasta cargar los datos de la CMF).

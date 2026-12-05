@@ -1,6 +1,6 @@
 # Defensor
 
-**La ley, de tu lado.** Software de defensa legal para estudios de abogados que defienden deudores. Lee el informe "Conoce tu Deuda" de la CMF, aplica reglas legales deterministas con tests y deja listo el borrador de demanda de prescripción que revisa y firma el abogado. En una bandeja, revisa todos los casos del estudio en segundos: qué está posiblemente prescrito, qué plazo vence pronto y qué reconocimiento pudo interrumpirlo.
+**La ley, de tu lado.** Defensor avisa antes de que el agua llegue al cuello. La persona sube su informe "Conoce tu Deuda" de la CMF y su DICOM (ambos gratis) y responde tres preguntas: Defensor le muestra un semáforo de su carga financiera, detecta intereses sobre la tasa máxima y cobros ilegales, le arma un plan de opciones y negocia una repactación antes de los 90 días de mora. Si el caso ya llegó a demanda o hay una deuda posiblemente prescrita, lo deriva a un abogado verificado con el borrador de demanda listo. Detalle en [docs/embudo.md](docs/embudo.md).
 
 Proyecto para Hack Infra Futuro 2026, track Fintech y Dinero (Payku).
 
@@ -21,7 +21,7 @@ Proyecto para Hack Infra Futuro 2026, track Fintech y Dinero (Payku).
 
 Nunca dice "prescrita": dice "posiblemente prescrita", porque solo un tribunal la declara. Nunca negocia ni reconoce una deuda posiblemente prescrita.
 
-**Para quién:** estudios de abogados que defienden deudores. El estudio paga $15.000 al mes por caso activo; el deudor no le paga nada a Defensor, y Defensor no toca la plata.
+**Para quién:** personas con deudas que empiezan a complicarse y todavía no llegan a la demanda. Diagnóstico gratis; suscripción de $4.990 al mes por Payku. Los abogados verificados no pagan por recibir casos. Además, Defensor marca las promesas típicas de "abogados chantas" (borrar DICOM, cobro por adelantado).
 
 Antes de cada pago, una guardia anti-estafa con reglas fijas solo permite pagar al acreedor o cobrador que aparece en el informe de la CMF.
 
@@ -38,6 +38,16 @@ Antes de cada pago, una guardia anti-estafa con reglas fijas solo permite pagar 
 | Voz (ElevenLabs + Twilio) | Opcional | Canal secundario; si se muestra, el cobrador es un juez |
 | UF | Supuesto | Fija en $39.700 |
 | Respaldo | Grabado | Video por integración; se declara como grabado si se usa |
+
+## Cómo correrlo
+
+```bash
+make setup   # una vez
+make api     # API en http://localhost:8000 (modo demo)
+make front   # en otra terminal: abrir http://localhost:3001/diseno/
+```
+
+La bandeja se llena sola con el caso de la demo y 99 casos sintéticos. Cada pantalla muestra arriba si usa la **API en vivo** o **datos de ejemplo**; con `?api=off` funciona sin backend (plan B).
 
 ## Arquitectura
 
@@ -60,6 +70,7 @@ flowchart LR
 ## Documentación
 
 - [Decisiones de Renato: API y motor de reglas](docs/decisiones-renato.md) (leer primero antes de tocar `backend/`)
+- [El embudo completo: cliente ideal, etapas, datos y precio](docs/embudo.md)
 - [Dossier: problema, crítica, mercado y negocio](docs/dossier.md)
 - [Demo y pitch](docs/demo-y-pitch.md)
 - [Arquitectura](docs/arquitectura.md)

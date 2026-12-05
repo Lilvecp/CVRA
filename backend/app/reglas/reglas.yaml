@@ -121,14 +121,15 @@ reglas:
       La deuda venció el {vencimiento}, hace más de {anos} años, sin demanda
       notificada. {detalle}
 
-  # ⚠ Requiere la tabla histórica de TMC de la CMF en config/tmc.json.
+  # Tabla de TMC e interés corriente: config/tmc.json (certificados CMF ene 2024 a nov 2026).
   # El anatocismo es legal por defecto (art. 9 Ley 18.010); lo ilegal es superar la TMC.
   - id: R09
     nombre: Interés sobre la tasa máxima convencional
     condicion: Tasa pactada o moratoria sobre la TMC vigente a la fecha del pacto
     parametros:
-      # Art. 6 Ley 18.010: TMC = interés corriente + 50%. Art. 8: el interés en
-      # exceso se reduce al corriente.
+      # Art. 8 Ley 18.010: el interés en exceso se reduce al corriente. Se usa el
+      # corriente que publica el mismo certificado de la CMF (config/tmc.json); este
+      # factor (TMC = corriente + 50%, art. 6) solo se usa si la tabla no lo trae.
       factor_tmc_sobre_corriente: 1.5
     salida: intereses_excesivos
     severidad: alta

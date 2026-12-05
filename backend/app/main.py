@@ -6,20 +6,24 @@ Docs interactivas: http://localhost:8000/docs
 
 from __future__ import annotations
 
+import asyncio
 import hmac
 import json
 import os
+import time
 import uuid
 from contextlib import asynccontextmanager
 from datetime import date
 from pathlib import Path
 from typing import Annotated
 
+import anyio
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app import casos, sinteticos
+from app.eventos.persistencia import Persistencia
 from app.eventos.store import NoEncontrado, store
 from app.modelos import (
     Acuerdo,
@@ -48,6 +52,9 @@ FECHA_DEMO = "2026-12-06"
 MODO_DEMO = os.getenv("MODO_DEMO", "0") == "1"
 RUTAS_PUBLICAS = {"/api/salud", "/api/payku/notificacion"}
 API_KEY = os.getenv("API_KEY")
+# DB_PATH: archivo SQLite donde se guarda el estado tras cada escritura. Sin él, solo memoria.
+DB_PATH = os.getenv("DB_PATH")
+persistencia: Persistencia | None = None
 
 
 def sembrar_demo() -> Caso:
@@ -59,12 +66,28 @@ def sembrar_demo() -> Caso:
 
 
 @asynccontextmanager
-async def lifespan(_: FastAPI):
+async def lifespan(app_: FastAPI):
+    global persistencia
+    # Candado asíncrono: las peticiones esperan en el event loop sin ocupar hilos (D63). Se crea
+    # aquí para quedar ligado al loop que atiende las peticiones.
+    app_.state.candado = asyncio.Lock()
+    _ultima_consulta_webhook.clear()
     if not MODO_DEMO and not API_KEY:
         raise RuntimeError("Falta API_KEY. Defínela, o usa MODO_DEMO=1 para desarrollo local.")
-    if MODO_DEMO:
+    cargado = False
+    if DB_PATH:
+        persistencia = Persistencia(DB_PATH)
+        cargado = persistencia.cargar(store)
+    if MODO_DEMO and not cargado:
         sembrar_demo()
-    yield
+        if persistencia:
+            persistencia.guardar(store)
+    try:
+        yield
+    finally:
+        if persistencia:
+            persistencia.cerrar()
+            persistencia = None
 
 
 def requiere_api_key(request: Request, x_api_key: Annotated[str | None, Header()] = None) -> None:
@@ -77,6 +100,68 @@ def requiere_api_key(request: Request, x_api_key: Annotated[str | None, Header()
         raise HTTPException(status_code=401, detail="Falta o es incorrecto el header X-Api-Key")
 
 
+# Rutas que llaman a Payku por la red: no toman el candado global; lo toman solo en tramos
+# cortos antes y después de la llamada (D64).
+RUTAS_CON_RED = {
+    "/api/casos/{caso_id}/pagos",
+    "/api/casos/{caso_id}/pagos/{pago_id}/verificar",
+    "/api/payku/notificacion",
+}
+ESPERA_MAXIMA_CANDADO_S = 15
+
+
+async def _tomar_candado(app_: FastAPI) -> None:
+    try:
+        await asyncio.wait_for(app_.state.candado.acquire(), ESPERA_MAXIMA_CANDADO_S)
+    except TimeoutError:
+        raise HTTPException(status_code=503, detail="API ocupada, reintente en unos segundos") from None
+
+
+async def _soltar_y_guardar(app_: FastAPI, antes: int) -> None:
+    """Toma la foto con el candado (consistente), lo suelta y escribe en SQLite sin él (D62, D64)."""
+    foto = None
+    try:
+        if persistencia and store.version != antes:
+            foto = await anyio.to_thread.run_sync(persistencia.foto, store)
+    finally:
+        app_.state.candado.release()
+    if foto:
+        await anyio.to_thread.run_sync(persistencia.escribir, *foto)
+
+
+async def serializar(request: Request):
+    """Una petición a la vez sobre el store (D63). Al terminar guarda en SQLite si el estado cambió,
+    también en los rechazos (422), que dejan eventos. Un POST sin efecto (404, 400) no escribe.
+
+    Candado de asyncio: quien espera no ocupa un hilo del pool (sin deadlock), con espera acotada
+    (503). Las rutas que hablan con Payku lo toman por tramos, nunca durante la llamada de red."""
+    ruta = request.scope.get("route")
+    if getattr(ruta, "path", None) in RUTAS_CON_RED:
+        yield
+        return
+    await _tomar_candado(request.app)
+    antes = store.version
+    try:
+        yield
+    finally:
+        await _soltar_y_guardar(request.app, antes)
+
+
+async def en_candado(app_: FastAPI, fn, *args):
+    """Ejecuta `fn` (síncrona, toca el store) con el candado tomado, en un hilo, y guarda si cambió."""
+    await _tomar_candado(app_)
+    antes = store.version
+    try:
+        return await anyio.to_thread.run_sync(fn, *args)
+    finally:
+        await _soltar_y_guardar(app_, antes)
+
+
+# Webhook público: como mucho una consulta a Payku por pago cada tantos segundos (D64).
+_ultima_consulta_webhook: dict[str, float] = {}
+INTERVALO_WEBHOOK_S = 5.0
+
+
 def solo_demo() -> None:
     if not MODO_DEMO:
         raise HTTPException(status_code=404, detail="Solo disponible con MODO_DEMO=1")
@@ -86,7 +171,7 @@ app = FastAPI(
     title="Defensor de Deudas API",
     version="0.2.0",
     lifespan=lifespan,
-    dependencies=[Depends(requiere_api_key)],
+    dependencies=[Depends(requiere_api_key), Depends(serializar)],
     # Las docs no pasan por la API key: solo se publican en modo demo.
     docs_url="/docs" if MODO_DEMO else None,
     redoc_url=None,
@@ -193,8 +278,18 @@ def registrar_acuerdo(caso_id: str, datos: AcuerdoIn, trace_id: Trace) -> Acuerd
 
 
 @app.post("/api/casos/{caso_id}/pagos", status_code=201)
-def crear_pago(caso_id: str, datos: PagoIn, trace_id: Trace) -> Pago:
-    return casos.crear_pago(store, store.caso(caso_id), datos, trace_id)
+async def crear_pago(request: Request, caso_id: str, datos: PagoIn, trace_id: Trace) -> Pago:
+    """R08 y reserva con candado; cobro en Payku sin candado; registro con candado (D64)."""
+    plan = await en_candado(request.app, lambda: casos.preparar_pago(store, store.caso(caso_id), datos, trace_id))
+    tx, error = None, None
+    if plan.params_payku:
+        try:
+            tx = await anyio.to_thread.run_sync(casos.pedir_cobro_payku, plan)
+        except casos.ErrorPasarela as e:
+            error = str(e)
+    return await en_candado(
+        request.app, lambda: casos.registrar_pago(store, store.caso(caso_id), plan, tx, error, trace_id)
+    )
 
 
 @app.post("/api/casos/{caso_id}/pagos/{pago_id}/simular-confirmacion", dependencies=[Depends(solo_demo)])
@@ -203,20 +298,40 @@ def simular_confirmacion(caso_id: str, pago_id: str, trace_id: Trace, exito: boo
     return casos.confirmar_pago(store, store.caso(caso_id), pago_id, trace_id, exito)
 
 
+async def _verificar(app_: FastAPI, caso_id: str, pago_id: str, trace_id: str, origen: str | None = None) -> Pago:
+    tx_id = await en_candado(app_, lambda: casos.transaccion_pendiente(store, store.caso(caso_id), pago_id))
+    if tx_id is None:
+        return await en_candado(app_, lambda: store.pagos[pago_id])
+    estado = await anyio.to_thread.run_sync(casos.consultar_payku, tx_id)
+
+    def aplicar() -> Pago:
+        c = store.caso(caso_id)
+        if origen:
+            # Solo se registra un aviso que llegó a consultar un pago pendiente; sin el cuerpo crudo
+            # (trae claves de Payku) y sin datos que mande el que llama (D64).
+            store.evento(c, "webhook_recibido", "sistema", trace_id, {"pago_id": pago_id, "estado_payku": estado})
+        return casos.aplicar_estado_payku(store, c, pago_id, estado, trace_id)
+
+    return await en_candado(app_, aplicar)
+
+
 @app.post("/api/casos/{caso_id}/pagos/{pago_id}/verificar")
-def verificar_pago(caso_id: str, pago_id: str, trace_id: Trace) -> Pago:
+async def verificar_pago(request: Request, caso_id: str, pago_id: str, trace_id: Trace) -> Pago:
     """Consulta el estado real en Payku y lo aplica. El front lo usa para refrescar (polling)."""
-    return casos.verificar_pago(store, store.caso(caso_id), pago_id, trace_id)
+    return await _verificar(request.app, caso_id, pago_id, trace_id)
 
 
 @app.post("/api/payku/notificacion")
 async def notificacion_payku(request: Request, caso: str, pago: str, trace_id: Trace) -> dict:
-    """Webhook `urlnotify` de Payku. No confía en el cuerpo: solo dispara la verificación por GET (C08)."""
-    c = store.caso(caso)
-    cuerpo = (await request.body())[:2000].decode(errors="replace")
-    store.evento(c, "webhook_recibido", "sistema", trace_id, {"pago_id": pago, "cuerpo": cuerpo})
-    p = casos.verificar_pago(store, c, pago, trace_id)
-    return {"ok": True, "estado": p.estado}
+    """Webhook `urlnotify` de Payku. Público: no confía en el cuerpo ni lo guarda, solo dispara la
+    verificación por GET (C08). No escribe nada si el pago no existe o ya cerró, limita la frecuencia
+    por pago y no le devuelve el estado a quien llama."""
+    ahora = time.monotonic()
+    if ahora - _ultima_consulta_webhook.get(pago, 0.0) < INTERVALO_WEBHOOK_S:
+        return {"ok": True}
+    _ultima_consulta_webhook[pago] = ahora
+    await _verificar(request.app, caso, pago, trace_id, origen="webhook")
+    return {"ok": True}
 
 
 # --- Bandeja del estudio -----------------------------------------------------
@@ -245,7 +360,7 @@ def generar_sinteticos(trace_id: Trace, n: int = Query(100, ge=1, le=500), semil
     fecha = casos.hoy()
     ids = set()
     for datos in sinteticos.generar(n, fecha, semilla):
-        caso = casos.crear_caso(store, datos, trace_id)
+        caso = casos.crear_caso(store, datos, trace_id, simulado=True)
         casos.diagnosticar_caso(store, caso, trace_id, fecha)
         ids.add(caso.id)
     return [f for f in casos.bandeja(store) if f.caso_id in ids]

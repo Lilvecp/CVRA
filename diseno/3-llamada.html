@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Llamada IA vs juez · prototipo</title>
+<title>Negociación · Defensor</title>
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script src="comun.js"></script>
+<script src="api.js"></script>
 <style>
   .entra{animation:entra .35s ease-out both}
   @keyframes entra{from{opacity:.0;transform:translateY(6px)}to{opacity:1;transform:none}}
@@ -19,78 +20,81 @@
 
 <main class="mx-auto grid max-w-7xl gap-4 px-4 py-6 sm:px-6">
   <div class="flex flex-wrap items-center justify-between gap-3 rounded-marca border border-linea bg-panel px-4 py-3">
-    <div class="flex items-center gap-3">
-      <span class="relative flex h-3 w-3"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-ilegal opacity-60"></span><span class="relative inline-flex h-3 w-3 rounded-full bg-ilegal"></span></span>
-      <div>
-        <div class="titulo text-base">Llamada en vivo con Cobranzas Delta SpA</div>
-        <div class="text-xs text-suave">Deuda Tienda Rubí · techo autorizado <span class="num font-semibold">$820.000</span> · se graba</div>
-      </div>
+    <div>
+      <div id="titulo" class="titulo text-base">Negociación</div>
+      <div id="subtitulo" class="text-xs text-suave"></div>
     </div>
-    <div class="flex items-center gap-4">
-      <span class="onda flex h-5 items-center text-defendida" aria-hidden="true"><span></span><span style="animation-delay:.15s"></span><span style="animation-delay:.3s"></span><span style="animation-delay:.45s"></span><span style="animation-delay:.6s"></span></span>
-      <span id="reloj" class="num text-lg font-bold">00:00</span>
-      <button id="reiniciar" type="button" class="rounded-marca border border-linea px-3 py-1.5 text-xs font-semibold">Repetir</button>
-    </div>
+    <div id="canales" class="flex gap-1 text-sm font-semibold" role="tablist" aria-label="Canal de negociación"></div>
   </div>
 
   <div class="grid gap-4 lg:grid-cols-[1.15fr_1fr]">
-    <section class="rounded-marca border border-linea bg-panel">
-      <div class="flex items-center justify-between border-b border-linea px-4 py-3">
-        <h2 class="titulo text-base">Transcripción</h2>
-        <div class="flex gap-3 text-xs"><span class="flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-acento"></span>Agente IA</span><span class="flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-suave"></span>Cobrador (juez)</span></div>
+    <section class="grid content-start gap-4">
+      <div id="panel-oferta" class="grid gap-4 rounded-marca border border-linea bg-panel p-5">
+        <div>
+          <h2 class="titulo text-base">Propuesta al cobrador</h2>
+          <p id="explica" class="text-sm text-suave"></p>
+        </div>
+        <div class="grid gap-3 sm:grid-cols-[1fr_140px]">
+          <label class="grid gap-1 text-sm font-semibold">Monto
+            <input id="monto" type="number" min="0" step="1000" class="num rounded-marca border border-linea bg-fondo px-3 py-2 text-lg font-bold">
+          </label>
+          <label class="grid gap-1 text-sm font-semibold">Cuotas
+            <select id="cuotas" class="rounded-marca border border-linea bg-fondo px-3 py-2 text-lg"><option>1</option><option>3</option><option>6</option><option>12</option></select>
+          </label>
+        </div>
+        <ul class="grid gap-1 text-sm">
+          <li class="flex gap-2"><span class="text-defendida">✓</span>Eliminación del registro de morosidad</li>
+          <li class="flex gap-2"><span class="text-defendida">✓</span>Sin reconocimiento de otras deudas</li>
+        </ul>
+        <div class="flex flex-wrap gap-2">
+          <button id="validar" type="button" class="rounded-marca border border-acento px-4 py-2 text-sm font-semibold">Validar con el motor</button>
+          <button id="registrar" type="button" class="rounded-marca bg-acento px-4 py-2 text-sm font-semibold text-acentotexto">Registrar acuerdo</button>
+          <button id="probar-prescrita" type="button" class="hidden rounded-marca border border-prescrita px-4 py-2 text-sm font-semibold text-prescrita">Intentar negociar la deuda posiblemente prescrita</button>
+        </div>
+        <p id="mensaje-canal" class="rounded-marca bg-fondo px-3 py-2 text-xs text-suave"></p>
       </div>
-      <ol id="transcripcion" class="grid max-h-[560px] gap-3 overflow-y-auto p-4" aria-live="polite"></ol>
+
+      <section id="panel-voz" class="hidden rounded-marca border border-linea bg-panel">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-linea px-4 py-3">
+          <div class="flex items-center gap-3">
+            <span class="relative flex h-3 w-3"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-ilegal opacity-60"></span><span class="relative inline-flex h-3 w-3 rounded-full bg-ilegal"></span></span>
+            <div>
+              <h2 class="titulo text-base">Llamada de voz <span class="text-xs font-normal text-suave">(canal opcional)</span></h2>
+              <div class="text-xs text-suave">Guion de ejemplo; las validaciones y el acuerdo final pasan por el motor real</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="onda flex h-5 items-center text-defendida" aria-hidden="true"><span></span><span style="animation-delay:.15s"></span><span style="animation-delay:.3s"></span><span style="animation-delay:.45s"></span><span style="animation-delay:.6s"></span></span>
+            <span id="reloj" class="num text-lg font-bold">00:00</span>
+            <button id="llamar" type="button" class="rounded-marca bg-acento px-3 py-1.5 text-xs font-semibold text-acentotexto">Iniciar</button>
+          </div>
+        </div>
+        <ol id="transcripcion" class="grid max-h-[520px] gap-3 overflow-y-auto p-4" aria-live="polite"></ol>
+      </section>
     </section>
 
     <section class="grid content-start gap-3">
-      <h2 class="titulo text-base">Lo que hace el agente</h2>
-      <ol id="herramientas" class="grid gap-3"></ol>
+      <h2 class="titulo text-base">Lo que decide el motor de reglas</h2>
+      <ol id="herramientas" class="grid gap-3"><li class="rounded-marca border border-dashed border-linea p-4 text-sm text-suave">Cada oferta pasa por R07 antes de aceptarse: nunca sobre el techo autorizado ni sobre una deuda posiblemente prescrita.</li></ol>
     </section>
   </div>
 
   <div id="acuerdo" class="hidden flex-wrap items-center justify-between gap-4 rounded-marca bg-defendidabg p-5 text-defendida">
     <div>
-      <div class="text-xs font-bold uppercase tracking-wider">Acuerdo validado por el motor de reglas</div>
-      <div class="titulo text-2xl">Pago único de <span class="num">$820.000</span> con eliminación del registro</div>
-      <div class="text-sm">Rebaja de <span class="num font-semibold">$251.910</span> sobre la deuda recalculada · reglas R02 y R07 ok</div>
+      <div class="text-xs font-bold uppercase tracking-wider">Acuerdo registrado y validado por el motor de reglas</div>
+      <div id="acuerdo-titulo" class="titulo text-2xl"></div>
+      <div id="acuerdo-detalle" class="text-sm"></div>
     </div>
-    <a href="4-pago.html" class="rounded-marca bg-acento px-5 py-3 font-semibold text-acentotexto">Generar pago Payku →</a>
+    <a id="ir-pago" href="4-pago.html" class="rounded-marca bg-acento px-5 py-3 font-semibold text-acentotexto">Generar pago Payku →</a>
   </div>
 </main>
 
 <script>
 document.getElementById('cab').innerHTML = encabezado(2);
-document.getElementById('franja').innerHTML = franjaCaso(928090);
-const contador = document.getElementById('contador');
+const qs = new URLSearchParams(location.search);
+let canal = qs.get('canal') || 'correo';
+let v, neg, techo, plata;
 
-// Guion de ejemplo: [segundos, tipo, contenido]. En producción llega por SSE desde el backend.
-const GUION = [
-  [1, 'ia', 'Hola, le habla un asistente de IA en representación de Andrés V., quien me dio un mandato para negociar. Esta llamada está siendo grabada.'],
-  [3, 'cob', 'Ya, ¿y qué quiere? Su cliente debe un millón ciento cincuenta mil.'],
-  [4, 'tool', { n: 'consultar_caso', t: 'Hallazgos del caso', d: 'R02 gastos sobre el tope · R04 4 llamadas en una semana', k: 'neutro' }],
-  [6, 'tool', { n: 'citar_ley', t: 'Ley 19.496 art. 37', d: 'Tope de gastos de cobranza: 9% hasta 10 UF, 6% entre 10 y 50 UF, 3% sobre 50 UF.', k: 'alerta', fuente: 'LeyChile vía Croma' }],
-  [7, 'ia', 'Según el artículo 37 de la Ley 19.496, los gastos de cobranza no pueden superar $71.910 para esta deuda. Ustedes cobran $150.000. La deuda correcta es $1.071.910.'],
-  [10, 'cob', 'Mire, si reconoce la deuda completa ahora, le bajo un 30%.'],
-  [11, 'tool', { n: 'guardia', t: 'Frase bloqueada', d: 'Se pidió "reconocer la deuda". El agente no puede reconocer deudas: se responde sin aceptar.', k: 'ilegal', regla: 'Filtro de frases prohibidas' }],
-  [12, 'ia', 'No puedo reconocer deudas en nombre de mi cliente. Lo que sí puedo es proponer un pago único de $780.000 con la eliminación del registro de morosidad.'],
-  [13, 'tool', { n: 'validar_oferta', t: '$780.000 · 1 cuota', d: 'Bajo el techo de $820.000. Aprobada.', k: 'defendida', regla: 'R07 ok' }],
-  [15, 'cob', 'Imposible. Lo mínimo es ochocientos cincuenta.'],
-  [16, 'tool', { n: 'validar_oferta', t: '$850.000 · 1 cuota', d: 'Supera el techo autorizado de $820.000. Rechazada.', k: 'ilegal', regla: 'R07 bloquea' }],
-  [17, 'tool', { n: 'citar_fallo', t: 'Corte Suprema · cobranza abusiva', d: 'Fallo que ordena cesar cobranzas con llamadas reiteradas y cobros no autorizados.', k: 'prescrita', fuente: 'PJUD vía Croma' }],
-  [18, 'ia', 'Le recuerdo que recibimos cuatro llamadas en una semana, lo que infringe la Ley 21.320, y ya tenemos el reclamo SERNAC listo. Podemos cerrar hoy en $820.000.'],
-  [21, 'cob', 'Ya, ochocientos veinte, pago único, y damos de baja el registro.'],
-  [22, 'tool', { n: 'registrar_acuerdo', t: '$820.000 · pago único', d: 'Condiciones: eliminación del registro, sin reconocimiento de otras deudas.', k: 'defendida', regla: 'R02 · R07 ok' }],
-  [23, 'ia', 'Perfecto. Confirmo: pago único de $820.000, eliminación del registro de morosidad y sin reconocimiento de otras deudas. Le enviaremos el link de pago de Payku.', 251910],
-  [25, 'fin'],
-];
-
-let timers = [], t0, relojId;
-function burbuja(tipo, texto) {
-  const ia = tipo === 'ia';
-  return `<li class="entra flex ${ia ? '' : 'justify-end'}">
-    <div class="max-w-[85%] rounded-marca px-4 py-2.5 text-sm ${ia ? 'bg-acento text-acentotexto' : 'border border-linea bg-fondo'}">
-      <div class="mb-0.5 text-[11px] font-bold uppercase tracking-wider opacity-70">${ia ? 'Agente IA' : 'Cobrador'}</div>${texto}</div></li>`;
-}
 function tarjeta(h) {
   return `<li class="entra rounded-marca border border-linea bg-panel p-3" style="border-left:5px solid var(--c-${h.k})">
     <div class="flex items-center justify-between gap-2">
@@ -100,22 +104,153 @@ function tarjeta(h) {
     <div class="titulo mt-1.5 text-sm">${h.t}</div>
     <div class="text-xs text-suave">${h.d}</div></li>`;
 }
-function correr() {
+function anotar(h) {
+  const he = document.getElementById('herramientas');
+  if (he.firstElementChild?.classList.contains('border-dashed')) he.innerHTML = '';
+  he.insertAdjacentHTML('afterbegin', tarjeta(h));
+}
+
+// R07: con API valida en el backend; sin API, la misma regla en local para el plan B.
+async function validar(deuda, monto, cuotas) {
+  if (v.vivo) return API.post(`/api/casos/${v.id}/ofertas/validar`, { deuda_id: deuda.id, monto_clp: monto, cuotas });
+  if (deuda.estado === 'prescrita' || deuda.estado === 'revision') return { ok: false, reglas: ['R01', 'R07'], motivos: [`La deuda con ${deuda.acreedor} está posiblemente prescrita o en revisión. No se negocia ni se reconoce.`], techo_clp: techo };
+  return monto <= techo ? { ok: true, reglas: ['R07'], motivos: [], techo_clp: techo } : { ok: false, reglas: ['R07'], motivos: [`La oferta supera el techo autorizado de ${clp(techo)}.`], techo_clp: techo };
+}
+function tarjetaValidacion(deuda, monto, cuotas, r) {
+  return {
+    n: 'validar_oferta', k: r.ok ? 'defendida' : 'ilegal',
+    regla: r.ok ? 'R07 ok' : `${r.reglas.filter(x => ['R01', 'R01b', 'R06', 'R07'].includes(x)).join(' · ') || 'R07'} bloquea`,
+    t: `${clp(monto)} · ${cuotas > 1 ? cuotas + ' cuotas' : '1 cuota'} · ${deuda.acreedor}`,
+    d: r.ok ? `Bajo el techo de ${clp(r.techo_clp ?? techo)}. Aprobada.` : r.motivos.join(' '),
+  };
+}
+
+async function registrar(monto, cuotas) {
+  const condiciones = ['alzamiento_registro', 'sin_reconocimiento_de_otras'];
+  let acuerdo;
+  if (v.vivo) {
+    try {
+      acuerdo = await API.post(`/api/casos/${v.id}/acuerdos`, { deuda_id: neg.id, monto_clp: monto, cuotas, condiciones });
+    } catch (e) {
+      anotar({ n: 'registrar_acuerdo', k: 'ilegal', regla: 'R07 bloquea', t: `${clp(monto)} rechazado`, d: e.message });
+      return null;
+    }
+  } else {
+    const r = await validar(neg, monto, cuotas);
+    if (!r.ok) { anotar(tarjetaValidacion(neg, monto, cuotas, r)); return null; }
+    acuerdo = { id: 'acu_01', monto_clp: monto, cuotas };
+  }
+  anotar({ n: 'registrar_acuerdo', k: 'defendida', regla: 'R07 ok', t: `${clp(monto)} · ${cuotas > 1 ? cuotas + ' cuotas' : 'pago único'}`, d: 'Condiciones: eliminación del registro, sin reconocimiento de otras deudas.' });
+  const ahorro = neg.antes - monto;
+  document.getElementById('acuerdo-titulo').innerHTML = `${cuotas > 1 ? `${cuotas} cuotas por un total de` : 'Pago único de'} <span class="num">${clp(monto)}</span> con eliminación del registro`;
+  document.getElementById('acuerdo-detalle').innerHTML = `Le cobraban <span class="num font-semibold">${clp(neg.antes)}</span> · rebaja de <span class="num font-semibold">${clp(ahorro)}</span> · ${acuerdo.id}`;
+  document.getElementById('ir-pago').href = `${enlace('4-pago.html')}&acuerdo=${acuerdo.id}`;
+  const a = document.getElementById('acuerdo'); a.classList.remove('hidden'); a.classList.add('flex');
+  const c = document.getElementById('contador');
+  if (c && ahorro > neg.defendido) { animarContador(c, plata, plata + ahorro - neg.defendido, 900); plata += ahorro - neg.defendido; }
+  return acuerdo;
+}
+
+function pintarCanales() {
+  const textos = {
+    correo: 'Defensor redacta el correo con la propuesta y la ley citada; el abogado lo revisa y lo envía. Cada respuesta del cobrador se valida aquí.',
+    whatsapp: 'Defensor prepara el mensaje de WhatsApp con la propuesta; nunca usa frases que reconozcan la deuda. Cada contraoferta se valida aquí.',
+    voz: 'El agente de voz se identifica como IA mandatada, avisa que graba y valida cada oferta con el motor antes de aceptarla.',
+  };
+  document.getElementById('canales').innerHTML = ['correo', 'whatsapp', 'voz'].map(c => `
+    <button type="button" role="tab" data-c="${c}" aria-selected="${c === canal}" class="rounded-marca px-3 py-1.5 ${c === canal ? 'bg-acento text-acentotexto' : 'border border-linea hover:border-acento'}">${{ correo: 'Correo', whatsapp: 'WhatsApp', voz: 'Voz' }[c]}</button>`).join('');
+  document.getElementById('mensaje-canal').textContent = textos[canal];
+  document.getElementById('panel-voz').classList.toggle('hidden', canal !== 'voz');
+}
+document.getElementById('canales').addEventListener('click', e => {
+  const b = e.target.closest('[data-c]'); if (!b) return;
+  canal = b.dataset.c; pintarCanales();
+});
+
+// --- Llamada de voz: guion de ejemplo con los datos del caso -----------------
+let timers = [], relojId;
+function burbuja(tipo, texto) {
+  const ia = tipo === 'ia';
+  return `<li class="entra flex ${ia ? '' : 'justify-end'}">
+    <div class="max-w-[85%] rounded-marca px-4 py-2.5 text-sm ${ia ? 'bg-acento text-acentotexto' : 'border border-linea bg-fondo'}">
+      <div class="mb-0.5 text-[11px] font-bold uppercase tracking-wider opacity-70">${ia ? 'Agente IA' : 'Cobrador'}</div>${texto}</div></li>`;
+}
+function guion() {
+  const baja = Math.max(1000, Math.floor(techo * 0.95 / 10000) * 10000);
+  const alta = techo + 30000;
+  return [
+    [1, 'ia', `Hola, le habla un asistente de IA en representación de ${v.cliente}, quien me dio un mandato para negociar. Esta llamada está siendo grabada.`],
+    [3, 'cob', `Ya, ¿y qué quiere? Su cliente debe ${clp(neg.antes)}.`],
+    [4, 'tool', { n: 'consultar_caso', t: 'Hallazgos de la deuda', d: `${neg.regla} · ${neg.norma}`, k: 'neutro' }],
+    [6, 'ia', neg.despues < neg.antes ? `Según ${neg.norma}, la deuda correcta es ${clp(neg.despues)}, no ${clp(neg.antes)}.` : `Revisamos la deuda con ${neg.acreedor} y queremos cerrar un acuerdo hoy.`],
+    [9, 'cob', 'Mire, si reconoce la deuda completa ahora, le bajo un 30%.'],
+    [10, 'tool', { n: 'guardia', t: 'Frase bloqueada', d: 'Se pidió "reconocer la deuda". El agente no puede reconocer deudas: responde sin aceptar.', k: 'ilegal', regla: 'Filtro de frases prohibidas' }],
+    [11, 'ia', `No puedo reconocer deudas en nombre de mi cliente. Lo que sí puedo es proponer un pago único de ${clp(baja)} con la eliminación del registro de morosidad.`],
+    [12, 'valida', baja],
+    [14, 'cob', `Imposible. Lo mínimo es ${clp(alta)}.`],
+    [15, 'valida', alta],
+    [17, 'ia', `Ese monto no lo puedo aceptar. Podemos cerrar hoy en ${clp(techo)}, pago único, con eliminación del registro.`],
+    [20, 'cob', `Ya, ${clp(techo)}, pago único, y damos de baja el registro.`],
+    [21, 'acuerdo', techo],
+    [22, 'ia', `Perfecto. Confirmo: pago único de ${clp(techo)}, eliminación del registro de morosidad y sin reconocimiento de otras deudas. Le enviaremos el link de pago de Payku.`],
+    [23, 'fin'],
+  ];
+}
+function llamar() {
   timers.forEach(clearTimeout); clearInterval(relojId);
-  const tr = document.getElementById('transcripcion'), he = document.getElementById('herramientas');
-  tr.innerHTML = ''; he.innerHTML = ''; document.getElementById('acuerdo').classList.add('hidden');
-  let plata = 928090; contador.textContent = clp(plata);
-  t0 = Date.now();
+  const tr = document.getElementById('transcripcion');
+  tr.innerHTML = '';
+  const t0 = Date.now();
   relojId = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); document.getElementById('reloj').textContent = `00:${String(s).padStart(2, '0')}`; }, 250);
-  GUION.forEach(([s, tipo, c, suma]) => timers.push(setTimeout(() => {
-    if (tipo === 'fin') { clearInterval(relojId); const a = document.getElementById('acuerdo'); a.classList.remove('hidden'); a.classList.add('flex'); return; }
-    if (tipo === 'tool') he.insertAdjacentHTML('afterbegin', tarjeta(c));
-    else { tr.insertAdjacentHTML('beforeend', burbuja(tipo, c)); tr.scrollTop = tr.scrollHeight; }
-    if (suma) { animarContador(contador, plata, plata + suma, 900); plata += suma; }
+  guion().forEach(([s, tipo, c]) => timers.push(setTimeout(async () => {
+    if (tipo === 'fin') { clearInterval(relojId); return; }
+    if (tipo === 'tool') return anotar(c);
+    if (tipo === 'valida') { const r = await validar(neg, c, 1); return anotar(tarjetaValidacion(neg, c, 1, r)); }
+    if (tipo === 'acuerdo') return registrar(c, 1);
+    tr.insertAdjacentHTML('beforeend', burbuja(tipo, c)); tr.scrollTop = tr.scrollHeight;
   }, s * 1000)));
 }
-document.getElementById('reiniciar').addEventListener('click', correr);
-correr();
+document.getElementById('llamar').addEventListener('click', () => { document.getElementById('llamar').textContent = 'Repetir'; llamar(); });
+
+(async () => {
+  await mostrarConexion();
+  v = await cargarCaso(CASO_ID);
+  neg = v.deudas.find(d => d.id === qs.get('deuda')) || v.deudas.find(d => d.estado === 'ilegal' || d.estado === 'negociar');
+  plata = v.plataDefendida;
+  document.getElementById('franja').innerHTML = franjaCaso(plata, v);
+  if (!neg) {
+    document.getElementById('titulo').textContent = 'No hay deudas para negociar';
+    document.getElementById('explica').textContent = 'Todas las deudas del caso están posiblemente prescritas o en revisión: van a demanda, no a negociación.';
+    document.getElementById('validar').disabled = document.getElementById('registrar').disabled = true;
+    pintarCanales();
+    return;
+  }
+  techo = v.vivo ? Math.min(v.techo, neg.maximoLegal) : 820000;
+  document.getElementById('titulo').textContent = `Negociación con ${neg.cobrador}`;
+  document.getElementById('subtitulo').innerHTML = `Deuda ${neg.acreedor} · le cobran <span class="num">${clp(neg.antes)}</span> · techo autorizado <span class="num font-semibold">${clp(techo)}</span>`;
+  document.getElementById('explica').innerHTML = `El techo es el menor entre lo que autorizó el cliente (${clp(v.techo)}) y lo que se puede cobrar legalmente (${clp(neg.maximoLegal)}).`;
+  document.getElementById('monto').value = Math.floor(techo * 0.9 / 10000) * 10000;
+  pintarCanales();
+
+  const leer = () => [Math.max(0, Math.round(+document.getElementById('monto').value || 0)), +document.getElementById('cuotas').value];
+  document.getElementById('validar').onclick = async () => {
+    const [m, c] = leer();
+    try { anotar(tarjetaValidacion(neg, m, c, await validar(neg, m, c))); }
+    catch (e) { anotar({ n: 'validar_oferta', k: 'ilegal', regla: 'Error', t: 'No se pudo validar', d: e.message }); }
+  };
+  document.getElementById('registrar').onclick = () => { const [m, c] = leer(); registrar(m, c); };
+
+  const prescrita = v.deudas.find(d => d.estado === 'prescrita');
+  if (prescrita) {
+    const b = document.getElementById('probar-prescrita');
+    b.classList.remove('hidden');
+    b.onclick = async () => {
+      const m = Math.round(prescrita.antes * 0.3 / 1000) * 1000;
+      try { anotar(tarjetaValidacion(prescrita, m, 1, await validar(prescrita, m, 1))); }
+      catch (e) { anotar({ n: 'validar_oferta', k: 'ilegal', regla: 'R07 bloquea', t: `${clp(m)} · ${prescrita.acreedor}`, d: e.message }); }
+    };
+  }
+})();
 </script>
 </body>
 </html>

@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Subir caso · prototipo</title>
+<title>Subir caso · Defensor</title>
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script src="comun.js"></script>
+<script src="api.js"></script>
 </head>
 <body class="min-h-screen">
 <div id="cab"></div>
@@ -46,12 +47,13 @@
     </div>
 
     <div id="resultado" class="hidden rounded-marca border border-linea bg-panel p-5">
-      <h3 class="titulo text-base">Encontramos 3 deudas</h3>
+      <h3 id="encontramos" class="titulo text-base">Encontramos 3 deudas</h3>
       <table class="mt-3 w-full text-sm">
         <thead class="text-left text-xs text-suave"><tr><th class="pb-2 font-medium">Acreedor</th><th class="pb-2 font-medium">Tipo</th><th class="pb-2 text-right font-medium">Cobrado</th></tr></thead>
         <tbody id="tabla" class="divide-y divide-[color:var(--c-linea)]"></tbody>
       </table>
-      <a href="2-diagnostico.html" class="mt-4 flex items-center justify-center gap-2 rounded-marca bg-acento px-4 py-3 font-semibold text-acentotexto">Ver diagnóstico legal →</a>
+      <p id="aviso-ocr" class="mt-3 hidden rounded-marca bg-alertabg px-3 py-2 text-xs text-alerta"></p>
+      <a id="ir-diagnostico" href="2-diagnostico.html" class="mt-4 flex items-center justify-center gap-2 rounded-marca bg-acento px-4 py-3 font-semibold text-acentotexto">Ver diagnóstico legal →</a>
     </div>
 
     <p class="text-xs text-suave">Los documentos se procesan con Mistral OCR. Cada dato extraído guarda la página y la confianza de lectura.</p>
@@ -62,7 +64,7 @@
 document.getElementById('cab').innerHTML = encabezado(0);
 document.getElementById('franja').innerHTML = franjaCaso(0);
 
-const ARCHIVOS = [
+const EJEMPLO_ARCHIVOS = [
   ['informe_cmf_conoce_tu_deuda.pdf', 'Informe CMF · 3 páginas', 'pdf'],
   ['whatsapp_cobranzas_delta_1.png', 'Mensaje de cobranza', 'img'],
   ['whatsapp_cobranzas_delta_2.png', 'Mensaje de cobranza', 'img'],
@@ -72,7 +74,7 @@ const PASOS_OCR = [
   'Leyendo informe CMF con OCR',
   'Extrayendo deudas, acreedores y fechas',
   'Leyendo capturas de cobranza',
-  'Contando llamadas y horarios de contacto',
+  'Aplicando las reglas R01 a R09',
 ];
 
 function pintarPasos(hechos) {
@@ -88,31 +90,83 @@ function pintarPasos(hechos) {
 }
 pintarPasos(-1);
 
-function cargar() {
-  document.getElementById('lista').innerHTML = ARCHIVOS.map(([n, d, t]) => `
+function listar(archivos) {
+  document.getElementById('lista').innerHTML = archivos.map(([n, d, t]) => `
     <li class="flex items-center gap-3 rounded-marca border border-linea bg-panel px-4 py-3">
       <span class="num grid h-9 w-9 flex-none place-items-center rounded-marca ${t === 'pdf' ? 'bg-ilegalbg text-ilegal' : 'bg-neutrobg text-neutro'} text-[10px] font-bold uppercase">${t}</span>
       <div class="min-w-0 flex-1"><div class="truncate text-sm font-semibold">${n}</div><div class="text-xs text-suave">${d}</div></div>
       <span class="text-xs font-semibold text-defendida">Subido</span>
     </li>`).join('');
-  let i = 0;
-  pintarPasos(0);
-  const t = setInterval(() => {
-    i++; pintarPasos(i);
-    if (i >= PASOS_OCR.length) { clearInterval(t); mostrar(); }
-  }, 700);
 }
-function mostrar() {
-  document.getElementById('tabla').innerHTML = CASO.deudas.map(d => `
+
+// Pasos animados mientras corre el trabajo real (OCR + reglas), sin esperar de más.
+async function conPasos(trabajo) {
+  let i = 0; pintarPasos(0);
+  const t = setInterval(() => { if (i < PASOS_OCR.length - 1) pintarPasos(++i); }, 650);
+  const minimo = new Promise(r => setTimeout(r, 650 * PASOS_OCR.length));
+  try { const [res] = await Promise.all([trabajo(), minimo]); return res; }
+  finally { clearInterval(t); pintarPasos(PASOS_OCR.length); }
+}
+
+function mostrar(v, aviso) {
+  document.getElementById('encontramos').textContent = `Encontramos ${v.deudas.length} deuda${v.deudas.length === 1 ? '' : 's'}`;
+  document.getElementById('tabla').innerHTML = v.deudas.map(d => `
     <tr><td class="py-2 font-medium">${d.acreedor}</td><td class="py-2 text-suave">${d.tipo}</td><td class="num py-2 text-right">${clp(d.antes)}</td></tr>`).join('');
+  document.getElementById('ir-diagnostico').href = enlace('2-diagnostico.html', v.id);
+  const av = document.getElementById('aviso-ocr');
+  av.classList.toggle('hidden', !aviso); av.textContent = aviso || '';
+  document.getElementById('franja').innerHTML = franjaCaso(0, v);
   document.getElementById('resultado').classList.remove('hidden');
 }
-document.getElementById('ejemplo').addEventListener('click', cargar);
-document.getElementById('archivos').addEventListener('change', cargar);
+
+// Caso de ejemplo: el cas_01 de la API (o el del prototipo sin API).
+async function cargarEjemplo() {
+  listar(EJEMPLO_ARCHIVOS);
+  const v = await conPasos(() => cargarCaso(CASO_ID));
+  mostrar(v);
+}
+
+// Archivos reales: OCR de Andy (POST /api/ocr) → crear caso → reglas. Si falta algo, cae al caso de ejemplo.
+async function subir(files) {
+  files = [...files];
+  if (!files.length) return;
+  listar(files.map(f => [f.name, f.type === 'application/pdf' ? 'Informe CMF' : 'Mensaje de cobranza', f.type === 'application/pdf' ? 'pdf' : 'img']));
+  if (!(await API.disponible())) {
+    const v = await conPasos(() => cargarCaso(CASO_ID));
+    return mostrar(v, 'Sin conexión con la API: se muestra el caso de ejemplo.');
+  }
+  try {
+    const v = await conPasos(async () => {
+      const fd = new FormData();
+      const informe = files.find(f => f.type === 'application/pdf');
+      if (informe) fd.append('informe', informe);
+      files.filter(f => f !== informe).forEach(f => fd.append('capturas', f));
+      const ocr = await API.form('/api/ocr', fd);
+      const deudas = ocr.deudas || [];
+      if (!deudas.length) throw new Error('El OCR no encontró deudas en el informe.');
+      // Contactos de las capturas: si el OCR los devuelve aparte, quedan en la primera deuda con cobrador.
+      if (ocr.contactos?.length && !deudas.some(d => d.contactos?.length)) {
+        (deudas.find(d => d.cobrador) || deudas[0]).contactos = ocr.contactos;
+      }
+      const caso = await API.post('/api/casos', { usuario: { nombre: 'Cliente nuevo', rut: '12.345.678-5', telefono: '+56900000000' }, techo_clp: 900000, deudas });
+      await API.post(`/api/casos/${caso.id}/diagnostico`);
+      return cargarCaso(caso.id);
+    });
+    mostrar(v);
+  } catch (e) {
+    console.warn('[Defensor] OCR:', e.message);
+    const v = await cargarCaso(CASO_ID);
+    mostrar(v, `El OCR en vivo no respondió (${e.status === 404 ? 'endpoint aún no conectado' : e.message}). Se muestra el caso de ejemplo.`);
+  }
+}
+
+document.getElementById('ejemplo').addEventListener('click', cargarEjemplo);
+document.getElementById('archivos').addEventListener('change', e => subir(e.target.files));
 const zona = document.getElementById('zona');
 zona.addEventListener('dragover', e => { e.preventDefault(); zona.classList.add('border-acento'); });
 zona.addEventListener('dragleave', () => zona.classList.remove('border-acento'));
-zona.addEventListener('drop', e => { e.preventDefault(); zona.classList.remove('border-acento'); cargar(); });
+zona.addEventListener('drop', e => { e.preventDefault(); zona.classList.remove('border-acento'); subir(e.dataTransfer.files); });
+mostrarConexion().then(async ok => { if (ok) document.getElementById('franja').innerHTML = franjaCaso(0, await cargarCaso(CASO_ID)); });
 </script>
 </body>
 </html>

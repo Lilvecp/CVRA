@@ -1,7 +1,14 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
 <title>Bandeja del estudio</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script src="comun.js"></script>
+<script src="api.js"></script>
+</head>
+<body class="min-h-screen">
 
 <div id="cab"></div>
 
@@ -35,80 +42,78 @@
       <tbody id="filas" class="divide-y divide-[color:var(--c-linea)]"></tbody>
     </table>
   </section>
-  <p class="text-xs text-suave">Los casos distintos de Andrés V. son 99 casos sintéticos generados por API para mostrar la vista del estudio. No son clientes reales.</p>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <p id="nota" class="text-xs text-suave">Cargando casos…</p>
+    <button id="reiniciar" type="button" class="hidden rounded-marca border border-linea bg-panel px-3 py-1.5 text-xs font-semibold text-suave hover:border-acento">Reiniciar demo</button>
+  </div>
 </main>
 
 <script>
 document.getElementById('cab').innerHTML = encabezado(-1);
 
-let semilla = 7;
-const rnd = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
-const NOMBRES = ['Camila','Jorge','Valentina','Luis','Francisca','Matías','Constanza','Pedro','Daniela','Felipe','Javiera','Rodrigo','Catalina','Sebastián','Fernanda','Cristián','Paula','Diego','Carolina','Tomás'];
-const APELL = 'ABCDFGHLMNOPRSTV';
-const CANALES = ['correo', 'WhatsApp', 'voz'];
 const ESTADO_CASO = {
   analizado: ['Diagnóstico listo', 'neutro'],
   revision: ['Revisión del abogado', 'alerta'],
   negociando: ['Negociando', 'neutro'],
   pagado: ['Pagado y cerrado', 'defendida'],
 };
-// prescripcion: 'cumplida' | días para cumplir el plazo | null
-const casos = [{ id: 'cas_01', cliente: 'Andrés V.', deudas: 3, pres: 1, ileg: 1, interr: 0, prescripcion: 'cumplida', estado: 'analizado', plata: 928090, real: true }];
-for (let i = 2; i <= 100; i++) {
-  const pres = rnd() < .3 ? 1 + (rnd() < .2) : 0;
-  const ileg = rnd() < .45 ? 1 + Math.floor(rnd() * 2) : 0;
-  const interr = pres && rnd() < .3 ? 1 : 0;
-  const tmc = rnd() < .14 ? 1 : 0;
-  const pronto = !pres && rnd() < .16 ? Math.floor(8 + rnd() * 80) : null;
-  let est = ['analizado', 'negociando', 'pagado'][Math.floor(rnd() * 3)];
-  if (interr) est = 'revision';
-  const plata = Math.round((pres * (300000 + rnd() * 1200000) + ileg * (20000 + rnd() * 140000) + (est === 'pagado' ? rnd() * 300000 : 0)) / 10) * 10;
-  casos.push({ id: 'cas_' + String(i).padStart(3, '0'), cliente: NOMBRES[Math.floor(rnd() * 20)] + ' ' + APELL[Math.floor(rnd() * 16)] + '.',
-    deudas: 1 + Math.floor(rnd() * 5), pres, ileg, interr, tmc, prescripcion: pres ? 'cumplida' : pronto, estado: est,
-    canal: est === 'negociando' ? CANALES[Math.floor(rnd() * 3)] : null, plata });
+
+// Plan B sin API: los mismos 100 casos de ejemplo del prototipo.
+function casosEjemplo() {
+  let semilla = 7;
+  const rnd = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
+  const NOMBRES = ['Camila','Jorge','Valentina','Luis','Francisca','Matías','Constanza','Pedro','Daniela','Felipe','Javiera','Rodrigo','Catalina','Sebastián','Fernanda','Cristián','Paula','Diego','Carolina','Tomás'];
+  const APELL = 'ABCDFGHLMNOPRSTV';
+  const CANALES = ['correo', 'WhatsApp', 'voz'];
+  const lista = [{ id: 'cas_01', cliente: 'Andrés V.', deudas: 3, pres: 1, ileg: 1, interr: 0, tmc: 0, prescripcion: 'cumplida', estado: 'analizado', plata: 928090, real: true }];
+  for (let i = 2; i <= 100; i++) {
+    let pres = rnd() < .3 ? 1 + (rnd() < .2) : 0;
+    const ileg = rnd() < .45 ? 1 + Math.floor(rnd() * 2) : 0;
+    const interr = pres && rnd() < .3 ? 1 : 0;
+    if (interr) pres -= 1;  // una deuda con reconocimiento pasa a revisión, ya no cuenta como posiblemente prescrita
+    const tmc = rnd() < .14 ? 1 : 0;
+    const pronto = !pres && !interr && rnd() < .16 ? Math.floor(8 + rnd() * 80) : null;
+    let est = ['analizado', 'negociando', 'pagado'][Math.floor(rnd() * 3)];
+    if (interr) est = 'revision';
+    const plata = Math.round((pres * (300000 + rnd() * 1200000) + ileg * (20000 + rnd() * 140000) + (est === 'pagado' ? rnd() * 300000 : 0)) / 10) * 10;
+    lista.push({ id: 'cas_' + String(i).padStart(3, '0'), cliente: NOMBRES[Math.floor(rnd() * 20)] + ' ' + APELL[Math.floor(rnd() * 16)] + '.',
+      deudas: 1 + Math.floor(rnd() * 5), pres, ileg, interr, tmc, prescripcion: pres ? 'cumplida' : pronto, estado: est,
+      canal: est === 'negociando' ? CANALES[Math.floor(rnd() * 3)] : null, plata, real: false });
+  }
+  return lista;
 }
 
+// Con API: GET /api/estudio/casos (+ los hallazgos de cada caso para contar cobros ilegales).
+async function casosApi() {
+  let filas = await API.get('/api/estudio/casos');
+  if (filas.length < 2) {
+    await API.post('/api/demo/sinteticos?n=99&semilla=42').catch(e => console.warn('[Defensor] sin casos sintéticos:', e.message));
+    filas = await API.get('/api/estudio/casos');
+  }
+  const diags = await Promise.all(filas.map(f => API.get(`/api/casos/${f.caso_id}/diagnostico`).catch(() => [])));
+  return filas.map((f, i) => {
+    const hs = diags[i] || [];
+    const dias = f.plazos_por_vencer.map(p => p.dias_restantes).sort((a, b) => a - b)[0];
+    let estado = { nuevo: 'analizado', analizado: 'analizado', negociando: 'negociando', acordado: 'negociando', pagado: 'pagado' }[f.estado] || 'analizado';
+    if (f.interrupciones_r01b && estado === 'analizado') estado = 'revision';
+    return {
+      id: f.caso_id, cliente: sinSimulado(f.nombre) || f.caso_id, deudas: f.deudas,
+      pres: f.posiblemente_prescritas, interr: f.interrupciones_r01b,
+      ileg: hs.filter(h => SALIDAS_ILEGALES.has(h.salida) && h.salida !== 'intereses_excesivos').length,
+      tmc: f.intereses_sobre_tmc ?? hs.filter(h => h.salida === 'intereses_excesivos').length,
+      prescripcion: f.posiblemente_prescritas ? 'cumplida' : dias ?? null,
+      estado, canal: null, plata: f.plata_defendida_clp, real: !f.simulado,
+    };
+  });
+}
+
+let casos = [];
+let filtro = 'todos';
 const sum = (f) => casos.reduce((s, c) => s + f(c), 0);
-const nPres = sum(c => c.interr ? 0 : c.pres), nInterr = sum(c => c.interr), nPronto = casos.filter(c => typeof c.prescripcion === 'number' && c.prescripcion <= 60).length;
-
-document.getElementById('kpis').innerHTML = [
-  ['Casos activos', casos.length, '1 real · 99 simulados', 'texto', false],
-  ['Plata defendida', clp(sum(c => c.plata)), 'Deudas posiblemente prescritas y cobros ilegales', 'defendida', true],
-  ['Deudas posiblemente prescritas', nPres, `No se negocian: van a demanda. Otras ${nInterr} en revisión por posible interrupción`, 'prescrita', false],
-  ['Cobros ilegales detectados', sum(c => c.ileg + (c.tmc || 0)), `En ${casos.filter(c => c.ileg || c.tmc).length} casos: gastos sobre el tope, cobranza abusiva o interés sobre la tasa máxima`, 'ilegal', false],
-].map(([t, v, d, k, destacado]) => `
-  <div class="rounded-marca p-4 ${destacado ? 'bg-defendidabg' : 'border border-linea bg-panel'}">
-    <div class="text-xs font-semibold uppercase tracking-wider ${destacado ? 'text-defendida' : 'text-suave'}">${t}</div>
-    <div class="num mt-1 text-3xl font-bold text-${k}">${v}</div>
-    <div class="text-xs ${destacado ? 'text-defendida' : 'text-suave'}">${d}</div>
-  </div>`).join('');
-
-const ACCIONES = [
-  { id: 'pres', k: 'prescrita', n: nPres, titulo: 'deudas posiblemente prescritas sin reconocimiento', texto: 'Plazo cumplido y sin demanda notificada. Listas para que el abogado alegue la prescripción.', boton: `Generar ${nPres} borradores de demanda`, hecho: `${nPres} borradores listos para firma` },
-  { id: 'interr', k: 'alerta', n: nInterr, titulo: 'casos con posible interrupción', texto: 'El deudor escribió por WhatsApp o pidió repactar después del vencimiento (R01b). Lo decide el abogado.', boton: 'Abrir para revisión', hecho: 'Asignados a revisión' },
-  { id: 'pronto', k: 'neutro', n: nPronto, titulo: 'deudas cumplen el plazo en menos de 60 días', texto: 'Avisar al cliente que no reconozca ni repacte la deuda hasta que se cumpla el plazo.', boton: `Enviar ${nPronto} avisos`, hecho: `${nPronto} avisos enviados` },
-];
-function pintarAcciones(hechos = {}) {
-  document.getElementById('acciones').innerHTML = ACCIONES.map(a => `
-    <div class="grid content-start gap-2 rounded-marca border border-linea bg-panel p-4" style="border-left:5px solid var(--c-${a.k})">
-      <div class="flex items-baseline gap-2"><span class="num text-3xl font-bold text-${a.k}">${a.n}</span><span class="titulo text-sm">${a.titulo}</span></div>
-      <p class="text-xs text-suave">${a.texto}</p>
-      ${hechos[a.id]
-        ? `<span class="justify-self-start rounded-marca bg-defendidabg px-3 py-1.5 text-xs font-semibold text-defendida">✓ ${a.hecho}</span>`
-        : `<button type="button" data-a="${a.id}" class="justify-self-start rounded-marca bg-acento px-3 py-1.5 text-xs font-semibold text-acentotexto">${a.boton}</button>`}
-    </div>`).join('');
-}
-const hechos = {};
-document.getElementById('acciones').addEventListener('click', e => {
-  const b = e.target.closest('[data-a]'); if (!b) return;
-  b.textContent = 'Generando…'; b.disabled = true;
-  setTimeout(() => { hechos[b.dataset.a] = true; pintarAcciones(hechos); }, 900);
-});
-pintarAcciones();
 
 const FILTROS = [
   ['todos', 'Todos', () => true],
-  ['pres', 'Posiblemente prescritas', c => c.pres > 0 && !c.interr],
+  ['pres', 'Posiblemente prescritas', c => c.pres > 0],
   ['interr', 'Revisión del abogado', c => c.interr > 0],
   ['pronto', 'Prescriben pronto', c => typeof c.prescripcion === 'number' && c.prescripcion <= 60],
   ['ileg', 'Cobros ilegales', c => c.ileg > 0],
@@ -116,7 +121,53 @@ const FILTROS = [
   ['negociando', 'Negociando', c => c.estado === 'negociando'],
   ['pagado', 'Cerrados', c => c.estado === 'pagado'],
 ];
-let filtro = 'todos';
+
+function pintarTodo() {
+  const nPres = sum(c => c.pres), nInterr = sum(c => c.interr);
+  const nPronto = casos.filter(c => typeof c.prescripcion === 'number' && c.prescripcion <= 60).length;
+  const nReales = casos.filter(c => c.real).length;
+  const nIleg = sum(c => c.ileg + (c.tmc || 0)), casosIleg = casos.filter(c => c.ileg || c.tmc).length;
+
+  document.getElementById('kpis').innerHTML = [
+    ['Casos activos', casos.length, `${nReales} real${nReales === 1 ? '' : 'es'} · ${casos.length - nReales} simulados`, 'texto', false],
+    ['Plata defendida', clp(sum(c => c.plata)), 'Deudas posiblemente prescritas y cobros ilegales', 'defendida', true],
+    ['Deudas posiblemente prescritas', nPres, `No se negocian: van a demanda. Otras ${nInterr} en revisión por posible interrupción`, 'prescrita', false],
+    ['Cobros ilegales detectados', nIleg, `En ${casosIleg} casos: gastos sobre el tope, cobranza abusiva o interés sobre la tasa máxima`, 'ilegal', false],
+  ].map(([t, v, d, k, destacado]) => `
+    <div class="rounded-marca p-4 ${destacado ? 'bg-defendidabg' : 'border border-linea bg-panel'}">
+      <div class="text-xs font-semibold uppercase tracking-wider ${destacado ? 'text-defendida' : 'text-suave'}">${t}</div>
+      <div class="num mt-1 text-3xl font-bold text-${k}">${v}</div>
+      <div class="text-xs ${destacado ? 'text-defendida' : 'text-suave'}">${d}</div>
+    </div>`).join('');
+
+  const ACCIONES = [
+    { id: 'pres', k: 'prescrita', n: nPres, titulo: 'deudas posiblemente prescritas sin reconocimiento', texto: 'Plazo cumplido y sin demanda notificada. Listas para que el abogado alegue la prescripción.', boton: `Generar ${nPres} borradores de demanda`, hecho: `${nPres} borradores listos para firma` },
+    { id: 'interr', k: 'alerta', n: nInterr, titulo: 'deudas con posible interrupción', texto: 'El deudor escribió por WhatsApp o pidió repactar después del vencimiento (R01b). Lo decide el abogado.', boton: 'Abrir para revisión', hecho: 'Asignados a revisión' },
+    { id: 'pronto', k: 'neutro', n: nPronto, titulo: 'casos cumplen el plazo en menos de 60 días', texto: 'Avisar al cliente que no reconozca ni repacte la deuda hasta que se cumpla el plazo.', boton: `Enviar ${nPronto} avisos`, hecho: `${nPronto} avisos enviados` },
+  ];
+  const hechos = {};
+  const pintarAcciones = () => {
+    document.getElementById('acciones').innerHTML = ACCIONES.map(a => `
+      <div class="grid content-start gap-2 rounded-marca border border-linea bg-panel p-4" style="border-left:5px solid var(--c-${a.k})">
+        <div class="flex items-baseline gap-2"><span class="num text-3xl font-bold text-${a.k}">${a.n}</span><span class="titulo text-sm">${a.titulo}</span></div>
+        <p class="text-xs text-suave">${a.texto}</p>
+        ${hechos[a.id]
+          ? `<span class="justify-self-start rounded-marca bg-defendidabg px-3 py-1.5 text-xs font-semibold text-defendida">✓ ${a.hecho}</span>`
+          : `<button type="button" data-a="${a.id}" class="justify-self-start rounded-marca bg-acento px-3 py-1.5 text-xs font-semibold text-acentotexto">${a.boton}</button>`}
+      </div>`).join('');
+  };
+  document.getElementById('acciones').onclick = e => {
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    b.textContent = 'Generando…'; b.disabled = true;
+    setTimeout(() => { hechos[b.dataset.a] = true; pintarAcciones(); }, 900);
+  };
+  pintarAcciones();
+
+  const real = casos.find(c => c.real);
+  document.getElementById('nota').textContent = `${real ? `Los casos distintos de ${real.cliente} son` : 'Son'} ${casos.length - nReales} casos sintéticos generados por API para mostrar la vista del estudio. No son clientes reales.`;
+  pintarFiltros(); pintarFilas();
+}
+
 function pintarFiltros() {
   document.getElementById('filtros').innerHTML = '<span class="text-xs font-semibold uppercase tracking-wider text-suave">Casos</span>' + FILTROS.map(([k, n, f]) => `
     <button type="button" data-f="${k}" aria-pressed="${filtro === k}"
@@ -124,7 +175,7 @@ function pintarFiltros() {
       ${n} <span class="num opacity-70">${casos.filter(f).length}</span></button>`).join('');
 }
 function celdaPrescripcion(c) {
-  if (c.interr) return '<span class="text-xs font-semibold text-alerta">Posible interrupción</span>';
+  if (c.interr && !c.pres) return '<span class="text-xs font-semibold text-alerta">Posible interrupción</span>';
   if (c.prescripcion === 'cumplida') return '<span class="text-xs font-semibold text-prescrita">Plazo cumplido</span>';
   if (typeof c.prescripcion === 'number') return `<span class="text-xs ${c.prescripcion <= 60 ? 'font-semibold text-texto' : 'text-suave'}">Cumple en <span class="num">${c.prescripcion}</span> días</span>`;
   return '<span class="text-xs text-suave">—</span>';
@@ -135,13 +186,16 @@ function pintarFilas() {
     const [txt, k] = ESTADO_CASO[c.estado];
     const chips = [
       c.pres ? `<span class="rounded-marca bg-prescritabg px-2 py-0.5 text-xs font-semibold text-prescrita">${c.pres} posiblemente prescrita${c.pres > 1 ? 's' : ''}</span>` : '',
+      c.interr ? `<span class="rounded-marca bg-alertabg px-2 py-0.5 text-xs font-semibold text-alerta">${c.interr} posible interrupción</span>` : '',
       c.ileg ? `<span class="rounded-marca bg-ilegalbg px-2 py-0.5 text-xs font-semibold text-ilegal">${c.ileg} cobro${c.ileg > 1 ? 's' : ''} ilegal${c.ileg > 1 ? 'es' : ''}</span>` : '',
       c.tmc ? `<span class="rounded-marca bg-alertabg px-2 py-0.5 text-xs font-semibold text-alerta">interés sobre tasa máxima</span>` : '',
     ].filter(Boolean).join(' ') || '<span class="text-xs text-suave">Sin hallazgos</span>';
+    const destino = c.real ? '1-subir.html' : '2-diagnostico.html';
+    const href = vivo ? enlace(destino, c.id) : (c.real ? destino : '#');
     return `
     <tr class="${c.real ? 'bg-defendidabg' : ''} hover:bg-fondo">
       <td class="px-4 py-3">
-        <a href="${c.real ? '1-subir.html' : '#'}" class="font-semibold hover:underline">${c.cliente}</a>
+        <a href="${href}" class="font-semibold hover:underline">${c.cliente}</a>
         ${c.real ? '<span class="ml-2 rounded-marca bg-acento px-1.5 py-0.5 text-[10px] font-bold text-acentotexto">DEMO</span>' : ''}
         <div class="num text-xs text-suave">${c.id}</div>
       </td>
@@ -157,5 +211,28 @@ document.getElementById('filtros').addEventListener('click', e => {
   const b = e.target.closest('[data-f]'); if (!b) return;
   filtro = b.dataset.f; pintarFiltros(); pintarFilas();
 });
-pintarFiltros(); pintarFilas();
+
+let vivo = false;
+(async () => {
+  vivo = await mostrarConexion();
+  try {
+    casos = vivo ? await casosApi() : casosEjemplo();
+  } catch (e) {
+    console.warn('[Defensor] bandeja sin API:', e.message);
+    vivo = false; casos = casosEjemplo();
+  }
+  pintarTodo();
+  if (vivo) {
+    const b = document.getElementById('reiniciar');
+    b.classList.remove('hidden');
+    b.onclick = async () => {
+      b.textContent = 'Reiniciando…'; b.disabled = true;
+      await API.post('/api/demo/reiniciar');
+      await API.post('/api/demo/sinteticos?n=99&semilla=42');
+      location.reload();
+    };
+  }
+})();
 </script>
+</body>
+</html>

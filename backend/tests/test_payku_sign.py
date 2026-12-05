@@ -43,3 +43,10 @@ def test_vector_oficial_payku():
 def test_valores_codificados_como_php_y_objetos_excluidos():
     cadena = cadena_a_firmar("/api/x", {"b": "a b~c", "a": [1, 2], "c": {"k": 1}})
     assert cadena == "%2Fapi%2Fx&b=a+b%7Ec"
+
+
+def test_verificar_rechaza_firmas_mal_formadas():
+    f = firmar("/api/transaction", PARAMS, "t")
+    assert verificar("/api/transaction", PARAMS, "t", f.upper())
+    assert not verificar("/api/transaction", PARAMS, "t", "zz" * 32)
+    assert not verificar("/api/transaction", PARAMS, "t", "abc")

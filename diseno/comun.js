@@ -133,22 +133,27 @@ const CASO = {
 
 const ESTADOS = {
   prescrita: { etiqueta: 'Posiblemente prescrita', color: 'prescrita' },
+  revision: { etiqueta: 'Revisión del abogado', color: 'alerta' },
   ilegal: { etiqueta: 'Cobro ilegal', color: 'ilegal' },
   recalculada: { etiqueta: 'Recalculada', color: 'alerta' },
   negociar: { etiqueta: 'A negociar', color: 'neutro' },
 };
 
 const PASOS = [
-  ['1-subir.html', 'Subir'], ['2-diagnostico.html', 'Diagnóstico'], ['3-llamada.html', 'Llamada'],
+  ['1-subir.html', 'Subir'], ['2-diagnostico.html', 'Diagnóstico'], ['3-llamada.html', 'Negociación'],
   ['4-pago.html', 'Pago'], ['5-cerrado.html', 'Cerrado'],
 ];
+
+// El caso viaja entre pantallas con ?caso=cas_01 (por defecto, el caso real de la demo).
+const CASO_ID = new URLSearchParams(location.search).get('caso') || 'cas_01';
+const enlace = (href, casoId = CASO_ID) => `${href}?caso=${encodeURIComponent(casoId)}`;
 
 function encabezado(pasoActual) {
   const pasos = pasoActual < 0 ? '' : `
     <nav class="hidden items-center gap-1 text-sm md:flex" aria-label="Pasos del caso">
       ${PASOS.map(([href, nombre], i) => {
         const cls = i < pasoActual ? 'opacity-90 hover:opacity-100' : i === pasoActual ? 'bg-acento text-acentotexto' : 'opacity-55 hover:opacity-80';
-        return `<a href="${href}" class="flex items-center gap-1.5 rounded-marca px-3 py-1.5 font-semibold ${cls}">
+        return `<a href="${enlace(href)}" class="flex items-center gap-1.5 rounded-marca px-3 py-1.5 font-semibold ${cls}">
           <span class="num text-xs">${i < pasoActual ? '✓' : i + 1}</span>${nombre}</a>`;
       }).join('')}
     </nav>`;
@@ -164,6 +169,7 @@ function encabezado(pasoActual) {
       </a>
       ${pasos}
       <div class="flex items-center gap-3 text-sm">
+        <span id="conexion" class="hidden"></span>
         <div class="hidden text-right sm:block">
           <div class="font-semibold">${CASO.estudio}</div>
           <div class="text-xs opacity-70">${CASO.abogada}</div>
@@ -174,14 +180,14 @@ function encabezado(pasoActual) {
   </header>`;
 }
 
-function franjaCaso(plataDefendida) {
+function franjaCaso(plataDefendida, v = null) {
   return `
   <div class="border-b border-linea bg-panel">
     <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
       <div class="min-w-0">
         <a href="index.html" class="text-xs font-medium text-suave hover:underline">← Bandeja del estudio</a>
-        <h1 class="titulo text-2xl">Caso ${CASO.cliente}</h1>
-        <div class="text-xs text-suave"><span class="num">${CASO.id}</span> · RUT <span class="num">${CASO.rut}</span> · Poder simple ante notario del 05-12-2026</div>
+        <h1 class="titulo text-2xl">Caso ${v ? v.cliente : CASO.cliente}</h1>
+        <div class="text-xs text-suave"><span class="num">${v ? v.id : CASO.id}</span> · RUT <span class="num">${v ? v.rut : CASO.rut}</span> · ${v && v.vivo ? (v.simulado ? 'Caso simulado' : 'Caso real de la demo') : 'Poder simple ante notario del 05-12-2026'}</div>
       </div>
       <div class="rounded-marca bg-defendidabg px-4 py-2 text-right text-defendida">
         <div class="text-[11px] font-bold uppercase tracking-wider">Plata defendida</div>

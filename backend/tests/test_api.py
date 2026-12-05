@@ -155,3 +155,52 @@ def test_sinteticos_para_la_bandeja(client):
     assert [f["plata_en_juego_clp"] for f in otra] == [f["plata_en_juego_clp"] for f in filas]
     bandeja = client.get("/api/estudio/casos").json()
     assert len(bandeja) == 201 and sum(not f["simulado"] for f in bandeja) == 1
+
+
+def test_cliente_no_puede_marcar_un_caso_como_simulado(client):
+    c = client.post("/api/casos", json={"usuario": {"rut": "1-9", "telefono": "+56911111111"}, "simulado": True}).json()
+    assert c["simulado"] is False
+
+
+def test_persistencia_sobrevive_reinicio(tmp_path, monkeypatch):
+    import app.main as m
+    from app.eventos.store import store
+    db = tmp_path / "defensor.db"
+    monkeypatch.setattr(m, "DB_PATH", str(db))
+    store.reiniciar()
+    with TestClient(m.app) as c:
+        a = c.post("/api/casos/cas_01/acuerdos", json={"deuda_id": "deu_01", "monto_clp": 600_000}).json()
+        eventos = len(c.get("/api/casos/cas_01/timeline").json())
+    store.reiniciar()  # simula que el proceso murió
+    with TestClient(m.app) as c:  # no vuelve a sembrar: carga lo guardado
+        caso = c.get("/api/casos/cas_01/completo").json()
+        assert caso["caso"]["estado"] == "acordado"
+        assert [x["id"] for x in caso["acuerdos"]] == [a["id"]]
+        assert len(caso["eventos"]) == eventos
+        assert c.post("/api/casos", json={"usuario": {"rut": "1-9", "telefono": "+1"}}).json()["id"] == "cas_02"
+        # un POST que no cambia nada no reescribe la base
+        guardado = db.stat().st_mtime_ns
+        assert c.post("/api/casos/cas_99/diagnostico").status_code == 404
+        assert db.stat().st_mtime_ns == guardado
+        # R07 sigue fallando cerrado tras recargar
+        v = c.post("/api/casos/cas_01/ofertas/validar", json={"deuda_id": "deu_01", "monto_clp": 1})
+        assert v.status_code == 200
+
+
+def test_peticiones_concurrentes_no_corrompen_el_estado(tmp_path, monkeypatch):
+    import concurrent.futures
+    import app.main as m
+    from app.eventos.store import store
+    db = tmp_path / "c.db"
+    monkeypatch.setattr(m, "DB_PATH", str(db))
+    store.reiniciar()
+    with TestClient(m.app) as c:
+        def crear(i):
+            return c.post("/api/casos", json={"usuario": {"rut": "1-9", "telefono": str(i)}}).status_code
+        def leer(_):
+            return c.get("/api/estudio/casos").status_code
+        with concurrent.futures.ThreadPoolExecutor(16) as ex:
+            codigos = list(ex.map(lambda i: crear(i) if i % 2 else leer(i), range(200)))
+        assert set(codigos) <= {200, 201}
+        assert len(c.get("/api/casos").json()) == 1 + 100
+    assert oct(db.stat().st_mode & 0o777) == "0o600"
