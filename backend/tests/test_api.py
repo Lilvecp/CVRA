@@ -185,3 +185,22 @@ def test_persistencia_sobrevive_reinicio(tmp_path, monkeypatch):
         # R07 sigue fallando cerrado tras recargar
         v = c.post("/api/casos/cas_01/ofertas/validar", json={"deuda_id": "deu_01", "monto_clp": 1})
         assert v.status_code == 200
+
+
+def test_peticiones_concurrentes_no_corrompen_el_estado(tmp_path, monkeypatch):
+    import concurrent.futures
+    import app.main as m
+    from app.eventos.store import store
+    db = tmp_path / "c.db"
+    monkeypatch.setattr(m, "DB_PATH", str(db))
+    store.reiniciar()
+    with TestClient(m.app) as c:
+        def crear(i):
+            return c.post("/api/casos", json={"usuario": {"rut": "1-9", "telefono": str(i)}}).status_code
+        def leer(_):
+            return c.get("/api/estudio/casos").status_code
+        with concurrent.futures.ThreadPoolExecutor(16) as ex:
+            codigos = list(ex.map(lambda i: crear(i) if i % 2 else leer(i), range(200)))
+        assert set(codigos) <= {200, 201}
+        assert len(c.get("/api/casos").json()) == 1 + 100
+    assert oct(db.stat().st_mode & 0o777) == "0o600"

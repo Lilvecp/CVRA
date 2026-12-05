@@ -6,6 +6,7 @@ Docs interactivas: http://localhost:8000/docs
 
 from __future__ import annotations
 
+import asyncio
 import hmac
 import json
 import os
@@ -15,6 +16,7 @@ from datetime import date
 from pathlib import Path
 from typing import Annotated
 
+import anyio
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -63,8 +65,11 @@ def sembrar_demo() -> Caso:
 
 
 @asynccontextmanager
-async def lifespan(_: FastAPI):
+async def lifespan(app_: FastAPI):
     global persistencia
+    # Candado asíncrono: las peticiones esperan en el event loop sin ocupar hilos (D63). Se crea
+    # aquí para quedar ligado al loop que atiende las peticiones.
+    app_.state.candado = asyncio.Lock()
     if not MODO_DEMO and not API_KEY:
         raise RuntimeError("Falta API_KEY. Defínela, o usa MODO_DEMO=1 para desarrollo local.")
     cargado = False
@@ -104,6 +109,22 @@ def requiere_api_key(request: Request, x_api_key: Annotated[str | None, Header()
         raise HTTPException(status_code=401, detail="Falta o es incorrecto el header X-Api-Key")
 
 
+async def serializar(request: Request):
+    """Una petición a la vez sobre el store (D63), y al terminar guarda en SQLite si el estado cambió
+    (D62), con el candado todavía tomado: la foto nunca queda a medio escribir. También guarda los
+    rechazos (422), que dejan eventos. Un POST sin efecto (404, 400) no escribe.
+
+    El candado es de asyncio: quien espera no bloquea un hilo del pool, así que no hay deadlock
+    aunque lleguen más peticiones que hilos."""
+    async with request.app.state.candado:
+        antes = store.version
+        try:
+            yield
+        finally:
+            if persistencia and store.version != antes:
+                await anyio.to_thread.run_sync(persistencia.guardar, store)
+
+
 def solo_demo() -> None:
     if not MODO_DEMO:
         raise HTTPException(status_code=404, detail="Solo disponible con MODO_DEMO=1")
@@ -113,7 +134,7 @@ app = FastAPI(
     title="Defensor de Deudas API",
     version="0.2.0",
     lifespan=lifespan,
-    dependencies=[Depends(requiere_api_key)],
+    dependencies=[Depends(requiere_api_key), Depends(serializar)],
     # Las docs no pasan por la API key: solo se publican en modo demo.
     docs_url="/docs" if MODO_DEMO else None,
     redoc_url=None,
@@ -125,17 +146,6 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type", "X-Api-Key", "X-Trace-Id"],
 )
-
-
-@app.middleware("http")
-async def guardar_tras_escribir(request: Request, call_next):
-    """Guarda en SQLite si la petición cambió el estado (incluidos los rechazos, que dejan eventos).
-    Un POST que no cambia nada (404, 400, webhook repetido sin efecto) no escribe."""
-    antes = store.version
-    respuesta = await call_next(request)
-    if persistencia and request.method == "POST" and store.version != antes:
-        persistencia.guardar(store)
-    return respuesta
 
 
 @app.exception_handler(NoEncontrado)
