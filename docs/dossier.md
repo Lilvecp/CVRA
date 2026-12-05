@@ -69,6 +69,17 @@ Defensor sobrevive con cinco ajustes obligatorios.
 
 No somos debt settlement. Nunca le pedimos al deudor que deje de pagar ni le cobramos nada. Hacemos cumplir la ley que ya existe, a través de quien ya defiende deudores.
 
+## Lo que aprendimos de un abogado (5 dic)
+
+Detalle en [transcripciones/abogado-2026-12-05.md](transcripciones/abogado-2026-12-05.md).
+
+- La mayoría de los estudios defiende deudores: el cliente B2B existe.
+- La prescripción se alega con demanda judicial. El entregable para el estudio es el **borrador de demanda**, no una carta.
+- Redactar ya lo resuelve la IA genérica. El valor está en **detectar en volumen**: qué prescribe, cuándo vence, qué interrupciones hubo.
+- Un WhatsApp reconociendo la deuda la interrumpe (confirma R01b).
+- El canal telefónico de cobranza pierde fuerza: la voz pasa a ser opcional.
+- Los estudios gastan poco en software (referencia: ~US$150 al mes en un LLM genérico). El precio se valida con su civilista.
+
 ## Proceso real de cobranza
 
 | Etapa | Qué pasa | Dónde entra Defensor |

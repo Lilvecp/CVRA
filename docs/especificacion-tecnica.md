@@ -55,9 +55,12 @@ El motor y el agente nunca dicen "prescrita": dicen **"posiblemente prescrita"**
 | R05 | Contacto en día u hora inhábil (cartilla oficial: lunes a sábado 08:00–20:00, sin feriados) | infracción, severidad media | idem |
 | R06 | Deuda civil: más de 3 años (ejecutiva) o 5 (ordinaria) | `posiblemente_prescrita` | CC art. 2515 |
 | R07 | Oferta sobre el techo, o que reconoce una deuda marcada por R01 o R06 | bloquear acuerdo | Política interna |
+| R09 | Tasa de interés (pactada o moratoria) sobre la tasa máxima convencional vigente al pactar | intereses en exceso, severidad alta | Ley 18.010 arts. 6 y 8 ⚠ |
 | R08 | RUT o cuenta de destino distinto del acreedor o cobrador del informe CMF | bloquear pago (anti-estafa) | Política interna |
 
 Límite semanal verificado ([Carey](https://www.carey.cl/ml/newsalert/405_nueva-ley-no21.320.pdf)). El horario concreto viene de la [cartilla oficial](https://pac.economia.gob.cl/wp-content/uploads/2025/09/Cartilla-Cobranza-VF.pdf): la ley solo dice "días u horas inhábiles". No citar el reglamento de cobranza: estuvo en consulta pública (sep 2025) y no está publicado.
+
+**Sobre "interés sobre interés":** el anatocismo es legal por defecto (art. 9 Ley 18.010); la prohibición aprobada en la megarreforma 2026 fue eliminada por veto ([El Desconcierto, ago 2026](https://eldesconcierto.cl/opinion/anatocismo-una-oportunidad-perdida-n5461210)). Lo ilegal es superar la tasa máxima convencional: eso detecta R09. ⚠ Cargar la tabla histórica de TMC de la CMF.
 
 **Supuesto:** UF = $39.700, fija en `config/uf.json`. En producción se toma del día.
 
@@ -78,6 +81,16 @@ Límite semanal verificado ([Carey](https://www.carey.cl/ml/newsalert/405_nueva-
 | 10 | Capital $1.000.000 (25,19 UF), cobran $150.000 | tope $35.730 + $36.180 = $71.910, exceso $78.090 |
 | 11 | Capital $3.970.000 (100 UF) | tope $35.730 + $95.280 + $59.550 = $190.560 |
 | 12 | Gastos cobrados al día 15 de atraso | R03, gastos $0 |
+
+## 2b. Entregables por caso
+
+1. **Borrador de demanda de prescripción** (para deudas con R01/R06): partes, título, fecha de exigibilidad, plazo aplicable, ausencia de interrupción, fallos de la Corte Suprema citados vía Croma. Lo revisa y firma el abogado. La prescripción se alega en tribunales, no con una carta.
+2. Reclamo SERNAC (R02–R05, R09).
+3. Propuesta de acuerdo para deudas exigibles (opcional: negociación por voz).
+
+## 2c. Bandeja del estudio
+
+`GET /api/estudio/casos` lista todos los casos con: deudas posiblemente prescritas, plazos que vencen pronto, interrupciones detectadas (R01b) y plata en juego. Es el diferencial: un estudio no revisa 100 informes a mano.
 
 ## 3. Integraciones
 
