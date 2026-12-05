@@ -7,6 +7,7 @@ Audios de mentorías y entrevistas de validación, transcritos localmente (no se
 | --- | --- | --- | --- |
 | 5 dic 18:19 | [../mentoria-fintech-2026-12-05.md](../mentoria-fintech-2026-12-05.md) | Mentor fintech | Feedback de la idea |
 | 5 dic 18:51 | [abogado-2026-12-05.md](abogado-2026-12-05.md) | Abogado de un estudio (contacto del equipo, laboralista) | Validación legal y de compra |
+| 5 dic 19:26 | [jueza-2026-12-05.md](jueza-2026-12-05.md) | Jueza de un juzgado de letras (respuestas escritas) | Cómo se decide la prescripción y qué haría confiable una defensa con IA |
 
 ## Cómo transcribir un audio nuevo
 
