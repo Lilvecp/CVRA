@@ -128,7 +128,11 @@ Detalle en [transcripciones/jueza-2026-12-05.md](transcripciones/jueza-2026-12-0
 | Caja de compensación o empleador | Trabajador menos estresado | No por ahora; canal futuro |
 | Payku | Volumen de pagos y split entre acreedor y estudio | Socio de pagos |
 
-## Modelo de precio (uno solo)
+## Modelo de precio (reemplazado el 5 dic, 20:26)
+
+**El modelo vigente es la suscripción de $4.990 al mes para la persona: ver [embudo.md](embudo.md).** Lo que sigue era el modelo anterior para estudios y queda como referencia.
+
+### Modelo anterior
 
 **SaaS por caso activo para estudios que defienden deudores: $15.000 al mes por caso** *(inferido, a validar con 2 o 3 estudios)*.
 
