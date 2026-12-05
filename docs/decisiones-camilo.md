@@ -11,6 +11,11 @@ Las marcadas con ⚠ están pendientes de confirmar.
 | C01 | Next.js + Tailwind en `frontend/`, desplegado en Vercel | Lo fija el plan de acción |
 | C02 | El front llama a la API **desde el servidor de Next**, no desde el navegador, y manda `X-Api-Key` | D48: la clave no puede quedar en el navegador |
 | C03 | Mientras no exista la API real, se trabaja contra `MODO_DEMO=1` (`cas_01`) y `POST /api/demo/reiniciar` | D07: avanzar las pantallas sin OCR ni claves |
+| C16 | Cuatro pantallas sobre los prototipos de Valentin (`diseno/`): bandeja `/`, caso `/casos/[id]` (diagnóstico + acuerdo), pago `/casos/[id]/pago/[pagoId]` y cerrado `/casos/[id]/cerrado`. La llamada de voz queda para la integración con Andy | Mismo sistema visual E1 (IBM Plex, tinta y verde), pero con datos reales de la API en vez de datos fijos |
+| C17 | Proxy `app/api/backend/[...ruta]` con `BACKEND_URL` y `BACKEND_API_KEY` en `frontend/.env.local` | C02: la API key nunca llega al navegador |
+| C18 | El acuerdo se propone desde la pantalla del caso (validar → registrar) y muestra los motivos de R07; hay botones para demostrar los bloqueos R07 (deuda posiblemente prescrita) y R08 (pago a cuenta personal) | Muestra en vivo que la IA no decide lo legal |
+| C19 | La bandeja usa `cobros_ilegales` e `intereses_sobre_tmc` (agregados a D45) para los chips y filtros | El diseño los mostraba y la API no los entregaba |
+| C20 | Las páginas con `useParams()` van dentro de `<Suspense>` (layout de `/casos/[id]`) | Next 16 lo exige; sin eso tira error en desarrollo |
 
 ## Payku
 
@@ -33,8 +38,8 @@ Las marcadas con ⚠ están pendientes de confirmar.
 
 ## Pendiente de mi parte
 
-- Base del front y pantallas 1 y 2 contra `MODO_DEMO`.
 - Marketplace (split real) en sandbox, o el plan B con payout.
-- Pantallas 3, 4 y 5.
+- Pantalla de la llamada (voz de Andy) y subir documentos (OCR).
+- Desplegar en Vercel con `BACKEND_URL` público.
 
 Si cambias una de estas decisiones, actualiza este archivo en el mismo commit.

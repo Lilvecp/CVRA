@@ -1,0 +1,98 @@
+@import "tailwindcss";
+
+/* Marca elegida (diseno/comun.js): N1 Defensor · E1 Estudio sobrio · IBM Plex · tinta y verde. */
+:root {
+  --c-fondo: #f7f6f2;
+  --c-panel: #ffffff;
+  --c-texto: #0f1b3d;
+  --c-suave: #5e6a8c;
+  --c-linea: #e3e6ee;
+  --c-cabeza: #ffffff;
+  --c-cabezatexto: #0f1b3d;
+  --c-acento: #0f1b3d;
+  --c-acentotexto: #ffffff;
+  --c-defendida: #0b8a5f;
+  --c-defendidabg: #e3f5ec;
+  --c-ilegal: #c62828;
+  --c-ilegalbg: #fde6e6;
+  --c-prescrita: #6d28d9;
+  --c-prescritabg: #efe7fe;
+  --c-alerta: #b45309;
+  --c-alertabg: #fdecc8;
+  --c-neutro: #3a4a78;
+  --c-neutrobg: #e6e9f2;
+  --radio: 10px;
+}
+
+@theme inline {
+  --color-fondo: var(--c-fondo);
+  --color-panel: var(--c-panel);
+  --color-texto: var(--c-texto);
+  --color-suave: var(--c-suave);
+  --color-linea: var(--c-linea);
+  --color-cabeza: var(--c-cabeza);
+  --color-cabezatexto: var(--c-cabezatexto);
+  --color-acento: var(--c-acento);
+  --color-acentotexto: var(--c-acentotexto);
+  --color-defendida: var(--c-defendida);
+  --color-defendidabg: var(--c-defendidabg);
+  --color-ilegal: var(--c-ilegal);
+  --color-ilegalbg: var(--c-ilegalbg);
+  --color-prescrita: var(--c-prescrita);
+  --color-prescritabg: var(--c-prescritabg);
+  --color-alerta: var(--c-alerta);
+  --color-alertabg: var(--c-alertabg);
+  --color-neutro: var(--c-neutro);
+  --color-neutrobg: var(--c-neutrobg);
+  --radius-marca: var(--radio);
+  --font-sans: var(--f-cuerpo), system-ui, sans-serif;
+  --font-serif: var(--f-titulo), Georgia, serif;
+  --font-mono: var(--f-mono), ui-monospace, monospace;
+}
+
+body {
+  background: var(--c-fondo);
+  color: var(--c-texto);
+  font-family: var(--f-cuerpo), system-ui, sans-serif;
+}
+
+.titulo {
+  font-family: var(--f-titulo), Georgia, serif;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.num {
+  font-family: var(--f-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.entra {
+  animation: entra 0.35s ease-out both;
+}
+@keyframes entra {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.crece {
+  animation: crece 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes crece {
+  from {
+    width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

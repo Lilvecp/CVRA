@@ -246,6 +246,8 @@ class ResumenCaso(BaseModel):
     deudas: int
     posiblemente_prescritas: int
     interrupciones_r01b: int
+    cobros_ilegales: int = 0
+    intereses_sobre_tmc: int = 0
     plazos_por_vencer: list[PlazoPorVencer]
     plata_en_juego_clp: int
     plata_defendida_clp: int

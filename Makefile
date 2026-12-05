@@ -1,6 +1,6 @@
 PY := backend/.venv/bin
 
-.PHONY: setup api test demo
+.PHONY: setup api test demo front
 
 setup:
 	python3 -m venv backend/.venv
@@ -14,3 +14,6 @@ test:
 
 demo:
 	cd backend && .venv/bin/python scripts/demo.py
+
+front:
+	cd frontend && ([ -d node_modules ] || npm install) && npm run dev
