@@ -76,7 +76,7 @@ def test_acuerdo_sobre_techo_se_rechaza_y_bajo_techo_se_registra(caso):
 def test_tools_exigen_secreto(cliente):
     assert cliente.get("/api/voz/casos/cas_api").status_code == 401
     r = cliente.get("/api/voz/casos/cas_api", headers=H)
-    assert r.status_code == 200 and r.json()["deuda_id"] == "deu_02"
+    assert r.status_code == 200 and r.json()["deuda_id"] == "dic_02"
 
 
 def test_flujo_tools_voz(cliente):
@@ -228,3 +228,9 @@ def test_demanda_se_deriva_a_abogado_verificado(caso):
     assert "Abogado verificado por asignar" in open(demanda["html"], encoding="utf-8").read()
     reclamo = next(d for d in caso.documentos if d["tipo"] == "reclamo_sernac")
     assert not reclamo["derivar_a_abogado"]
+
+
+def test_demo_negocia_primero_la_repactacion_dicom(cliente):
+    r = cliente.get("/api/voz/casos/cas_api", headers=H).json()
+    assert r["etapa"] == 1 and r["acreedor"] == "Comercial Valle Sur SpA"
+    assert "Repactar" in r["objetivo"]

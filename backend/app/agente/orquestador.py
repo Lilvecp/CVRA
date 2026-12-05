@@ -46,7 +46,9 @@ def etapa(caso: Caso, deuda, hoy: date | None = None) -> int:
     reglas = {h["regla"] for h in caso.hallazgos_de(deuda.id)}
     if reglas & (PRESCRITAS | REVISION_PRESCRIPCION) or deuda.demanda_notificada:
         return 3
-    dias = ((hoy or date.today()) - date.fromisoformat(deuda.fecha_vencimiento)).days
+    dias = getattr(deuda, "dias_mora", None)  # DICOM informa los días de mora; si no, se calculan
+    if dias is None:
+        dias = ((hoy or date.today()) - date.fromisoformat(deuda.fecha_vencimiento)).days
     if dias < MORA_MAX_ETAPA_1 and not deuda.cobrador and not deuda.gastos_cobranza_cobrados_clp:
         return 1
     return 2

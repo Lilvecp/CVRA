@@ -9,7 +9,7 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse
 
 from app.agente import casos, orquestador
-from app.ocr.mistral_ocr import _mock, leer_caso
+from app.ocr.mistral_ocr import _mock, _mock_dicom, leer_caso, unir_dicom
 
 router = APIRouter(tags=["agente"])
 
@@ -27,15 +27,19 @@ def _vista(caso: casos.Caso) -> dict:
 
 @router.post("/api/agente/casos/demo")
 def crear_demo(caso_id: str = "cas_01"):
-    """Caso de la demo desde fixtures/ocr_mock.json, sin claves."""
-    return _vista(orquestador.analizar(_mock(), caso_id=caso_id))
+    """Caso de la demo (fixtures/ocr_mock.json + dicom_mock.json), sin claves. Incluye una deuda de etapa 1."""
+    ocr = _mock()
+    ocr.deudas = unir_dicom(ocr.deudas, _mock_dicom())
+    return _vista(orquestador.analizar(ocr, caso_id=caso_id))
 
 
 @router.post("/api/agente/casos")
 async def crear_caso(informe: UploadFile | None = File(None), capturas: list[UploadFile] = File(default=[]),
+                     dicom: UploadFile | None = File(None),
                      nombre: str = Form("Andrés V."), rut: str = Form("12.345.678-5"), telefono: str = Form("")):
     ocr = leer_caso((await informe.read(), informe.filename) if informe else None,
-                    [(await c.read(), c.filename) for c in capturas])
+                    [(await c.read(), c.filename) for c in capturas],
+                    (await dicom.read(), dicom.filename) if dicom else None)
     return _vista(orquestador.analizar(ocr, casos.Usuario(nombre=nombre, rut=rut, telefono=telefono)))
 
 
