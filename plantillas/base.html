@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>{% block titulo %}{% endblock %} · {{ marca.nombre }}</title>
+<link rel="stylesheet" href="base.css">
+</head>
+<body>
+<div class="pie">{{ marca.nombre }} · Caso {{ caso.id }} · {{ documento.fecha }}</div>
+
+<div class="membrete">
+  <div>
+    <div class="marca">{{ marca.nombre }}</div>
+    <div class="bajada">{{ marca.bajada }}</div>
+  </div>
+  <div class="estudio">
+    <b>{{ estudio.nombre }}</b><br>
+    {{ estudio.abogado }} · {{ estudio.email }}<br>
+    {{ estudio.direccion }}
+  </div>
+</div>
+
+{% block contenido %}{% endblock %}
+
+<div class="aviso">
+  Documento preparado por {{ estudio.nombre }} con apoyo de {{ marca.nombre }}, un asistente de inteligencia artificial.
+  Las reglas legales se aplican con un motor determinista y cada afirmación cita su norma. Ante cualquier duda,
+  el caso lo revisa un abogado del estudio. Código de verificación <span class="mono">{{ documento.trace_id }}</span>.
+</div>
+</body>
+</html>

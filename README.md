@@ -63,6 +63,7 @@ flowchart LR
 - [Arquitectura](docs/arquitectura.md)
 - [Especificación técnica: contrato, reglas, voz](docs/especificacion-tecnica.md)
 - [Validación propia durante la hackathon](docs/validacion.md)
+- [Alianzas posibles](docs/alianzas.md)
 - [Plan de acción por persona](docs/plan-de-accion.md) (versión visual: [docs/plan/index.html](docs/plan/index.html))
 
 ## Equipo

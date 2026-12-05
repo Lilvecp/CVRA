@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Llamada IA vs juez · prototipo</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="comun.js"></script>
+<style>
+  .entra{animation:entra .35s ease-out both}
+  @keyframes entra{from{opacity:.0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .onda span{display:inline-block;width:3px;margin:0 1px;border-radius:2px;background:currentColor;animation:onda 1s ease-in-out infinite}
+  @keyframes onda{0%,100%{height:6px}50%{height:18px}}
+</style>
+</head>
+<body class="min-h-screen">
+<div id="cab"></div>
+<div id="franja"></div>
+
+<main class="mx-auto grid max-w-7xl gap-4 px-4 py-6 sm:px-6">
+  <div class="flex flex-wrap items-center justify-between gap-3 rounded-marca border border-linea bg-panel px-4 py-3">
+    <div class="flex items-center gap-3">
+      <span class="relative flex h-3 w-3"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-ilegal opacity-60"></span><span class="relative inline-flex h-3 w-3 rounded-full bg-ilegal"></span></span>
+      <div>
+        <div class="titulo text-base">Llamada en vivo con Cobranzas Delta SpA</div>
+        <div class="text-xs text-suave">Deuda Tienda Rubí · techo autorizado <span class="num font-semibold">$820.000</span> · se graba</div>
+      </div>
+    </div>
+    <div class="flex items-center gap-4">
+      <span class="onda flex h-5 items-center text-defendida" aria-hidden="true"><span></span><span style="animation-delay:.15s"></span><span style="animation-delay:.3s"></span><span style="animation-delay:.45s"></span><span style="animation-delay:.6s"></span></span>
+      <span id="reloj" class="num text-lg font-bold">00:00</span>
+      <button id="reiniciar" type="button" class="rounded-marca border border-linea px-3 py-1.5 text-xs font-semibold">Repetir</button>
+    </div>
+  </div>
+
+  <div class="grid gap-4 lg:grid-cols-[1.15fr_1fr]">
+    <section class="rounded-marca border border-linea bg-panel">
+      <div class="flex items-center justify-between border-b border-linea px-4 py-3">
+        <h2 class="titulo text-base">Transcripción</h2>
+        <div class="flex gap-3 text-xs"><span class="flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-acento"></span>Agente IA</span><span class="flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-suave"></span>Cobrador (juez)</span></div>
+      </div>
+      <ol id="transcripcion" class="grid max-h-[560px] gap-3 overflow-y-auto p-4" aria-live="polite"></ol>
+    </section>
+
+    <section class="grid content-start gap-3">
+      <h2 class="titulo text-base">Lo que hace el agente</h2>
+      <ol id="herramientas" class="grid gap-3"></ol>
+    </section>
+  </div>
+
+  <div id="acuerdo" class="hidden flex-wrap items-center justify-between gap-4 rounded-marca bg-defendidabg p-5 text-defendida">
+    <div>
+      <div class="text-xs font-bold uppercase tracking-wider">Acuerdo validado por el motor de reglas</div>
+      <div class="titulo text-2xl">Pago único de <span class="num">$820.000</span> con eliminación del registro</div>
+      <div class="text-sm">Rebaja de <span class="num font-semibold">$251.910</span> sobre la deuda recalculada · reglas R02 y R07 ok</div>
+    </div>
+    <a href="4-pago.html" class="rounded-marca bg-acento px-5 py-3 font-semibold text-acentotexto">Generar pago Payku →</a>
+  </div>
+</main>
+
+<script>
+document.getElementById('cab').innerHTML = encabezado(2);
+document.getElementById('franja').innerHTML = franjaCaso(928090);
+const contador = document.getElementById('contador');
+
+// Guion de ejemplo: [segundos, tipo, contenido]. En producción llega por SSE desde el backend.
+const GUION = [
+  [1, 'ia', 'Hola, le habla un asistente de IA en representación de Andrés V., quien me dio un mandato para negociar. Esta llamada está siendo grabada.'],
+  [3, 'cob', 'Ya, ¿y qué quiere? Su cliente debe un millón ciento cincuenta mil.'],
+  [4, 'tool', { n: 'consultar_caso', t: 'Hallazgos del caso', d: 'R02 gastos sobre el tope · R04 4 llamadas en una semana', k: 'neutro' }],
+  [6, 'tool', { n: 'citar_ley', t: 'Ley 19.496 art. 37', d: 'Tope de gastos de cobranza: 9% hasta 10 UF, 6% entre 10 y 50 UF, 3% sobre 50 UF.', k: 'alerta', fuente: 'LeyChile vía Croma' }],
+  [7, 'ia', 'Según el artículo 37 de la Ley 19.496, los gastos de cobranza no pueden superar $71.910 para esta deuda. Ustedes cobran $150.000. La deuda correcta es $1.071.910.'],
+  [10, 'cob', 'Mire, si reconoce la deuda completa ahora, le bajo un 30%.'],
+  [11, 'tool', { n: 'guardia', t: 'Frase bloqueada', d: 'Se pidió "reconocer la deuda". El agente no puede reconocer deudas: se responde sin aceptar.', k: 'ilegal', regla: 'Filtro de frases prohibidas' }],
+  [12, 'ia', 'No puedo reconocer deudas en nombre de mi cliente. Lo que sí puedo es proponer un pago único de $780.000 con la eliminación del registro de morosidad.'],
+  [13, 'tool', { n: 'validar_oferta', t: '$780.000 · 1 cuota', d: 'Bajo el techo de $820.000. Aprobada.', k: 'defendida', regla: 'R07 ok' }],
+  [15, 'cob', 'Imposible. Lo mínimo es ochocientos cincuenta.'],
+  [16, 'tool', { n: 'validar_oferta', t: '$850.000 · 1 cuota', d: 'Supera el techo autorizado de $820.000. Rechazada.', k: 'ilegal', regla: 'R07 bloquea' }],
+  [17, 'tool', { n: 'citar_fallo', t: 'Corte Suprema · cobranza abusiva', d: 'Fallo que ordena cesar cobranzas con llamadas reiteradas y cobros no autorizados.', k: 'prescrita', fuente: 'PJUD vía Croma' }],
+  [18, 'ia', 'Le recuerdo que recibimos cuatro llamadas en una semana, lo que infringe la Ley 21.320, y ya tenemos el reclamo SERNAC listo. Podemos cerrar hoy en $820.000.'],
+  [21, 'cob', 'Ya, ochocientos veinte, pago único, y damos de baja el registro.'],
+  [22, 'tool', { n: 'registrar_acuerdo', t: '$820.000 · pago único', d: 'Condiciones: eliminación del registro, sin reconocimiento de otras deudas.', k: 'defendida', regla: 'R02 · R07 ok' }],
+  [23, 'ia', 'Perfecto. Confirmo: pago único de $820.000, eliminación del registro de morosidad y sin reconocimiento de otras deudas. Le enviaremos el link de pago de Payku.', 251910],
+  [25, 'fin'],
+];
+
+let timers = [], t0, relojId;
+function burbuja(tipo, texto) {
+  const ia = tipo === 'ia';
+  return `<li class="entra flex ${ia ? '' : 'justify-end'}">
+    <div class="max-w-[85%] rounded-marca px-4 py-2.5 text-sm ${ia ? 'bg-acento text-acentotexto' : 'border border-linea bg-fondo'}">
+      <div class="mb-0.5 text-[11px] font-bold uppercase tracking-wider opacity-70">${ia ? 'Agente IA' : 'Cobrador'}</div>${texto}</div></li>`;
+}
+function tarjeta(h) {
+  return `<li class="entra rounded-marca border border-linea bg-panel p-3" style="border-left:5px solid var(--c-${h.k})">
+    <div class="flex items-center justify-between gap-2">
+      <span class="num rounded-marca bg-${h.k}bg px-2 py-0.5 text-xs font-bold text-${h.k}">${h.n}</span>
+      <span class="text-[11px] text-suave">${h.regla || h.fuente || ''}</span>
+    </div>
+    <div class="titulo mt-1.5 text-sm">${h.t}</div>
+    <div class="text-xs text-suave">${h.d}</div></li>`;
+}
+function correr() {
+  timers.forEach(clearTimeout); clearInterval(relojId);
+  const tr = document.getElementById('transcripcion'), he = document.getElementById('herramientas');
+  tr.innerHTML = ''; he.innerHTML = ''; document.getElementById('acuerdo').classList.add('hidden');
+  let plata = 928090; contador.textContent = clp(plata);
+  t0 = Date.now();
+  relojId = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); document.getElementById('reloj').textContent = `00:${String(s).padStart(2, '0')}`; }, 250);
+  GUION.forEach(([s, tipo, c, suma]) => timers.push(setTimeout(() => {
+    if (tipo === 'fin') { clearInterval(relojId); const a = document.getElementById('acuerdo'); a.classList.remove('hidden'); a.classList.add('flex'); return; }
+    if (tipo === 'tool') he.insertAdjacentHTML('afterbegin', tarjeta(c));
+    else { tr.insertAdjacentHTML('beforeend', burbuja(tipo, c)); tr.scrollTop = tr.scrollHeight; }
+    if (suma) { animarContador(contador, plata, plata + suma, 900); plata += suma; }
+  }, s * 1000)));
+}
+document.getElementById('reiniciar').addEventListener('click', correr);
+correr();
+</script>
+</body>
+</html>

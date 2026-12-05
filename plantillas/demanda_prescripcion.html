@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% from "macros.html" import bloque_cita %}
+{% block titulo %}Borrador de demanda de prescripción{% endblock %}
+{% block contenido %}
+<div class="destacado" style="border-color:#B45309">
+  <b>BORRADOR para revisión del abogado.</b> Preparado automáticamente a partir del informe de la CMF y del motor de reglas
+  ({{ hallazgo.regla }}). El abogado patrocinante revisa los hechos, el tribunal, el procedimiento y las citas antes de firmar e ingresar.
+</div>
+
+<table class="datos">
+  <tr><th>Procedimiento</th><td>{{ demanda.procedimiento }}</td></tr>
+  <tr><th>Materia</th><td>Declaración de prescripción extintiva</td></tr>
+  <tr><th>Demandante</th><td>{{ cliente.nombre }} · RUT <span class="num">{{ cliente.rut }}</span></td></tr>
+  <tr><th>Demandado</th><td>{{ deuda.acreedor }}{% if deuda.rut_acreedor %} · RUT <span class="num">{{ deuda.rut_acreedor }}</span>{% endif %}</td></tr>
+  <tr><th>Abogado patrocinante</th><td>{{ estudio.abogado }} · {{ estudio.nombre }}</td></tr>
+</table>
+
+<p><b>EN LO PRINCIPAL:</b> demanda de declaración de prescripción. <b>PRIMER OTROSÍ:</b> acompaña documentos. <b>SEGUNDO OTROSÍ:</b> patrocinio y poder.</p>
+
+<p><b>{{ demanda.tribunal }}</b></p>
+
+<p>
+  {{ cliente.nombre }}, RUT {{ cliente.rut }}, domiciliado en {{ cliente.domicilio }}, a S.S. respetuosamente digo:
+  que vengo en interponer demanda en contra de {{ deuda.acreedor }}, con domicilio en {{ deuda.domicilio_acreedor }},
+  a fin de que se declare prescrita la acción de cobro de la obligación que se indica, en atención a los siguientes fundamentos:
+</p>
+
+<h2>I. Los hechos</h2>
+<p>
+  1. Según el informe "Conoce tu Deuda" de la Comisión para el Mercado Financiero, emitido el {{ deuda.fecha_informe }},
+  figura a nombre del demandante la siguiente obligación con el demandado:
+</p>
+<table class="datos">
+  <tr><th>Título</th><td>{{ deuda.tipo }} · operación {{ deuda.operacion }}</td></tr>
+  <tr><th>Monto informado</th><td class="num">{{ deuda.monto_cobrado }}</td></tr>
+  <tr><th>Fecha de vencimiento</th><td class="num">{{ deuda.fecha_vencimiento }}</td></tr>
+  <tr><th>Tiempo transcurrido</th><td>{{ deuda.tiempo_transcurrido }}</td></tr>
+</table>
+<p>
+  2. Desde la fecha de vencimiento ha transcurrido en exceso el plazo legal de prescripción sin que se haya notificado
+  demanda judicial alguna al demandante.
+</p>
+<p>
+  3. Según los antecedentes revisados, no consta que el demandante haya reconocido la deuda con posterioridad a su
+  vencimiento. {% if hallazgo.reconocimientos %}<b>Revisar:</b> {{ hallazgo.reconocimientos }}{% endif %}
+</p>
+
+<h2>II. El derecho</h2>
+{% for cita in citas %}{{ bloque_cita(cita) }}{% endfor %}
+<p>
+  En consecuencia, la acción de cobro de la obligación descrita se encuentra extinguida por prescripción, lo que se
+  alega expresamente en este acto conforme al artículo 2493 del Código Civil.
+</p>
+
+<h2>Petitorio</h2>
+<p>
+  POR TANTO, en mérito de lo expuesto y de las normas citadas, ruego a S.S. tener por interpuesta demanda en contra de
+  {{ deuda.acreedor }}, acogerla a tramitación y, en definitiva, declarar:
+</p>
+<ol class="peticiones">
+  <li>Que se encuentra prescrita la acción de cobro de la obligación individualizada en lo principal.</li>
+  <li>Que, en consecuencia, la obligación se encuentra extinguida.</li>
+  <li>Que se condena en costas al demandado.</li>
+</ol>
+
+<p><b>PRIMER OTROSÍ:</b> sírvase S.S. tener por acompañados los siguientes documentos:</p>
+<ul class="condiciones">
+  {% for a in adjuntos %}<li>{{ a }}</li>{% endfor %}
+</ul>
+
+<p>
+  <b>SEGUNDO OTROSÍ:</b> sírvase S.S. tener presente que designo abogado patrocinante y confiero poder a
+  {{ estudio.abogado }}, habilitado para el ejercicio de la profesión, con domicilio en {{ estudio.direccion }}.
+</p>
+
+<div class="firmas">
+  <div><div class="linea-firma">{{ cliente.nombre }}<span>Demandante</span></div></div>
+  <div><div class="linea-firma">{{ estudio.abogado }}<span>Abogado patrocinante</span></div></div>
+</div>
+{% endblock %}

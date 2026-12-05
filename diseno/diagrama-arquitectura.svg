@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 640" font-family="Inter, 'Helvetica Neue', Arial, sans-serif">
+  <defs>
+    <marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10Z" fill="#3A4A78"/>
+    </marker>
+    <style>
+      .caja{fill:#FFFFFF;stroke:#C9CFE0;stroke-width:2}
+      .t{font-size:19px;font-weight:700;fill:#0F1B3D}
+      .s{font-size:14px;fill:#5E6A8C}
+      .l{font-size:13px;fill:#3A4A78;font-weight:600}
+      .a{stroke:#3A4A78;stroke-width:2.2;fill:none;marker-end:url(#f)}
+      .ad{stroke:#3A4A78;stroke-width:2.2;fill:none;stroke-dasharray:6 5;marker-end:url(#f)}
+    </style>
+  </defs>
+  <rect width="1600" height="640" fill="#F7F6F2"/>
+
+  <!-- Fila superior -->
+  <rect class="caja" x="550" y="40" width="210" height="110" rx="10"/>
+  <text class="t" x="570" y="80">Croma</text>
+  <text class="s" x="570" y="104">LeyChile y fallos de la</text>
+  <text class="s" x="570" y="124">Corte Suprema (PJUD)</text>
+
+  <rect class="caja" x="1090" y="40" width="210" height="110" rx="10" style="fill:#FFF8EB;stroke:#D97706"/>
+  <text class="t" x="1110" y="80">Cobrador</text>
+  <text class="s" x="1110" y="104">En el demo, un juez</text>
+  <text class="s" x="1110" y="124">con un celular</text>
+
+  <!-- Fila central: el flujo principal -->
+  <rect class="caja" x="30" y="250" width="210" height="110" rx="10"/>
+  <text class="t" x="50" y="290">Documentos</text>
+  <text class="s" x="50" y="314">Informe CMF y capturas</text>
+  <text class="s" x="50" y="334">de cobranza</text>
+
+  <rect class="caja" x="290" y="250" width="210" height="110" rx="10"/>
+  <text class="t" x="310" y="290">Mistral OCR</text>
+  <text class="s" x="310" y="314">PDF e imágenes a</text>
+  <text class="s" x="310" y="334">deudas en JSON</text>
+
+  <rect x="550" y="232" width="210" height="146" rx="10" fill="#0F1B3D"/>
+  <text class="t" x="570" y="272" style="fill:#FFFFFF">Motor de reglas</text>
+  <text class="s" x="570" y="296" style="fill:#C9CFE0">R01 a R08 con tests</text>
+  <text class="s" x="570" y="316" style="fill:#C9CFE0">Prescripción, tope de</text>
+  <text class="s" x="570" y="336" style="fill:#C9CFE0">gastos, Ley 21.320</text>
+  <text class="s" x="570" y="362" style="fill:#5EE0A8;font-weight:700">Decide lo legal</text>
+
+  <rect class="caja" x="830" y="250" width="210" height="110" rx="10"/>
+  <text class="t" x="850" y="290">Agente negociador</text>
+  <text class="s" x="850" y="314">Voz, correo o WhatsApp</text>
+  <text class="s" x="850" y="334">Se identifica como IA</text>
+
+  <rect class="caja" x="1090" y="250" width="210" height="110" rx="10" style="fill:#FFF4F4;stroke:#DC2626"/>
+  <text class="t" x="1110" y="290">Guardia anti-estafa</text>
+  <text class="s" x="1110" y="314">R08: solo paga al</text>
+  <text class="s" x="1110" y="334">acreedor del informe</text>
+
+  <rect class="caja" x="1350" y="250" width="210" height="110" rx="10"/>
+  <text class="t" x="1370" y="290">Payku</text>
+  <text class="s" x="1370" y="314">Transacción, QR</text>
+  <text class="s" x="1370" y="334">y split del pago</text>
+
+  <!-- Fila inferior -->
+  <rect class="caja" x="550" y="470" width="210" height="110" rx="10"/>
+  <text class="t" x="570" y="510">Mistral Large</text>
+  <text class="s" x="570" y="534">Redacta con las citas</text>
+  <text class="s" x="570" y="554">que trae Croma</text>
+
+  <rect class="caja" x="830" y="470" width="210" height="110" rx="10"/>
+  <text class="t" x="850" y="510">Documentos PDF</text>
+  <text class="s" x="850" y="534">Demanda, reclamo SERNAC</text>
+  <text class="s" x="850" y="554">y acuerdo</text>
+
+  <rect class="caja" x="1090" y="470" width="210" height="110" rx="10"/>
+  <text class="t" x="1110" y="510">Panel en vivo</text>
+  <text class="s" x="1110" y="534">Plata defendida y</text>
+  <text class="s" x="1110" y="554">línea de tiempo</text>
+
+  <rect class="caja" x="1350" y="470" width="210" height="110" rx="10" style="fill:#ECF9F3;stroke:#0B8A5F"/>
+  <text class="t" x="1370" y="510">Acreedor y estudio</text>
+  <text class="s" x="1370" y="534">El acreedor recibe directo,</text>
+  <text class="s" x="1370" y="554">el estudio sus honorarios</text>
+
+  <!-- Flechas -->
+  <path class="a" d="M240 305H286"/>
+  <path class="a" d="M500 305H546"/>
+  <path class="a" d="M760 285H826"/>
+  <path class="a" d="M830 330H764"/>
+  <text class="l" x="770" y="276">techo</text>
+  <text class="l" x="766" y="352">validar</text>
+  <path class="a" d="M1040 305H1086"/>
+  <path class="a" d="M1300 305H1346"/>
+  <path class="a" d="M655 378V466"/>
+  <path class="a" d="M760 525H826"/>
+  <path class="ad" d="M760 120C820 130 880 180 900 246"/>
+  <text class="l" x="888" y="172">cita ley y fallos</text>
+  <path class="a" d="M1010 250C1030 190 1060 160 1094 135" style="marker-start:url(#f)"/>
+  <text class="l" x="1004" y="206" text-anchor="end">negocia</text>
+  <path class="a" d="M1455 360V466"/>
+  <path class="ad" d="M1380 360C1360 410 1330 440 1304 480"/>
+  <text class="l" x="1326" y="418" text-anchor="end">webhook</text>
+</svg>

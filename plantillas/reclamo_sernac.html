@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "macros.html" import bloque_cita %}
+{% block titulo %}Reclamo SERNAC{% endblock %}
+{% block contenido %}
+<p class="meta">{{ documento.ciudad }}, {{ documento.fecha }}</p>
+
+<h1>Reclamo ante el Servicio Nacional del Consumidor</h1>
+<p class="meta">Cobranza extrajudicial abusiva · Ley 19.496</p>
+
+<h2>Consumidor</h2>
+<table class="datos">
+  <tr><th>Nombre</th><td>{{ cliente.nombre }}</td></tr>
+  <tr><th>RUT</th><td class="num">{{ cliente.rut }}</td></tr>
+  <tr><th>Representado por</th><td>{{ estudio.abogado }}, {{ estudio.nombre }} (mandato del {{ cliente.fecha_mandato }})</td></tr>
+</table>
+
+<h2>Proveedor reclamado</h2>
+<table class="datos">
+  <tr><th>Empresa de cobranza</th><td>{{ deuda.cobrador }}{% if deuda.rut_cobrador %} · RUT <span class="num">{{ deuda.rut_cobrador }}</span>{% endif %}</td></tr>
+  <tr><th>Por cuenta de</th><td>{{ deuda.acreedor }}</td></tr>
+  <tr><th>Operación</th><td>{{ deuda.tipo }} · {{ deuda.operacion }}</td></tr>
+</table>
+
+<h2>Hechos</h2>
+{% for h in hallazgos %}
+<p><b>{{ loop.index }}. {{ h.titulo }}.</b> {{ h.texto }}</p>
+{% endfor %}
+
+{% if contactos %}
+<table class="montos">
+  <tr><th>Fecha</th><th>Hora</th><th>Medio</th><th>Observación</th></tr>
+  {% for c in contactos %}
+  <tr><td class="num">{{ c.fecha }}</td><td class="num">{{ c.hora }}</td><td>{{ c.medio }}</td><td>{{ c.nota }}</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+
+{% if gastos %}
+<table class="montos">
+  <tr><th>Concepto</th><th style="text-align:right">Monto</th></tr>
+  <tr><td>Capital adeudado ({{ gastos.capital_uf }} UF)</td><td class="n num">{{ gastos.capital }}</td></tr>
+  <tr><td>Gastos de cobranza cobrados</td><td class="n num">{{ gastos.cobrados }}</td></tr>
+  <tr><td>Tope legal de gastos de cobranza</td><td class="n num">{{ gastos.tope }}</td></tr>
+  <tr class="total"><td>Cobro en exceso</td><td class="n num">{{ gastos.exceso }}</td></tr>
+</table>
+{% endif %}
+
+<h2>Normas infringidas</h2>
+{% for cita in citas %}{{ bloque_cita(cita) }}{% endfor %}
+{% for fallo in fallos %}{{ bloque_cita(fallo, fallo=true) }}{% endfor %}
+
+<h2>Peticiones</h2>
+<ol class="peticiones">
+  <li>Que el proveedor cese las prácticas de cobranza descritas y se ajuste a la frecuencia y horarios permitidos por la ley.</li>
+  {% if gastos %}<li>Que rebaje los gastos de cobranza al tope legal, eliminando el cobro en exceso de <span class="num">{{ gastos.exceso }}</span>.</li>{% endif %}
+  <li>Que informe por escrito al consumidor el detalle actualizado de la deuda.</li>
+  <li>Que se dirijan las comunicaciones a {{ estudio.nombre }}, a {{ estudio.email }}.</li>
+</ol>
+
+<h2>Documentos adjuntos</h2>
+<ul class="condiciones">
+  {% for a in adjuntos %}<li>{{ a }}</li>{% endfor %}
+</ul>
+
+<div class="firmas">
+  <div><div class="linea-firma">{{ cliente.nombre }}<span>Consumidor · RUT {{ cliente.rut }}</span></div></div>
+  <div><div class="linea-firma">{{ estudio.abogado }}<span>{{ estudio.nombre }} · mandatario</span></div></div>
+</div>
+{% endblock %}

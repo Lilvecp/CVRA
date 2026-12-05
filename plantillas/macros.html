@@ -1,0 +1,8 @@
+{# Cita legal reutilizable. `cita` viene de Croma: norma, articulo, texto, url, fecha_consulta #}
+{% macro bloque_cita(cita, fallo=false) -%}
+<div class="cita{% if fallo %} fallo{% endif %}">
+  <div class="norma">{{ cita.norma }}{% if cita.get('articulo') %}, art. {{ cita.articulo }}{% endif %}{% if cita.get('rol') %} · Rol {{ cita.rol }}{% endif %}</div>
+  <div class="texto">«{{ cita.texto }}»</div>
+  <div class="fuente">Fuente: {{ cita.fuente }} · consultado el {{ cita.fecha_consulta }}{% if cita.get('url') %} · {{ cita.url }}{% endif %}</div>
+</div>
+{%- endmacro %}

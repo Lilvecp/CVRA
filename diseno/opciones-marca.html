@@ -1,0 +1,286 @@
+<title>Defensor: opciones de marca</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=IBM+Plex+Serif:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&family=Space+Grotesk:wght@500;600;700&family=Public+Sans:wght@400;600;700;800&family=DM+Sans:wght@400;500;700&family=DM+Mono:wght@500&family=Archivo:wght@400;600;800;900&family=Sora:wght@400;600;700;800&family=Source+Serif+4:wght@600;700&family=Manrope:wght@400;600;700;800&family=Roboto+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: hoja de selección por secciones (nombres, direcciones, tipografías, paletas) con barra fija de elección abajo */
+:root{
+  --bg:#F4F5F8; --panel:#FFFFFF; --fg:#141A2E; --muted:#5E6782; --line:#DDE1EA; --accent:#1F3FBF; --sel:#1F3FBF; --selbg:#EEF1FD;
+  --f-ui:'Inter',system-ui,sans-serif; --f-head:'Space Grotesk','Inter',sans-serif; --f-mono:'JetBrains Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0E1220;--panel:#161B2C;--fg:#E8EBF4;--muted:#9AA3BE;--line:#2A3149;--accent:#8EA2FF;--sel:#8EA2FF;--selbg:#1D2440;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0E1220;--panel:#161B2C;--fg:#E8EBF4;--muted:#9AA3BE;--line:#2A3149;--accent:#8EA2FF;--sel:#8EA2FF;--selbg:#1D2440;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-ui);font-size:15px;line-height:1.5;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 120px}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:48px}
+h1,h2{font-family:var(--f-head);text-wrap:balance;margin:0}
+h1{font-size:clamp(26px,4vw,38px);letter-spacing:-.02em}
+h2{font-size:22px;display:flex;gap:10px;align-items:baseline}
+h2 .k{font-family:var(--f-mono);font-size:13px;color:var(--accent)}
+.lead{color:var(--muted);max-width:68ch;margin:8px 0 0}
+.sec-head{display:grid;gap:6px;margin-bottom:16px}
+.sec-head p{color:var(--muted);margin:0;max-width:70ch}
+.grid{display:grid;gap:14px}
+.g-names{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.g-dirs{grid-template-columns:repeat(auto-fill,minmax(520px,1fr))}
+.g-type{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
+.g-pal{grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
+@media (max-width:600px){.g-dirs{grid-template-columns:1fr}}
+.opt{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:16px;cursor:pointer;text-align:left;color:inherit;font:inherit;display:grid;gap:10px;min-width:0;transition:border-color .15s,box-shadow .15s}
+.opt:hover{border-color:var(--muted)}
+.opt:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.opt[aria-pressed="true"]{border-color:var(--sel);box-shadow:0 0 0 3px var(--selbg)}
+.code{font-family:var(--f-mono);font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+.opt[aria-pressed="true"] .code b{color:var(--sel)}
+.rec{font-family:var(--f-ui);font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:var(--selbg);color:var(--accent);padding:2px 8px;border-radius:99px}
+.why{font-size:13px;color:var(--muted);margin:0}
+/* Nombres */
+.brand{display:flex;align-items:center;gap:12px;min-height:56px}
+.brand svg{flex:none;width:42px;height:42px}
+.bname{font-family:var(--f-head);font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.05}
+.btag{font-size:13px;color:var(--muted)}
+/* Mockups: cada dirección es un mundo cerrado con sus colores fijos */
+.mock{border-radius:10px;overflow:hidden;border:1px solid rgba(0,0,0,.12);background:var(--m-bg);color:var(--m-fg);font-family:var(--m-body);font-size:12px}
+.m-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;background:var(--m-head);color:var(--m-headfg);border-bottom:1px solid var(--m-line)}
+.m-brand{display:flex;align-items:center;gap:8px;font-family:var(--m-display);font-weight:var(--m-dw);font-size:16px;letter-spacing:var(--m-ls)}
+.m-brand svg{width:22px;height:22px}
+.m-steps{display:flex;gap:4px;font-size:10px}
+.m-steps span{padding:3px 8px;border-radius:var(--m-r);opacity:.65}
+.m-steps span.on{background:var(--m-accent);color:var(--m-accentfg);opacity:1}
+.m-case{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--m-line);flex-wrap:wrap}
+.m-case h4{margin:0;font-family:var(--m-display);font-size:15px;font-weight:var(--m-dw)}
+.m-case small{color:var(--m-muted)}
+.m-count{background:var(--m-goodbg);color:var(--m-good);border-radius:var(--m-r);padding:6px 10px;text-align:right}
+.m-count div:first-child{font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.m-count div:last-child{font-family:var(--m-mono);font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.m-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px 14px 14px}
+.m-card{background:var(--m-card);border:1px solid var(--m-line);border-radius:var(--m-r);padding:9px;display:grid;gap:5px;border-top:4px solid var(--c)}
+.m-chip{justify-self:start;font-size:9px;font-weight:700;padding:2px 6px;border-radius:var(--m-r);background:var(--cbg);color:var(--c)}
+.m-card b{font-family:var(--m-display);font-size:12px;font-weight:var(--m-dw)}
+.m-amt{font-family:var(--m-mono);font-weight:700;font-size:13px;font-variant-numeric:tabular-nums}
+.m-amt s{opacity:.5;font-weight:500;font-size:11px;margin-right:4px}
+.m-law{font-family:var(--m-mono);font-size:9.5px;color:var(--m-muted)}
+.m-btn{justify-self:start;font-size:10px;font-weight:700;padding:4px 8px;border-radius:var(--m-r);background:var(--m-accent);color:var(--m-accentfg)}
+@media (max-width:520px){.m-cards{grid-template-columns:1fr}.m-steps{display:none}}
+/* Tipografías */
+.tsample{display:grid;gap:4px;padding:12px;border-radius:10px;background:var(--bg)}
+.t-h{font-size:28px;line-height:1.1;letter-spacing:-.01em}
+.t-b{font-size:14px;color:var(--muted)}
+.t-n{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+/* Paletas */
+.sw{display:grid;grid-template-columns:repeat(5,1fr);border-radius:10px;overflow:hidden;height:64px}
+.sw span{display:block}
+.swl{display:grid;grid-template-columns:repeat(5,1fr);font-family:var(--f-mono);font-size:10px;color:var(--muted)}
+/* Barra de elección */
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--panel);border-top:1px solid var(--line);padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.bar-in{max-width:1180px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.pick{font-family:var(--f-mono);font-size:13px;min-width:0}
+.pick b{color:var(--accent)}
+.btn{font:600 14px var(--f-ui);border:0;border-radius:10px;padding:10px 16px;background:var(--accent);color:var(--panel);cursor:pointer}
+.btn:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+.note{font-size:13px;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Elige nombre y estilo</h1>
+    <p class="lead">Toca una opción por sección. Los mockups de las direcciones de estilo se actualizan con el nombre que elijas. Abajo aparece tu combinación para copiarla y mandármela. Puedes mezclar: por ejemplo, la dirección E2 con la tipografía T4.</p>
+  </header>
+
+  <section>
+    <div class="sec-head"><h2><span class="k">N</span> Nombre y bajada</h2><p>Pensados para venderle a estudios de abogados que defienden deudores. Antes de cerrar uno, reviso dominio .cl e INAPI.</p></div>
+    <div class="grid g-names" id="names"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2><span class="k">E</span> Dirección de estilo</h2><p>Cada una trae paleta, tipografía y forma. Es la pantalla 2 (diagnóstico) con datos de ejemplo, tal como se vería en el proyector.</p></div>
+    <div class="grid g-dirs" id="dirs"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2><span class="k">T</span> Tipografía (opcional, cambia la de la dirección)</h2><p>Título, texto y números. Los montos y artículos de ley van en la fuente de números.</p></div>
+    <div class="grid g-type" id="types"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2><span class="k">P</span> Paleta (opcional, cambia la de la dirección)</h2><p>Base, acento, plata defendida, cobro ilegal y posiblemente prescrita.</p></div>
+    <div class="grid g-pal" id="pals"></div>
+  </section>
+</div>
+
+<div class="bar">
+  <div class="bar-in">
+    <div class="pick" id="pick" aria-live="polite"></div>
+    <div style="display:flex;gap:10px;align-items:center">
+      <span class="note" id="copied"></span>
+      <button class="btn" id="copy" type="button">Copiar mi elección</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const MARKS = {
+  escudo:(c1,c2)=>`<svg viewBox="0 0 32 32"><path d="M16 2 4 6.5v8.2c0 7.3 5 13.3 12 15.3 7-2 12-8 12-15.3V6.5L16 2Z" fill="${c1}"/><path d="m10.5 16.2 3.8 3.8L21.8 12" fill="none" stroke="${c2}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  parrafo:(c1,c2)=>`<svg viewBox="0 0 32 32"><rect x="2" y="2" width="28" height="28" rx="8" fill="${c1}"/><text x="16" y="23" text-anchor="middle" font-family="IBM Plex Serif,serif" font-weight="700" font-size="20" fill="${c2}">§</text></svg>`,
+  sello:(c1,c2)=>`<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="none" stroke="${c1}" stroke-width="2.5"/><circle cx="16" cy="16" r="9.5" fill="${c1}"/><path d="m11.8 16.3 2.9 2.9 5.6-6" fill="none" stroke="${c2}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  barra:(c1,c2)=>`<svg viewBox="0 0 32 32"><rect x="3" y="20" width="26" height="4" rx="2" fill="${c1}"/><rect x="6" y="8" width="5" height="10" rx="1.5" fill="${c2}"/><rect x="13.5" y="5" width="5" height="13" rx="1.5" fill="${c1}"/><rect x="21" y="11" width="5" height="7" rx="1.5" fill="${c2}"/></svg>`,
+  balanza:(c1,c2)=>`<svg viewBox="0 0 32 32"><path d="M16 4v22M8 27h16M6 9h20" stroke="${c1}" stroke-width="2.4" stroke-linecap="round"/><path d="M6 9 2.5 17h7L6 9Zm20 0-3.5 8h7L26 9Z" fill="${c2}"/></svg>`,
+  tope:(c1,c2)=>`<svg viewBox="0 0 32 32"><rect x="2" y="2" width="28" height="28" rx="6" fill="${c1}"/><path d="M8 11h16" stroke="${c2}" stroke-width="3" stroke-linecap="round"/><path d="M11 25V16m5 9v-9m5 9v-9" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>`,
+  voz:(c1,c2)=>`<svg viewBox="0 0 32 32"><path d="M4 6h24a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H13l-6 5v-5H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z" fill="${c1}"/><path d="M10 12v5m4-7v9m4-7v5m4-3v1" stroke="${c2}" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+  monograma:(c1,c2,l)=>`<svg viewBox="0 0 32 32"><rect x="2" y="2" width="28" height="28" rx="14" fill="${c1}"/><text x="16" y="21.5" text-anchor="middle" font-family="Archivo,sans-serif" font-weight="900" font-size="15" fill="${c2}">${l}</text></svg>`,
+};
+
+const NAMES = [
+  {id:'N1',n:'Defensor',t:'La ley, de tu lado',m:'escudo',rec:true,why:'Claro, corto y dice el rol. Funciona igual para el estudio y para el deudor.'},
+  {id:'N2',n:'Defensor de Deudas',t:'Defensa de deudores con IA',m:'escudo',why:'El nombre actual del repo. Muy descriptivo, pero largo para un logo.'},
+  {id:'N3',n:'Contraparte',t:'La IA que negocia por el deudor',m:'voz',why:'Juega con que los cobradores ya tienen IA: ahora el deudor tiene la suya.'},
+  {id:'N4',n:'Tope',t:'Ningún cobro sobre el límite legal',m:'tope',why:'Una palabra que todo chileno entiende. Pone foco en los cobros ilegales.'},
+  {id:'N5',n:'Mandato',t:'El agente de tu estudio jurídico',m:'sello',why:'Muy B2B: habla el idioma de los abogados y del poder simple.'},
+  {id:'N6',n:'Alegato',t:'Cada cobro, revisado contra la ley',m:'parrafo',why:'Suena a estudio jurídico serio. Menos obvio para el deudor.'},
+  {id:'N7',n:'Saldo Justo',t:'Ni un peso más de lo que corresponde',m:'balanza',why:'Cálido y comprensible para el deudor. Menos fuerza para vender a estudios.'},
+  {id:'N8',n:'Prescrito',t:'Lo que ya no debes, no lo pagues',m:'monograma',why:'Llamativo y memorable, pero reduce el producto a una sola regla.'},
+  {id:'N9',n:'Lex',t:'Agente legal para cobranza',m:'parrafo',why:'Muy corto, suena a tecnología legal. Es un nombre muy usado.'},
+  {id:'N10',n:'Tregua',t:'Negociamos tu deuda, con la ley en la mano',m:'barra',why:'Transmite calma y acuerdo. Original en el rubro.'},
+];
+
+const CARDS = [
+  {chip:'Posiblemente prescrita',t:'Pagaré · Banco Austral',a:'<s>$850.000</s>$0',law:'Ley 18.092 arts. 98 y 100',btn:'Carta',k:'pres'},
+  {chip:'Cobro ilegal',t:'Tarjeta · Tienda Rubí',a:'<s>$150.000</s>$71.910',law:'Ley 19.496 art. 37',btn:'Reclamo SERNAC',k:'bad'},
+  {chip:'A negociar',t:'Consumo · Financiera Sur',a:'$638.000',law:'Sin infracciones',btn:'Llamar',k:'neg'},
+];
+
+// Cada dirección: colores fijos (es un mockup, no sigue el tema) + tipografía + forma
+const DIRS = [
+  {id:'E1',name:'Estudio sobrio',rec:true,why:'Claro, ordenado y serio. Lo más legible en proyector y lo más rápido de construir.',
+   v:{bg:'#F7F6F2',fg:'#0F1B3D',head:'#FFFFFF',headfg:'#0F1B3D',line:'#E3E6EE',card:'#FFFFFF',muted:'#5E6A8C',accent:'#0F1B3D',accentfg:'#FFFFFF',good:'#0B8A5F',goodbg:'#E3F5EC',pres:'#6D28D9',presbg:'#EFE7FE',bad:'#C62828',badbg:'#FDE6E6',neg:'#3A4A78',negbg:'#E6E9F2',display:"'Inter',sans-serif",body:"'Inter',sans-serif",mono:"'JetBrains Mono',monospace",dw:800,ls:'-.02em',r:'8px'},mark:'escudo',m1:'#0F1B3D',m2:'#0E9F6E'},
+  {id:'E2',name:'Expediente judicial',why:'Se ve como un documento legal: títulos con serifa, sellos y líneas finas. Transmite autoridad.',
+   v:{bg:'#EEF0F3',fg:'#1A1F2B',head:'#1A1F2B',headfg:'#F2F3F5',line:'#CBD1DA',card:'#FFFFFF',muted:'#5B6475',accent:'#9F1D20',accentfg:'#FFFFFF',good:'#1F6B4A',goodbg:'#DCEDE4',pres:'#4B3A8C',presbg:'#E6E2F5',bad:'#9F1D20',badbg:'#F6E0E0',neg:'#1A1F2B',negbg:'#E1E5EB',display:"'IBM Plex Serif',serif",body:"'IBM Plex Sans',sans-serif",mono:"'IBM Plex Mono',monospace",dw:700,ls:'0',r:'2px'},mark:'sello',m1:'#F2F3F5',m2:'#1A1F2B'},
+  {id:'E3',name:'Fintech nocturno',why:'Oscuro con acento menta, estilo app financiera. Llamativo, pero pierde contraste en algunos proyectores.',
+   v:{bg:'#0B1020',fg:'#E6EAF5',head:'#0F1630',headfg:'#E6EAF5',line:'#232C4A',card:'#131B36',muted:'#8E98B8',accent:'#3DDC97',accentfg:'#062014',good:'#3DDC97',goodbg:'#0F2E24',pres:'#B79CFF',presbg:'#271F48',bad:'#FF6B6B',badbg:'#3A1720',neg:'#9DB2FF',negbg:'#1A2347',display:"'Space Grotesk',sans-serif",body:"'Inter',sans-serif",mono:"'JetBrains Mono',monospace",dw:700,ls:'-.01em',r:'10px'},mark:'escudo',m1:'#3DDC97',m2:'#0B1020'},
+  {id:'E4',name:'Cívico chileno',why:'Azul cobalto y rojo sobre blanco, cercano a sitios de servicio público. Inspira confianza al deudor.',
+   v:{bg:'#FFFFFF',fg:'#0A1F44',head:'#0033A0',headfg:'#FFFFFF',line:'#D6DEEB',card:'#F5F7FB',muted:'#4F5F7F',accent:'#0033A0',accentfg:'#FFFFFF',good:'#007A3D',goodbg:'#E1F3E8',pres:'#5A2CA0',presbg:'#ECE4F8',bad:'#D52B1E',badbg:'#FCE4E2',neg:'#0033A0',negbg:'#E3EAF7',display:"'Public Sans',sans-serif",body:"'Public Sans',sans-serif",mono:"'Roboto Mono',monospace",dw:800,ls:'-.01em',r:'4px'},mark:'escudo',m1:'#FFFFFF',m2:'#D52B1E'},
+  {id:'E5',name:'Cercano y humano',why:'Redondeado y cálido, menos intimidante para alguien endeudado. Más app de consumo que de estudio.',
+   v:{bg:'#F3F7F7',fg:'#16302E',head:'#FFFFFF',headfg:'#16302E',line:'#D7E4E3',card:'#FFFFFF',muted:'#557271',accent:'#0F766E',accentfg:'#FFFFFF',good:'#0F766E',goodbg:'#D9F0EC',pres:'#7E3AA8',presbg:'#F1E4F8',bad:'#D9480F',badbg:'#FDE8DC',neg:'#2F4A6B',negbg:'#E3EAF2',display:"'DM Sans',sans-serif",body:"'DM Sans',sans-serif",mono:"'DM Mono',monospace",dw:700,ls:'-.01em',r:'14px'},mark:'balanza',m1:'#0F766E',m2:'#D9480F'},
+  {id:'E6',name:'Alto contraste escenario',why:'Negro, blanco y amarillo, letra gruesa. Pensado para que se lea desde el fondo de la sala.',
+   v:{bg:'#FFFFFF',fg:'#0A0A0A',head:'#0A0A0A',headfg:'#FFFFFF',line:'#0A0A0A',card:'#FFFFFF',muted:'#3D3D3D',accent:'#FFD400',accentfg:'#0A0A0A',good:'#0A0A0A',goodbg:'#FFD400',pres:'#5B21B6',presbg:'#EDE4FE',bad:'#D0021B',badbg:'#FFE3E6',neg:'#0A0A0A',negbg:'#EDEDED',display:"'Archivo',sans-serif",body:"'Archivo',sans-serif",mono:"'Roboto Mono',monospace",dw:900,ls:'-.02em',r:'0px'},mark:'tope',m1:'#FFD400',m2:'#0A0A0A'},
+  {id:'E7',name:'Tech legal moderno',why:'Blanco limpio con índigo y detalles finos, como un SaaS para abogados. Equilibra B2B y producto.',
+   v:{bg:'#FAFAFB',fg:'#18181B',head:'#FFFFFF',headfg:'#18181B',line:'#E4E4E7',card:'#FFFFFF',muted:'#71717A',accent:'#4338CA',accentfg:'#FFFFFF',good:'#047857',goodbg:'#D1FAE5',pres:'#7C3AED',presbg:'#EDE9FE',bad:'#BE123C',badbg:'#FFE4E6',neg:'#4338CA',negbg:'#E0E7FF',display:"'Sora',sans-serif",body:"'Manrope',sans-serif",mono:"'JetBrains Mono',monospace",dw:700,ls:'-.02em',r:'8px'},mark:'parrafo',m1:'#4338CA',m2:'#FFFFFF'},
+  {id:'E8',name:'Ministerio de bolsillo',why:'Verde oscuro institucional con serifa moderna. Serio como banco, sin ser frío.',
+   v:{bg:'#F2F4F1',fg:'#14261E',head:'#14261E',headfg:'#EEF3EF',line:'#CFD8D1',card:'#FFFFFF',muted:'#55685D',accent:'#C08A1E',accentfg:'#14261E',good:'#1F7A4D',goodbg:'#DDEFE3',pres:'#5C3D99',presbg:'#E9E3F5',bad:'#B3261E',badbg:'#F8E1DF',neg:'#14261E',negbg:'#E1E8E2',display:"'Source Serif 4',serif",body:"'Inter',sans-serif",mono:"'JetBrains Mono',monospace",dw:700,ls:'-.01em',r:'6px'},mark:'balanza',m1:'#C08A1E',m2:'#EEF3EF'},
+];
+
+const TYPES = [
+  {id:'T1',n:'Inter + JetBrains Mono',h:"'Inter'",hw:800,b:"'Inter'",m:"'JetBrains Mono'",why:'Neutra y muy legible. La opción segura.',rec:true},
+  {id:'T2',n:'IBM Plex Serif + Plex Sans + Plex Mono',h:"'IBM Plex Serif'",hw:700,b:"'IBM Plex Sans'",m:"'IBM Plex Mono'",why:'Familia completa con aire de documento legal.'},
+  {id:'T3',n:'Space Grotesk + Inter',h:"'Space Grotesk'",hw:700,b:"'Inter'",m:"'JetBrains Mono'",why:'Más tecnológica, con carácter en los títulos.'},
+  {id:'T4',n:'Source Serif 4 + Inter',h:"'Source Serif 4'",hw:700,b:"'Inter'",m:"'JetBrains Mono'",why:'Serifa elegante para títulos, texto limpio.'},
+  {id:'T5',n:'Sora + Manrope',h:"'Sora'",hw:700,b:"'Manrope'",m:"'JetBrains Mono'",why:'Moderna y amable, tipo SaaS.'},
+  {id:'T6',n:'Archivo Black + Archivo',h:"'Archivo'",hw:900,b:"'Archivo'",m:"'Roboto Mono'",why:'Gruesa y compacta, se lee desde lejos.'},
+  {id:'T7',n:'Public Sans + Roboto Mono',h:"'Public Sans'",hw:800,b:"'Public Sans'",m:"'Roboto Mono'",why:'Hecha para servicios públicos. Sobria y clara.'},
+  {id:'T8',n:'DM Sans + DM Mono',h:"'DM Sans'",hw:700,b:"'DM Sans'",m:"'DM Mono'",why:'Redondeada y cercana.'},
+];
+
+const PALS = [
+  {id:'P1',n:'Tinta y verde',c:['#0F1B3D','#F7F6F2','#0B8A5F','#C62828','#6D28D9'],rec:true,why:'Azul tinta serio, verde para plata.'},
+  {id:'P2',n:'Grafito y lacre',c:['#1A1F2B','#EEF0F3','#1F6B4A','#9F1D20','#4B3A8C'],why:'Rojo de sello notarial.'},
+  {id:'P3',n:'Noche y menta',c:['#0B1020','#131B36','#3DDC97','#FF6B6B','#B79CFF'],why:'Oscura, fintech.'},
+  {id:'P4',n:'Cobalto cívico',c:['#0033A0','#FFFFFF','#007A3D','#D52B1E','#5A2CA0'],why:'Azul y rojo institucional.'},
+  {id:'P5',n:'Petróleo y naranja',c:['#0F766E','#F3F7F7','#0F766E','#D9480F','#7E3AA8'],why:'Cálida y tranquila.'},
+  {id:'P6',n:'Negro y amarillo',c:['#0A0A0A','#FFFFFF','#FFD400','#D0021B','#5B21B6'],why:'Máximo contraste.'},
+  {id:'P7',n:'Índigo limpio',c:['#4338CA','#FAFAFB','#047857','#BE123C','#7C3AED'],why:'SaaS moderno.'},
+  {id:'P8',n:'Bosque y oro',c:['#14261E','#F2F4F1','#1F7A4D','#B3261E','#C08A1E'],why:'Institucional y cálida.'},
+];
+const PAL_LABELS=['base','fondo','defendida','ilegal','otro'];
+
+const state={N:'N1',E:'E1',T:null,P:null};
+try{Object.assign(state,JSON.parse(localStorage.getItem('defensor-eleccion')||'{}'))}catch(e){}
+
+const $=s=>document.querySelector(s);
+const nameObj=()=>NAMES.find(x=>x.id===state.N);
+
+function renderNames(){
+  $('#names').innerHTML=NAMES.map(o=>`
+    <button class="opt" type="button" data-k="N" data-id="${o.id}" aria-pressed="${state.N===o.id}">
+      <div class="code"><b>${o.id}</b>${o.rec?'<span class="rec">Recomendado</span>':''}</div>
+      <div class="brand">${MARKS[o.m]('var(--fg)','#0E9F6E',o.n[0])}<div><div class="bname">${o.n}</div><div class="btag">${o.t}</div></div></div>
+      <p class="why">${o.why}</p>
+    </button>`).join('');
+}
+
+function mock(d){
+  const nm=nameObj();
+  const t=state.T?TYPES.find(x=>x.id===state.T):null;
+  const p=state.P?PALS.find(x=>x.id===state.P):null;
+  const v={...d.v};
+  if(t){v.display=t.h+',sans-serif';v.body=t.b+',sans-serif';v.mono=t.m+',monospace';v.dw=t.hw}
+  const style=Object.entries(v).map(([k,val])=>`--m-${k}:${val}`).join(';');
+  let pst='';
+  if(p){pst=`;--m-accent:${p.c[0]};--m-good:${p.c[2]};--m-bad:${p.c[3]};--m-pres:${p.c[4]}`}
+  const col=k=>({pres:[`var(--m-pres)`,`var(--m-presbg)`],bad:[`var(--m-bad)`,`var(--m-badbg)`],neg:[`var(--m-neg)`,`var(--m-negbg)`]}[k]);
+  return `<div class="mock" style="${style}${pst}">
+    <div class="m-top"><div class="m-brand">${MARKS[d.mark](d.m1,d.m2,nm.n[0])}${nm.n}</div>
+      <div class="m-steps"><span>1 Subir</span><span class="on">2 Diagnóstico</span><span>3 Llamada</span><span>4 Pago</span><span>5 Cerrado</span></div></div>
+    <div class="m-case"><div><h4>Caso Andrés V.</h4><small>Estudio Lenis &amp; Bufadel · mandato firmado</small></div>
+      <div class="m-count"><div>Plata defendida</div><div>$928.090</div></div></div>
+    <div class="m-cards">${CARDS.map(c=>{const [cc,cb]=col(c.k);return `<div class="m-card" style="--c:${cc};--cbg:${cb}">
+      <span class="m-chip">${c.chip}</span><b>${c.t}</b><div class="m-amt">${c.a}</div><div class="m-law">${c.law}</div><span class="m-btn">${c.btn}</span></div>`}).join('')}</div>
+  </div>`;
+}
+
+function renderDirs(){
+  $('#dirs').innerHTML=DIRS.map(d=>`
+    <button class="opt" type="button" data-k="E" data-id="${d.id}" aria-pressed="${state.E===d.id}">
+      <div class="code"><b>${d.id} · ${d.name}</b>${d.rec?'<span class="rec">Recomendado</span>':''}</div>
+      ${mock(d)}
+      <p class="why">${d.why}</p>
+    </button>`).join('');
+}
+
+function renderTypes(){
+  $('#types').innerHTML=TYPES.map(t=>`
+    <button class="opt" type="button" data-k="T" data-id="${t.id}" aria-pressed="${state.T===t.id}">
+      <div class="code"><b>${t.id} · ${t.n}</b>${t.rec?'<span class="rec">Recomendado</span>':''}</div>
+      <div class="tsample">
+        <div class="t-h" style="font-family:${t.h},sans-serif;font-weight:${t.hw}">${nameObj().n}: diagnóstico</div>
+        <div class="t-b" style="font-family:${t.b},sans-serif">Pagaré vencido hace 16 meses sin demanda notificada.</div>
+        <div class="t-n" style="font-family:${t.m},monospace">$928.090 · art. 37</div>
+      </div>
+      <p class="why">${t.why}</p>
+    </button>`).join('');
+}
+
+function renderPals(){
+  $('#pals').innerHTML=PALS.map(p=>`
+    <button class="opt" type="button" data-k="P" data-id="${p.id}" aria-pressed="${state.P===p.id}">
+      <div class="code"><b>${p.id} · ${p.n}</b>${p.rec?'<span class="rec">Recomendado</span>':''}</div>
+      <div class="sw">${p.c.map(c=>`<span style="background:${c};box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)"></span>`).join('')}</div>
+      <div class="swl">${PAL_LABELS.map(l=>`<span>${l}</span>`).join('')}</div>
+      <p class="why">${p.why}</p>
+    </button>`).join('');
+}
+
+function summary(){
+  const n=nameObj(), e=DIRS.find(x=>x.id===state.E);
+  const parts=[`${n.id} ${n.n}`,`${e.id} ${e.name}`];
+  if(state.T)parts.push(`${state.T} ${TYPES.find(x=>x.id===state.T).n}`);
+  if(state.P)parts.push(`${state.P} ${PALS.find(x=>x.id===state.P).n}`);
+  return parts;
+}
+function renderPick(){
+  $('#pick').innerHTML='Tu elección: '+summary().map(s=>`<b>${s.split(' ')[0]}</b> ${s.split(' ').slice(1).join(' ')}`).join(' · ');
+}
+function renderAll(){renderNames();renderDirs();renderTypes();renderPals();renderPick()}
+
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('.opt');if(!b)return;
+  const k=b.dataset.k,id=b.dataset.id;
+  if((k==='T'||k==='P')&&state[k]===id)state[k]=null;else state[k]=id;
+  try{localStorage.setItem('defensor-eleccion',JSON.stringify(state))}catch(e){}
+  renderAll();
+});
+$('#copy').addEventListener('click',()=>{
+  const txt='Elijo: '+summary().join(' · ');
+  const done=()=>{$('#copied').textContent='Copiado. Pégamelo en el chat.'};
+  try{navigator.clipboard.writeText(txt).then(done,()=>{$('#copied').textContent=txt})}catch(e){$('#copied').textContent=txt}
+});
+renderAll();
+</script>

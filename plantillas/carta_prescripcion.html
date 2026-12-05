@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "macros.html" import bloque_cita %}
+{% block titulo %}Carta de prescripción{% endblock %}
+{% block contenido %}
+<p class="meta">{{ documento.ciudad }}, {{ documento.fecha }}</p>
+
+<p>
+  Señores<br>
+  <b>{{ deuda.cobrador }}</b>{% if deuda.cobrador != deuda.acreedor %}, en representación de {{ deuda.acreedor }}{% endif %}<br>
+  Presente
+</p>
+
+<h1>Ref.: Deuda posiblemente prescrita de {{ cliente.nombre }}</h1>
+<p class="meta">RUT del deudor {{ cliente.rut }} · Operación {{ deuda.operacion }}</p>
+
+<p>
+  En representación de {{ cliente.nombre }}, según el mandato que nos otorgó con fecha {{ cliente.fecha_mandato }},
+  nos referimos a la cobranza de la siguiente obligación:
+</p>
+
+<table class="datos">
+  <tr><th>Acreedor</th><td>{{ deuda.acreedor }}</td></tr>
+  <tr><th>Tipo de documento</th><td>{{ deuda.tipo }}</td></tr>
+  <tr><th>Monto que se cobra</th><td class="num">{{ deuda.monto_cobrado }}</td></tr>
+  <tr><th>Fecha de vencimiento</th><td class="num">{{ deuda.fecha_vencimiento }}</td></tr>
+  <tr><th>Tiempo transcurrido</th><td>{{ deuda.tiempo_transcurrido }}, sin demanda notificada</td></tr>
+  <tr><th>Fuente</th><td>{{ deuda.fuente }}</td></tr>
+</table>
+
+<p>
+  Según los antecedentes revisados, esta obligación se encuentra <b>posiblemente prescrita</b>, ya que ha transcurrido
+  el plazo legal desde su vencimiento sin que nos conste una demanda judicial notificada a nuestro representado.
+</p>
+
+{% for cita in citas %}{{ bloque_cita(cita) }}{% endfor %}
+
+<p>
+  Hacemos presente que nuestro representado <b>no reconoce la deuda</b> ni renuncia a la prescripción, y que ningún
+  contacto, respuesta o conversación posterior debe entenderse como reconocimiento o interrupción de ella. La
+  prescripción será alegada en la instancia que corresponda (art. 2493 del Código Civil).
+</p>
+
+<h2>Solicitamos</h2>
+<ol class="peticiones">
+  <li>Abstenerse de continuar las gestiones de cobranza extrajudicial de esta obligación.</li>
+  <li>Eliminar la información de esta deuda de los registros de morosidad en que figure, si corresponde según el art. 18 de la Ley 19.628.</li>
+  <li>Dirigir cualquier comunicación sobre este asunto a {{ estudio.nombre }}, a {{ estudio.email }}.</li>
+</ol>
+
+<p>Sin otro particular, saluda atentamente,</p>
+
+<div class="firmas">
+  <div><div class="linea-firma">{{ estudio.abogado }}<span>{{ estudio.nombre }} · mandatario de {{ cliente.nombre }}</span></div></div>
+  <div></div>
+</div>
+{% endblock %}
