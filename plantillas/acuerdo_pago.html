@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "macros.html" import bloque_cita %}
+{% block titulo %}Acuerdo de pago{% endblock %}
+{% block contenido %}
+<p class="meta">{{ documento.ciudad }}, {{ documento.fecha }} · Acuerdo {{ acuerdo.id }}</p>
+
+<h1>Acuerdo de pago</h1>
+<p class="meta">Alcanzado por llamada telefónica grabada · conversación {{ acuerdo.conversation_id }}</p>
+
+<h2>Partes</h2>
+<table class="datos">
+  <tr><th>Deudor</th><td>{{ cliente.nombre }} · RUT <span class="num">{{ cliente.rut }}</span>, representado por {{ estudio.nombre }} según mandato del {{ cliente.fecha_mandato }}</td></tr>
+  <tr><th>Acreedor</th><td>{{ deuda.acreedor }}{% if deuda.rut_acreedor %} · RUT <span class="num">{{ deuda.rut_acreedor }}</span>{% endif %}</td></tr>
+  <tr><th>Empresa de cobranza</th><td>{{ deuda.cobrador }}{% if acuerdo.ejecutivo %}, representada en la llamada por {{ acuerdo.ejecutivo }}{% endif %}</td></tr>
+</table>
+
+<h2>Deuda y monto acordado</h2>
+<table class="montos">
+  <tr><th>Concepto</th><th style="text-align:right">Monto</th></tr>
+  <tr><td>Monto cobrado originalmente</td><td class="n num">{{ montos.cobrado }}</td></tr>
+  <tr><td>Rebaja de gastos de cobranza sobre el tope legal</td><td class="n num">− {{ montos.exceso }}</td></tr>
+  <tr><td>Deuda recalculada</td><td class="n num">{{ montos.recalculado }}</td></tr>
+  <tr><td>Rebaja negociada</td><td class="n num">− {{ montos.rebaja }}</td></tr>
+  <tr class="total"><td>Monto del acuerdo ({{ acuerdo.cuotas_texto }})</td><td class="n num">{{ montos.acuerdo }}</td></tr>
+</table>
+
+{% for cita in citas %}{{ bloque_cita(cita) }}{% endfor %}
+
+<h2>Condiciones</h2>
+<ul class="condiciones">
+  {% for c in acuerdo.condiciones %}<li>{{ c }}</li>{% endfor %}
+</ul>
+
+<div class="destacado">
+  <b>Forma de pago.</b> El pago se realiza mediante Payku, transacción <span class="num">{{ pago.payku_tx }}</span>,
+  y se deposita directamente al acreedor ({{ pago.acreedor_monto }}). Los honorarios del estudio
+  ({{ pago.estudio_monto }}) se separan en el mismo pago. {{ marca.nombre }} no recibe ni custodia fondos.
+  Cuenta de destino verificada contra el informe de la CMF (regla R08).
+</div>
+
+<p>
+  Este acuerdo se refiere exclusivamente a la obligación individualizada y <b>no implica reconocimiento de ninguna
+  otra deuda</b> del deudor. Fue validado por el motor de reglas antes de registrarse (reglas {{ acuerdo.reglas }}).
+</p>
+
+<div class="firmas">
+  <div><div class="linea-firma">{{ estudio.abogado }}<span>{{ estudio.nombre }} · por {{ cliente.nombre }}</span></div></div>
+  <div><div class="linea-firma">{{ deuda.cobrador }}<span>Por cuenta de {{ deuda.acreedor }}</span></div></div>
+</div>
+{% endblock %}

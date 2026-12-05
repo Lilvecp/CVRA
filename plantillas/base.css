@@ -1,0 +1,49 @@
+/* Estilo común de los documentos que genera el agente. Pensado para WeasyPrint (A4). */
+@page {
+  size: A4;
+  margin: 22mm 20mm 24mm 20mm;
+  @bottom-left { content: string(pie); font: 8pt "Inter", sans-serif; color: #6B7280; }
+  @bottom-right { content: "Página " counter(page) " de " counter(pages); font: 8pt "Inter", sans-serif; color: #6B7280; }
+}
+:root { --tinta: #0F1B3D; --suave: #5E6A8C; --linea: #D9DDE7; --acento: #0B8A5F; --fondo: #F4F5F8; }
+html { font: 10.5pt/1.55 "Inter", "Helvetica Neue", Arial, sans-serif; color: var(--tinta); }
+body { margin: 0; }
+.pie { string-set: pie content(); height: 0; overflow: hidden; font-size: 0; }
+
+.membrete { display: table; width: 100%; border-bottom: 2px solid var(--tinta); padding-bottom: 8pt; margin-bottom: 18pt; }
+.membrete > div { display: table-cell; vertical-align: bottom; }
+.membrete .marca { font-size: 15pt; font-weight: 800; letter-spacing: -.01em; }
+.membrete .bajada { font-size: 8pt; color: var(--suave); }
+.membrete .estudio { text-align: right; font-size: 8.5pt; color: var(--suave); }
+.membrete .estudio b { color: var(--tinta); }
+
+h1 { font-size: 15pt; margin: 0 0 4pt; letter-spacing: -.01em; }
+h2 { font-size: 11pt; margin: 16pt 0 6pt; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); }
+p { margin: 0 0 8pt; text-align: justify; hyphens: auto; }
+.meta { color: var(--suave); font-size: 9pt; margin-bottom: 14pt; }
+.num, .mono { font-family: "JetBrains Mono", "Courier New", monospace; font-variant-numeric: tabular-nums; }
+
+/* Bloque de cita legal: norma + texto vigente traído por Croma */
+.cita { border-left: 3pt solid var(--tinta); background: var(--fondo); padding: 8pt 10pt; margin: 8pt 0 10pt; page-break-inside: avoid; }
+.cita .norma { font-weight: 700; font-size: 9.5pt; }
+.cita .texto { font-size: 9.5pt; font-style: italic; margin: 3pt 0; }
+.cita .fuente { font-size: 7.5pt; color: var(--suave); }
+.cita.fallo { border-left-color: #6D28D9; }
+
+table.datos { width: 100%; border-collapse: collapse; margin: 6pt 0 12pt; font-size: 9.5pt; }
+table.datos th { text-align: left; font-weight: 600; color: var(--suave); width: 38%; padding: 4pt 8pt 4pt 0; border-bottom: 1px solid var(--linea); vertical-align: top; }
+table.datos td { padding: 4pt 0; border-bottom: 1px solid var(--linea); }
+table.montos { width: 100%; border-collapse: collapse; font-size: 9.5pt; margin: 6pt 0 12pt; }
+table.montos th, table.montos td { padding: 5pt 6pt; border-bottom: 1px solid var(--linea); }
+table.montos th { text-align: left; color: var(--suave); font-weight: 600; background: var(--fondo); }
+table.montos td.n { text-align: right; }
+table.montos tr.total td { font-weight: 800; border-top: 2px solid var(--tinta); border-bottom: none; }
+
+.destacado { border: 1.5pt solid var(--acento); padding: 8pt 10pt; margin: 10pt 0; page-break-inside: avoid; }
+.aviso { font-size: 8pt; color: var(--suave); border-top: 1px solid var(--linea); padding-top: 6pt; margin-top: 18pt; }
+ol.peticiones li, ul.condiciones li { margin-bottom: 4pt; }
+
+.firmas { display: table; width: 100%; margin-top: 36pt; page-break-inside: avoid; }
+.firmas > div { display: table-cell; width: 50%; padding-right: 16pt; vertical-align: bottom; }
+.firmas .linea-firma { border-top: 1px solid var(--tinta); padding-top: 4pt; font-size: 9pt; }
+.firmas .linea-firma span { display: block; color: var(--suave); font-size: 8pt; }

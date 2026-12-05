@@ -1,0 +1,50 @@
+{
+  "marca": { "nombre": "Defensor", "bajada": "La ley, de tu lado" },
+  "estudio": { "nombre": "Estudio Lenis & Bufadel", "abogado": "Paula Rojas", "email": "casos@estudio-ejemplo.cl", "direccion": "Santiago, Chile" },
+  "cliente": { "nombre": "Andrés V.", "rut": "12.345.678-5", "fecha_mandato": "05-12-2026" },
+  "documento": { "ciudad": "Santiago", "fecha": "06-12-2026", "trace_id": "tr_9c41e2" },
+  "caso": { "id": "cas_01" },
+
+  "carta_prescripcion": {
+    "deuda": { "acreedor": "Banco Austral", "cobrador": "Recupera Chile SpA", "tipo": "Pagaré", "operacion": "PAG-0045821",
+               "monto_cobrado": "$850.000", "fecha_vencimiento": "14-08-2025", "tiempo_transcurrido": "1 año y 4 meses",
+               "fuente": "Informe Conoce tu Deuda de la CMF, página 2" },
+    "citas": [
+      { "norma": "Ley 18.092", "articulo": "98", "texto": "Ejemplo: aquí va el texto vigente del artículo que entrega Croma desde LeyChile.", "fuente": "LeyChile vía Croma", "fecha_consulta": "06-12-2026", "url": "" }
+    ]
+  },
+
+  "reclamo_sernac": {
+    "deuda": { "acreedor": "Tienda Rubí", "cobrador": "Cobranzas Delta SpA", "rut_cobrador": "", "tipo": "Tarjeta de crédito", "operacion": "TR-778120" },
+    "hallazgos": [
+      { "titulo": "Gastos de cobranza sobre el tope legal", "texto": "Se cobran $150.000 por gastos de cobranza, equivalentes al 15% del capital. El tope legal para una deuda de 25,19 UF es $71.910." },
+      { "titulo": "Llamadas sobre la frecuencia permitida", "texto": "El consumidor recibió 4 llamadas de cobranza en la misma semana." }
+    ],
+    "contactos": [
+      { "fecha": "23-11-2026", "hora": "10:12", "medio": "Llamada", "nota": "" },
+      { "fecha": "24-11-2026", "hora": "13:40", "medio": "Llamada", "nota": "" },
+      { "fecha": "26-11-2026", "hora": "09:05", "medio": "Llamada", "nota": "" },
+      { "fecha": "27-11-2026", "hora": "18:55", "medio": "Llamada", "nota": "4ª en la semana" }
+    ],
+    "gastos": { "capital": "$1.000.000", "capital_uf": "25,19", "cobrados": "$150.000", "tope": "$71.910", "exceso": "$78.090" },
+    "citas": [
+      { "norma": "Ley 19.496", "articulo": "37", "texto": "Ejemplo: aquí va el texto vigente del artículo que entrega Croma desde LeyChile.", "fuente": "LeyChile vía Croma", "fecha_consulta": "06-12-2026", "url": "" }
+    ],
+    "fallos": [
+      { "norma": "Corte Suprema", "rol": "por confirmar", "texto": "Ejemplo: aquí va el extracto del fallo que entrega Croma desde PJUD.", "fuente": "PJUD vía Croma", "fecha_consulta": "06-12-2026", "url": "" }
+    ],
+    "adjuntos": ["Informe Conoce tu Deuda de la CMF", "Capturas de los mensajes de cobranza", "Registro de llamadas", "Mandato del consumidor"]
+  },
+
+  "acuerdo_pago": {
+    "deuda": { "acreedor": "Tienda Rubí", "rut_acreedor": "", "cobrador": "Cobranzas Delta SpA" },
+    "acuerdo": { "id": "acu_01", "conversation_id": "conv_5d2a90", "ejecutivo": "", "cuotas_texto": "pago único",
+                 "condiciones": ["Eliminación del registro de morosidad asociado a esta deuda dentro de 7 días hábiles desde el pago.",
+                                 "Sin reconocimiento de otras deudas del deudor.",
+                                 "Con el pago se extingue íntegramente la obligación individualizada."],
+                 "reglas": "R02 y R07" },
+    "montos": { "cobrado": "$1.150.000", "exceso": "$78.090", "recalculado": "$1.071.910", "rebaja": "$251.910", "acuerdo": "$820.000" },
+    "citas": [],
+    "pago": { "payku_tx": "trx_8f3a21", "acreedor_monto": "$800.000", "estudio_monto": "$20.000" }
+  }
+}
