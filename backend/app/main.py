@@ -46,6 +46,7 @@ FECHA_DEMO = "2026-12-06"
 # - API_KEY: toda ruta salvo /api/salud exige el header X-Api-Key. Fuera de MODO_DEMO es
 #   obligatoria: sin ella la API no arranca (falla cerrado).
 MODO_DEMO = os.getenv("MODO_DEMO", "0") == "1"
+RUTAS_PUBLICAS = {"/api/salud", "/api/payku/notificacion"}
 API_KEY = os.getenv("API_KEY")
 
 
@@ -67,7 +68,8 @@ async def lifespan(_: FastAPI):
 
 
 def requiere_api_key(request: Request, x_api_key: Annotated[str | None, Header()] = None) -> None:
-    if request.url.path == "/api/salud" or (API_KEY is None and MODO_DEMO):
+    # El webhook de Payku no manda X-Api-Key; es seguro porque solo dispara un GET a Payku (C08).
+    if request.url.path in RUTAS_PUBLICAS or (API_KEY is None and MODO_DEMO):
         return
     if API_KEY is None:
         raise HTTPException(status_code=401, detail="API sin API_KEY configurada")
@@ -106,6 +108,11 @@ async def _no_encontrado(_: Request, e: NoEncontrado):
 @app.exception_handler(casos.Invalido)
 async def _invalido(_: Request, e: casos.Invalido):
     return JSONResponse(status_code=400, content={"detail": str(e)})
+
+
+@app.exception_handler(casos.ErrorPasarela)
+async def _pasarela(_: Request, e: casos.ErrorPasarela):
+    return JSONResponse(status_code=502, content={"detail": f"Error con Payku: {e}"})
 
 
 @app.exception_handler(casos.Rechazado)
@@ -194,6 +201,22 @@ def crear_pago(caso_id: str, datos: PagoIn, trace_id: Trace) -> Pago:
 def simular_confirmacion(caso_id: str, pago_id: str, trace_id: Trace, exito: bool = True) -> Pago:
     """MOCK mientras no está el webhook de Payku: marca el pago como pagado o fallido."""
     return casos.confirmar_pago(store, store.caso(caso_id), pago_id, trace_id, exito)
+
+
+@app.post("/api/casos/{caso_id}/pagos/{pago_id}/verificar")
+def verificar_pago(caso_id: str, pago_id: str, trace_id: Trace) -> Pago:
+    """Consulta el estado real en Payku y lo aplica. El front lo usa para refrescar (polling)."""
+    return casos.verificar_pago(store, store.caso(caso_id), pago_id, trace_id)
+
+
+@app.post("/api/payku/notificacion")
+async def notificacion_payku(request: Request, caso: str, pago: str, trace_id: Trace) -> dict:
+    """Webhook `urlnotify` de Payku. No confía en el cuerpo: solo dispara la verificación por GET (C08)."""
+    c = store.caso(caso)
+    cuerpo = (await request.body())[:2000].decode(errors="replace")
+    store.evento(c, "webhook_recibido", "sistema", trace_id, {"pago_id": pago, "cuerpo": cuerpo})
+    p = casos.verificar_pago(store, c, pago, trace_id)
+    return {"ok": True, "estado": p.estado}
 
 
 # --- Bandeja del estudio -----------------------------------------------------

@@ -35,6 +35,8 @@ TipoEvento = Literal[
     "guardia_bloqueo",
     "pago_creado",
     "pago_confirmado",
+    "pago_error",
+    "webhook_recibido",
 ]
 Actor = Literal["sistema", "agente_llm", "agente_voz", "usuario"]
 
