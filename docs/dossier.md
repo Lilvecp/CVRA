@@ -64,25 +64,61 @@ Defensor sobrevive con cinco ajustes obligatorios.
 
 ## Qué no somos
 
-No somos debt settlement. Nunca le pedimos al usuario que deje de pagar, no cobramos nada por adelantado y cobramos $0 en deudas posiblemente prescritas. Hacemos cumplir la ley que ya existe.
+No somos debt settlement. Nunca le pedimos al deudor que deje de pagar ni le cobramos nada. Hacemos cumplir la ley que ya existe, a través de quien ya defiende deudores.
 
-## Modelo de negocio
+## Proceso real de cobranza
 
-| Ingreso | Quién paga | Precio *(inferido)* |
+| Etapa | Qué pasa | Dónde entra Defensor |
 | --- | --- | --- |
-| Diagnóstico y reclamos | Nadie | Gratis |
-| Fee de éxito | Deudor, dentro del pago con split | 15% del ahorro en deudas exigibles, tope $90 mil; $0 sin acuerdo; $0 en prescritas |
-| Beneficio laboral | Cajas de compensación, empleadores | $2–4 mil por trabajador al mes |
+| 1. Mora temprana | El acreedor (banco, retail, caja) cobra por canales propios. Gastos de cobranza solo desde 20 días de atraso. | R03: gastos cobrados antes de tiempo |
+| 2. Cobranza extrajudicial | Una empresa de cobranza llama, escribe y visita. Hoy con IA del lado acreedor (Toku, Bulk). Límites de la Ley 21.320. | R02, R04, R05: tope de gastos, frecuencia y horario; reclamo SERNAC; negociación por voz |
+| 3. Castigo y venta de cartera | La deuda impaga se castiga contablemente y a veces se cede a un tercero, que sigue cobrando. *(Plazos por verificar con el mentor y la CMF.)* | R08: verificar que quien cobra es el acreedor o su cesionario |
+| 4. Cobranza judicial | Demanda (juicio ejecutivo). Aquí solo actúa un abogado. | Fuera de alcance: se deriva al estudio aliado o a la CAJ |
+| 5. Prescripción y DICOM | Pagaré 1 año, ejecutiva 3, ordinaria 5. DICOM no informa tras 5 años. | R01, R06: "posiblemente prescrita", nunca negociar |
 
-**Unit economics *(inferido)*:** deuda de $2,5 millones cerrada en $1,5 millones → fee $90 mil. Costo: Mistral < US$ 0,50, voz ~US$ 3, comisión Payku a confirmar. Margen de contribución > 90%.
+## Mapa de actores
 
-**Visión de startup *(inferido)*:**
+| Lado | Quiénes | Qué hacen hoy |
+| --- | --- | --- |
+| Acreedor | Bancos, retail financiero, cajas | Cobran con equipos propios o externalizan |
+| Cobranza | Empresas de cobranza; [Toku](https://www.df.cl/df-lab/innovacion-y-startups/toku-lanza-agente-de-inteligencia-artificial-para-automatizar-la-cobranza) y [Bulk](https://www.startupresearcher.com/news/chilean-ai-debt-collection-startup-bulk-expands-to-mexico) con IA | Automatizan llamadas y mensajes al deudor |
+| Defensa del deudor | Estudios de abogados de deudas ([Defensa Deudores](https://defensadeudores.cl), [deudas.cl](https://deudas.cl/la-funcion-de-los-abogados-especialistas-en-deudas/), [JuicioSimple](https://www.juiciosimple.com/prescripcion/)), CAJ, clínicas jurídicas | Revisan a mano el informe, redactan cartas, negocian por teléfono; cobran $250–540 mil por caso |
+| Plataformas para el deudor | REDEC de la CMF, Chile al Día, Destácame | Muestran deudas u ofertas del acreedor, no defienden |
 
-- **B2B2C primero:** "La primera línea de defensa financiera que una caja de compensación le da a cada trabajador moroso." Baja el costo de adquisición y evita depender del usuario que se va al resolver su deuda.
-- **Activo de datos:** un registro de conductas de cobranza ilegal por acreedor, útil para reguladores y aseguradoras.
-- **Expansión:** Perú, Colombia y México tienen prescripción y límites de cobranza parecidos. El motor de reglas por país es la ventaja.
+**Hueco:** el lado acreedor ya tiene IA; los estudios que defienden deudores siguen trabajando a mano.
 
-**Mercado *(inferido)*:** si 1% de los 4 millones de morosos lo usa al año con $60 mil de ingreso por caso, son ~$2.400 millones al año; el canal B2B2C lo multiplica.
+## Regulación que nos aplica
+
+- **Mandato:** para negociar en nombre de alguien basta un mandato (art. 2116 CC). La Ley 18.120 solo reserva a abogados la comparecencia judicial.
+- **Ley Fintec (21.521):** regula la **asesoría crediticia**, definida como evaluaciones o recomendaciones a terceros para obtener, modificar o renegociar créditos, con inscripción en el Registro de Prestadores de Servicios Financieros de la CMF ([CMF Educa](https://www.cmfchile.cl/educa/621/w3-propertyvalue-48145.html)). Vender a estudios jurídicos que asesoran a su cliente reduce este riesgo: Defensor es software del estudio. Si vamos directo al deudor, hay que evaluar la inscripción (NCG 502). *Por confirmar con un abogado.*
+- **Datos personales:** Ley 19.628 vigente (consentimiento, finalidad). La Ley 21.719 entra en vigor en oct 2027: diseñamos desde ya con consentimiento expreso y borrado al cerrar.
+- **Consumidor:** art. 37 Ley 19.496 y Ley 21.320 (cobranza).
+
+## Quién recibe valor
+
+| Actor | Valor que recibe | ¿Paga? |
+| --- | --- | --- |
+| Deudor | Paga menos, deja de ser hostigado, no reconoce deudas prescritas | No |
+| Estudio de abogados de deudores | Atiende 5 a 10 veces más casos con el mismo equipo; cada caso llega con diagnóstico, cartas y llamada hecha | **Sí** |
+| Acreedor | Recupera algo de una deuda que no estaba pagando, sin conflicto | No (recibe el pago por Payku) |
+| Caja de compensación o empleador | Trabajador menos estresado | No por ahora; canal futuro |
+| Payku | Volumen de pagos y split entre acreedor y estudio | Socio de pagos |
+
+## Modelo de precio (uno solo)
+
+**SaaS por caso activo para estudios que defienden deudores: $15.000 al mes por caso** *(inferido, a validar con 2 o 3 estudios)*.
+
+- Un estudio con 100 clientes paga $1,5 millones al mes. Hoy cobra $250–540 mil por caso, así que Defensor es menos del 6% de su ingreso por caso.
+- El deudor no le paga nada a Defensor. Le paga al estudio como hoy, y el acuerdo se paga por Payku con split: acreedor y honorarios del estudio en una sola transacción.
+- Costo por caso: Mistral < US$ 0,50, voz ~US$ 3 por llamada. Margen > 80% *(inferido)*.
+
+**Por qué B2B primero:** es más fácil venderle a quien ya atiende deudores que convencer a 4 millones de personas una por una. Las cajas de compensación son el canal siguiente.
+
+**Visión *(inferido)*:** registro de conductas de cobranza ilegal por acreedor (útil para reguladores y aseguradoras) y expansión a Perú, Colombia y México con un motor de reglas por país.
+
+**Mercado *(inferido)*:** 1% de los 4 millones de morosos atendidos por estudios, 6 meses promedio por caso, $15.000 al mes: ~$3.600 millones al año.
+
+**Honestidad:** no tenemos alianzas firmadas con estudios ni con cajas. En el pitch se dice "estamos validando", nunca "tenemos un acuerdo".
 
 ## No verificado
 

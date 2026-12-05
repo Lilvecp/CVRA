@@ -28,7 +28,7 @@ Horas de Chile. Demo de punta a punta a las 04:00 del domingo; entrega domingo 1
 
 | Hora | Tarea | Detalle | Necesita | Entrega |
 | --- | --- | --- | --- | --- |
-| 18:30–19:15 | Mesas de Payku, Croma y organización | Payku: ¿marketplace activo en sandbox? ¿pago real de $1.000 en producción? Croma: endpoints de LeyChile y fallos PJUD. Organización: duración exacta del pitch. Lanzar la encuesta con QR en mesas (docs/validacion.md). |  | Respuestas a Renato y Andy |
+| 18:30–19:15 | Mesas de Payku, Croma y organización | Payku: ¿marketplace activo en sandbox? ¿pago real de $1.000 en producción? Croma: endpoints de LeyChile y fallos PJUD. Organización: duración exacta del pitch. Lanzar la encuesta con QR en mesas (docs/validacion.md). Preguntar a mentores por 2 o 3 abogados que defiendan deudores y validar precio ($15.000 al mes por caso) y proceso real de cobranza. |  | Respuestas a Renato y Andy |
 | 19:15–19:45 | Documentos reales del caso | Alguien del equipo descarga su "Conoce tu Deuda" de la CMF con Clave Única. Conseguir capturas de cobranza reales (con permiso) o armarlas y anotarlo. |  | PDF y capturas a Andy |
 | 19:45–21:00 | Identidad y pantallas 1 y 2 | Nombre, logo, colores, tipografía. Pantalla 1: subir caso. Pantalla 2: diagnóstico con una tarjeta por deuda (prescrita, ilegal, recalculada, a negociar). |  | Diseño a Camilo 21:00 |
 | 21:00–22:30 | Pantallas 3, 4 y 5 | 3: llamada en vivo con transcripción y monto. 4: QR de Payku y estado del pago. 5: caso cerrado, split acreedor/Defensor y PDF del acuerdo. |  | Diseño a Camilo 22:30 |
@@ -36,7 +36,7 @@ Horas de Chile. Demo de punta a punta a las 04:00 del domingo; entrega domingo 1
 | 00:00–01:30 | Deck del pitch y diagrama | 5 a 6 slides: gancho, problema, demo, negocio, cierre. Diagrama de arquitectura limpio para la slide y el README. |  |  |
 | 01:30–04:00 | Guion, QA visual y prueba de punta a punta | Guion de 3 minutos con tiempos. Revisar cada pantalla en el proyector. Estar en la prueba de las 04:00. | Demo integrada de Camilo |  |
 | 04:00–06:00 | Dormir |  |  |  |
-| 06:00–08:00 | Deck final, sondeo y video de respaldo | Cerrar la encuesta y sacar la cifra con su n. 3 a 5 entrevistas cortas para una cita. Lámina "No somos debt settlement". Slides con capturas reales y storyboard de 90 s del video. |  |  |
+| 06:00–08:00 | Deck final, sondeo y video de respaldo | Cerrar la encuesta y sacar la cifra con su n. 3 a 5 entrevistas cortas para una cita. Láminas "No somos debt settlement" y "Quién recibe valor" (modelo B2B con estudios). Slides con capturas reales y storyboard de 90 s del video. |  |  |
 
 ## Camilo: Front y Payku
 
@@ -48,7 +48,7 @@ Horas de Chile. Demo de punta a punta a las 04:00 del domingo; entrega domingo 1
 | 23:30–01:30 | Pantallas 3 y 4 | Panel "IA vs juez": transcripción en vivo y una tarjeta por cada herramienta que usa el agente, con artículo y fallo. Contador "plata defendida" por SSE. QR de Payku y estado del pago que cambia con el webhook. | Diseños de Valentin 22:30 |  |
 | 01:30–02:00 | Pantalla 5 y animación del split | Caso cerrado: barra que se divide entre acreedor y Defensor, descarga del PDF del acuerdo. |  |  |
 | 02:00–04:00 | Conectar a la API real | Reemplazar mocks por endpoints reales y probar el flujo completo. | API de Renato y stream de Andy | Demo integrada 04:00 |
-| 04:00–06:00 | Pulido y respaldo | Línea de tiempo del caso (OCR, regla, herramienta, cita, decisión, pago) para el jurado. Estados de error y de carga, modo sin conexión con datos grabados. |  |  |
+| 04:00–06:00 | Pulido y respaldo | Bandeja del estudio con los 100 casos simulados (filtros, plata defendida total). Línea de tiempo del caso (OCR, regla, herramienta, cita, decisión, pago) para el jurado. Estados de error y de carga, modo sin conexión con datos grabados. |  |  |
 | 06:00–08:00 | Dormir |  |  |  |
 
 ## Renato: API y reglas
@@ -61,7 +61,7 @@ Horas de Chile. Demo de punta a punta a las 04:00 del domingo; entrega domingo 1
 | 23:30–02:00 | Validación de acuerdos y estado del caso | Endpoint validar_acuerdo: rechaza cualquier acuerdo sobre una deuda posiblemente prescrita. Guardar estado del caso y recibir el webhook de Payku que integra Camilo. |  | validar_acuerdo para Andy |
 | 02:00–04:00 | Prueba de punta a punta | PDF, diagnóstico, llamada, acuerdo, pago y webhook en una sola corrida. |  | Demo integrada 04:00 |
 | 04:00–06:00 | Dormir |  |  |  |
-| 06:00–08:00 | Casos borde y README técnico | GitHub Actions con los tests, make demo con fixtures sin claves, GET /api/casos/{id}/timeline, test de la firma Payku con el vector de la documentación. |  |  |
+| 06:00–08:00 | Casos borde y README técnico | Generador de 100 casos sintéticos por API para la bandeja del estudio (marcados como simulados). GitHub Actions con los tests, make demo con fixtures sin claves, GET /api/casos/{id}/timeline, test de la firma Payku con el vector de la documentación. |  |  |
 
 ## Andy: Agente, voz y anti-estafa
 

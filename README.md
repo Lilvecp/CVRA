@@ -19,7 +19,9 @@ Proyecto para Hack Infra Futuro 2026, track Fintech y Dinero (Payku).
 4. Llama al cobrador y negocia, identificándose como asistente de IA mandatado (ElevenLabs).
 5. Cierra el acuerdo con un pago en Payku que llega directo al acreedor (split).
 
-Nunca negocia deudas posiblemente prescritas, y en ellas no cobra nada.
+Nunca negocia deudas posiblemente prescritas.
+
+**Para quién:** estudios de abogados que defienden deudores. Defensor es su herramienta: diagnóstico, cartas, llamada y cierre por caso, con una bandeja para todos sus clientes. El deudor no paga nada a Defensor; el estudio paga $15.000 al mes por caso activo.
 
 Antes de cada pago, una guardia anti-estafa con reglas fijas solo permite pagar a la cuenta del acreedor que aparece en el informe de la CMF, bloquea pagos a cuentas personales que pida un supuesto cobrador y marca texto inyectado en documentos de cobranza.
 
@@ -35,6 +37,7 @@ Antes de cada pago, una guardia anti-estafa con reglas fijas solo permite pagar 
 | Llamada (ElevenLabs + Twilio) | Real | El cobrador es un juez |
 | Payku | Sandbox | `des.payku.cl`, tarjeta de prueba |
 | UF | Supuesto | Fija en $39.700 |
+| Bandeja del estudio | Simulado | 100 casos sintéticos generados por API, declarados como tales |
 | Respaldo | Grabado | Video y audio por integración, se declaran como grabados si se usan |
 
 ## Arquitectura
