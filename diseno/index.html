@@ -1,0 +1,111 @@
+<title>Bandeja del estudio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="comun.js"></script>
+
+<div id="cab"></div>
+
+<main class="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:px-6">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="titulo text-2xl">Bandeja del estudio</h1>
+      <p class="text-sm text-suave">Todos los casos de deudores que defiende el estudio, con su diagnóstico y lo que ya se defendió.</p>
+    </div>
+    <a href="1-subir.html" class="rounded-marca bg-acento px-4 py-2.5 text-sm font-semibold text-acentotexto">+ Nuevo caso</a>
+  </div>
+
+  <section id="kpis" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"></section>
+
+  <div class="flex flex-wrap items-center gap-2" id="filtros" role="group" aria-label="Filtrar por estado"></div>
+
+  <section class="overflow-x-auto rounded-marca border border-linea bg-panel">
+    <table class="w-full min-w-[760px] text-sm">
+      <thead class="border-b border-linea text-left text-xs uppercase tracking-wider text-suave">
+        <tr>
+          <th class="px-4 py-3 font-semibold">Cliente</th>
+          <th class="px-4 py-3 font-semibold">Deudas</th>
+          <th class="px-4 py-3 font-semibold">Hallazgos</th>
+          <th class="px-4 py-3 font-semibold">Estado</th>
+          <th class="px-4 py-3 text-right font-semibold">Plata defendida</th>
+        </tr>
+      </thead>
+      <tbody id="filas" class="divide-y divide-[color:var(--c-linea)]"></tbody>
+    </table>
+  </section>
+  <p class="text-xs text-suave">Los casos distintos de Andrés V. son 99 casos sintéticos generados por API para mostrar la vista del estudio. No son clientes reales.</p>
+</main>
+
+<script>
+document.getElementById('cab').innerHTML = encabezado(-1);
+
+// 99 casos sintéticos deterministas + el caso real del demo
+let semilla = 7;
+const rnd = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
+const NOMBRES = ['Camila','Jorge','Valentina','Luis','Francisca','Matías','Constanza','Pedro','Daniela','Felipe','Javiera','Rodrigo','Catalina','Sebastián','Fernanda','Cristián','Paula','Diego','Carolina','Tomás'];
+const APELL = 'ABCDFGHLMNOPRSTV';
+const ESTADO_CASO = {
+  analizado: ['Diagnóstico listo', 'neutro'],
+  negociando: ['Negociando', 'alerta'],
+  acordado: ['Acuerdo validado', 'prescrita'],
+  pagado: ['Pagado y cerrado', 'defendida'],
+};
+const casos = [{
+  id: 'cas_01', cliente: 'Andrés V.', deudas: 3, pres: 1, ileg: 1, estado: 'analizado', plata: 928090, real: true,
+}];
+for (let i = 2; i <= 100; i++) {
+  const pres = rnd() < .28 ? 1 + (rnd() < .2) : 0, ileg = rnd() < .55 ? 1 + Math.floor(rnd() * 2) : 0;
+  const est = ['analizado', 'negociando', 'acordado', 'pagado'][Math.floor(rnd() * 4)];
+  const plata = Math.round((pres * (300000 + rnd() * 1200000) + ileg * (20000 + rnd() * 140000) + (est === 'pagado' ? rnd() * 300000 : 0)) / 10) * 10;
+  casos.push({ id: 'cas_' + String(i).padStart(2, '0'), cliente: NOMBRES[Math.floor(rnd() * 20)] + ' ' + APELL[Math.floor(rnd() * 16)] + '.',
+    deudas: 1 + Math.floor(rnd() * 5), pres, ileg, estado: est, plata });
+}
+
+const sum = (f) => casos.reduce((s, c) => s + f(c), 0);
+document.getElementById('kpis').innerHTML = [
+  ['Casos activos', casos.length, '1 real · 99 simulados', 'texto', false],
+  ['Plata defendida', clp(sum(c => c.plata)), 'Excesos detectados + rebajas logradas', 'defendida', true],
+  ['Deudas posiblemente prescritas', sum(c => c.pres), 'No se negocian: van a carta', 'prescrita', false],
+  ['Cobros ilegales detectados', sum(c => c.ileg), 'Gastos sobre el tope o Ley 21.320', 'ilegal', false],
+].map(([t, v, d, k, destacado]) => `
+  <div class="rounded-marca p-4 ${destacado ? 'bg-defendidabg' : 'border border-linea bg-panel'}">
+    <div class="text-xs font-semibold uppercase tracking-wider ${destacado ? 'text-defendida' : 'text-suave'}">${t}</div>
+    <div class="num mt-1 text-3xl font-bold text-${k}">${v}</div>
+    <div class="text-xs ${destacado ? 'text-defendida' : 'text-suave'}">${d}</div>
+  </div>`).join('');
+
+let filtro = 'todos';
+function pintarFiltros() {
+  const opciones = [['todos', 'Todos', casos.length], ...Object.entries(ESTADO_CASO).map(([k, [n]]) => [k, n, casos.filter(c => c.estado === k).length])];
+  document.getElementById('filtros').innerHTML = opciones.map(([k, n, cuenta]) => `
+    <button type="button" data-f="${k}" aria-pressed="${filtro === k}"
+      class="rounded-marca border px-3 py-1.5 text-sm font-semibold ${filtro === k ? 'border-acento bg-acento text-acentotexto' : 'border-linea bg-panel hover:border-acento'}">
+      ${n} <span class="num opacity-70">${cuenta}</span></button>`).join('');
+}
+function pintarFilas() {
+  const lista = casos.filter(c => filtro === 'todos' || c.estado === filtro);
+  document.getElementById('filas').innerHTML = lista.map(c => {
+    const [txt, k] = ESTADO_CASO[c.estado];
+    const chips = [
+      c.pres ? `<span class="rounded-marca bg-prescritabg px-2 py-0.5 text-xs font-semibold text-prescrita">${c.pres} posiblemente prescrita${c.pres > 1 ? 's' : ''}</span>` : '',
+      c.ileg ? `<span class="rounded-marca bg-ilegalbg px-2 py-0.5 text-xs font-semibold text-ilegal">${c.ileg} cobro${c.ileg > 1 ? 's' : ''} ilegal${c.ileg > 1 ? 'es' : ''}</span>` : '',
+    ].join(' ') || '<span class="text-xs text-suave">Sin hallazgos</span>';
+    return `
+    <tr class="${c.real ? 'bg-defendidabg' : ''} hover:bg-fondo">
+      <td class="px-4 py-3">
+        <a href="${c.real ? '1-subir.html' : '#'}" class="font-semibold hover:underline">${c.cliente}</a>
+        ${c.real ? '<span class="ml-2 rounded-marca bg-acento px-1.5 py-0.5 text-[10px] font-bold text-acentotexto">DEMO</span>' : ''}
+        <div class="num text-xs text-suave">${c.id}</div>
+      </td>
+      <td class="num px-4 py-3">${c.deudas}</td>
+      <td class="px-4 py-3"><div class="flex flex-wrap gap-1">${chips}</div></td>
+      <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 text-sm font-medium"><span class="h-2 w-2 rounded-full bg-${k}"></span>${txt}</span></td>
+      <td class="num px-4 py-3 text-right font-bold text-defendida">${clp(c.plata)}</td>
+    </tr>`;
+  }).join('');
+}
+document.getElementById('filtros').addEventListener('click', e => {
+  const b = e.target.closest('[data-f]'); if (!b) return;
+  filtro = b.dataset.f; pintarFiltros(); pintarFilas();
+});
+pintarFiltros(); pintarFilas();
+</script>

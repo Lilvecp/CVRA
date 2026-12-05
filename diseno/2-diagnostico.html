@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagnóstico · prototipo</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="comun.js"></script>
+</head>
+<body class="min-h-screen">
+<div id="cab"></div>
+<div id="franja"></div>
+
+<main class="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:px-6">
+  <section class="grid gap-3 sm:grid-cols-3" id="resumen"></section>
+
+  <section class="grid gap-4 lg:grid-cols-3" id="tarjetas"></section>
+
+  <section class="grid gap-4 lg:grid-cols-[1fr_380px]">
+    <div class="rounded-marca border border-linea bg-panel p-5">
+      <h3 class="titulo text-base">Documentos listos</h3>
+      <ul class="mt-3 grid gap-2 text-sm" id="docs"></ul>
+    </div>
+    <div class="grid content-start gap-3 rounded-marca bg-acento p-5 text-acentotexto">
+      <div class="text-xs font-bold uppercase tracking-wider opacity-80">Siguiente paso</div>
+      <div class="titulo text-xl">Llamar a Cobranzas Delta y negociar</div>
+      <p class="text-sm opacity-85">El agente se identifica como IA mandatada, cita el art. 37 y propone hasta <span class="num font-bold">$820.000</span> con eliminación del registro. Nunca negocia la deuda posiblemente prescrita.</p>
+      <a href="3-llamada.html" class="mt-1 rounded-marca bg-panel px-4 py-3 text-center font-semibold text-texto">Iniciar llamada →</a>
+    </div>
+  </section>
+</main>
+
+<script>
+document.getElementById('cab').innerHTML = encabezado(1);
+const total = CASO.deudas.reduce((s, d) => s + d.defendido, 0);
+document.getElementById('franja').innerHTML = franjaCaso(0);
+animarContador(document.getElementById('contador'), 0, total, 1600);
+
+const cobrado = CASO.deudas.reduce((s, d) => s + d.antes, 0);
+const real = CASO.deudas.reduce((s, d) => s + d.despues, 0);
+document.getElementById('resumen').innerHTML = [
+  ['Le cobran', clp(cobrado), 'Suma de las 3 deudas del informe CMF', 'texto'],
+  ['Lo que corresponde pagar', clp(real), 'Sin la deuda posiblemente prescrita ni gastos ilegales', 'defendida'],
+  ['Infracciones de cobranza', '4 llamadas en 1 semana', 'Ley 21.320 permite 1 por semana', 'ilegal'],
+].map(([t, v, d, col]) => `
+  <div class="rounded-marca border border-linea bg-panel p-4">
+    <div class="text-xs font-semibold uppercase tracking-wider text-suave">${t}</div>
+    <div class="num mt-1 text-2xl font-bold text-${col}">${v}</div>
+    <div class="text-xs text-suave">${d}</div>
+  </div>`).join('');
+
+document.getElementById('tarjetas').innerHTML = CASO.deudas.map(d => {
+  const e = ESTADOS[d.estado], k = e.color;
+  const cambio = d.antes !== d.despues
+    ? `<span class="text-base text-suave line-through">${clp(d.antes)}</span> <span class="text-${k}">${clp(d.despues)}</span>`
+    : `<span>${clp(d.antes)}</span>`;
+  return `
+  <article class="grid content-start gap-3 rounded-marca border border-linea bg-panel p-5" style="border-top:5px solid var(--c-${k})">
+    <div class="flex items-center justify-between gap-2">
+      <span class="rounded-marca bg-${k}bg px-2.5 py-1 text-xs font-bold text-${k}">${e.etiqueta}</span>
+      <span class="num text-xs text-suave">${d.regla}</span>
+    </div>
+    <div>
+      <h3 class="titulo text-lg">${d.acreedor}</h3>
+      <div class="text-xs text-suave">${d.tipo} · cobra ${d.cobrador} · vence <span class="num">${d.vencimiento}</span></div>
+    </div>
+    <div class="num text-2xl font-bold">${cambio}</div>
+    <p class="text-sm">${d.texto}</p>
+    <div class="num rounded-marca bg-fondo px-3 py-2 text-xs text-suave">§ ${d.norma}</div>
+    <div class="flex items-center justify-between gap-2 pt-1">
+      <span class="text-sm font-semibold">${d.accion}</span>
+      ${d.comision ? `<span class="text-xs font-semibold text-${k}">${d.comision}</span>` : ''}
+    </div>
+  </article>`;
+}).join('');
+
+document.getElementById('docs').innerHTML = [
+  ['Carta de prescripción a Recupera Chile SpA', 'Ley 18.092 arts. 98 y 100 · fallo CS citado', 'prescrita'],
+  ['Reclamo SERNAC contra Cobranzas Delta SpA', 'Ley 19.496 art. 37 · 4 llamadas en una semana', 'ilegal'],
+  ['Recálculo de gastos de cobranza', 'Tope 9% hasta 10 UF y 6% sobre 10 UF', 'alerta'],
+].map(([t, d, k]) => `
+  <li class="flex items-center gap-3 rounded-marca border border-linea px-3 py-2.5">
+    <span class="h-8 w-1.5 flex-none rounded-full bg-${k}"></span>
+    <div class="min-w-0 flex-1"><div class="font-semibold">${t}</div><div class="num text-xs text-suave">${d}</div></div>
+    <span class="text-xs font-semibold text-suave">PDF</span>
+  </li>`).join('');
+</script>
+</body>
+</html>
