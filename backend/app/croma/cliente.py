@@ -103,16 +103,29 @@ def citar_ley(norma: str, articulo: str, tema: str = "") -> Cita:
     )
 
 
-def citar_fallo(tema: str) -> Cita:
+_VACIAS = {"de", "la", "el", "los", "las", "del", "en", "por", "con", "para", "ley", "artículo", "articulo", "art"}
+
+
+def _puntaje(fallo: dict, palabras: list[str]) -> float:
+    """Pertinencia simple: palabras del tema presentes en descriptores, carátula y extracto."""
+    texto = " ".join([fallo.get("case_title") or "", " ".join(fallo.get("descriptors") or []),
+                      fallo.get("excerpt") or ""]).lower()
+    descriptores = " ".join(fallo.get("descriptors") or []).lower()
+    puntos = sum(2 if p in descriptores else 1 for p in palabras if p in texto)
+    return puntos + (0.5 if fallo.get("document_status") == "kept" else 0) + (fallo.get("case_year") or 0) / 10000
+
+
+def citar_fallo(tema: str, palabras: list[str] | None = None) -> Cita:
     if modo_demo("CROMA_API_KEY"):
         return Cita(norma="Corte Suprema", rol="demo", texto=FALLO_DEMO, fuente="PJUD vía Croma (demo)",
                     fecha_consulta=_hoy(), demo=True)
-    resultados = _post(RUTA_FALLOS, tema, 5)
+    resultados = _post(RUTA_FALLOS, tema, 20)
     if not resultados:
         return Cita(norma="Corte Suprema", rol="", texto=FALLO_DEMO, fuente="Sin resultado en Croma",
                     fecha_consulta=_hoy(), demo=True)
-    # Preferir fallos con carátula y PDF disponible.
-    f = sorted(resultados, key=lambda r: (not r.get("case_title"), r.get("document_status") != "kept"))[0]
+    # Croma ordena por texto; reordenamos por pertinencia al tema (descriptores pesan doble).
+    claves = [p.lower() for p in (palabras or re.findall(r"[\wáéíóúñ]{5,}", tema.lower())) if p.lower() not in _VACIAS]
+    f = max(resultados, key=lambda r: _puntaje(r, claves))
     fecha = f.get("ruling_date") or ""
     if fecha:
         fecha = date.fromisoformat(fecha).strftime("%d-%m-%Y")
