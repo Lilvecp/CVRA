@@ -167,7 +167,7 @@ def revisar_propuesta(texto: str) -> Revision:
     chanta = any(a.regla.startswith("R12") and a.severidad == "alta" for a in alertas) or \
         sum(a.regla.startswith("R12") for a in alertas) >= 2
     consejo = ("No pagues nada todavía. Pide contrato escrito, nombre y RUT del abogado, y verifica que esté "
-               "habilitado en el Poder Judicial. Defensor puede derivarte a un abogado verificado con precio fijo."
+               "habilitado en el Poder Judicial. Quita puede derivarte a un abogado verificado con precio fijo."
                if chanta else "")
     return Revision(posible_chanta=chanta, alertas=alertas, consejo=consejo)
 

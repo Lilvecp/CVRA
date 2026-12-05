@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Defensor · probar la voz</title>
+<title>Quita · probar la voz</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
 <style>
@@ -99,7 +99,7 @@ function estado(t, d = "") { $("estado").firstChild.nodeValue = t; $("detalle").
 function linea(quien, texto) {
   const el = document.createElement("div");
   el.className = "msg " + (quien === "ai" ? "ai" : "user");
-  el.innerHTML = `<b>${quien === "ai" ? "Defensor" : "Tú (cobranza)"}</b>`;
+  el.innerHTML = `<b>${quien === "ai" ? "Quita" : "Tú (cobranza)"}</b>`;
   el.append(texto);
   $("trans").append(el); $("trans").scrollTop = 1e9;
 }
