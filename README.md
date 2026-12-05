@@ -57,6 +57,7 @@ flowchart LR
 
 ## Documentación
 
+- [Decisiones de Renato: API y motor de reglas](docs/decisiones-renato.md) (leer primero antes de tocar `backend/`)
 - [Dossier: problema, crítica, mercado y negocio](docs/dossier.md)
 - [Demo y pitch](docs/demo-y-pitch.md)
 - [Arquitectura](docs/arquitectura.md)

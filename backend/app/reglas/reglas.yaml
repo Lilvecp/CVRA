@@ -1,0 +1,119 @@
+# Reglas legales como datos. El código en motor.py solo evalúa; plazos, topes,
+# normas y textos se cambian aquí. Cada regla tiene su test en tests/test_reglas.py.
+#
+# Nunca escribir "prescrita" a secas: siempre "posiblemente prescrita".
+# Solo un tribunal la declara y hay que alegarla (art. 2493 CC).
+
+version: 1
+
+reglas:
+  - id: R01
+    nombre: Pagaré posiblemente prescrito
+    condicion: Pagaré vencido hace más de 1 año, sin demanda notificada
+    aplica_a: [pagare]
+    parametros:
+      plazo_meses: 12
+    salida: posiblemente_prescrita
+    severidad: alta
+    articulo: { norma: "Ley 18092", art: "98 y 100" }
+    texto: >-
+      El pagaré venció el {vencimiento} y pasaron más de {plazo_meses} meses sin
+      demanda notificada. La acción de cobro está posiblemente prescrita.
+
+  - id: R01b
+    nombre: Pagaré con reconocimiento posterior
+    condicion: R01 + reconocimiento posterior al vencimiento
+    aplica_a: [pagare]
+    parametros:
+      plazo_meses: 12
+    salida: requiere_revision
+    severidad: media
+    articulo: { norma: "Código Civil", art: "2518" }
+    texto: >-
+      El pagaré venció el {vencimiento}, pero hubo un reconocimiento el
+      {reconocimiento} ({medio}) que puede haber interrumpido la prescripción.
+      Requiere revisión de un abogado.
+
+  - id: R02
+    nombre: Gastos de cobranza sobre el tope
+    condicion: Gastos de cobranza sobre el tope por tramos 9% / 6% / 3%
+    parametros:
+      tramos:
+        - { hasta_uf: 10, tasa: 0.09 }
+        - { hasta_uf: 50, tasa: 0.06 }
+        - { hasta_uf: null, tasa: 0.03 }
+    salida: gastos_excesivos
+    severidad: alta
+    articulo: { norma: "Ley 19496", art: "37" }
+    texto: >-
+      Cobran ${cobrado} en gastos de cobranza; el tope legal para un capital de
+      ${capital} es ${tope}. Exceso: ${exceso}.
+
+  - id: R03
+    nombre: Gastos de cobranza antes de 20 días de atraso
+    condicion: Gastos cobrados con menos de 20 días de atraso
+    parametros:
+      dias_minimos: 20
+    salida: gastos_improcedentes
+    severidad: alta
+    articulo: { norma: "Ley 19496", art: "37" }
+    texto: >-
+      Cobraron ${cobrado} en gastos de cobranza con {dias} días de atraso. Antes de
+      {dias_minimos} días no corresponde cobrar gastos: el monto debe ser $0.
+
+  # ⚠ Confirmar en LeyChile (vía Croma) la redacción exacta antes del demo.
+  - id: R04
+    nombre: Exceso de llamadas o visitas
+    condicion: Más de 1 llamada o visita en la misma semana (lunes a domingo)
+    parametros:
+      medios: [llamada, visita]
+      maximo_por_semana: 1
+    salida: infraccion_cobranza
+    severidad: media
+    articulo: { norma: "Ley 19496", art: "37 (Ley 21320)" }
+    texto: >-
+      Hubo {cantidad} llamadas o visitas en la semana del {semana}; el máximo es
+      {maximo_por_semana}.
+
+  # ⚠ Confirmar en LeyChile (vía Croma) días y horario exactos antes del demo.
+  - id: R05
+    nombre: Contacto fuera de horario
+    condicion: Contacto fuera de horario hábil
+    parametros:
+      medios: [llamada, visita, whatsapp, sms, email, otro]
+      dias_habiles: [0, 1, 2, 3, 4, 5]  # lunes=0 ... sábado=5
+      hora_inicio: "08:00"
+      hora_fin: "20:00"  # exclusivo
+      zona_horaria: America/Santiago
+    salida: infraccion_cobranza
+    severidad: media
+    articulo: { norma: "Ley 19496", art: "37 (Ley 21320)" }
+    texto: >-
+      Contacto por {medio} el {fecha} a las {hora}, fuera del horario permitido
+      ({hora_inicio} a {hora_fin}).
+
+  - id: R06
+    nombre: Deuda civil posiblemente prescrita
+    condicion: Deuda civil con más de 3 años (ejecutiva) o 5 (ordinaria)
+    aplica_a: [tarjeta, credito_consumo, otro]
+    parametros:
+      anos_ejecutiva: 3
+      anos_ordinaria: 5
+    salida: posiblemente_prescrita
+    severidad: alta
+    articulo: { norma: "Código Civil", art: "2515" }
+    texto: >-
+      La deuda venció el {vencimiento}, hace más de {anos} años, sin demanda
+      notificada. {detalle}
+
+  - id: R07
+    nombre: Bloqueo de acuerdo
+    condicion: Oferta sobre el techo, o sobre una deuda marcada por R01, R01b o R06
+    parametros:
+      reglas_bloqueantes: [R01, R01b, R06]
+    articulo: { norma: "Política interna", art: "R07" }
+
+  - id: R08
+    nombre: Bloqueo de pago (anti-estafa)
+    condicion: RUT de destino distinto del acreedor o cobrador del informe CMF
+    articulo: { norma: "Política interna", art: "R08" }

@@ -1,0 +1,215 @@
+"""Contrato de datos (docs/especificacion-tecnica.md, sección 1).
+
+Si algo cambia aquí, se cambia primero en la especificación.
+"""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field
+
+TipoDeuda = Literal["pagare", "tarjeta", "credito_consumo", "otro"]
+MedioContacto = Literal["llamada", "visita", "whatsapp", "sms", "email", "otro"]
+EstadoCaso = Literal["nuevo", "analizado", "negociando", "acordado", "pagado"]
+Severidad = Literal["alta", "media", "baja"]
+Salida = Literal[
+    "posiblemente_prescrita",
+    "requiere_revision",
+    "gastos_excesivos",
+    "gastos_improcedentes",
+    "infraccion_cobranza",
+]
+TipoEvento = Literal[
+    "caso_creado",
+    "ocr_ok",
+    "regla_disparada",
+    "cita_obtenida",
+    "carta_generada",
+    "llamada_iniciada",
+    "tool_call",
+    "oferta_validada",
+    "acuerdo_registrado",
+    "guardia_bloqueo",
+    "pago_creado",
+    "pago_confirmado",
+]
+Actor = Literal["sistema", "agente_llm", "agente_voz", "usuario"]
+
+
+# --- Deuda -----------------------------------------------------------------
+
+
+class Reconocimiento(BaseModel):
+    fecha: date
+    medio: str
+
+
+class Contacto(BaseModel):
+    """Un contacto de cobranza (llamada, visita, mensaje). Lo usan R04 y R05."""
+
+    fecha_hora: datetime
+    medio: MedioContacto
+    fuente: str | None = None
+
+
+class Fuente(BaseModel):
+    archivo: str
+    pagina: int | None = None
+    confianza: float | None = None
+
+
+class DeudaIn(BaseModel):
+    """Lo que entrega el OCR de Andy, sin id."""
+
+    acreedor: str
+    rut_acreedor: str
+    cobrador: str | None = None
+    rut_cobrador: str | None = None
+    tipo: TipoDeuda
+    monto_capital_clp: int = Field(ge=0)
+    gastos_cobranza_cobrados_clp: int = Field(default=0, ge=0)
+    dias_atraso_cobro_gastos: int | None = Field(
+        default=None, ge=0, description="Días de atraso cuando se cobraron los gastos (R03)."
+    )
+    fecha_vencimiento: date
+    reconocimientos: list[Reconocimiento] = []
+    demanda_notificada: bool = False
+    fecha_demanda_notificada: date | None = None
+    contactos: list[Contacto] = []
+    fuente: Fuente | None = None
+
+
+class Deuda(DeudaIn):
+    id: str
+
+
+# --- Hallazgo ----------------------------------------------------------------
+
+
+class Articulo(BaseModel):
+    norma: str
+    art: str
+    croma_id: str | None = None
+
+
+class Hallazgo(BaseModel):
+    id: str
+    deuda_id: str
+    regla: str
+    salida: Salida
+    articulo: Articulo
+    severidad: Severidad
+    monto_recalculado_clp: int | None = None
+    exceso_clp: int | None = None
+    texto: str
+    requiere_revision: bool = False
+
+
+# --- Caso --------------------------------------------------------------------
+
+
+class Usuario(BaseModel):
+    rut: str
+    telefono: str
+    nombre: str | None = None
+
+
+class Caso(BaseModel):
+    id: str
+    usuario: Usuario
+    estado: EstadoCaso = "nuevo"
+    techo_clp: int | None = Field(default=None, description="Máximo que el usuario autoriza pagar.")
+    deudas: list[str] = []
+    hallazgos: list[str] = []
+    acuerdos: list[str] = []
+    pagos: list[str] = []
+    eventos: list[str] = []
+    plata_defendida_clp: int = 0
+
+
+# --- Acuerdo y pago ----------------------------------------------------------
+
+
+class Validacion(BaseModel):
+    ok: bool
+    reglas: list[str] = []
+    motivos: list[str] = []
+    techo_clp: int | None = None
+
+
+class Acuerdo(BaseModel):
+    id: str
+    deuda_id: str
+    monto_clp: int
+    cuotas: int
+    condiciones: list[str] = []
+    conversation_id: str | None = None
+    validacion: Validacion
+
+
+class Split(BaseModel):
+    acreedor_clp: int
+    plataforma_clp: int
+
+
+class Pago(BaseModel):
+    id: str
+    acuerdo_id: str
+    payku_tx: str | None = None
+    estado: Literal["pending", "success", "failed"] = "pending"
+    split: Split
+    beneficiario_verificado: bool
+    url_pago: str | None = None
+
+
+# --- Evento ------------------------------------------------------------------
+
+
+class Evento(BaseModel):
+    id: str
+    caso_id: str
+    ts: datetime
+    tipo: TipoEvento
+    actor: Actor
+    payload: dict[str, Any] = {}
+    trace_id: str
+
+
+# --- Peticiones --------------------------------------------------------------
+
+
+class CasoCrear(BaseModel):
+    usuario: Usuario
+    techo_clp: int | None = Field(default=None, ge=0)
+    deudas: list[DeudaIn] = []
+
+
+class OfertaIn(BaseModel):
+    deuda_id: str | None = Field(
+        default=None, description="Opcional si el caso tiene una sola deuda negociable."
+    )
+    monto_clp: int = Field(ge=0)
+    cuotas: int = Field(default=1, ge=1)
+
+
+class AcuerdoIn(OfertaIn):
+    condiciones: list[str] = []
+    conversation_id: str | None = None
+
+
+class PagoIn(BaseModel):
+    acuerdo_id: str
+    beneficiario_rut: str = Field(description="RUT de quien recibe el pago (R08).")
+
+
+class CasoCompleto(BaseModel):
+    """Todo el caso expandido, para el panel de Camilo."""
+
+    caso: Caso
+    deudas: list[Deuda]
+    hallazgos: list[Hallazgo]
+    acuerdos: list[Acuerdo]
+    pagos: list[Pago]
+    eventos: list[Evento]

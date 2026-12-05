@@ -1,0 +1,200 @@
+"""Operaciones del caso. La API y el seed del demo pasan por aquí."""
+
+from __future__ import annotations
+
+import math
+import os
+from datetime import date, datetime
+
+from app.eventos.store import ZONA, Store
+from app.modelos import (
+    Acuerdo,
+    AcuerdoIn,
+    Actor,
+    Caso,
+    CasoCompleto,
+    CasoCrear,
+    Deuda,
+    DeudaIn,
+    OfertaIn,
+    Pago,
+    PagoIn,
+    Split,
+    Validacion,
+)
+from app.reglas import motor
+
+# Modelo B2B: el deudor no paga comisión a Defensor (README). Se deja configurable
+# para la animación del split si el equipo decide mostrar una comisión.
+COMISION_PLATAFORMA_CLP = int(os.getenv("COMISION_PLATAFORMA_CLP", "0"))
+
+
+class Rechazado(Exception):
+    def __init__(self, validacion: Validacion):
+        super().__init__("; ".join(validacion.motivos))
+        self.validacion = validacion
+
+
+class Invalido(ValueError):
+    pass
+
+
+def hoy() -> date:
+    fijo = os.getenv("FECHA_REFERENCIA")
+    return date.fromisoformat(fijo) if fijo else datetime.now(ZONA).date()
+
+
+def crear_caso(s: Store, datos: CasoCrear, trace_id: str) -> Caso:
+    caso = Caso(id=s.nuevo_id("cas"), usuario=datos.usuario, techo_clp=datos.techo_clp)
+    s.casos[caso.id] = caso
+    s.evento(caso, "caso_creado", "usuario", trace_id, {"techo_clp": datos.techo_clp})
+    if datos.deudas:
+        agregar_deudas(s, caso, datos.deudas, trace_id)
+    return caso
+
+
+def agregar_deudas(s: Store, caso: Caso, deudas: list[DeudaIn], trace_id: str) -> list[Deuda]:
+    nuevas = [Deuda(id=s.nuevo_id("deu"), **d.model_dump()) for d in deudas]
+    for d in nuevas:
+        s.deudas[d.id] = d
+        caso.deudas.append(d.id)
+    s.evento(
+        caso,
+        "ocr_ok",
+        "sistema",
+        trace_id,
+        {"deudas": [d.id for d in nuevas], "archivos": sorted({d.fuente.archivo for d in nuevas if d.fuente})},
+    )
+    return nuevas
+
+
+def diagnosticar_caso(s: Store, caso: Caso, trace_id: str, fecha: date | None = None) -> Caso:
+    if not caso.deudas:
+        raise Invalido("El caso no tiene deudas: cargue el OCR primero.")
+    for hid in caso.hallazgos:
+        s.hallazgos.pop(hid, None)
+    caso.hallazgos = []
+
+    deudas = s.deudas_de(caso)
+    hallazgos = motor.diagnosticar(deudas, fecha or hoy(), nuevo_id=lambda: s.nuevo_id("hal"))
+    for h in hallazgos:
+        s.hallazgos[h.id] = h
+        caso.hallazgos.append(h.id)
+        s.evento(
+            caso,
+            "regla_disparada",
+            "sistema",
+            trace_id,
+            {"hallazgo_id": h.id, "deuda_id": h.deuda_id, "regla": h.regla, "articulo": h.articulo.model_dump()},
+        )
+    caso.plata_defendida_clp = motor.plata_defendida(deudas, hallazgos)
+    if caso.estado == "nuevo":
+        caso.estado = "analizado"
+    return caso
+
+
+def _resolver_deuda(s: Store, caso: Caso, deuda_id: str | None) -> Deuda:
+    if deuda_id:
+        if deuda_id not in caso.deudas:
+            raise Invalido(f"La deuda {deuda_id} no pertenece al caso {caso.id}.")
+        return s.deudas[deuda_id]
+    negociables = [d for d in s.deudas_de(caso) if not motor.bloqueantes(s.hallazgos_de(caso, d.id))]
+    if len(negociables) != 1:
+        raise Invalido(
+            f"El caso tiene {len(negociables)} deudas negociables: indique deuda_id "
+            f"({', '.join(d.id for d in negociables) or 'ninguna'})."
+        )
+    return negociables[0]
+
+
+def validar_oferta(s: Store, caso: Caso, oferta: OfertaIn, trace_id: str, actor: Actor) -> tuple[Deuda, Validacion]:
+    deuda = _resolver_deuda(s, caso, oferta.deuda_id)
+    validacion = motor.validar_oferta(deuda, s.hallazgos_de(caso, deuda.id), oferta.monto_clp, caso.techo_clp)
+    s.evento(
+        caso,
+        "oferta_validada",
+        actor,
+        trace_id,
+        {"deuda_id": deuda.id, "monto_clp": oferta.monto_clp, "cuotas": oferta.cuotas, **validacion.model_dump()},
+    )
+    if caso.estado == "analizado":
+        caso.estado = "negociando"
+    return deuda, validacion
+
+
+def registrar_acuerdo(s: Store, caso: Caso, datos: AcuerdoIn, trace_id: str, actor: Actor) -> Acuerdo:
+    """Revalida con R07 antes de escribir: ningún acuerdo se registra sin el motor."""
+    deuda, validacion = validar_oferta(s, caso, datos, trace_id, actor)
+    if not validacion.ok:
+        s.evento(caso, "guardia_bloqueo", "sistema", trace_id, {"regla": "R07", "motivos": validacion.motivos})
+        raise Rechazado(validacion)
+    acuerdo = Acuerdo(
+        id=s.nuevo_id("acu"),
+        deuda_id=deuda.id,
+        monto_clp=datos.monto_clp,
+        cuotas=datos.cuotas,
+        condiciones=datos.condiciones,
+        conversation_id=datos.conversation_id,
+        validacion=validacion,
+    )
+    s.acuerdos[acuerdo.id] = acuerdo
+    caso.acuerdos.append(acuerdo.id)
+    s.evento(caso, "acuerdo_registrado", actor, trace_id, acuerdo.model_dump())
+    caso.estado = "acordado"
+    return acuerdo
+
+
+def crear_pago(s: Store, caso: Caso, datos: PagoIn, trace_id: str) -> Pago:
+    """Crea el pago tras la guardia R08. Payku real llega en el bloque de Camilo (22:00)."""
+    if datos.acuerdo_id not in caso.acuerdos:
+        raise Invalido(f"El acuerdo {datos.acuerdo_id} no pertenece al caso {caso.id}.")
+    acuerdo = s.acuerdos[datos.acuerdo_id]
+    deuda = s.deudas[acuerdo.deuda_id]
+
+    verificacion = motor.verificar_beneficiario(deuda, datos.beneficiario_rut)
+    if not verificacion.ok:
+        s.evento(
+            caso,
+            "guardia_bloqueo",
+            "sistema",
+            trace_id,
+            {"regla": "R08", "beneficiario_rut": datos.beneficiario_rut, "motivos": verificacion.motivos},
+        )
+        raise Rechazado(verificacion)
+
+    cuota = math.ceil(acuerdo.monto_clp / acuerdo.cuotas)
+    comision = min(COMISION_PLATAFORMA_CLP, cuota)
+    pago_id = s.nuevo_id("pag")
+    pago = Pago(
+        id=pago_id,
+        acuerdo_id=acuerdo.id,
+        payku_tx=f"mock_{pago_id}",
+        split=Split(acreedor_clp=cuota - comision, plataforma_clp=comision),
+        beneficiario_verificado=True,
+    )
+    s.pagos[pago.id] = pago
+    caso.pagos.append(pago.id)
+    s.evento(caso, "pago_creado", "sistema", trace_id, pago.model_dump())
+    return pago
+
+
+def confirmar_pago(s: Store, caso: Caso, pago_id: str, trace_id: str, exito: bool = True) -> Pago:
+    if pago_id not in caso.pagos:
+        raise Invalido(f"El pago {pago_id} no pertenece al caso {caso.id}.")
+    pago = s.pagos[pago_id]
+    pago.estado = "success" if exito else "failed"
+    s.evento(caso, "pago_confirmado", "sistema", trace_id, {"pago_id": pago.id, "estado": pago.estado})
+    if exito:
+        caso.estado = "pagado"
+    return pago
+
+
+def completo(s: Store, caso: Caso) -> CasoCompleto:
+    return CasoCompleto(
+        caso=caso,
+        deudas=s.deudas_de(caso),
+        hallazgos=s.hallazgos_de(caso),
+        acuerdos=[s.acuerdos[i] for i in caso.acuerdos],
+        pagos=[s.pagos[i] for i in caso.pagos],
+        eventos=s.timeline(caso),
+    )

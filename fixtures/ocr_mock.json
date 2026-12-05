@@ -1,0 +1,55 @@
+{
+  "_nota": "Caso de demo SIMULADO para desarrollar sin claves. Misma forma que la salida de Mistral OCR (DeudaIn). Fecha de referencia del demo: 2026-12-06.",
+  "usuario": { "rut": "12.345.678-5", "telefono": "+56900000000", "nombre": "Usuario Demo" },
+  "techo_clp": 900000,
+  "deudas": [
+    {
+      "acreedor": "Banco Ejemplo",
+      "rut_acreedor": "97.000.000-0",
+      "cobrador": "Cobranzas Ejemplo SpA",
+      "rut_cobrador": "76.000.000-1",
+      "tipo": "tarjeta",
+      "monto_capital_clp": 1000000,
+      "gastos_cobranza_cobrados_clp": 150000,
+      "dias_atraso_cobro_gastos": 45,
+      "fecha_vencimiento": "2025-10-20",
+      "reconocimientos": [],
+      "demanda_notificada": false,
+      "contactos": [
+        { "fecha_hora": "2026-12-01T10:15:00-03:00", "medio": "llamada", "fuente": "captura_01.png" },
+        { "fecha_hora": "2026-12-01T21:30:00-03:00", "medio": "llamada", "fuente": "captura_01.png" },
+        { "fecha_hora": "2026-12-03T12:00:00-03:00", "medio": "whatsapp", "fuente": "captura_02.png" }
+      ],
+      "fuente": { "archivo": "cmf.pdf", "pagina": 2, "confianza": 0.93 }
+    },
+    {
+      "acreedor": "Financiera Ejemplo",
+      "rut_acreedor": "96.000.000-2",
+      "cobrador": "Recuperaciones Ejemplo Ltda",
+      "rut_cobrador": "77.000.000-3",
+      "tipo": "pagare",
+      "monto_capital_clp": 850000,
+      "gastos_cobranza_cobrados_clp": 0,
+      "fecha_vencimiento": "2024-08-15",
+      "reconocimientos": [],
+      "demanda_notificada": false,
+      "contactos": [],
+      "fuente": { "archivo": "cmf.pdf", "pagina": 3, "confianza": 0.91 }
+    },
+    {
+      "acreedor": "Retail Ejemplo",
+      "rut_acreedor": "99.000.000-4",
+      "cobrador": null,
+      "rut_cobrador": null,
+      "tipo": "credito_consumo",
+      "monto_capital_clp": 300000,
+      "gastos_cobranza_cobrados_clp": 45000,
+      "dias_atraso_cobro_gastos": 15,
+      "fecha_vencimiento": "2026-11-20",
+      "reconocimientos": [],
+      "demanda_notificada": false,
+      "contactos": [],
+      "fuente": { "archivo": "cmf.pdf", "pagina": 3, "confianza": 0.88 }
+    }
+  ]
+}

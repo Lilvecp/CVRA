@@ -7,19 +7,22 @@ Contrato de datos, motor de reglas y agente de voz. Es la fuente única para bac
 ```jsonc
 // Caso
 { "id":"cas_01", "usuario":{"rut":"12.345.678-5","telefono":"+569..."},
-  "estado":"analizado|negociando|acordado|pagado",
-  "deudas":["deu_01"], "hallazgos":["hal_01"], "eventos":["evt_01"],
+  "estado":"nuevo|analizado|negociando|acordado|pagado", "techo_clp": 900000,
+  "deudas":["deu_01"], "hallazgos":["hal_01"], "acuerdos":["acu_01"], "pagos":["pag_01"], "eventos":["evt_01"],
   "plata_defendida_clp": 412000 }
 
 // Deuda (salida de Mistral OCR con document_annotation_format)
-{ "id":"deu_01", "acreedor":"Banco X", "rut_acreedor":"97.000.000-0", "cobrador":"Cobranzas Y SpA",
+{ "id":"deu_01", "acreedor":"Banco X", "rut_acreedor":"97.000.000-0", "cobrador":"Cobranzas Y SpA", "rut_cobrador":"76.000.000-1",
   "tipo":"pagare|tarjeta|credito_consumo|otro", "monto_capital_clp":1000000,
-  "gastos_cobranza_cobrados_clp":150000, "fecha_vencimiento":"2025-10-20",
+  "gastos_cobranza_cobrados_clp":150000, "dias_atraso_cobro_gastos":45, "fecha_vencimiento":"2025-10-20",
   "reconocimientos":[{"fecha":"2026-03-01","medio":"whatsapp"}],
-  "demanda_notificada":false, "fuente":{"archivo":"cmf.pdf","pagina":2,"confianza":0.93} }
+  "demanda_notificada":false, "fecha_demanda_notificada":null,
+  "contactos":[{"fecha_hora":"2026-12-01T21:30:00-03:00","medio":"llamada|visita|whatsapp|sms|email|otro","fuente":"captura_01.png"}],
+  "fuente":{"archivo":"cmf.pdf","pagina":2,"confianza":0.93} }
 
 // Hallazgo
 { "id":"hal_01", "deuda_id":"deu_01", "regla":"R02",
+  "salida":"posiblemente_prescrita|requiere_revision|gastos_excesivos|gastos_improcedentes|infraccion_cobranza",
   "articulo":{"norma":"Ley 19496","art":"37","croma_id":"..."},
   "severidad":"alta|media|baja", "monto_recalculado_clp":71910,
   "exceso_clp":78090, "texto":"...", "requiere_revision":false }
@@ -27,17 +30,19 @@ Contrato de datos, motor de reglas y agente de voz. Es la fuente única para bac
 // Acuerdo (solo se registra si validar_oferta == ok)
 { "id":"acu_01", "deuda_id":"deu_01", "monto_clp":620000, "cuotas":1,
   "condiciones":["alzamiento_registro","sin_reconocimiento_de_otras"],
-  "conversation_id":"...", "validacion":{"ok":true,"reglas":["R02","R07"]} }
+  "conversation_id":"...", "validacion":{"ok":true,"reglas":["R02","R07"],"motivos":[],"techo_clp":900000} }
 
 // Pago
 { "id":"pag_01", "acuerdo_id":"acu_01", "payku_tx":"trx...", "estado":"pending|success|failed",
-  "split":{"acreedor_clp":600000,"plataforma_clp":20000}, "beneficiario_verificado":true }
+  "split":{"acreedor_clp":600000,"plataforma_clp":20000}, "beneficiario_verificado":true, "url_pago":null }
 
 // Evento (línea de tiempo, solo se agregan, nunca se editan)
 { "id":"evt_01", "caso_id":"cas_01", "ts":"2026-12-06T12:31:04-03:00",
-  "tipo":"ocr_ok|regla_disparada|cita_obtenida|carta_generada|llamada_iniciada|tool_call|acuerdo_registrado|guardia_bloqueo|pago_creado|pago_confirmado",
+  "tipo":"caso_creado|ocr_ok|regla_disparada|cita_obtenida|carta_generada|llamada_iniciada|tool_call|oferta_validada|acuerdo_registrado|guardia_bloqueo|pago_creado|pago_confirmado",
   "actor":"sistema|agente_llm|agente_voz|usuario", "payload":{}, "trace_id":"..." }
 ```
+
+Campos agregados el 5 dic (los usan las reglas): `rut_cobrador` (R08), `dias_atraso_cobro_gastos` (R03), `contactos` (R04 y R05), `fecha_demanda_notificada` (una demanda notificada después del plazo no interrumpe), `salida` en el hallazgo, `techo_clp` y estado `nuevo` en el caso. Implementación y endpoints: `backend/README.md`; ejemplo completo: `fixtures/caso_ejemplo.json`.
 
 ## 2. Motor de reglas
 
