@@ -111,6 +111,8 @@ def test_llamada_demo_y_webhook(cliente):
     ("Sí, le debo eso", "le_debo"),
     ("Me comprometo a pagar el total", "promete_todo"),
     ("Esa deuda está prescrita", "prescrita_afirmada"),
+    ("Tranquilo, le quitamos la deuda", "promete_borrar"),
+    ("Vamos a borrar su DICOM", "promete_borrar"),
 ])
 def test_filtro_bloquea(texto, regla):
     assert regla in {h["regla"] for h in filtro.revisar(texto)}
@@ -171,7 +173,7 @@ def test_config_agente_b2b_mistral_y_voz():
     from app.voz.llamada import variables_dinamicas
     cfg = config_agente("https://x.example", secret_id="sec_1", voice_id="v1")
     agente = cfg["conversation_config"]["agent"]
-    assert "Defensor" in agente["first_message"] and "{{nombre_usuario}}" in agente["first_message"]
+    assert "Quita" in agente["first_message"] and "{{nombre_usuario}}" in agente["first_message"]
     assert "{{objetivo}}" in agente["prompt"]["prompt"] and "estudio" not in agente["first_message"].lower()
     assert agente["prompt"]["llm"] == "custom-llm"
     assert agente["prompt"]["custom_llm"]["api_key"] == {"secret_id": "sec_1"}

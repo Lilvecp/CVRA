@@ -21,11 +21,11 @@ PLANTILLAS_AGENTE = Path(__file__).parent / "plantillas"
 _env = Environment(loader=ChoiceLoader([FileSystemLoader(PLANTILLAS_AGENTE), FileSystemLoader(PLANTILLAS_DIR)]),
                    undefined=StrictUndefined, autoescape=True)
 
-MARCA = {"nombre": "Defensor", "bajada": "La ley, de tu lado"}
-# Pivote B2C (docs/embudo.md): Defensor trabaja para la persona. Los documentos de etapa 3 (demanda)
+MARCA = {"nombre": "Quita", "bajada": "La ley, de tu lado"}  # docs/marca.md
+# Pivote B2C (docs/embudo.md): Quita trabaja para la persona. Los documentos de etapa 3 (demanda)
 # los firma un abogado verificado al que se deriva el caso; mientras no se asigna, queda el marcador.
-ESTUDIO = {"nombre": "Defensor", "abogado": "Equipo Defensor",
-           "email": "casos@defensor.cl", "direccion": "Santiago, Chile"}
+ESTUDIO = {"nombre": "Quita", "abogado": "Equipo Quita",
+           "email": "casos@quita.cl", "direccion": "Santiago, Chile"}
 ABOGADO_VERIFICADO = {"nombre": "[Abogado verificado por asignar]", "abogado": "[Abogado verificado por asignar]",
                       "email": "[correo del abogado]", "direccion": "[domicilio del abogado]"}
 TIPOS = {"pagare": "Pagaré", "tarjeta": "Tarjeta de crédito", "credito_consumo": "Crédito de consumo", "otro": "Otro"}

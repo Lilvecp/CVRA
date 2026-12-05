@@ -11,6 +11,8 @@ PROHIBIDAS = {
     "le_debo": r"\b(le|les)\s+debo\b|\b(mi|el)\s+cliente\s+(le\s+)?debe\b",
     "promete_todo": r"\bme\s+comprometo\s+a\s+pagar\b|\bpagar(emos|a)?\s+(todo|el\s+total)\b",
     "prescrita_afirmada": r"(?<!posiblemente\s)\b(esta|es|quedo|se\s+encuentra)\s+prescrit[ao]\b",
+    # R12 / docs/marca.md: "Quita" no es "te quitamos la deuda".
+    "promete_borrar": r"\b(borra|elimina|quita|limpia)(mos|remos|re|ra|r)?\s+(su|tu|la|esa|esta|de)?\s*(deuda|dicom|registro)",
     "datos_bancarios": r"\b(cuenta\s+(corriente|vista|rut)|numero\s+de\s+cuenta)\s*:?\s*\d",
 }
 

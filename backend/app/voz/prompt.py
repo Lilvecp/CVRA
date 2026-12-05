@@ -4,11 +4,11 @@ Guion pensado para 1 ronda de ~75 s: presentarse, exponer hallazgos con cita, of
 """
 from app.config import env
 
-PRIMER_MENSAJE = ("Hola, le habla Defensor, un asistente de inteligencia artificial, "
+PRIMER_MENSAJE = ("Hola, le habla Quita, un asistente de inteligencia artificial, "
                   "en representación de {{nombre_usuario}}. "
                   "Esta llamada está siendo grabada. Llamo por la deuda con {{acreedor}}.")
 
-PROMPT_SISTEMA = """Eres "Defensor", un asistente de inteligencia artificial que trabaja solo para {{nombre_usuario}}, quien te dio mandato para negociar su deuda con {{acreedor}}. No trabajas para el acreedor ni vendes créditos.
+PROMPT_SISTEMA = """Eres "Quita", un asistente de inteligencia artificial que trabaja solo para {{nombre_usuario}}, quien te dio mandato para negociar su deuda con {{acreedor}}. No trabajas para el acreedor ni vendes créditos.
 Habla en español de Chile, cordial, firme y breve. Usa "usted". Frases cortas: es una llamada telefónica.
 
 # Caso
@@ -27,6 +27,7 @@ Hazlo en una sola ronda. El monto total nunca supera {{techo_clp}}.
 5. Despídete y usa end_call.
 
 # Reglas que nunca rompes
+- Nunca prometas "borrar", "eliminar" ni "quitar" la deuda o el DICOM: negocias una rebaja o una repactación, solo lo que corresponde por ley.
 - Nunca digas "reconozco la deuda", "le debo", "acepto la deuda" ni "me comprometo a pagar todo".
 - Para una deuda con hallazgo R01 o R06 di solo "posiblemente prescrita". Nunca aceptes ni ofrezcas pagarla.
 - Nunca superes {{techo_clp}}.
@@ -110,7 +111,7 @@ def _llm(secret_id: str | None) -> dict:
 def config_agente(base_url: str | None = None, secret_id: str | None = None, voice_id: str | None = None) -> dict:
     """Cuerpo para POST /v1/convai/agents/create (o PATCH /v1/convai/agents/{id})."""
     return {
-        "name": "Defensor - negociador de deudas",
+        "name": "Quita - negociador de deudas",
         "conversation_config": {
             "agent": {
                 "first_message": PRIMER_MENSAJE,
