@@ -1,11 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 640" font-family="Inter, 'Helvetica Neue', Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 640" font-family="'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif">
   <defs>
     <marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0 0 10 5 0 10Z" fill="#3A4A78"/>
     </marker>
     <style>
+      @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&amp;family=IBM+Plex+Serif:wght@700&amp;display=swap');
       .caja{fill:#FFFFFF;stroke:#C9CFE0;stroke-width:2}
-      .t{font-size:19px;font-weight:700;fill:#0F1B3D}
+      .t{font-family:'IBM Plex Serif',Georgia,serif;font-size:19px;font-weight:700;fill:#0F1B3D}
       .s{font-size:14px;fill:#5E6A8C}
       .l{font-size:13px;fill:#3A4A78;font-weight:600}
       .a{stroke:#3A4A78;stroke-width:2.2;fill:none;marker-end:url(#f)}
