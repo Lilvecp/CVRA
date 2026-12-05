@@ -99,11 +99,28 @@ def diagnosticar(deudas: list[Deuda], contactos: list[Contacto], hoy: date | Non
     return _diag_demo(deudas, contactos, hoy)
 
 
+MORA_MAX_REPACTACION = 90
+CUOTAS_MAX_REPACTACION = 36
+
+
+def es_repactacion(deuda: Deuda, hoy: date | None = None) -> bool:
+    """Etapa 1 del embudo: mora menor a 90 días, sin cobranza externa ni gastos de cobranza.
+    Mismo criterio que orquestador.etapa (sin mirar prescripción, que ya descarta techo_negociacion)."""
+    dias = deuda.dias_mora
+    if dias is None:
+        dias = ((hoy or date.today()) - date.fromisoformat(deuda.fecha_vencimiento)).days
+    return dias < MORA_MAX_REPACTACION and not deuda.cobrador and not deuda.gastos_cobranza_cobrados_clp
+
+
 def techo_negociacion(deuda: Deuda, hallazgos: list[dict]) -> int | None:
-    """Monto máximo que el agente puede aceptar. None si la deuda no se negocia (posiblemente prescrita)."""
+    """Monto máximo que el agente puede aceptar. None si la deuda no se negocia (posiblemente prescrita).
+    En una repactación (etapa 1) el techo es el capital, sin gastos de cobranza, pagadero en cuotas:
+    no se busca descuento, se busca que la cuota alcance antes de los 90 días de mora."""
     propios = [h for h in hallazgos if h["deuda_id"] == deuda.id]
     if any(h["regla"] in ("R01", "R06") for h in propios):
         return None
+    if es_repactacion(deuda):
+        return deuda.monto_capital_clp
     recalculado = next((h["monto_recalculado_clp"] for h in propios if "monto_recalculado_clp" in h),
                        deuda.monto_capital_clp + min(deuda.gastos_cobranza_cobrados_clp, tope_gastos(deuda.monto_capital_clp)))
     return round(recalculado * 0.75)  # meta: 25% bajo la deuda legal
@@ -115,6 +132,15 @@ def validar_oferta(deuda: Deuda, hallazgos: list[dict], monto_clp: int, cuotas: 
     techo = techo_negociacion(deuda, hallazgos)
     if techo is None:
         return {"ok": False, "regla": "R07", "motivo": "Deuda posiblemente prescrita: no se negocia ni se reconoce."}
+    if es_repactacion(deuda):
+        if monto_clp > techo:
+            return {"ok": False, "regla": "R07", "tipo": "repactacion", "techo_clp": techo,
+                    "motivo": f"Una repactación no puede sumar más que el capital ({_clp(techo)}): sin gastos de cobranza ni recargos."}
+        if not 1 <= cuotas <= CUOTAS_MAX_REPACTACION:
+            return {"ok": False, "regla": "R07", "tipo": "repactacion", "techo_clp": techo,
+                    "motivo": f"La repactación debe ser de 1 a {CUOTAS_MAX_REPACTACION} cuotas."}
+        return {"ok": True, "reglas": ["R07", "R11"], "tipo": "repactacion", "techo_clp": techo,
+                "cuota_clp": round(monto_clp / cuotas)}
     if monto_clp > techo:
         return {"ok": False, "regla": "R07", "motivo": f"La oferta supera el techo de {_clp(techo)}.", "techo_clp": techo}
     return {"ok": True, "reglas": ["R02", "R07"], "techo_clp": techo}
