@@ -1,7 +1,7 @@
 // Sistema visual compartido por los prototipos de diseno/.
 // Cargar DESPUÉS de https://cdn.tailwindcss.com.
-// Nombre y estilo aún no están decididos: se eligen en opciones-marca.html y se prueban aquí con
-// ?estilo=E2&nombre=N3 en la URL (queda guardado para las demás pantallas).
+// Marca elegida (5 dic): N1 Defensor · E1 Estudio sobrio · T2 IBM Plex (Serif, Sans, Mono) · P1 Tinta y verde.
+// Las otras opciones quedan para comparar con ?probar=1 (o ?estilo=E2&nombre=N3).
 // Camilo: copiar `theme.extend` a tailwind.config y las variables CSS del estilo elegido a globals.css.
 
 const MARCAS = {
@@ -22,7 +22,7 @@ const ESTILOS = {
   E1: { fondo:'#F7F6F2', panel:'#FFFFFF', texto:'#0F1B3D', suave:'#5E6A8C', linea:'#E3E6EE', cabeza:'#FFFFFF', cabezatexto:'#0F1B3D',
         acento:'#0F1B3D', acentotexto:'#FFFFFF', defendida:'#0B8A5F', defendidabg:'#E3F5EC', ilegal:'#C62828', ilegalbg:'#FDE6E6',
         prescrita:'#6D28D9', prescritabg:'#EFE7FE', alerta:'#B45309', alertabg:'#FDECC8', neutro:'#3A4A78', neutrobg:'#E6E9F2',
-        titulo:"'Inter'", cuerpo:"'Inter'", mono:"'JetBrains Mono'", peso:800, radio:'10px' },
+        titulo:"'IBM Plex Serif'", cuerpo:"'IBM Plex Sans'", mono:"'IBM Plex Mono'", peso:700, radio:'10px' },
   E2: { fondo:'#EEF0F3', panel:'#FFFFFF', texto:'#1A1F2B', suave:'#5B6475', linea:'#CBD1DA', cabeza:'#1A1F2B', cabezatexto:'#F2F3F5',
         acento:'#9F1D20', acentotexto:'#FFFFFF', defendida:'#1F6B4A', defendidabg:'#DCEDE4', ilegal:'#9F1D20', ilegalbg:'#F6E0E0',
         prescrita:'#4B3A8C', prescritabg:'#E6E2F5', alerta:'#8A5A00', alertabg:'#F5E9CC', neutro:'#1A1F2B', neutrobg:'#E1E5EB',
@@ -57,7 +57,9 @@ const ELECCION = (() => {
   const q = new URLSearchParams(location.search);
   let guardada = {};
   try { guardada = JSON.parse(localStorage.getItem('defensor-proto') || '{}'); } catch (e) {}
-  const e = { estilo: q.get('estilo') || guardada.estilo || 'E1', nombre: q.get('nombre') || guardada.nombre || 'N1' };
+  const probando = q.has('probar') || q.has('estilo') || q.has('nombre');
+  if (!probando) guardada = {};
+  const e = { estilo: q.get('estilo') || guardada.estilo || 'E1', nombre: q.get('nombre') || guardada.nombre || 'N1', probando };
   if (!ESTILOS[e.estilo]) e.estilo = 'E1';
   if (!MARCAS[e.nombre]) e.nombre = 'N1';
   try { localStorage.setItem('defensor-proto', JSON.stringify(e)); } catch (err) {}
@@ -125,7 +127,7 @@ const CASO = {
       vencimiento: '20-10-2026', estado: 'negociar', regla: 'Sin hallazgos', norma: 'Gastos dentro del tope',
       titulo: 'Exigible: negociar',
       texto: 'Deuda vigente y gastos dentro del tope. Proponer pago con rebaja y eliminación del registro de morosidad.',
-      antes: 638000, despues: 638000, accion: 'Incluir en la llamada', defendido: 0 },
+      antes: 638000, despues: 638000, accion: 'Incluir en la negociación', defendido: 0 },
   ],
 };
 
@@ -191,6 +193,7 @@ function franjaCaso(plataDefendida) {
 
 // Selector flotante para probar nombre y estilo mientras no estén decididos.
 window.addEventListener('DOMContentLoaded', () => {
+  if (!ELECCION.probando) return;
   const d = document.createElement('div');
   d.className = 'fixed bottom-3 right-3 z-50 flex items-center gap-2 rounded-marca border border-linea bg-panel px-3 py-2 text-xs shadow-lg';
   const op = (obj, sel, fn) => Object.keys(obj).map(k => `<option value="${k}" ${k === sel ? 'selected' : ''}>${k} ${fn(obj[k])}</option>`).join('');
@@ -201,7 +204,7 @@ window.addEventListener('DOMContentLoaded', () => {
   const ir = () => {
     try { localStorage.setItem('defensor-proto', JSON.stringify({ nombre: d.querySelector('#p-nombre').value, estilo: d.querySelector('#p-estilo').value })); } catch (e) {}
     const u = new URL(location.href);
-    u.search = '';
+    u.search = '?probar=1';
     location.href = u.toString();
   };
   d.querySelector('#p-nombre').addEventListener('change', ir);

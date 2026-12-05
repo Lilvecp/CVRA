@@ -1,27 +1,28 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:wght@600;700&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap');
 /* Estilo común de los documentos que genera el agente. Pensado para WeasyPrint (A4). */
 @page {
   size: A4;
   margin: 22mm 20mm 24mm 20mm;
-  @bottom-left { content: string(pie); font: 8pt "Inter", sans-serif; color: #6B7280; }
-  @bottom-right { content: "Página " counter(page) " de " counter(pages); font: 8pt "Inter", sans-serif; color: #6B7280; }
+  @bottom-left { content: string(pie); font: 8pt "IBM Plex Sans", sans-serif; color: #6B7280; }
+  @bottom-right { content: "Página " counter(page) " de " counter(pages); font: 8pt "IBM Plex Sans", sans-serif; color: #6B7280; }
 }
 :root { --tinta: #0F1B3D; --suave: #5E6A8C; --linea: #D9DDE7; --acento: #0B8A5F; --fondo: #F4F5F8; }
-html { font: 10.5pt/1.55 "Inter", "Helvetica Neue", Arial, sans-serif; color: var(--tinta); }
+html { font: 10.5pt/1.55 "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif; color: var(--tinta); }
 body { margin: 0; }
 .pie { string-set: pie content(); height: 0; overflow: hidden; font-size: 0; }
 
 .membrete { display: table; width: 100%; border-bottom: 2px solid var(--tinta); padding-bottom: 8pt; margin-bottom: 18pt; }
 .membrete > div { display: table-cell; vertical-align: bottom; }
-.membrete .marca { font-size: 15pt; font-weight: 800; letter-spacing: -.01em; }
+.membrete .marca { font-family: "IBM Plex Serif", Georgia, serif; font-size: 16pt; font-weight: 700; letter-spacing: -.01em; }
 .membrete .bajada { font-size: 8pt; color: var(--suave); }
 .membrete .estudio { text-align: right; font-size: 8.5pt; color: var(--suave); }
 .membrete .estudio b { color: var(--tinta); }
 
-h1 { font-size: 15pt; margin: 0 0 4pt; letter-spacing: -.01em; }
+h1 { font-family: "IBM Plex Serif", Georgia, serif; font-size: 15pt; margin: 0 0 4pt; letter-spacing: -.01em; }
 h2 { font-size: 11pt; margin: 16pt 0 6pt; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); }
 p { margin: 0 0 8pt; text-align: justify; hyphens: auto; }
 .meta { color: var(--suave); font-size: 9pt; margin-bottom: 14pt; }
-.num, .mono { font-family: "JetBrains Mono", "Courier New", monospace; font-variant-numeric: tabular-nums; }
+.num, .mono { font-family: "IBM Plex Mono", "Courier New", monospace; font-variant-numeric: tabular-nums; }
 
 /* Bloque de cita legal: norma + texto vigente traído por Croma */
 .cita { border-left: 3pt solid var(--tinta); background: var(--fondo); padding: 8pt 10pt; margin: 8pt 0 10pt; page-break-inside: avoid; }
