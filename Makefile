@@ -7,7 +7,7 @@ setup:
 	$(PY)/pip install -r backend/requirements-dev.txt
 
 api:
-	cd backend && MODO_DEMO=1 DB_PATH=data/defensor.db CORS_ORIGINS=$${CORS_ORIGINS:-http://localhost:3000,http://localhost:3001} .venv/bin/uvicorn app.main:app --reload --port 8000 $(if $(wildcard backend/.env),--env-file .env)
+	cd backend && MODO_DEMO=1 DB_PATH=data/defensor.db CORS_ORIGINS=$${CORS_ORIGINS:-http://localhost:3000,http://localhost:3001,http://127.0.0.1:3001} .venv/bin/uvicorn app.main:app --reload --port 8000 $(if $(wildcard backend/.env),--env-file .env)
 
 test:
 	cd backend && .venv/bin/pytest -q
