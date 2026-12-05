@@ -107,13 +107,13 @@
     <p class="lede">Agente, voz y anti-estafa. El flujo es: informe CMF → OCR → reglas → citas legales → documentos para el estudio → llamada al cobrador → pago seguro. Se actualiza a medida que avanzamos.</p>
     <div class="meta">
       <span class="chip"><span class="dot"></span>Backend público activo</span>
-      <span class="chip mono">37 tests pasando</span>
-      <span class="chip mono">Actualizado: sáb 5 dic · 20:15</span>
+      <span class="chip mono">50 tests pasando</span>
+      <span class="chip mono">Actualizado: sáb 5 dic · 21:00</span>
       <span class="chip">Entrega: dom 6 dic · 13:00</span>
     </div>
     <div class="progress">
-      <div class="bar"><div class="fill" data-w="76"></div></div>
-      <div class="progress-label"><span>Avance de la parte de Andy</span><span class="mono">~76%</span></div>
+      <div class="bar"><div class="fill" data-w="84"></div></div>
+      <div class="progress-label"><span>Avance de la parte de Andy</span><span class="mono">~84%</span></div>
     </div>
   </div>
 </header>
@@ -210,7 +210,7 @@
       <label><input type="checkbox" data-k="croma"><span>Preguntar en la mesa de Croma por el Código Civil y la Ley 18.092 <span class="who">Andy</span></span></label>
       <label><input type="checkbox" data-k="test"><span>Probar el agente en ElevenLabs (Test AI agent) haciendo de cobrador agresivo <span class="who">Andy</span></span></label>
       <label><input type="checkbox" data-k="main"><span>Incluir nuestros routers en <span class="mono">main.py</span> <span class="who">Renato</span></span></label>
-      <label><input type="checkbox" data-k="front"><span>Conectar el front a <span class="mono">/api/casos</span>, timeline y documentos <span class="who">Camilo</span></span></label>
+      <label><input type="checkbox" data-k="front"><span>Conectar el front a <span class="mono">/api/agente/casos</span>, timeline y documentos <span class="who">Camilo</span></span></label>
       <label><input type="checkbox" data-k="deploy"><span>Desplegar el backend en una URL fija para la demo (el túnel actual es temporal) <span class="who">Equipo</span></span></label>
       <label><input type="checkbox" data-k="lento" checked><span>Bajar el tiempo de crear un caso: de ~9–16 s a 2,1 s (1,5 s con caché) ✓ <span class="who">Claude</span></span></label>
       <label><input type="checkbox" data-k="merge"><span>Unir la rama <span class="mono">andy/agente-voz</span> con <span class="mono">main</span> <span class="who">Equipo</span></span></label>
@@ -257,6 +257,12 @@ cloudflared tunnel --url http://127.0.0.1:8000
     <h2>Avance en el tiempo</h2>
     <p class="sub">Commits en la rama <span class="mono">andy/agente-voz</span>.</p>
     <div class="tl">
+      <div class="ev"><div class="h">21:00 · agente</div><div class="t">Agente ElevenLabs actualizado: "le habla Defensor, en representación de…", objetivo de repactación</div></div>
+      <div class="ev"><div class="h">20:55 · c22cf50</div><div class="t">Repactación (etapa 1): techo = capital sin gastos, de 1 a 36 cuotas</div></div>
+      <div class="ev"><div class="h">20:45 · d042ec9</div><div class="t">Agente y voz al embudo B2C: repactación temprana primero, demanda derivada a abogado verificado; rutas bajo /api/agente</div></div>
+      <div class="ev"><div class="h">20:30 · 7adc083</div><div class="t">R12 anti "abogados chantas" (POST /api/guardia/revisar) y lectura del informe DICOM</div></div>
+      <div class="ev"><div class="h">20:15 · decisión</div><div class="t">Telefonía en pausa: demo con voz por navegador (Twilio trial no llama a Chile; Zavu descartado)</div></div>
+      <div class="ev"><div class="h">20:12 · 8616c58</div><div class="t">Voz por navegador: GET /api/voz/sesion-web con token WebRTC</div></div>
       <div class="ev"><div class="h">20:10 · 03df49c</div><div class="t">Precalentado automático al arrancar: el primer caso de la demo ya no es lento</div></div>
       <div class="ev"><div class="h">20:00 · 3e4cbe6</div><div class="t">Caso completo en 2,1 s: citas de Croma en paralelo y con caché, redacción con Mistral medium</div></div>
       <div class="ev"><div class="h">19:45 · agente</div><div class="t">Agente ElevenLabs creado (Mistral + voz chilena) y backend público con túnel</div></div>
