@@ -132,6 +132,17 @@ class LlamadaIn(BaseModel):
 def iniciar_llamada(body: LlamadaIn):
     try:
         return llamada.iniciar(_caso(body.caso_id), body.telefono)
+    except llamada.TelefoniaNoConfigurada as e:
+        raise HTTPException(501, str(e)) from None
+    except ValueError as e:
+        raise HTTPException(409, str(e)) from None
+
+
+@router.get("/api/voz/sesion-web")
+def sesion_web(caso_id: str):
+    """Token para que el front hable con el agente por el navegador (ver app/voz/README.md)."""
+    try:
+        return llamada.sesion_web(_caso(caso_id))
     except ValueError as e:
         raise HTTPException(409, str(e)) from None
 

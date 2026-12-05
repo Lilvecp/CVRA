@@ -192,3 +192,19 @@ def test_precalentar_no_bloquea():
     t = time.time()
     orquestador.precalentar()
     assert time.time() - t < 0.5
+
+
+def test_sesion_web_demo_trae_variables(cliente):
+    r = cliente.get("/api/voz/sesion-web", params={"caso_id": "cas_api"})
+    assert r.status_code == 200
+    j = r.json()
+    assert j["demo"] and set(j["dynamic_variables"]) >= {"caso_id", "nombre_estudio", "nombre_usuario", "techo_clp", "deudas_resumen"}
+    assert "xi-api-key" not in r.text and "ELEVENLABS" not in r.text
+
+
+def test_llamada_sin_numero_pide_sesion_web(cliente, monkeypatch):
+    monkeypatch.setenv("DEFENSOR_MOCK", "0")
+    monkeypatch.setenv("ELEVENLABS_API_KEY", "x")
+    monkeypatch.setenv("ELEVENLABS_PHONE_NUMBER_ID", "")
+    r = cliente.post("/api/voz/llamadas", json={"caso_id": "cas_api", "telefono": "+56900000000"})
+    assert r.status_code == 501 and "sesión web" in r.json()["detail"]
