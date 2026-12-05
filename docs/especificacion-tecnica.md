@@ -62,6 +62,9 @@ El motor y el agente nunca dicen "prescrita": dicen **"posiblemente prescrita"**
 | R06 | Deuda civil: más de 3 años (ejecutiva) o 5 (ordinaria) | `posiblemente_prescrita` | CC art. 2515 |
 | R07 | Oferta sobre el techo, o que reconoce una deuda marcada por R01 o R06 | bloquear acuerdo | Política interna |
 | R09 | Tasa de interés (pactada o moratoria) sobre la tasa máxima convencional vigente al pactar | intereses en exceso, severidad alta | Ley 18.010 arts. 6 y 8 ⚠ |
+| R10 | Carga financiera: cuotas mensuales / ingreso. Verde < 30%, amarillo 30–50%, rojo > 50% | semáforo | Política interna (umbral de 50% según CMF, Informe de Endeudamiento) |
+| R11 | Mora de 1 a 89 días en el informe CMF | alerta: repactar antes de 90 días | Política interna |
+| R12 | Propuesta o aviso que promete borrar DICOM, cobra por adelantado o pide dejar de pagar todo | alerta "posible abogado chanta" | Ley 19.628 art. 18; Ley 19.496 |
 | R08 | RUT o cuenta de destino distinto del acreedor o cobrador del informe CMF | bloquear pago (anti-estafa) | Política interna |
 
 Límite semanal verificado ([Carey](https://www.carey.cl/ml/newsalert/405_nueva-ley-no21.320.pdf)). El horario concreto viene de la [cartilla oficial](https://pac.economia.gob.cl/wp-content/uploads/2025/09/Cartilla-Cobranza-VF.pdf): la ley solo dice "días u horas inhábiles". No citar el reglamento de cobranza: estuvo en consulta pública (sep 2025) y no está publicado.
