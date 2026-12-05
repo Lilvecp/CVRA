@@ -6,3 +6,4 @@ Antes de leer, cambiar o explicar cualquier cosa de `backend/`, el motor de regl
 - Cómo correr y endpoints: `README.md`
 - Reglas como datos: `app/reglas/reglas.yaml`. Nunca escribir "prescrita" a secas: siempre "posiblemente prescrita".
 - Tests: `make test` desde la raíz del repo.
+- Casos reales de Chile para el pitch (con fuentes; no inventar otros): `../docs/casos-reales-pitch.md`
