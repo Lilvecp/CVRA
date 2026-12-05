@@ -3,13 +3,15 @@
 El LLM nunca decide una regla: el diagnóstico sale de reglas_adapter (motor de Renato o demo),
 las citas de Croma y los textos legales de las plantillas. Mistral solo pule prosa (ver redactor).
 """
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
+from functools import lru_cache
 
 from app.agente import casos, redactor
 from app.agente.casos import Caso, clp
 from app.agente.reglas_adapter import diagnosticar, techo_negociacion, validar_oferta
 from app.config import BACKEND_DIR
-from app.croma.cliente import citar_fallo, citar_ley
+from app.croma import cliente as croma
 from app.guardia.guardia import detectar_inyeccion, verificar_pago
 from app.ocr.esquema import ResultadoOCR
 
@@ -43,6 +45,40 @@ def _citas_para(reglas: set[str]) -> list:
             vistas.add(NORMAS[r][:2])
             citas.append(citar_ley(*NORMAS[r]))
     return citas
+
+
+# Croma responde lo mismo para la misma consulta: caché en memoria del proceso (la demo repite casos).
+# Las citas de demo no se cachean para que, al cargar la clave, salgan las reales.
+@lru_cache(maxsize=256)
+def _ley_cache(norma: str, articulo: str, tema: str):
+    return croma.citar_ley(norma, articulo, tema)
+
+
+@lru_cache(maxsize=64)
+def _fallo_cache(tema: str):
+    return croma.citar_fallo(tema)
+
+
+def citar_ley(norma: str, articulo: str, tema: str = ""):
+    c = _ley_cache(norma, articulo, tema)
+    if c.demo:
+        _ley_cache.cache_clear()
+    return c
+
+
+def citar_fallo(tema: str):
+    c = _fallo_cache(tema)
+    if c.demo:
+        _fallo_cache.cache_clear()
+    return c
+
+
+def _precargar_citas(reglas: set[str]) -> None:
+    """Pide en paralelo todas las citas y fallos que usará el caso; después se leen desde la caché."""
+    trabajos = [(citar_ley, NORMAS[r]) for r in reglas if r in NORMAS]
+    trabajos += [(citar_fallo, (tema,)) for tema, disparan in FALLOS.values() if reglas & disparan]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(lambda t: t[0](*t[1]), trabajos))
 
 
 FALLOS = {  # tema de búsqueda en PJUD según la regla que se reclama
@@ -103,6 +139,7 @@ def analizar(ocr: ResultadoOCR, usuario: casos.Usuario | None = None, caso_id: s
         caso.hallazgos.append(h)
         casos.evento(caso, "regla_disparada", "sistema", {"hallazgo_id": h["id"], "deuda_id": h["deuda_id"], "regla": h["regla"]})
     _correr_guardia(caso)
+    _precargar_citas({h["regla"] for h in caso.hallazgos})
 
     for d in caso.deudas:
         reglas = {h["regla"] for h in caso.hallazgos_de(d.id)}
@@ -123,23 +160,30 @@ def analizar(ocr: ResultadoOCR, usuario: casos.Usuario | None = None, caso_id: s
 def generar_documentos_caso(caso: Caso, hoy: date | None = None) -> list[dict]:
     destino = SALIDA_DIR / caso.id
     destino.mkdir(parents=True, exist_ok=True)
+    with ThreadPoolExecutor(max_workers=4) as pool:  # cada deuda puede llamar a Mistral: en paralelo
+        por_deuda = list(pool.map(lambda d: _documentos_deuda(caso, d, destino, hoy), caso.deudas))
+    orden = {d.id: i for i, d in enumerate(caso.deudas)}
+    caso.documentos.sort(key=lambda doc: (orden.get(doc["deuda_id"], 99), doc["tipo"]))
+    return [doc for docs in por_deuda for doc in docs]
+
+
+def _documentos_deuda(caso: Caso, d, destino, hoy: date | None) -> list[dict]:
     nuevos = []
-    for d in caso.deudas:
-        reglas = {h["regla"] for h in caso.hallazgos_de(d.id)}
-        citas = caso.citas.get(d.id, [])
-        if reglas & (PRESCRITAS | REVISION_PRESCRIPCION):
-            citas_presc = [c for c in citas if not c["norma"].startswith("Ley 19.496")]
-            # Para el estudio: borrador de demanda (la prescripción se alega en juicio, art. 2493 CC).
-            datos = redactor.datos_demanda_prescripcion(caso, d.id, citas_presc, hoy)
-            nuevos.append(_guardar(caso, "demanda_prescripcion", d.id, datos, destino))
-        if reglas & PRESCRITAS and not reglas & REVISION_PRESCRIPCION:
-            # Carta extrajudicial al cobrador solo si no hay reconocimiento que revisar.
-            datos = redactor.datos_carta_prescripcion(caso, d.id, [c for c in citas if not c["norma"].startswith("Ley 19.496")], hoy)
-            nuevos.append(_guardar(caso, "carta_prescripcion", d.id, datos, destino))
-        if reglas & RECLAMABLES:
-            fallos = _fallos_para(reglas)
-            datos = redactor.datos_reclamo_sernac(caso, d.id, [c for c in citas if c["norma"].startswith("Ley 19.496")], fallos, hoy)
-            nuevos.append(_guardar(caso, "reclamo_sernac", d.id, datos, destino))
+    reglas = {h["regla"] for h in caso.hallazgos_de(d.id)}
+    citas = caso.citas.get(d.id, [])
+    if reglas & (PRESCRITAS | REVISION_PRESCRIPCION):
+        citas_presc = [c for c in citas if not c["norma"].startswith("Ley 19.496")]
+        # Para el estudio: borrador de demanda (la prescripción se alega en juicio, art. 2493 CC).
+        datos = redactor.datos_demanda_prescripcion(caso, d.id, citas_presc, hoy)
+        nuevos.append(_guardar(caso, "demanda_prescripcion", d.id, datos, destino))
+    if reglas & PRESCRITAS and not reglas & REVISION_PRESCRIPCION:
+        # Carta extrajudicial al cobrador solo si no hay reconocimiento que revisar.
+        datos = redactor.datos_carta_prescripcion(caso, d.id, [c for c in citas if not c["norma"].startswith("Ley 19.496")], hoy)
+        nuevos.append(_guardar(caso, "carta_prescripcion", d.id, datos, destino))
+    if reglas & RECLAMABLES:
+        fallos = _fallos_para(reglas)
+        datos = redactor.datos_reclamo_sernac(caso, d.id, [c for c in citas if c["norma"].startswith("Ley 19.496")], fallos, hoy)
+        nuevos.append(_guardar(caso, "reclamo_sernac", d.id, datos, destino))
     return nuevos
 
 

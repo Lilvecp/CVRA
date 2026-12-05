@@ -21,7 +21,7 @@ def _texto(content) -> str:
     return content
 
 
-def chat_json(sistema: str, usuario: str, temperatura: float = 0.2) -> dict | None:
+def chat_json(sistema: str, usuario: str, temperatura: float = 0.2, modelo: str | None = None) -> dict | None:
     """Pide una respuesta JSON. None si no hay clave o si falla (el llamador cae al texto determinista)."""
     if modo_demo("MISTRAL_API_KEY"):
         return None
@@ -30,7 +30,7 @@ def chat_json(sistema: str, usuario: str, temperatura: float = 0.2) -> dict | No
             URL,
             headers={"Authorization": f"Bearer {env('MISTRAL_API_KEY')}"},
             json={
-                "model": env("MISTRAL_CHAT_MODEL", "mistral-large-latest"),
+                "model": modelo or env("MISTRAL_CHAT_MODEL", "mistral-large-latest"),
                 "temperature": temperatura,
                 "response_format": {"type": "json_object"},
                 "messages": [{"role": "system", "content": sistema}, {"role": "user", "content": usuario}],

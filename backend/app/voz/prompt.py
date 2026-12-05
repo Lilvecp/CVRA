@@ -89,8 +89,9 @@ def herramientas_elevenlabs(base_url: str | None = None, secreto: str | None = N
     return tools
 
 
-# Voz chilena conversacional de la biblioteca de ElevenLabs ("Carlos - Conversational Chilean Spanish").
-VOZ_POR_DEFECTO = "noaVHWy2woNTVUCZEZEI"
+# Voz chilena conversacional sin live moderation ("Nico Seguel - Conversational").
+# Las voces con live moderation dan 400 voice_live_moderated_not_allowed en agentes.
+VOZ_POR_DEFECTO = "r9d3KR9dTkQ1T819wsmJ"
 # mistral-large-latest razona y en streaming manda chunks "thinking" (listas) que ElevenLabs no espera;
 # mistral-medium-latest manda texto plano y respondió en ~0,4 s (medido el 5 dic).
 LLM_VOZ_MISTRAL = "mistral-medium-latest"

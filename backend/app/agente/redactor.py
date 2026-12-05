@@ -14,7 +14,7 @@ from jinja2 import ChoiceLoader, Environment, FileSystemLoader, StrictUndefined
 from app.agente.casos import Caso, clp
 from app.agente.mistral import chat_json
 from app.agente.reglas_adapter import UF_CLP, tope_gastos
-from app.config import PLANTILLAS_DIR
+from app.config import PLANTILLAS_DIR, env
 
 # Plantillas propias del agente (borrador de demanda) + las compartidas de plantillas/ (base, macros, cartas).
 PLANTILLAS_AGENTE = Path(__file__).parent / "plantillas"
@@ -143,10 +143,12 @@ def _hallazgos_redactados(hallazgos: list[dict], deuda_acreedor: str) -> list[di
     base = [{"titulo": TITULOS.get(h["regla"], h["regla"]), "texto": h["texto"]} for h in hallazgos]
     respuesta = chat_json(
         "Eres abogado chileno de derecho del consumidor. Reescribe cada hallazgo en tono formal y breve "
-        "para un reclamo ante SERNAC. No agregues hechos, cifras, normas ni fechas que no estén en el texto. "
+        "para un reclamo ante SERNAC. Conserva TODAS las cifras, montos, fechas y horas exactamente como vienen, y no agregues hechos, cifras, normas ni fechas nuevas. "
         "Nunca escribas 'prescrita' sin 'posiblemente'. Devuelve JSON {\"hallazgos\":[{\"titulo\":..,\"texto\":..}]} "
         "con el mismo número de elementos y en el mismo orden.",
         f"Acreedor: {deuda_acreedor}\nHallazgos: {base}",
+        # Reescribir prosa no necesita razonamiento: medium tarda ~1 s; large razona y tarda ~6 s.
+        modelo=env("MISTRAL_REDACCION_MODELO", "mistral-medium-latest"),
     )
     if not respuesta or len(respuesta.get("hallazgos", [])) != len(base):
         return base
@@ -155,7 +157,7 @@ def _hallazgos_redactados(hallazgos: list[dict], deuda_acreedor: str) -> list[di
         texto = str(nuevo.get("texto", ""))
         cifras_orig = set(re.findall(r"\d[\d.]*", original["texto"]))
         cifras_nuevas = set(re.findall(r"\d[\d.]*", texto))
-        inseguro = (re.search(r"(?<!posiblemente )prescrit", texto, re.I) or not cifras_nuevas <= cifras_orig or not texto)
+        inseguro = (re.search(r"(?<!posiblemente )prescrit", texto, re.I) or cifras_nuevas != cifras_orig or not texto)
         salida.append(original if inseguro else {"titulo": str(nuevo.get("titulo") or original["titulo"]), "texto": texto})
     return salida
 

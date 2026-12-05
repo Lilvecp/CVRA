@@ -178,3 +178,10 @@ def test_config_agente_b2b_mistral_y_voz():
     assert config_agente("https://x.example")["conversation_config"]["agent"]["prompt"]["llm"] != "custom-llm"
     caso = orquestador.analizar(_mock(), caso_id="cas_vars", hoy=HOY, generar_documentos=False)
     assert variables_dinamicas(caso)["nombre_estudio"]
+
+
+def test_redaccion_que_pierde_cifras_se_descarta(monkeypatch):
+    from app.agente import redactor
+    monkeypatch.setattr(redactor, "chat_json", lambda *a, **k: {"hallazgos": [{"titulo": "T", "texto": "Se cobró de más."}]})
+    out = redactor._hallazgos_redactados([{"regla": "R02", "texto": "Cobran $150.000, tope $71.910."}], "X")
+    assert out[0]["texto"] == "Cobran $150.000, tope $71.910."
