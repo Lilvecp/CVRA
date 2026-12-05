@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { Aviso, Cargando, Contador, Encabezado, FranjaCaso, TONO } from "@/components/ui";
+import { Aviso, Boton, CabeceraCaso, Encabezado, Pagina, PantallaCargando, PantallaError, Superficie, TONO } from "@/components/ui";
 import { clp, hora, type Evento, type Tono } from "@/lib/api";
 import { useCaso, vistaDeuda } from "@/lib/caso";
 
@@ -20,19 +20,21 @@ function describir(e: Evento): string {
     case "caso_creado":
       return "Caso creado";
     case "ocr_ok":
-      return `Informe leído · ${(p.deudas as string[] | undefined)?.length ?? 0} deudas`;
+      return `Informe CMF leído · ${(p.deudas as string[] | undefined)?.length ?? 0} deudas`;
     case "regla_disparada":
-      return `${p.regla} · ${p.deuda_id}`;
+      return `Regla ${p.regla} sobre ${p.deuda_id}`;
     case "oferta_validada":
-      return `Oferta ${p.ok === false ? "rechazada" : "validada"}${p.monto_clp ? ` · ${clp(Number(p.monto_clp))}` : ""}`;
+      return `Oferta ${p.ok === false ? "rechazada" : "válida"}${p.monto_clp ? ` · ${clp(Number(p.monto_clp))}` : ""}`;
     case "acuerdo_registrado":
-      return `Acuerdo ${clp(Number(p.monto_clp))} · ${p.cuotas} cuota(s)`;
+      return `Acuerdo registrado · ${clp(Number(p.monto_clp))} en ${p.cuotas} cuota(s)`;
     case "guardia_bloqueo":
-      return `${p.regla} bloquea${p.beneficiario_rut ? ` pago a ${p.beneficiario_rut}` : ""}`;
+      return `${p.regla} bloqueó ${p.beneficiario_rut ? `un pago a ${p.beneficiario_rut}` : "la acción"}`;
     case "pago_creado":
       return `Cobro creado en Payku · ${p.payku_tx}`;
     case "webhook_recibido":
-      return "Aviso de Payku recibido · se verifica por GET";
+      return "Aviso de Payku recibido · se verificó por GET";
+    case "pago_error":
+      return "Payku no respondió al crear el cobro";
     case "pago_confirmado":
       return `Pago ${p.estado === "success" ? "confirmado" : "rechazado"} por Payku`;
     default:
@@ -44,8 +46,8 @@ export default function CerradoPage() {
   const { id } = useParams<{ id: string }>();
   const { datos, error } = useCaso(id);
 
-  if (error) return (<><Encabezado paso={3} /><main className="mx-auto max-w-7xl p-6"><Aviso>{error}</Aviso></main></>);
-  if (!datos) return (<><Encabezado paso={3} /><Cargando /></>);
+  if (error) return <PantallaError paso={3} mensaje={error} />;
+  if (!datos) return <PantallaCargando paso={3} texto="Cargando el caso…" />;
 
   const { caso, pagos, acuerdos } = datos;
   const pago = [...pagos].reverse().find((p) => p.estado === "success");
@@ -54,75 +56,99 @@ export default function CerradoPage() {
   const vistas = datos.deudas.map((d) => vistaDeuda(d, datos.hallazgos));
   const prescritas = vistas.filter((v) => v.hallazgos.some((h) => h.salida === "posiblemente_prescrita"));
   const pendientes = vistas.filter((v) => v.negociable && v.deuda.id !== deuda?.id);
-  const pct = pago && pago.split.total_clp ? (pago.split.acreedor_clp / pago.split.total_clp) * 100 : 100;
 
   return (
     <>
-      <Encabezado paso={3} />
-      <FranjaCaso id={caso.id} nombre={caso.usuario.nombre ?? caso.id} rut={caso.usuario.rut} plata={caso.plata_defendida_clp} />
-      <main className="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:px-6">
-        {!pago && <Aviso tono="alerta">Este caso todavía no tiene un pago confirmado.</Aviso>}
+      <Encabezado paso={pago ? 3 : 2} />
+      <Pagina>
+        <CabeceraCaso nombre={caso.usuario.nombre ?? caso.id} rut={caso.usuario.rut} id={caso.id} plata={caso.plata_defendida_clp} />
+
+        {!pago && (
+          <div className="grid justify-items-start gap-3">
+            <Aviso tono="alerta" titulo="Este caso todavía no tiene un pago confirmado." />
+            <Boton variante="secundario" href={`/casos/${id}`}>
+              Volver al caso
+            </Boton>
+          </div>
+        )}
+
         {pago && acuerdo && deuda && (
-          <section className="grid gap-4 rounded-marca bg-defendidabg p-6 text-defendida lg:grid-cols-[1fr_auto] lg:items-center">
+          <section className="grid gap-6">
             <div>
-              <div className="text-xs font-bold uppercase tracking-wider">Caso cerrado</div>
-              <h2 className="titulo text-3xl">
-                Deuda con {deuda.acreedor} cerrada en <span className="num">{clp(acuerdo.monto_clp)}</span>. Le cobraban{" "}
-                <span className="num">{clp(deuda.monto_capital_clp + deuda.gastos_cobranza_cobrados_clp)}</span>.
+              <p className="font-medium text-defendida">✓ Deuda cerrada</p>
+              <h2 className="titulo mt-2 max-w-3xl text-3xl sm:text-5xl">
+                {deuda.acreedor} cobraba <span className="cifra text-suave line-through">{clp(deuda.monto_capital_clp + deuda.gastos_cobranza_cobrados_clp)}</span>
+                . Se cerró en <span className="cifra text-defendida">{clp(acuerdo.monto_clp)}</span>.
               </h2>
-              <p className="mt-1 text-sm">
-                {prescritas.length > 0 &&
-                  `Quedó listo el borrador de demanda de prescripción contra ${prescritas.map((v) => v.deuda.acreedor).join(" y ")}. `}
-                {pendientes.length > 0 && `Queda por negociar: ${pendientes.map((v) => v.deuda.acreedor).join(", ")}.`}
-              </p>
             </div>
-            <div className="text-right">
-              <div className="text-xs font-bold uppercase tracking-wider">Plata defendida</div>
-              <Contador valor={caso.plata_defendida_clp} className="text-5xl font-bold" />
-            </div>
-          </section>
-        )}
-
-        {pago && (
-          <section className="rounded-marca border border-linea bg-panel p-5">
-            <h3 className="titulo text-base">Pago Payku</h3>
-            <div className="mt-4 flex h-14 overflow-hidden rounded-marca text-sm font-semibold">
-              <div className="crece flex min-w-0 items-center bg-acento px-4 text-acentotexto" style={{ width: `${pct}%` }}>
-                {deuda?.acreedor} recibió <span className="num ml-auto pl-2">{clp(pago.split.acreedor_clp)}</span>
-              </div>
-              {pago.split.honorarios_estudio_clp > 0 && (
-                <div className="num flex flex-1 items-center justify-center bg-defendida text-white">{clp(pago.split.honorarios_estudio_clp)}</div>
-              )}
-            </div>
-            <div className="mt-2 text-xs text-suave">
-              Directo al acreedor · <span className="num">{pago.payku_tx}</span> confirmada con GET /api/transaction
-            </div>
-          </section>
-        )}
-
-        <section className="rounded-marca border border-linea bg-panel p-5">
-          <h3 className="titulo text-base">Línea de tiempo</h3>
-          <p className="text-xs text-suave">Cada paso queda registrado: de dónde salió cada dato, qué regla se aplicó y qué se pagó.</p>
-          <ol className="mt-3 grid text-sm">
-            {datos.eventos.map((e, i, a) => {
-              const tono = TONO_EVENTO[e.tipo] ?? "neutro";
-              return (
-                <li key={e.id} className="grid grid-cols-[64px_16px_1fr] gap-3">
-                  <span className="num pt-0.5 text-xs text-suave">{hora(e.ts)}</span>
-                  <span className="relative flex justify-center">
-                    <span className={`mt-1.5 h-2.5 w-2.5 rounded-full ${TONO[tono].punto}`} />
-                    {i < a.length - 1 && <span className="absolute top-4 bottom-0 w-px bg-linea" />}
-                  </span>
-                  <div className="pb-3">
-                    <div className={`num text-xs font-semibold ${TONO[tono].texto}`}>{e.tipo}</div>
-                    <div>{describir(e)}</div>
+            {(prescritas.length > 0 || pendientes.length > 0) && (
+              <div className="grid gap-px overflow-hidden rounded-3xl bg-linea sm:grid-cols-2">
+                {prescritas.length > 0 && (
+                  <div className="bg-panel p-5">
+                    <p className="text-sm text-suave">Siguiente paso</p>
+                    <p className="mt-1 font-medium">Demanda de prescripción contra {prescritas.map((v) => v.deuda.acreedor).join(" y ")}</p>
                   </div>
-                </li>
-              );
-            })}
-          </ol>
+                )}
+                {pendientes.length > 0 && (
+                  <div className="bg-panel p-5">
+                    <p className="text-sm text-suave">Queda por negociar</p>
+                    <p className="mt-1 font-medium">{pendientes.map((v) => v.deuda.acreedor).join(", ")}</p>
+                  </div>
+                )}
+              </div>
+            )}
+            <Superficie className="grid gap-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="text-lg font-semibold tracking-tight">Pago Payku</h3>
+                <span className="text-sm text-suave">
+                  <span className="num">{pago.payku_tx}</span> · verificado con GET /transaction
+                </span>
+              </div>
+              <div className="flex h-12 overflow-hidden rounded-xl text-sm font-medium">
+                <div
+                  className="flex min-w-0 items-center gap-2 bg-acento px-4 text-acentotexto"
+                  style={{ width: `${pago.split.total_clp ? (pago.split.acreedor_clp / pago.split.total_clp) * 100 : 100}%` }}
+                >
+                  <span className="truncate">{deuda.acreedor} recibió</span>
+                  <span className="cifra ml-auto">{clp(pago.split.acreedor_clp)}</span>
+                </div>
+                {pago.split.honorarios_estudio_clp > 0 && (
+                  <div className="cifra flex flex-1 items-center justify-center bg-defendida text-white">{clp(pago.split.honorarios_estudio_clp)}</div>
+                )}
+              </div>
+            </Superficie>
+          </section>
+        )}
+
+        <section className="grid gap-4" aria-labelledby="titulo-historial">
+          <div>
+            <h2 id="titulo-historial" className="text-xl font-semibold tracking-tight">
+              Historial del caso
+            </h2>
+            <p className="text-sm text-suave">Qué dato se leyó, qué regla se aplicó y qué se pagó, en orden.</p>
+          </div>
+          <Superficie>
+            <ol className="grid text-sm">
+              {datos.eventos.map((e, i, a) => {
+                const tono = TONO_EVENTO[e.tipo] ?? "neutro";
+                return (
+                  <li key={e.id} className="grid grid-cols-[56px_12px_1fr] gap-3 sm:grid-cols-[72px_12px_1fr]">
+                    <span className="num pt-0.5 text-xs text-suave">{hora(e.ts)}</span>
+                    <span className="relative flex justify-center" aria-hidden="true">
+                      <span className={`mt-1.5 h-2 w-2 rounded-full ${TONO[tono].punto}`} />
+                      {i < a.length - 1 && <span className="absolute top-4 bottom-0 w-px bg-linea" />}
+                    </span>
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-4 pb-4">
+                      <span>{describir(e)}</span>
+                      <span className="num text-xs text-suave">{e.tipo}</span>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </Superficie>
         </section>
-      </main>
+      </Pagina>
     </>
   );
 }

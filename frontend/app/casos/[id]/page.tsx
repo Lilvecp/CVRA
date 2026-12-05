@@ -1,14 +1,19 @@
 "use client";
 
-import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { Aviso, Cargando, Encabezado, FranjaCaso, TONO } from "@/components/ui";
-import { api, clp, ErrorApi, fecha, TIPO_DEUDA, type Acuerdo, type Pago, type Validacion } from "@/lib/api";
+import { Revelar } from "@/components/movimiento";
+import { Aviso, Boton, CabeceraCaso, Chip, Encabezado, Girando, Pagina, PantallaCargando, PantallaError, Superficie, TONO } from "@/components/ui";
+import { api, clp, ErrorApi, fecha, TIPO_DEUDA, type Acuerdo, type Pago, type Tono, type Validacion } from "@/lib/api";
 import { useCaso, vistaDeuda } from "@/lib/caso";
 
 // RUT de una persona que un "cobrador" pide usar para transferir: lo bloquea R08.
 const RUT_ESTAFA = "15.111.222-6";
+
+type Mensaje = { tono: Tono; titulo: string; motivos?: string[] };
+
+const campo =
+  "h-11 w-full rounded-xl bg-fondo px-3 text-base ring-1 ring-inset ring-linea transition-shadow duration-150 hover:ring-suave focus:ring-2 focus:ring-texto focus:outline-none";
 
 export default function CasoPage() {
   const { id } = useParams<{ id: string }>();
@@ -21,12 +26,11 @@ export default function CasoPage() {
   const [deudaId, setDeudaId] = useState<string>("");
   const [monto, setMonto] = useState<string>("");
   const [cuotas, setCuotas] = useState("1");
-  const [validacion, setValidacion] = useState<Validacion | null>(null);
-  const [mensaje, setMensaje] = useState<{ tono: "ilegal" | "defendida" | "alerta"; texto: string; motivos?: string[] } | null>(null);
-  const [ocupado, setOcupado] = useState(false);
+  const [mensaje, setMensaje] = useState<Mensaje | null>(null);
+  const [ocupado, setOcupado] = useState<string | null>(null);
 
-  if (error) return (<><Encabezado paso={0} /><main className="mx-auto max-w-7xl p-6"><Aviso>{error}</Aviso></main></>);
-  if (!datos) return (<><Encabezado paso={0} /><Cargando texto="Cargando el caso…" /></>);
+  if (error) return <PantallaError paso={0} mensaje={error} />;
+  if (!datos) return <PantallaCargando paso={0} texto="Cargando el caso…" />;
 
   const { caso, acuerdos, pagos } = datos;
   const seleccion = vistas.find((v) => v.deuda.id === (deudaId || negociables[0]?.deuda.id));
@@ -34,14 +38,15 @@ export default function CasoPage() {
   const acuerdo: Acuerdo | undefined = acuerdos[acuerdos.length - 1];
   const pago: Pago | undefined = pagos[pagos.length - 1];
   const deudaAcuerdo = acuerdo ? datos.deudas.find((d) => d.id === acuerdo.deuda_id) : undefined;
-  const paso = pago ? 2 : acuerdo ? 1 : 0;
+  const paso = pago?.estado === "success" ? 3 : pago ? 2 : acuerdo ? 1 : 0;
 
   const cobrado = vistas.reduce((s, v) => s + v.antes, 0);
   const corresponde = vistas.reduce((s, v) => s + v.despues, 0);
   const infracciones = datos.hallazgos.filter((h) => h.salida === "infraccion_cobranza");
+  const bloqueada = vistas.find((v) => !v.negociable);
 
-  async function intentar(fn: () => Promise<void>) {
-    setOcupado(true);
+  async function intentar(accion: string, fn: () => Promise<void>) {
+    setOcupado(accion);
     setMensaje(null);
     try {
       await fn();
@@ -49,161 +54,155 @@ export default function CasoPage() {
       const err = e as ErrorApi;
       setMensaje({
         tono: err.status === 422 ? "ilegal" : "alerta",
-        texto: err.status === 422 ? "Las reglas no lo permiten" : err.status === 502 ? "Payku no respondió" : err.message,
+        titulo: err.status === 422 ? "Bloqueado por las reglas" : err.status === 502 ? "Payku no respondió. Intenta de nuevo." : err.message,
         motivos: err.validacion?.motivos ?? (err.status === 422 || err.status === 502 ? [err.message] : undefined),
       });
     } finally {
-      setOcupado(false);
+      setOcupado(null);
     }
   }
 
-  const oferta = (d = seleccion?.deuda.id) => ({ deuda_id: d, monto_clp: montoNum, cuotas: Number(cuotas) || 1 });
+  const oferta = () => ({ deuda_id: seleccion?.deuda.id, monto_clp: montoNum, cuotas: Number(cuotas) || 1 });
 
   const validar = () =>
-    intentar(async () => {
+    intentar("validar", async () => {
       const v = await api<Validacion>(`/casos/${id}/ofertas/validar`, { method: "POST", body: oferta() });
-      setValidacion(v);
-      if (!v.ok) setMensaje({ tono: "ilegal", texto: "Oferta rechazada por R07", motivos: v.motivos });
+      setMensaje(
+        v.ok
+          ? { tono: "defendida", titulo: `Oferta válida · ${v.reglas.join(" · ")}` }
+          : { tono: "ilegal", titulo: "La oferta no pasa R07", motivos: v.motivos },
+      );
     });
 
   const registrar = () =>
-    intentar(async () => {
+    intentar("registrar", async () => {
       await api<Acuerdo>(`/casos/${id}/acuerdos`, {
         method: "POST",
         body: { ...oferta(), condiciones: ["alzamiento_registro", "sin_reconocimiento_otras_deudas"] },
       });
-      setMensaje({ tono: "defendida", texto: "Acuerdo registrado y validado por el motor de reglas" });
       await recargar();
     });
 
   const negociarPrescrita = () =>
-    intentar(async () => {
-      const p = vistas.find((v) => !v.negociable);
-      if (!p) return;
-      await api(`/casos/${id}/acuerdos`, { method: "POST", body: { deuda_id: p.deuda.id, monto_clp: 100000, cuotas: 1 } });
+    intentar("prescrita", async () => {
+      if (!bloqueada) return;
+      await api(`/casos/${id}/acuerdos`, { method: "POST", body: { deuda_id: bloqueada.deuda.id, monto_clp: 100000, cuotas: 1 } });
     });
 
-  const pagar = (rut: string) =>
-    intentar(async () => {
+  const pagar = (rut: string, accion: string) =>
+    intentar(accion, async () => {
       const p = await api<Pago>(`/casos/${id}/pagos`, { method: "POST", body: { acuerdo_id: acuerdo!.id, beneficiario_rut: rut } });
       router.push(`/casos/${id}/pago/${p.id}`);
     });
 
+  const cambiar = (f: () => void) => {
+    f();
+    setMensaje(null);
+  };
+
   return (
     <>
       <Encabezado paso={paso} />
-      <FranjaCaso id={caso.id} nombre={caso.usuario.nombre ?? caso.id} rut={caso.usuario.rut} plata={caso.plata_defendida_clp} />
-      <main className="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:px-6">
-        {caso.simulado && <Aviso tono="alerta">Caso simulado, generado por la API para la bandeja. No es un cliente real.</Aviso>}
+      <Pagina>
+        <CabeceraCaso nombre={caso.usuario.nombre ?? caso.id} rut={caso.usuario.rut} id={caso.id} plata={caso.plata_defendida_clp} />
+        {caso.simulado && <Aviso tono="alerta" titulo="Caso simulado, generado por la API. No es un cliente real." />}
 
-        <section className="grid gap-3 sm:grid-cols-3">
-          <div className="rounded-marca border border-linea bg-panel p-4">
-            <div className="text-xs font-semibold uppercase tracking-wider text-suave">Le cobran</div>
-            <div className="num mt-1 text-2xl font-bold">{clp(cobrado)}</div>
-            <div className="text-xs text-suave">Suma de las {vistas.length} deudas del informe CMF</div>
+        <section aria-label="Resumen" className="grid gap-px overflow-hidden rounded-3xl bg-linea sm:grid-cols-3">
+          <div className="bg-panel p-5">
+            <div className="text-sm text-suave">Le cobran</div>
+            <div className="cifra mt-1 text-3xl font-semibold">{clp(cobrado)}</div>
+            <div className="mt-1 text-sm text-suave">{vistas.length} deudas del informe CMF</div>
           </div>
-          <div className="rounded-marca border border-linea bg-panel p-4">
-            <div className="text-xs font-semibold uppercase tracking-wider text-suave">Lo que corresponde pagar</div>
-            <div className="num mt-1 text-2xl font-bold text-defendida">{clp(corresponde)}</div>
-            <div className="text-xs text-suave">Sin deudas posiblemente prescritas ni gastos ilegales</div>
+          <div className="bg-panel p-5">
+            <div className="text-sm text-suave">Corresponde pagar</div>
+            <div className="cifra mt-1 text-3xl font-semibold text-defendida">{clp(corresponde)}</div>
+            <div className="mt-1 text-sm text-suave">Sin prescritas ni gastos ilegales</div>
           </div>
-          <div className="rounded-marca border border-linea bg-panel p-4">
-            <div className="text-xs font-semibold uppercase tracking-wider text-suave">Infracciones de cobranza</div>
-            <div className="num mt-1 text-2xl font-bold text-ilegal">{infracciones.length}</div>
-            <div className="text-xs text-suave">{infracciones[0]?.texto ?? "Sin infracciones detectadas"}</div>
+          <div className="bg-panel p-5">
+            <div className="text-sm text-suave">Infracciones de cobranza</div>
+            <div className={`cifra mt-1 text-3xl font-semibold ${infracciones.length ? "text-ilegal" : ""}`}>{infracciones.length}</div>
+            <div className="mt-1 text-sm text-suave">{infracciones.length ? "Evidencia para el reclamo" : "Ninguna detectada"}</div>
           </div>
         </section>
 
-        <section className="grid gap-4 lg:grid-cols-3">
-          {vistas.map((v) => (
-            <article
-              key={v.deuda.id}
-              className="entra grid content-start gap-3 rounded-marca border border-linea bg-panel p-5"
-              style={{ borderTop: `5px solid var(--c-${v.tono})` }}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className={`rounded-marca px-2.5 py-1 text-xs font-bold ${TONO[v.tono].suave}`}>{v.etiqueta}</span>
-                <span className="num text-xs text-suave">{v.hallazgos.map((h) => h.regla).join(" · ") || "Sin hallazgos"}</span>
-              </div>
-              <div>
-                <h3 className="titulo text-lg">{v.deuda.acreedor}</h3>
-                <div className="text-xs text-suave">
-                  {TIPO_DEUDA[v.deuda.tipo]}
-                  {v.deuda.cobrador ? ` · cobra ${v.deuda.cobrador}` : ""} · vence <span className="num">{fecha(v.deuda.fecha_vencimiento)}</span>
+        <section className="grid gap-4" aria-labelledby="titulo-deudas">
+          <h2 id="titulo-deudas" className="text-xl font-semibold tracking-tight">
+            Diagnóstico por deuda
+          </h2>
+          <div className="grid gap-4 lg:grid-cols-3">
+            {vistas.map((v) => (
+              <Superficie as="article" key={v.deuda.id} className="grid content-start gap-4">
+                <div className="flex items-center justify-between gap-2">
+                  <Chip tono={v.tono}>{v.etiqueta}</Chip>
+                  {v.hallazgos.length > 0 && <span className="num text-xs text-suave">{v.hallazgos.map((h) => h.regla).join(" ")}</span>}
                 </div>
-              </div>
-              <div className="num text-2xl font-bold">
-                {v.antes !== v.despues ? (
-                  <>
-                    <span className="text-base text-suave line-through">{clp(v.antes)}</span>{" "}
-                    <span className={TONO[v.tono].texto}>{clp(v.despues)}</span>
-                  </>
+                <div>
+                  <h3 className="text-lg font-semibold tracking-tight">{v.deuda.acreedor}</h3>
+                  <p className="text-sm text-suave">
+                    {TIPO_DEUDA[v.deuda.tipo]}
+                    {v.deuda.cobrador ? ` · cobra ${v.deuda.cobrador}` : ""} · vence {fecha(v.deuda.fecha_vencimiento)}
+                  </p>
+                </div>
+                <div className="flex items-baseline gap-3">
+                  <span className={`cifra text-3xl font-semibold ${v.antes !== v.despues ? TONO[v.tono].texto : ""}`}>{clp(v.despues)}</span>
+                  {v.antes !== v.despues && (
+                    <span className="cifra text-suave line-through">
+                      <span className="sr-only">antes </span>
+                      {clp(v.antes)}
+                    </span>
+                  )}
+                </div>
+                {v.hallazgos.length ? (
+                  <ul className="grid gap-3 border-t border-linea pt-4 text-sm">
+                    {v.hallazgos.map((h) => (
+                      <li key={h.id}>
+                        <p>{h.texto}</p>
+                        <p className="num mt-1 text-xs text-suave">
+                          {h.articulo.norma} art. {h.articulo.art}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
                 ) : (
-                  clp(v.antes)
+                  <p className="border-t border-linea pt-4 text-sm">Vigente y con gastos dentro del tope. Se puede negociar una rebaja.</p>
                 )}
-              </div>
-              {v.hallazgos.length ? (
-                <ul className="grid gap-2 text-sm">
-                  {v.hallazgos.map((h) => (
-                    <li key={h.id}>
-                      {h.texto}
-                      <div className="num mt-1 rounded-marca bg-fondo px-3 py-1.5 text-xs text-suave">
-                        § {h.articulo.norma} art. {h.articulo.art}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-sm">Deuda vigente y gastos dentro del tope. Se puede negociar con rebaja.</p>
-              )}
-              <div className="flex items-center justify-between gap-2 pt-1 text-sm font-semibold">
-                <span>{v.negociable ? "Se puede negociar" : "No se negocia: va a demanda"}</span>
-                {!v.negociable && <span className={`text-xs ${TONO[v.tono].texto}`}>Comisión $0</span>}
-              </div>
-              {v.deuda.fuente && (
-                <div className="text-[11px] text-suave">
-                  Fuente: {v.deuda.fuente.archivo} p. {v.deuda.fuente.pagina} · confianza OCR {v.deuda.fuente.confianza.toFixed(2)}
+                <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-linea pt-4 text-sm">
+                  <span className="font-medium">{v.negociable ? "Negociable" : "No se negocia · va a demanda"}</span>
+                  {v.deuda.fuente && (
+                    <span className="text-xs text-suave">
+                      {v.deuda.fuente.archivo} p. {v.deuda.fuente.pagina}
+                    </span>
+                  )}
                 </div>
-              )}
-            </article>
-          ))}
+              </Superficie>
+            ))}
+          </div>
         </section>
 
-        {mensaje && (
-          <Aviso tono={mensaje.tono}>
-            <div className="font-semibold">{mensaje.texto}</div>
-            {mensaje.motivos && (
-              <ul className="mt-1 list-disc pl-5">
-                {mensaje.motivos.map((m) => (
-                  <li key={m}>{m}</li>
-                ))}
-              </ul>
-            )}
-          </Aviso>
+        {!acuerdo && negociables.length === 0 && (
+          <Aviso tono="neutro" titulo="No hay deudas negociables en este caso: todas van a demanda o a revisión del abogado." />
         )}
 
         {!acuerdo && negociables.length > 0 && (
-          <section className="grid gap-4 lg:grid-cols-[1fr_380px]">
-            <div className="grid content-start gap-4 rounded-marca border border-linea bg-panel p-5">
+          <Superficie className="grid gap-8 lg:grid-cols-[1fr_300px]">
+            <form
+              className="grid content-start gap-5"
+              aria-labelledby="titulo-acuerdo"
+              onSubmit={(e) => {
+                e.preventDefault();
+                registrar();
+              }}
+            >
               <div>
-                <h2 className="titulo text-lg">Proponer un acuerdo</h2>
-                <p className="text-sm text-suave">
-                  Toda oferta pasa por el motor de reglas (R07): nunca sobre una deuda posiblemente prescrita, ni sobre el techo que
-                  autorizó el cliente ({caso.techo_clp ? clp(caso.techo_clp) : "sin techo"}), ni sobre el máximo legal.
-                </p>
+                <h2 id="titulo-acuerdo" className="text-xl font-semibold tracking-tight">
+                  Proponer un acuerdo
+                </h2>
+                <p className="mt-1 text-sm text-suave">Valida la oferta antes de registrarla. Si no cumple las reglas, no se registra.</p>
               </div>
-              <div className="grid gap-3 sm:grid-cols-3">
-                <label className="grid gap-1 text-sm sm:col-span-3">
-                  <span className="font-semibold">Deuda</span>
-                  <select
-                    value={seleccion?.deuda.id}
-                    onChange={(e) => {
-                      setDeudaId(e.target.value);
-                      setMonto("");
-                      setValidacion(null);
-                    }}
-                    className="rounded-marca border border-linea bg-panel px-3 py-2"
-                  >
+              <div className="grid gap-4 sm:grid-cols-[1fr_1fr_120px]">
+                <label className="grid gap-1.5 text-sm font-medium sm:col-span-3">
+                  Deuda
+                  <select value={seleccion?.deuda.id} onChange={(e) => cambiar(() => (setDeudaId(e.target.value), setMonto("")))} className={campo}>
                     {negociables.map((v) => (
                       <option key={v.deuda.id} value={v.deuda.id}>
                         {v.deuda.acreedor} · corresponde {clp(v.despues)}
@@ -211,97 +210,104 @@ export default function CasoPage() {
                     ))}
                   </select>
                 </label>
-                <label className="grid gap-1 text-sm sm:col-span-2">
-                  <span className="font-semibold">Monto total (CLP)</span>
-                  <input
-                    inputMode="numeric"
-                    value={monto || String(seleccion?.despues ?? "")}
-                    onChange={(e) => {
-                      setMonto(e.target.value.replace(/\D/g, ""));
-                      setValidacion(null);
-                    }}
-                    className="num rounded-marca border border-linea bg-panel px-3 py-2"
-                  />
+                <label className="grid gap-1.5 text-sm font-medium sm:col-span-2">
+                  Monto total
+                  <div className="relative">
+                    <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-suave">$</span>
+                    <input
+                      inputMode="numeric"
+                      autoComplete="off"
+                      value={Number(monto || seleccion?.despues || 0).toLocaleString("es-CL")}
+                      onChange={(e) => cambiar(() => setMonto(e.target.value.replace(/\D/g, "")))}
+                      className={`cifra pl-7 ${campo}`}
+                    />
+                  </div>
                 </label>
-                <label className="grid gap-1 text-sm">
-                  <span className="font-semibold">Cuotas</span>
+                <label className="grid gap-1.5 text-sm font-medium">
+                  Cuotas
                   <input
                     inputMode="numeric"
+                    autoComplete="off"
                     value={cuotas}
-                    onChange={(e) => {
-                      setCuotas(e.target.value.replace(/\D/g, ""));
-                      setValidacion(null);
-                    }}
-                    className="num rounded-marca border border-linea bg-panel px-3 py-2"
+                    onChange={(e) => cambiar(() => setCuotas(e.target.value.replace(/\D/g, "")))}
+                    className={`cifra ${campo}`}
                   />
                 </label>
               </div>
-              {validacion?.ok && (
-                <div className="text-sm font-semibold text-defendida">
-                  ✓ Oferta válida · techo {validacion.techo_clp ? clp(validacion.techo_clp) : "—"} · {validacion.reglas.join(" · ")}
-                </div>
-              )}
               <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={validar} disabled={ocupado} className="rounded-marca border border-linea px-4 py-2 text-sm font-semibold hover:border-acento disabled:opacity-60">
-                  Validar oferta
-                </button>
-                <button type="button" onClick={registrar} disabled={ocupado} className="rounded-marca bg-acento px-4 py-2 text-sm font-semibold text-acentotexto disabled:opacity-60">
+                <Boton type="submit" disabled={!!ocupado}>
+                  {ocupado === "registrar" && <Girando />}
                   Registrar acuerdo
-                </button>
+                </Boton>
+                <Boton variante="secundario" onClick={validar} disabled={!!ocupado}>
+                  {ocupado === "validar" && <Girando />}
+                  Validar oferta
+                </Boton>
               </div>
-            </div>
-            <div className="grid content-start gap-3 rounded-marca bg-acento p-5 text-acentotexto">
-              <div className="text-xs font-bold uppercase tracking-wider opacity-80">Guardia legal</div>
-              <div className="titulo text-xl">La IA no decide lo legal</div>
-              <p className="text-sm opacity-85">
-                El agente propone, pero cada monto lo valida código determinista con tests. Prueba negociar la deuda posiblemente
-                prescrita: el sistema la bloquea.
-              </p>
-              {vistas.some((v) => !v.negociable) && (
-                <button type="button" onClick={negociarPrescrita} disabled={ocupado} className="justify-self-start rounded-marca bg-panel px-3 py-2 text-sm font-semibold text-texto disabled:opacity-60">
-                  Intentar negociar la prescrita
-                </button>
+              <div aria-live="polite">
+                <Revelar visible={!!mensaje} id={mensaje?.titulo}>
+                  {mensaje && <Aviso tono={mensaje.tono} titulo={mensaje.titulo} motivos={mensaje.motivos} />}
+                </Revelar>
+              </div>
+            </form>
+
+            <aside className="grid content-start gap-3 border-t border-linea pt-6 text-sm lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
+              <h3 className="font-semibold">El motor de reglas (R07) rechaza</h3>
+              <ul className="grid gap-2 text-suave">
+                <li>Ofertas sobre una deuda posiblemente prescrita</li>
+                <li>Montos sobre el techo del cliente: {caso.techo_clp ? <span className="cifra font-medium text-texto">{clp(caso.techo_clp)}</span> : "sin techo"}</li>
+                <li>Montos sobre lo que corresponde por ley</li>
+              </ul>
+              {bloqueada && (
+                <Boton variante="texto" onClick={negociarPrescrita} disabled={!!ocupado} className="justify-self-start">
+                  {ocupado === "prescrita" && <Girando />}
+                  Probar con la deuda de {bloqueada.deuda.acreedor} →
+                </Boton>
               )}
-            </div>
-          </section>
+            </aside>
+          </Superficie>
         )}
 
         {acuerdo && deudaAcuerdo && (
-          <section className="grid gap-4 lg:grid-cols-[1fr_380px]">
-            <div className="grid content-start gap-2 rounded-marca bg-defendidabg p-5 text-defendida">
-              <div className="text-xs font-bold uppercase tracking-wider">Acuerdo validado por el motor de reglas</div>
-              <div className="titulo text-2xl">
-                {acuerdo.cuotas > 1 ? `${acuerdo.cuotas} cuotas` : "Pago único"} de <span className="num">{clp(acuerdo.monto_clp)}</span> con{" "}
+          <Superficie className="grid gap-8 lg:grid-cols-[1fr_340px]">
+            <div className="grid content-start justify-items-start gap-2">
+              <Chip tono="defendida">Acuerdo validado · {acuerdo.validacion.reglas.join(" ")}</Chip>
+              <h2 className="titulo mt-2 text-2xl sm:text-3xl">
+                {acuerdo.cuotas > 1 ? `${acuerdo.cuotas} cuotas` : "Pago único"} de <span className="cifra">{clp(acuerdo.monto_clp)}</span> con{" "}
                 {deudaAcuerdo.acreedor}
-              </div>
-              <div className="text-sm">
-                Le cobraban <span className="num">{clp(deudaAcuerdo.monto_capital_clp + deudaAcuerdo.gastos_cobranza_cobrados_clp)}</span> ·{" "}
-                {acuerdo.validacion.reglas.join(" · ")} ok
-              </div>
+              </h2>
+              <p className="text-suave">
+                Le cobraban <span className="cifra">{clp(deudaAcuerdo.monto_capital_clp + deudaAcuerdo.gastos_cobranza_cobrados_clp)}</span>.
+              </p>
             </div>
-            <div className="grid content-start gap-3 rounded-marca border border-linea bg-panel p-5">
-              <h2 className="titulo text-base">Pago por Payku</h2>
+            <div className="grid content-start gap-3 border-t border-linea pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
+              <h3 className="font-semibold">Pago con Payku</h3>
               <p className="text-sm text-suave">
-                Solo se paga al RUT del acreedor que aparece en el informe CMF (R08): <span className="num font-semibold text-texto">{deudaAcuerdo.rut_acreedor}</span>
+                La plata va solo al RUT del acreedor según el informe CMF: <span className="num text-texto">{deudaAcuerdo.rut_acreedor}</span>
               </p>
               {pago ? (
-                <Link href={`/casos/${id}/pago/${pago.id}`} className="rounded-marca bg-acento px-4 py-2.5 text-center text-sm font-semibold text-acentotexto">
-                  Ver pago {pago.estado === "success" ? "confirmado" : "pendiente"} →
-                </Link>
+                <Boton href={`/casos/${id}/pago/${pago.id}`}>{pago.estado === "success" ? "Ver pago confirmado" : "Ver pago pendiente"}</Boton>
               ) : (
                 <>
-                  <button type="button" onClick={() => pagar(deudaAcuerdo.rut_acreedor)} disabled={ocupado} className="rounded-marca bg-acento px-4 py-2.5 text-sm font-semibold text-acentotexto disabled:opacity-60">
-                    {ocupado ? "Creando cobro…" : "Generar pago Payku →"}
-                  </button>
-                  <button type="button" onClick={() => pagar(RUT_ESTAFA)} disabled={ocupado} className="rounded-marca border border-ilegal px-3 py-2 text-xs font-semibold text-ilegal disabled:opacity-60">
-                    Simular: un cobrador pide pagar a una cuenta personal
-                  </button>
+                  <Boton onClick={() => pagar(deudaAcuerdo.rut_acreedor, "pagar")} disabled={!!ocupado}>
+                    {ocupado === "pagar" && <Girando />}
+                    {ocupado === "pagar" ? "Creando cobro…" : "Generar pago Payku"}
+                  </Boton>
+                  <Boton variante="peligro" onClick={() => pagar(RUT_ESTAFA, "estafa")} disabled={!!ocupado}>
+                    {ocupado === "estafa" && <Girando />}
+                    Probar: pagar a una cuenta personal
+                  </Boton>
                 </>
               )}
+              <div aria-live="polite">
+                <Revelar visible={!!mensaje} id={mensaje?.titulo}>
+                  {mensaje && <Aviso tono={mensaje.tono} titulo={mensaje.titulo} motivos={mensaje.motivos} />}
+                </Revelar>
+              </div>
             </div>
-          </section>
+          </Superficie>
         )}
-      </main>
+      </Pagina>
     </>
   );
 }

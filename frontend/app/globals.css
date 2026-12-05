@@ -1,37 +1,34 @@
 @import "tailwindcss";
 
-/* Marca elegida (diseno/comun.js): N1 Defensor · E1 Estudio sobrio · IBM Plex · tinta y verde. */
+/* Marca Defensor (diseno/comun.js, E1): tinta y verde. Rediseño: menos cajas, números grandes, una acción principal por pantalla. */
 :root {
-  --c-fondo: #f7f6f2;
+  --c-fondo: #f5f4f0;
   --c-panel: #ffffff;
+  --c-hundido: #efeee9;
   --c-texto: #0f1b3d;
-  --c-suave: #5e6a8c;
-  --c-linea: #e3e6ee;
-  --c-cabeza: #ffffff;
-  --c-cabezatexto: #0f1b3d;
+  --c-suave: #56617f;
+  --c-linea: #e4e3dd;
   --c-acento: #0f1b3d;
   --c-acentotexto: #ffffff;
-  --c-defendida: #0b8a5f;
-  --c-defendidabg: #e3f5ec;
-  --c-ilegal: #c62828;
-  --c-ilegalbg: #fde6e6;
-  --c-prescrita: #6d28d9;
-  --c-prescritabg: #efe7fe;
-  --c-alerta: #b45309;
-  --c-alertabg: #fdecc8;
+  --c-defendida: #0b7a55;
+  --c-defendidabg: #e2f3ea;
+  --c-ilegal: #c02626;
+  --c-ilegalbg: #fbe7e5;
+  --c-prescrita: #6227c9;
+  --c-prescritabg: #eee8fb;
+  --c-alerta: #a14b07;
+  --c-alertabg: #fbeedb;
   --c-neutro: #3a4a78;
-  --c-neutrobg: #e6e9f2;
-  --radio: 10px;
+  --c-neutrobg: #e8eaf1;
 }
 
 @theme inline {
   --color-fondo: var(--c-fondo);
   --color-panel: var(--c-panel);
+  --color-hundido: var(--c-hundido);
   --color-texto: var(--c-texto);
   --color-suave: var(--c-suave);
   --color-linea: var(--c-linea);
-  --color-cabeza: var(--c-cabeza);
-  --color-cabezatexto: var(--c-cabezatexto);
   --color-acento: var(--c-acento);
   --color-acentotexto: var(--c-acentotexto);
   --color-defendida: var(--c-defendida);
@@ -44,7 +41,6 @@
   --color-alertabg: var(--c-alertabg);
   --color-neutro: var(--c-neutro);
   --color-neutrobg: var(--c-neutrobg);
-  --radius-marca: var(--radio);
   --font-sans: var(--f-cuerpo), system-ui, sans-serif;
   --font-serif: var(--f-titulo), Georgia, serif;
   --font-mono: var(--f-mono), ui-monospace, monospace;
@@ -54,35 +50,35 @@ body {
   background: var(--c-fondo);
   color: var(--c-texto);
   font-family: var(--f-cuerpo), system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
 }
 
+/* Titulares de la marca (serif): solo en el titular de cada pantalla. */
 .titulo {
   font-family: var(--f-titulo), Georgia, serif;
-  font-weight: 700;
-  letter-spacing: -0.015em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 
+/* Montos: sans con cifras tabulares. Mono solo para RUT, ids y normas. */
+.cifra {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
 .num {
   font-family: var(--f-mono), ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
 }
 
-.entra {
-  animation: entra 0.35s ease-out both;
+:focus-visible {
+  outline: 2px solid var(--c-texto);
+  outline-offset: 2px;
 }
-@keyframes entra {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
+
+/* Barra del split: crece una vez al mostrar el pago. */
 .crece {
-  animation: crece 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: crece 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 @keyframes crece {
   from {
@@ -90,9 +86,18 @@ body {
   }
 }
 
+.sin-barra {
+  scrollbar-width: none;
+}
+.sin-barra::-webkit-scrollbar {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  * {
-    animation: none !important;
-    transition: none !important;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }

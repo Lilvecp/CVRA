@@ -2,32 +2,56 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Aviso, Cargando, Contador, Encabezado, TONO } from "@/components/ui";
+import { Pestanas } from "@/components/movimiento";
+import { Boton, Chip, Contador, Encabezado, Esqueleto, Estado, Girando, Pagina, PantallaError, TONO } from "@/components/ui";
 import { api, clp, ESTADO_CASO, type ResumenCaso, type Tono } from "@/lib/api";
 
-type Filtro = [string, string, (c: ResumenCaso) => boolean];
+type IdFiltro = "todos" | "pres" | "interr" | "pronto" | "ileg" | "tmc" | "negociando" | "pagado";
 
 const pronto = (c: ResumenCaso) => c.plazos_por_vencer.some((p) => p.dias_restantes <= 60);
 
-const FILTROS: Filtro[] = [
-  ["todos", "Todos", () => true],
-  ["pres", "Posiblemente prescritas", (c) => c.posiblemente_prescritas > 0 && !c.interrupciones_r01b],
-  ["interr", "Revisión del abogado", (c) => c.interrupciones_r01b > 0],
-  ["pronto", "Prescriben pronto", pronto],
-  ["ileg", "Cobros ilegales", (c) => c.cobros_ilegales > 0],
-  ["tmc", "Interés sobre tasa máxima", (c) => c.intereses_sobre_tmc > 0],
-  ["negociando", "Negociando", (c) => c.estado === "negociando" || c.estado === "acordado"],
-  ["pagado", "Cerrados", (c) => c.estado === "pagado"],
+const FILTROS: { id: IdFiltro; nombre: string; f: (c: ResumenCaso) => boolean }[] = [
+  { id: "todos", nombre: "Todos", f: () => true },
+  { id: "pres", nombre: "Posiblemente prescritas", f: (c) => c.posiblemente_prescritas > 0 && !c.interrupciones_r01b },
+  { id: "interr", nombre: "Revisión del abogado", f: (c) => c.interrupciones_r01b > 0 },
+  { id: "pronto", nombre: "Prescriben pronto", f: pronto },
+  { id: "ileg", nombre: "Cobros ilegales", f: (c) => c.cobros_ilegales > 0 },
+  { id: "tmc", nombre: "Interés sobre tasa máxima", f: (c) => c.intereses_sobre_tmc > 0 },
+  { id: "negociando", nombre: "Negociando", f: (c) => c.estado === "negociando" || c.estado === "acordado" },
+  { id: "pagado", nombre: "Cerrados", f: (c) => c.estado === "pagado" },
 ];
 
-function Chip({ tono, children }: { tono: Tono; children: React.ReactNode }) {
-  return <span className={`rounded-marca px-2 py-0.5 text-xs font-semibold ${TONO[tono].suave}`}>{children}</span>;
+const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+
+function Hallazgos({ c }: { c: ResumenCaso }) {
+  if (!c.posiblemente_prescritas && !c.cobros_ilegales && !c.intereses_sobre_tmc)
+    return <span className="text-sm text-suave">Sin hallazgos</span>;
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {c.posiblemente_prescritas > 0 && <Chip tono="prescrita">{plural(c.posiblemente_prescritas, "posiblemente prescrita", "posiblemente prescritas")}</Chip>}
+      {c.cobros_ilegales > 0 && <Chip tono="ilegal">{plural(c.cobros_ilegales, "cobro ilegal", "cobros ilegales")}</Chip>}
+      {c.intereses_sobre_tmc > 0 && <Chip tono="alerta">interés sobre tasa máxima</Chip>}
+    </div>
+  );
+}
+
+function Plazo({ c }: { c: ResumenCaso }) {
+  const plazo = c.plazos_por_vencer[0];
+  if (c.interrupciones_r01b > 0) return <span className="font-medium text-alerta">Posible interrupción</span>;
+  if (c.posiblemente_prescritas > 0) return <span className="font-medium text-prescrita">Plazo cumplido</span>;
+  if (plazo)
+    return (
+      <span className={plazo.dias_restantes <= 60 ? "font-medium" : "text-suave"}>
+        Cumple en <span className="cifra">{plazo.dias_restantes}</span> días
+      </span>
+    );
+  return <span className="text-suave">—</span>;
 }
 
 export default function Bandeja() {
   const [casos, setCasos] = useState<ResumenCaso[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [filtro, setFiltro] = useState("todos");
+  const [filtro, setFiltro] = useState<IdFiltro>("todos");
   const [generando, setGenerando] = useState(false);
 
   const cargar = useCallback(async () => {
@@ -61,201 +85,168 @@ export default function Bandeja() {
     const sum = (f: (x: ResumenCaso) => number) => c.reduce((s, x) => s + f(x), 0);
     return {
       total: c.length,
-      reales: c.filter((x) => !x.simulado).length,
       plata: sum((x) => x.plata_defendida_clp),
       pres: sum((x) => (x.interrupciones_r01b ? 0 : x.posiblemente_prescritas)),
-      interr: sum((x) => x.interrupciones_r01b),
-      casosInterr: c.filter((x) => x.interrupciones_r01b > 0).length,
+      interr: c.filter((x) => x.interrupciones_r01b > 0).length,
       ileg: sum((x) => x.cobros_ilegales + x.intereses_sobre_tmc),
       casosIleg: c.filter((x) => x.cobros_ilegales || x.intereses_sobre_tmc).length,
       pronto: c.filter(pronto).length,
     };
   }, [casos]);
 
-  const visibles = (casos ?? []).filter(FILTROS.find((f) => f[0] === filtro)![2]);
+  if (error && !casos) return <PantallaError mensaje={error} />;
+
+  const activo = FILTROS.find((f) => f.id === filtro)!;
+  const visibles = (casos ?? []).filter(activo.f);
   const haySimulados = (casos ?? []).some((c) => c.simulado);
+
+  const atajos: { id: IdFiltro; n: number; tono: Tono; titulo: string; detalle: string }[] = [
+    { id: "pres", n: k.pres, tono: "prescrita", titulo: "Deudas posiblemente prescritas", detalle: "Listas para alegar la prescripción" },
+    { id: "interr", n: k.interr, tono: "alerta", titulo: "Casos para revisar", detalle: "El deudor pudo interrumpir el plazo" },
+    { id: "pronto", n: k.pronto, tono: "neutro", titulo: "Prescriben en 60 días", detalle: "Avisar al cliente que no repacte" },
+    { id: "ileg", n: k.ileg, tono: "ilegal", titulo: "Cobros ilegales", detalle: `En ${plural(k.casosIleg, "caso", "casos")}` },
+  ];
 
   return (
     <>
       <Encabezado />
-      <main className="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:px-6">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+      <Pagina>
+        <section className="grid gap-6">
           <div>
-            <h1 className="titulo text-2xl">Bandeja del estudio</h1>
-            <p className="max-w-3xl text-sm text-suave">
-              Detecta en todos los casos qué deudas están posiblemente prescritas, cuáles tienen cobros ilegales y qué hay que
-              revisar. No evalúa la capacidad de pago del deudor.
+            <p className="text-sm text-suave">{casos ? `Plata defendida en ${plural(k.total, "caso", "casos")}` : "Plata defendida"}</p>
+            {casos ? (
+              <Contador valor={k.plata} className="mt-1 block text-5xl font-semibold sm:text-7xl" />
+            ) : (
+              <Esqueleto className="mt-2 h-14 w-80 max-w-full sm:h-[72px]" />
+            )}
+            <p className="mt-3 max-w-xl text-suave">
+              Lo que tus clientes no van a pagar: deudas posiblemente prescritas y cobros que la ley no permite.
             </p>
           </div>
-          <div className="flex gap-2">
-            {!haySimulados && casos && (
-              <button
-                type="button"
-                onClick={generarSinteticos}
-                disabled={generando}
-                className="rounded-marca border border-linea bg-panel px-4 py-2.5 text-sm font-semibold hover:border-acento disabled:opacity-60"
-              >
-                {generando ? "Generando…" : "Cargar 99 casos simulados"}
-              </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <Boton href="/casos/cas_01">Abrir caso demo</Boton>
+            {casos && !haySimulados && (
+              <Boton variante="secundario" onClick={generarSinteticos} disabled={generando}>
+                {generando && <Girando />}
+                {generando ? "Generando casos…" : "Cargar 99 casos simulados"}
+              </Boton>
             )}
-            <Link href="/casos/cas_01" className="rounded-marca bg-acento px-4 py-2.5 text-sm font-semibold text-acentotexto">
-              Abrir caso demo →
-            </Link>
           </div>
-        </div>
+        </section>
 
-        {error && (
-          <Aviso>
-            {error}. ¿Está corriendo la API? (<span className="num">make api</span>)
-          </Aviso>
-        )}
-        {!casos && !error && <Cargando texto="Cargando la bandeja…" />}
+        <section aria-label="Pendientes del estudio" className="grid grid-cols-2 gap-px overflow-hidden rounded-3xl bg-linea lg:grid-cols-4">
+          {atajos.map((a) => (
+            <button
+              key={a.id}
+              type="button"
+              onClick={() => setFiltro(a.id)}
+              aria-label={`${a.n} ${a.titulo}. Filtrar la lista`}
+              className="grid content-start gap-1 bg-panel p-5 text-left transition-colors duration-150 hover:bg-fondo focus-visible:relative focus-visible:z-10"
+            >
+              {casos ? (
+                <span className={`cifra text-3xl font-semibold sm:text-4xl ${TONO[a.tono].texto}`}>{a.n}</span>
+              ) : (
+                <Esqueleto className="h-9 w-14" />
+              )}
+              <span className="font-medium">{a.titulo}</span>
+              <span className="text-sm text-suave">{a.detalle}</span>
+            </button>
+          ))}
+        </section>
 
-        {casos && (
-          <>
-            <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-marca border border-linea bg-panel p-4">
-                <div className="text-xs font-semibold uppercase tracking-wider text-suave">Casos activos</div>
-                <div className="num mt-1 text-3xl font-bold">{k.total}</div>
-                <div className="text-xs text-suave">
-                  {k.reales} real{k.reales === 1 ? "" : "es"} · {k.total - k.reales} simulados
-                </div>
-              </div>
-              <div className="rounded-marca bg-defendidabg p-4 text-defendida">
-                <div className="text-xs font-semibold uppercase tracking-wider">Plata defendida</div>
-                <Contador valor={k.plata} className="mt-1 block text-3xl font-bold" />
-                <div className="text-xs">Deudas posiblemente prescritas y cobros ilegales</div>
-              </div>
-              <div className="rounded-marca border border-linea bg-panel p-4">
-                <div className="text-xs font-semibold uppercase tracking-wider text-suave">Deudas posiblemente prescritas</div>
-                <div className="num mt-1 text-3xl font-bold text-prescrita">{k.pres}</div>
-                <div className="text-xs text-suave">No se negocian: van a demanda. Otras {k.interr} en revisión por posible interrupción</div>
-              </div>
-              <div className="rounded-marca border border-linea bg-panel p-4">
-                <div className="text-xs font-semibold uppercase tracking-wider text-suave">Cobros ilegales detectados</div>
-                <div className="num mt-1 text-3xl font-bold text-ilegal">{k.ileg}</div>
-                <div className="text-xs text-suave">
-                  En {k.casosIleg} casos: gastos sobre el tope, cobranza abusiva o interés sobre la tasa máxima
-                </div>
-              </div>
-            </section>
+        <section className="grid gap-4" aria-labelledby="titulo-casos">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="titulo-casos" className="text-xl font-semibold tracking-tight">
+              Casos
+            </h2>
+            {error && <span className="text-sm text-ilegal">{error}</span>}
+          </div>
+          <Pestanas
+            etiqueta="Filtrar casos"
+            grupo="filtro-bandeja"
+            valor={filtro}
+            onCambio={setFiltro}
+            opciones={FILTROS.map((f) => ({ id: f.id, nombre: f.nombre, n: casos ? casos.filter(f.f).length : undefined }))}
+          />
 
-            <section className="grid gap-3 lg:grid-cols-3" aria-label="Para hoy">
-              {(
-                [
-                  ["prescrita", k.pres, "deudas posiblemente prescritas sin reconocimiento", "Plazo cumplido y sin demanda notificada. Listas para que el abogado alegue la prescripción."],
-                  ["alerta", k.casosInterr, "casos con posible interrupción", "El deudor escribió o pidió repactar después del vencimiento (R01b). Lo decide el abogado."],
-                  ["neutro", k.pronto, "casos con deudas que cumplen el plazo en menos de 60 días", "Avisar al cliente que no reconozca ni repacte la deuda hasta que se cumpla el plazo."],
-                ] as [Tono, number, string, string][]
-              ).map(([tono, n, titulo, texto]) => (
-                <div key={titulo} className="grid content-start gap-2 rounded-marca border border-linea bg-panel p-4" style={{ borderLeft: `5px solid var(--c-${tono})` }}>
-                  <div className="flex items-baseline gap-2">
-                    <span className={`num text-3xl font-bold ${TONO[tono].texto}`}>{n}</span>
-                    <span className="titulo text-sm">{titulo}</span>
-                  </div>
-                  <p className="text-xs text-suave">{texto}</p>
-                </div>
-              ))}
-            </section>
-
-            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar casos">
-              <span className="text-xs font-semibold uppercase tracking-wider text-suave">Casos</span>
-              {FILTROS.map(([id, nombre, f]) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={filtro === id}
-                  onClick={() => setFiltro(id)}
-                  className={`rounded-marca border px-3 py-1.5 text-sm font-semibold ${
-                    filtro === id ? "border-acento bg-acento text-acentotexto" : "border-linea bg-panel hover:border-acento"
-                  }`}
-                >
-                  {nombre} <span className="num opacity-70">{casos.filter(f).length}</span>
-                </button>
+          {!casos ? (
+            <div className="grid gap-2">
+              {[0, 1, 2, 3].map((i) => (
+                <Esqueleto key={i} className="h-16" />
               ))}
             </div>
-
-            <section className="overflow-x-auto rounded-marca border border-linea bg-panel">
-              <table className="w-full min-w-[860px] text-sm">
-                <thead className="border-b border-linea text-left text-xs uppercase tracking-wider text-suave">
-                  <tr>
-                    <th className="px-4 py-3 font-semibold">Cliente</th>
-                    <th className="px-4 py-3 font-semibold">Deudas</th>
-                    <th className="px-4 py-3 font-semibold">Hallazgos</th>
-                    <th className="px-4 py-3 font-semibold">Prescripción</th>
-                    <th className="px-4 py-3 font-semibold">Estado</th>
-                    <th className="px-4 py-3 text-right font-semibold">Plata defendida</th>
+          ) : visibles.length === 0 ? (
+            <div className="grid justify-items-start gap-3 rounded-3xl bg-panel p-8">
+              <p className="font-medium">Ningún caso en «{activo.nombre}».</p>
+              <Boton variante="secundario" onClick={() => setFiltro("todos")}>
+                Ver todos los casos
+              </Boton>
+            </div>
+          ) : (
+            <div className="overflow-hidden rounded-3xl bg-panel">
+              {/* Escritorio */}
+              <table className="hidden w-full text-sm md:table">
+                <thead className="text-left text-suave">
+                  <tr className="border-b border-linea">
+                    <th className="px-6 py-3 font-medium">Cliente</th>
+                    <th className="px-3 py-3 font-medium">Hallazgos</th>
+                    <th className="px-3 py-3 font-medium">Prescripción</th>
+                    <th className="px-3 py-3 font-medium">Estado</th>
+                    <th className="px-6 py-3 text-right font-medium">Plata defendida</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-linea">
                   {visibles.map((c) => {
                     const [txt, tono] = ESTADO_CASO[c.estado];
-                    const plazo = c.plazos_por_vencer[0];
                     return (
-                      <tr key={c.caso_id} className={`${c.simulado ? "" : "bg-defendidabg"} hover:bg-fondo`}>
-                        <td className="px-4 py-3">
-                          <Link href={`/casos/${c.caso_id}`} className="font-semibold hover:underline">
+                      <tr key={c.caso_id} className="transition-colors duration-150 hover:bg-fondo">
+                        <td className="px-6 py-4">
+                          <Link href={`/casos/${c.caso_id}`} className="rounded font-medium hover:underline">
                             {c.nombre ?? c.caso_id}
                           </Link>
-                          {!c.simulado && (
-                            <span className="ml-2 rounded-marca bg-acento px-1.5 py-0.5 text-[10px] font-bold text-acentotexto">DEMO</span>
-                          )}
-                          <div className="num text-xs text-suave">{c.caso_id}</div>
+                          <div className="text-xs text-suave">{plural(c.deudas, "deuda", "deudas")}</div>
                         </td>
-                        <td className="num px-4 py-3">{c.deudas}</td>
-                        <td className="px-4 py-3">
-                          <div className="flex flex-wrap gap-1">
-                            {c.posiblemente_prescritas > 0 && (
-                              <Chip tono="prescrita">
-                                {c.posiblemente_prescritas} posiblemente prescrita{c.posiblemente_prescritas > 1 ? "s" : ""}
-                              </Chip>
-                            )}
-                            {c.cobros_ilegales > 0 && (
-                              <Chip tono="ilegal">
-                                {c.cobros_ilegales} cobro{c.cobros_ilegales > 1 ? "s" : ""} ilegal{c.cobros_ilegales > 1 ? "es" : ""}
-                              </Chip>
-                            )}
-                            {c.intereses_sobre_tmc > 0 && <Chip tono="alerta">interés sobre tasa máxima</Chip>}
-                            {!c.posiblemente_prescritas && !c.cobros_ilegales && !c.intereses_sobre_tmc && (
-                              <span className="text-xs text-suave">Sin hallazgos</span>
-                            )}
-                          </div>
+                        <td className="px-3 py-4">
+                          <Hallazgos c={c} />
                         </td>
-                        <td className="px-4 py-3 text-xs">
-                          {c.interrupciones_r01b > 0 ? (
-                            <span className="font-semibold text-alerta">Posible interrupción</span>
-                          ) : c.posiblemente_prescritas > 0 ? (
-                            <span className="font-semibold text-prescrita">Plazo cumplido</span>
-                          ) : plazo ? (
-                            <span className={plazo.dias_restantes <= 60 ? "font-semibold" : "text-suave"}>
-                              Cumple en <span className="num">{plazo.dias_restantes}</span> días
-                            </span>
-                          ) : (
-                            <span className="text-suave">—</span>
-                          )}
+                        <td className="px-3 py-4">
+                          <Plazo c={c} />
                         </td>
-                        <td className="px-4 py-3">
-                          <span className="inline-flex items-center gap-1.5 text-sm font-medium">
-                            <span className={`h-2 w-2 rounded-full ${TONO[tono].punto}`} />
-                            {txt}
-                          </span>
+                        <td className="px-3 py-4">
+                          <Estado tono={tono}>{txt}</Estado>
                         </td>
-                        <td className="num px-4 py-3 text-right font-bold text-defendida">{clp(c.plata_defendida_clp)}</td>
+                        <td className={`cifra px-6 py-4 text-right text-base font-semibold ${c.plata_defendida_clp ? "text-defendida" : "text-suave"}`}>{clp(c.plata_defendida_clp)}</td>
                       </tr>
                     );
                   })}
                 </tbody>
               </table>
-            </section>
-            {haySimulados && (
-              <p className="text-xs text-suave">
-                Los casos marcados como simulados son casos sintéticos generados por la API para mostrar la vista del estudio. No son
-                clientes reales.
-              </p>
-            )}
-          </>
-        )}
-      </main>
+              {/* Móvil */}
+              <ul className="divide-y divide-linea md:hidden">
+                {visibles.map((c) => {
+                  const [txt, tono] = ESTADO_CASO[c.estado];
+                  return (
+                    <li key={c.caso_id}>
+                      <Link href={`/casos/${c.caso_id}`} className="grid gap-2 p-4 active:bg-fondo">
+                        <div className="flex items-baseline justify-between gap-3">
+                          <span className="font-medium">{c.nombre ?? c.caso_id}</span>
+                          <span className={`cifra font-semibold ${c.plata_defendida_clp ? "text-defendida" : "text-suave"}`}>{clp(c.plata_defendida_clp)}</span>
+                        </div>
+                        <Hallazgos c={c} />
+                        <div className="flex flex-wrap justify-between gap-2 text-sm">
+                          <Estado tono={tono}>{txt}</Estado>
+                          <Plazo c={c} />
+                        </div>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+          {haySimulados && <p className="text-sm text-suave">Los casos marcados «(simulado)» los genera la API para mostrar la vista del estudio. No son clientes reales.</p>}
+        </section>
+      </Pagina>
     </>
   );
 }
