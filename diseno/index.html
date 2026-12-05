@@ -100,7 +100,7 @@ async function casosApi() {
       id: f.caso_id, cliente: sinSimulado(f.nombre) || f.caso_id, deudas: f.deudas,
       pres: f.posiblemente_prescritas, interr: f.interrupciones_r01b,
       ileg: hs.filter(h => SALIDAS_ILEGALES.has(h.salida) && h.salida !== 'intereses_excesivos').length,
-      tmc: hs.filter(h => h.salida === 'intereses_excesivos').length,
+      tmc: f.intereses_sobre_tmc ?? hs.filter(h => h.salida === 'intereses_excesivos').length,
       prescripcion: f.posiblemente_prescritas ? 'cumplida' : dias ?? null,
       estado, canal: null, plata: f.plata_defendida_clp, real: !f.simulado,
     };
