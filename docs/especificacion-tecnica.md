@@ -51,13 +51,13 @@ El motor y el agente nunca dicen "prescrita": dicen **"posiblemente prescrita"**
 | R01b | R01 + reconocimiento posterior al vencimiento | `requiere_revision` (puede haber interrupción) | CC art. 2518 |
 | R02 | Gastos de cobranza sobre el tope por tramos: 9% hasta 10 UF, 6% de la parte entre 10 y 50 UF, 3% de la parte sobre 50 UF | `exceso_clp`, `monto_recalculado` | Ley 19.496 art. 37 |
 | R03 | Gastos cobrados con menos de 20 días de atraso | gastos = 0 | Ley 19.496 art. 37 |
-| R04 | Más de 1 llamada o visita en la semana | infracción, severidad media | Ley 19.496 art. 37 (Ley 21.320) ⚠ |
-| R05 | Contacto fuera de horario hábil | infracción, severidad media | idem ⚠ |
+| R04 | Más de 1 llamada o visita en la semana, o más de 2 gestiones por otros medios (con menos de 2 días entre ellas) | infracción, severidad media | Ley 19.496 art. 37 (Ley 21.320) |
+| R05 | Contacto en día u hora inhábil (cartilla oficial: lunes a sábado 08:00–20:00, sin feriados) | infracción, severidad media | idem |
 | R06 | Deuda civil: más de 3 años (ejecutiva) o 5 (ordinaria) | `posiblemente_prescrita` | CC art. 2515 |
 | R07 | Oferta sobre el techo, o que reconoce una deuda marcada por R01 o R06 | bloquear acuerdo | Política interna |
 | R08 | RUT o cuenta de destino distinto del acreedor o cobrador del informe CMF | bloquear pago (anti-estafa) | Política interna |
 
-⚠ Confirmar en LeyChile (vía Croma) la redacción exacta del límite semanal y del horario antes del demo. No citar el reglamento de cobranza: estuvo en consulta pública (sep 2025) y no está publicado.
+Límite semanal verificado ([Carey](https://www.carey.cl/ml/newsalert/405_nueva-ley-no21.320.pdf)). El horario concreto viene de la [cartilla oficial](https://pac.economia.gob.cl/wp-content/uploads/2025/09/Cartilla-Cobranza-VF.pdf): la ley solo dice "días u horas inhábiles". No citar el reglamento de cobranza: estuvo en consulta pública (sep 2025) y no está publicado.
 
 **Supuesto:** UF = $39.700, fija en `config/uf.json`. En producción se toma del día.
 
@@ -73,6 +73,7 @@ El motor y el agente nunca dicen "prescrita": dicen **"posiblemente prescrita"**
 | 6 | 2 llamadas en la misma semana | R04 infracción |
 | 7 | Llamada un martes a las 21:30 | R05 infracción |
 | 8 | Llamada un martes a las 19:59 | R05 ok |
+| 8b | Llamada un domingo a las 11:00 | R05 infracción |
 | 9 | Capital $300.000 (menos de 10 UF), cobran $45.000 | tope $27.000, exceso $18.000 |
 | 10 | Capital $1.000.000 (25,19 UF), cobran $150.000 | tope $35.730 + $36.180 = $71.910, exceso $78.090 |
 | 11 | Capital $3.970.000 (100 UF) | tope $35.730 + $95.280 + $59.550 = $190.560 |

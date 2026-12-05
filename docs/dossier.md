@@ -32,9 +32,10 @@ No conseguimos cifras de SERNAC sobre reclamos de cobranza específicamente (el 
 **Reglas que el deudor no conoce:**
 
 - Pagaré, letra o cheque protestado prescriben en 1 año (art. 98 Ley 18.092); acción ejecutiva 3 años, ordinaria 5 (art. 2515 CC). La prescripción debe alegarse (art. 2493) y se interrumpe si el deudor reconoce la deuda (art. 2518).
-- No se puede informar en DICOM una deuda exigible hace más de 5 años (art. 18 Ley 19.628).
-- Ley 21.320: máximo 1 llamada o visita por semana y 2 gestiones por otros medios, en horario hábil; prohibido avisar a terceros o usar documentos que parezcan judiciales.
-- Gastos de cobranza: 9% hasta 10 UF, 6% de 10 a 50 UF, 3% sobre 50 UF, después de 20 días de atraso ([art. 37 Ley 19.496](https://iura.cl/19496/37)).
+- No se puede informar en DICOM una deuda exigible hace más de 5 años, ni una pagada o extinguida por otro modo legal (art. 18 Ley 19.628). La CMF no informa deudas prescritas.
+- Ley 21.320: máximo 1 llamada o visita por semana y 2 gestiones por otros medios (con al menos 2 días entre ellas), nunca en días u horas inhábiles (la [cartilla oficial](https://pac.economia.gob.cl/wp-content/uploads/2025/09/Cartilla-Cobranza-VF.pdf) lo concreta en lunes a sábado de 8 a 20 h, sin feriados); prohibido avisar a terceros o usar documentos que parezcan judiciales. Llamadas y cartas de cobranza no interrumpen la prescripción.
+- Gastos de cobranza: 9% hasta 10 UF, 6% de 10 a 50 UF, 3% sobre 50 UF, solo después de 20 días corridos de atraso ([art. 37 Ley 19.496](https://iura.cl/19496/37); la página de CMF Educa aún dice 15 días, texto anterior a la reforma).
+- El reglamento de cobranza extrajudicial sigue **pendiente** (consulta pública sep 2025). Defensor ya cumple lo que propone el borrador.
 
 ## Crítica dura (red-team)
 
@@ -46,7 +47,7 @@ Defensor sobrevive con cinco ajustes obligatorios.
 | Prescripción | Rompía el modelo | Pagar o repactar una deuda prescrita es renuncia (art. 2494). Si una deuda está posiblemente prescrita, el agente no negocia, no la reconoce y cobra $0. |
 | Superir gratis | Rompía el posicionamiento | Foco en el moroso bajo 80 UF. Sobre 80 UF, Defensor arma gratis la solicitud a la Superir. |
 | Cobranza ilegal | OK | El detector cita la ley vigente, no el borrador del reglamento de cobranza (no publicado). |
-| DICOM y datos | OK | Consentimiento expreso y borrado al cerrar. La Ley 21.719 se postergó a oct 2027 ([Ley 21.855](https://www.diariooficial.interior.gob.cl/publicaciones/2026/11/23/44606/01/2907953.pdf)). |
+| DICOM y datos | OK | Consentimiento expreso y borrado al cerrar. La Ley 21.719 se postergó al 15 oct 2027 ([Ley 21.855](https://www.diariooficial.interior.gob.cl/publicaciones/2026/11/23/44606/01/2907953.pdf)). |
 | Voz IA a nombre de alguien | Riesgo manejable | Se identifica como asistente de IA mandatado y avisa que graba. Todo acuerdo queda por escrito. |
 | Payku y custodia de fondos | OK con split | [Marketplace con split](https://docs.payku.com/en/cl/api/marketplace/): el acreedor recibe directo, no custodiamos fondos. |
 | Croma | Sirve distinto | [usecroma.com](https://usecroma.com/en): LeyChile, CMF, SII y fallos del PJUD. No busca causas por RUT ni tiene DICOM. Se usa para citar ley y jurisprudencia. |
@@ -60,6 +61,8 @@ Defensor sobrevive con cinco ajustes obligatorios.
 | [Kikoff AI Debt Negotiator](https://blog.kikoff.com/kikoff-launches-ai-powered-debt-negotiator-to-tackle-americas-debt-crisis) | EE.UU. | Agente de voz que negocia | Gratis |
 | [Cambio (YC)](https://techcrunch.com/2024/02/13/yc-backed-cambio-puts-ai-bots-on-the-phone-to-negotiate-debt-talk-to-a-banks-customers) | EE.UU. | Bots negociadores; pivoteó a B2B | US$ 3 millones |
 | [Destácame](https://www.cnnchile.com/empresas2050/destacame-aplicacion-morosos-deudas-chile/) / Chile al Día | Chile | Ofertas de acreedores | Gratis para el deudor |
+| [Abogaley](https://www.emol.com/noticias/Tendencias/2026/08/28/1209855/abogaley-automatiza-derecho-familia-quiebra.html) | Chile | Liquidación con formularios y chat de IA, 12 oficinas | Competidor más cercano con IA; no negocia con el cobrador |
+| [ChaoDeudas](https://chocale.cl/2025/12/chaodeudas-la-nueva-plataforma-que-ofrece-descuentos-a-deudores-morosos-y-acceso-a-ofertas-de-refinanciamiento/) (Equifax + Alprestamo) | Chile | Descuentos de acreedores y refinanciamiento | Lado acreedor |
 | Abogados de deudas | Chile | Prescripción, quiebras | $250–540 mil ([deudas.cl](https://deudas.cl/la-funcion-de-los-abogados-especialistas-en-deudas/), [JuicioSimple](https://www.juiciosimple.com/prescripcion/)) |
 
 ## Qué no somos
@@ -90,7 +93,7 @@ No somos debt settlement. Nunca le pedimos al deudor que deje de pagar ni le cob
 ## Regulación que nos aplica
 
 - **Mandato:** para negociar en nombre de alguien basta un mandato (art. 2116 CC). La Ley 18.120 solo reserva a abogados la comparecencia judicial.
-- **Ley Fintec (21.521):** regula la **asesoría crediticia**, definida como evaluaciones o recomendaciones a terceros para obtener, modificar o renegociar créditos, con inscripción en el Registro de Prestadores de Servicios Financieros de la CMF ([CMF Educa](https://www.cmfchile.cl/educa/621/w3-propertyvalue-48145.html)). Vender a estudios jurídicos que asesoran a su cliente reduce este riesgo: Defensor es software del estudio. Si vamos directo al deudor, hay que evaluar la inscripción (NCG 502). *Por confirmar con un abogado.*
+- **Ley Fintec (21.521):** regula la **asesoría crediticia**, definida como evaluaciones o recomendaciones a terceros sobre capacidad de pago para obtener, modificar o renegociar créditos ([art. 3](https://www.diariooficial.interior.gob.cl/publicaciones/2023/01/04/43442/01/2246446.pdf), [CMF Educa](https://www.cmfchile.cl/educa/621/w3-propertyvalue-48145.html)). **No hay exención para abogados**, y prestarla sin registro es infracción grave. Por eso Defensor se posiciona como software de defensa legal (prescripción, cobros ilegales, reclamos) que usa el abogado, y no evalúa capacidad de pago del deudor. Plan: opinión legal y consulta a la CMF antes de lanzar; si vamos directo al deudor, inscripción en el registro (NCG 502).
 - **Datos personales:** Ley 19.628 vigente (consentimiento, finalidad). La Ley 21.719 entra en vigor en oct 2027: diseñamos desde ya con consentimiento expreso y borrado al cerrar.
 - **Consumidor:** art. 37 Ley 19.496 y Ley 21.320 (cobranza).
 
@@ -111,6 +114,10 @@ No somos debt settlement. Nunca le pedimos al deudor que deje de pagar ni le cob
 - Un estudio con 100 clientes paga $1,5 millones al mes. Hoy cobra $250–540 mil por caso, así que Defensor es menos del 6% de su ingreso por caso.
 - El deudor no le paga nada a Defensor. Le paga al estudio como hoy, y el acuerdo se paga por Payku con split: acreedor y honorarios del estudio en una sola transacción.
 - Costo por caso: Mistral < US$ 0,50, voz ~US$ 3 por llamada. Margen > 80% *(inferido)*.
+
+**Superir:** gratuita, sin abogado; exige al menos 2 deudas vencidas hace más de 90 días que sumen más de 80 UF ([Meganoticias, jul 2026](https://www.meganoticias.cl/dato-util/528353-ley-quiebras-personales-requisitos-renegociar-deudas-superir-31-07-2026.html)). Defensor prepara la carpeta, no cobra por el trámite.
+
+**Alianzas:** ver [alianzas.md](alianzas.md). Ninguna está cerrada.
 
 **Por qué B2B primero:** es más fácil venderle a quien ya atiende deudores que convencer a 4 millones de personas una por una. Las cajas de compensación son el canal siguiente.
 

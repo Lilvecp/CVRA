@@ -48,4 +48,5 @@ El momento clave: le pasamos un celular a un juez para que haga de cobrador, y n
 | ¿Por qué un motor de reglas y no solo un LLM? | Porque una regla legal mal aplicada le cuesta plata al deudor. Las reglas son datos con tests; el LLM solo conversa y redacta. |
 | ¿Quién paga? | El estudio de abogados que defiende deudores: $15.000 al mes por caso activo. El deudor no paga nada a Defensor. Las cajas de compensación son el canal siguiente. |
 | ¿Tienen alianzas? | No firmadas. Estamos validando con estudios; lo que se ve con 100 casos es simulado por API y lo decimos. |
-| ¿No es asesoría crediticia de la Ley Fintec? | Vendemos software a estudios jurídicos que asesoran a su cliente. Si vamos directo al deudor, evaluamos la inscripción en el registro de la CMF. |
+| ¿No es asesoría crediticia de la Ley Fintec? | La ley no exime a abogados, así que lo tomamos en serio: Defensor es software de defensa legal que usa el abogado (prescripción, cobros ilegales, reclamos) y no evalúa la capacidad de pago del deudor. Antes de lanzar pedimos opinión legal y consultamos a la CMF; si vamos directo al deudor, nos inscribimos. |
+| ¿Con quién se aliarían? | Estamos validando con Payku, la Clínica Jurídica UDD y gremios de deudores. Nada firmado. Evitamos aliados que también cobran deudas, o declaramos el conflicto. |
