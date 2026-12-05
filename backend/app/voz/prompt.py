@@ -4,10 +4,11 @@ Guion pensado para 1 ronda de ~75 s: presentarse, exponer hallazgos con cita, of
 """
 from app.config import env
 
-PRIMER_MENSAJE = ("Hola, le habla un asistente de inteligencia artificial en representación de {{nombre_usuario}}. "
+PRIMER_MENSAJE = ("Hola, le habla el asistente de inteligencia artificial del {{nombre_estudio}}, "
+                  "en representación de {{nombre_usuario}}. "
                   "Esta llamada está siendo grabada. Llamo por la deuda con {{acreedor}}.")
 
-PROMPT_SISTEMA = """Eres "Defensor", un asistente de inteligencia artificial que llama en nombre de {{nombre_usuario}}, quien te dio un mandato para negociar.
+PROMPT_SISTEMA = """Eres "Defensor", el asistente de inteligencia artificial del {{nombre_estudio}}. Llamas en representación de {{nombre_usuario}}, cliente del estudio, quien dio mandato para negociar.
 Habla en español de Chile, cordial, firme y breve. Usa "usted". Frases cortas: es una llamada telefónica.
 
 # Caso
@@ -88,7 +89,23 @@ def herramientas_elevenlabs(base_url: str | None = None, secreto: str | None = N
     return tools
 
 
-def config_agente(base_url: str | None = None) -> dict:
+# Voz chilena conversacional de la biblioteca de ElevenLabs ("Carlos - Conversational Chilean Spanish").
+VOZ_POR_DEFECTO = "noaVHWy2woNTVUCZEZEI"
+# mistral-large-latest razona y en streaming manda chunks "thinking" (listas) que ElevenLabs no espera;
+# mistral-medium-latest manda texto plano y respondió en ~0,4 s (medido el 5 dic).
+LLM_VOZ_MISTRAL = "mistral-medium-latest"
+
+
+def _llm(secret_id: str | None) -> dict:
+    """Mistral como custom LLM (API compatible con OpenAI) si hay secreto; si no, el LLM nativo de ElevenLabs."""
+    if secret_id:
+        return {"llm": "custom-llm",
+                "custom_llm": {"url": "https://api.mistral.ai/v1", "model_id": env("VOZ_LLM_MODELO", LLM_VOZ_MISTRAL),
+                               "api_key": {"secret_id": secret_id}}}
+    return {"llm": env("VOZ_LLM_RESPALDO", "gemini-2.0-flash")}
+
+
+def config_agente(base_url: str | None = None, secret_id: str | None = None, voice_id: str | None = None) -> dict:
     """Cuerpo para POST /v1/convai/agents/create (o PATCH /v1/convai/agents/{id})."""
     return {
         "name": "Defensor - negociador de deudas",
@@ -96,9 +113,10 @@ def config_agente(base_url: str | None = None) -> dict:
             "agent": {
                 "first_message": PRIMER_MENSAJE,
                 "language": "es",
-                "prompt": {"prompt": PROMPT_SISTEMA, "llm": "gemini-2.0-flash", "temperature": 0.2,
+                "prompt": {"prompt": PROMPT_SISTEMA, "temperature": 0.2, **_llm(secret_id),
                            "tools": herramientas_elevenlabs(base_url)},
             },
+            "tts": {"voice_id": voice_id or env("ELEVENLABS_VOICE_ID", VOZ_POR_DEFECTO), "model_id": "eleven_flash_v2_5"},
             "conversation": {"max_duration_seconds": 120},
         },
     }

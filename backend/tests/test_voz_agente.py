@@ -164,3 +164,17 @@ def test_cita_de_referencia_no_se_muestra_como_texto_legal():
            "fuente": "Referencia (sin texto en Croma)", "fecha_consulta": "05-12-2026"}
     real = {"norma": "Ley 19.496", "articulo": "37", "texto": "Texto real", "fuente": "LeyChile vía Croma", "fecha_consulta": "05-12-2026"}
     assert [c["norma"] for c in _citas([ref, real])] == ["Ley 19.496"]
+
+
+def test_config_agente_b2b_mistral_y_voz():
+    from app.voz.prompt import config_agente
+    from app.voz.llamada import variables_dinamicas
+    cfg = config_agente("https://x.example", secret_id="sec_1", voice_id="v1")
+    agente = cfg["conversation_config"]["agent"]
+    assert "{{nombre_estudio}}" in agente["first_message"]
+    assert agente["prompt"]["llm"] == "custom-llm"
+    assert agente["prompt"]["custom_llm"]["api_key"] == {"secret_id": "sec_1"}
+    assert cfg["conversation_config"]["tts"] == {"voice_id": "v1", "model_id": "eleven_flash_v2_5"}
+    assert config_agente("https://x.example")["conversation_config"]["agent"]["prompt"]["llm"] != "custom-llm"
+    caso = orquestador.analizar(_mock(), caso_id="cas_vars", hoy=HOY, generar_documentos=False)
+    assert variables_dinamicas(caso)["nombre_estudio"]
