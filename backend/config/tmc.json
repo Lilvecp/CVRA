@@ -1,0 +1,26 @@
+{
+  "nota": "Tasa máxima convencional (TMC) de la CMF para operaciones no reajustables en moneda nacional de 90 días o más, por tramo de monto en UF. ⚠ VACÍA A PROPÓSITO: cargar la tabla histórica real de la CMF. Sin un período que cubra la fecha del pacto, R09 no se evalúa. No inventar valores.",
+  "periodos": [],
+  "formato": {
+    "desde": "YYYY-MM-DD",
+    "hasta": "YYYY-MM-DD",
+    "tramos": [
+      {
+        "hasta_uf": 50,
+        "tmc_anual_pct": 0.0
+      },
+      {
+        "hasta_uf": 200,
+        "tmc_anual_pct": 0.0
+      },
+      {
+        "hasta_uf": 5000,
+        "tmc_anual_pct": 0.0
+      },
+      {
+        "hasta_uf": null,
+        "tmc_anual_pct": 0.0
+      }
+    ]
+  }
+}

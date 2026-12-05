@@ -1,0 +1,48 @@
+# Backend: API y motor de reglas
+
+> **Antes de nada, lee [docs/decisiones-renato.md](../docs/decisiones-renato.md):** qué se decidió en la API y las reglas, y por qué.
+
+FastAPI + motor de reglas determinista (sin LLM). Contrato en `docs/especificacion-tecnica.md`.
+
+```bash
+make setup   # crea backend/.venv e instala dependencias
+make api     # http://localhost:8000  (docs interactivas en /docs)
+make test    # 12 casos de la especificación + R06, R07, R08 + flujo HTTP
+```
+
+Con `make api` (que pone `MODO_DEMO=1`) se carga el caso simulado `fixtures/ocr_mock.json` como `cas_01`, ya diagnosticado.
+`POST /api/demo/reiniciar` lo vuelve a dejar limpio. El JSON completo de ejemplo está en
+`fixtures/caso_ejemplo.json`.
+
+## Endpoints
+
+| Método | Ruta | Para qué |
+| --- | --- | --- |
+| GET | `/api/salud` | Ping |
+| POST | `/api/casos` | Crear caso (`usuario`, `techo_clp`, `deudas` opcionales) |
+| GET | `/api/casos` · `/api/casos/{id}` | Listar · ver caso |
+| GET | `/api/casos/{id}/completo` | Caso con deudas, hallazgos, acuerdos, pagos y eventos (panel) |
+| POST | `/api/casos/{id}/deudas` | Cargar JSON del OCR (lista de deudas) |
+| POST · GET | `/api/casos/{id}/diagnostico` | Correr reglas · ver hallazgos |
+| POST | `/api/casos/{id}/ofertas/validar` | R07: `{deuda_id?, monto_clp, cuotas}` → `{ok, motivos, techo_clp}` |
+| POST | `/api/casos/{id}/acuerdos` | Revalida con R07 y registra; 422 si se rechaza |
+| POST | `/api/casos/{id}/pagos` | R08 sobre `beneficiario_rut`; crea el pago (Payku mock por ahora) |
+| POST | `/api/casos/{id}/pagos/{pago_id}/simular-confirmacion` | MOCK del webhook de Payku (solo `MODO_DEMO=1`) |
+| GET | `/api/casos/{id}/timeline` | Línea de tiempo con `trace_id` |
+| GET | `/api/estudio/casos?dias_alerta=90` | Bandeja del estudio: prescritas, R01b, plazos por vencer, plata en juego |
+| POST | `/api/demo/reiniciar` | Vuelve al caso simulado (solo `MODO_DEMO=1`) |
+
+Errores: 401 falta `X-Api-Key` (si hay `API_KEY`), 404 no existe, 400 petición inválida, 422 rechazado por una regla (trae `validacion`).
+Header opcional `X-Trace-Id` para seguir una operación en la línea de tiempo.
+
+## Variables
+
+| Variable | Default | Uso |
+| --- | --- | --- |
+| `FECHA_REFERENCIA` | hoy (Chile) | Fecha fija para el motor (`2026-12-06`) |
+| `MODO_DEMO` | `0` (`make api` pone `1`) | Caso simulado al arrancar, reinicio y pago simulado |
+| `API_KEY` | sin definir | Si se define, exige el header `X-Api-Key`. **Obligatorio en un despliegue con datos reales** |
+| `COMISION_PLATAFORMA_CLP` | `0` | Parte de Defensor en el split (modelo B2B: 0) |
+| `CORS_ORIGINS` | `http://localhost:3000` | Orígenes permitidos para el front, separados por coma |
+
+Las reglas (plazos, topes, normas, textos) se editan en `app/reglas/reglas.yaml`; la UF en `config/uf.json`, los feriados en `config/feriados.json` y la TMC de R09 en `config/tmc.json` (vacía hasta cargar los datos de la CMF).

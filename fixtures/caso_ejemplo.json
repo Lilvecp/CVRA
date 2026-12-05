@@ -1,0 +1,337 @@
+{
+    "caso": {
+        "id": "cas_01",
+        "usuario": {
+            "rut": "12.345.678-5",
+            "telefono": "+56900000000",
+            "nombre": "Usuario Demo"
+        },
+        "estado": "analizado",
+        "techo_clp": 900000,
+        "deudas": [
+            "deu_01",
+            "deu_02",
+            "deu_03"
+        ],
+        "hallazgos": [
+            "hal_01",
+            "hal_02",
+            "hal_03",
+            "hal_04",
+            "hal_05"
+        ],
+        "acuerdos": [],
+        "pagos": [],
+        "eventos": [
+            "evt_01",
+            "evt_02",
+            "evt_03",
+            "evt_04",
+            "evt_05",
+            "evt_06",
+            "evt_07"
+        ],
+        "plata_defendida_clp": 973090
+    },
+    "deudas": [
+        {
+            "acreedor": "Banco Ejemplo",
+            "rut_acreedor": "97.000.000-3",
+            "operacion": null,
+            "cobrador": "Cobranzas Ejemplo SpA",
+            "rut_cobrador": "76.000.000-0",
+            "tipo": "tarjeta",
+            "monto_capital_clp": 1000000,
+            "gastos_cobranza_cobrados_clp": 150000,
+            "dias_atraso_cobro_gastos": 45,
+            "fecha_vencimiento": "2025-10-20",
+            "reconocimientos": [],
+            "demanda_notificada": false,
+            "fecha_demanda_notificada": null,
+            "contactos": [
+                {
+                    "fecha_hora": "2026-12-01T10:15:00-03:00",
+                    "medio": "llamada",
+                    "fuente": "captura_01.png"
+                },
+                {
+                    "fecha_hora": "2026-12-01T21:30:00-03:00",
+                    "medio": "llamada",
+                    "fuente": "captura_01.png"
+                },
+                {
+                    "fecha_hora": "2026-12-03T12:00:00-03:00",
+                    "medio": "whatsapp",
+                    "fuente": "captura_02.png"
+                }
+            ],
+            "tasa_interes_anual_pct": null,
+            "tasa_moratoria_anual_pct": null,
+            "fecha_pacto": null,
+            "intereses_cobrados_clp": null,
+            "fuente": {
+                "archivo": "cmf.pdf",
+                "pagina": 2,
+                "confianza": 0.93
+            },
+            "id": "deu_01"
+        },
+        {
+            "acreedor": "Financiera Ejemplo",
+            "rut_acreedor": "96.000.000-5",
+            "operacion": null,
+            "cobrador": "Recuperaciones Ejemplo Ltda",
+            "rut_cobrador": "77.000.000-9",
+            "tipo": "pagare",
+            "monto_capital_clp": 850000,
+            "gastos_cobranza_cobrados_clp": 0,
+            "dias_atraso_cobro_gastos": null,
+            "fecha_vencimiento": "2024-08-15",
+            "reconocimientos": [],
+            "demanda_notificada": false,
+            "fecha_demanda_notificada": null,
+            "contactos": [],
+            "tasa_interes_anual_pct": null,
+            "tasa_moratoria_anual_pct": null,
+            "fecha_pacto": null,
+            "intereses_cobrados_clp": null,
+            "fuente": {
+                "archivo": "cmf.pdf",
+                "pagina": 3,
+                "confianza": 0.91
+            },
+            "id": "deu_02"
+        },
+        {
+            "acreedor": "Retail Ejemplo",
+            "rut_acreedor": "99.000.000-K",
+            "operacion": null,
+            "cobrador": null,
+            "rut_cobrador": null,
+            "tipo": "credito_consumo",
+            "monto_capital_clp": 300000,
+            "gastos_cobranza_cobrados_clp": 45000,
+            "dias_atraso_cobro_gastos": 15,
+            "fecha_vencimiento": "2026-11-20",
+            "reconocimientos": [],
+            "demanda_notificada": false,
+            "fecha_demanda_notificada": null,
+            "contactos": [],
+            "tasa_interes_anual_pct": null,
+            "tasa_moratoria_anual_pct": null,
+            "fecha_pacto": null,
+            "intereses_cobrados_clp": null,
+            "fuente": {
+                "archivo": "cmf.pdf",
+                "pagina": 3,
+                "confianza": 0.88
+            },
+            "id": "deu_03"
+        }
+    ],
+    "hallazgos": [
+        {
+            "id": "hal_01",
+            "deuda_id": "deu_01",
+            "regla": "R02",
+            "salida": "gastos_excesivos",
+            "articulo": {
+                "norma": "Ley 19496",
+                "art": "37",
+                "croma_id": null
+            },
+            "severidad": "alta",
+            "monto_recalculado_clp": 71910,
+            "exceso_clp": 78090,
+            "texto": "Cobran $150.000 en gastos de cobranza; el tope legal para un capital de $1.000.000 es $71.910. Exceso: $78.090.",
+            "requiere_revision": false
+        },
+        {
+            "id": "hal_02",
+            "deuda_id": "deu_01",
+            "regla": "R04",
+            "salida": "infraccion_cobranza",
+            "articulo": {
+                "norma": "Ley 19496",
+                "art": "37 (Ley 21320)",
+                "croma_id": null
+            },
+            "severidad": "media",
+            "monto_recalculado_clp": null,
+            "exceso_clp": null,
+            "texto": "Hubo 2 llamadas o visitas en la semana del 2026-11-30; el máximo es 1.",
+            "requiere_revision": false
+        },
+        {
+            "id": "hal_03",
+            "deuda_id": "deu_01",
+            "regla": "R05",
+            "salida": "infraccion_cobranza",
+            "articulo": {
+                "norma": "Ley 19496",
+                "art": "37 (Ley 21320)",
+                "croma_id": null
+            },
+            "severidad": "media",
+            "monto_recalculado_clp": null,
+            "exceso_clp": null,
+            "texto": "Contacto por llamada el martes 2026-12-01 a las 21:30, fuera del horario permitido (lunes a sábado, 08:00 a 20:00).",
+            "requiere_revision": false
+        },
+        {
+            "id": "hal_04",
+            "deuda_id": "deu_02",
+            "regla": "R01",
+            "salida": "posiblemente_prescrita",
+            "articulo": {
+                "norma": "Ley 18092",
+                "art": "98 y 100",
+                "croma_id": null
+            },
+            "severidad": "alta",
+            "monto_recalculado_clp": null,
+            "exceso_clp": null,
+            "texto": "El pagaré venció el 2024-08-15 y pasaron más de 12 meses sin demanda notificada. La acción de cobro está posiblemente prescrita.",
+            "requiere_revision": false
+        },
+        {
+            "id": "hal_05",
+            "deuda_id": "deu_03",
+            "regla": "R03",
+            "salida": "gastos_improcedentes",
+            "articulo": {
+                "norma": "Ley 19496",
+                "art": "37",
+                "croma_id": null
+            },
+            "severidad": "alta",
+            "monto_recalculado_clp": 0,
+            "exceso_clp": 45000,
+            "texto": "Cobraron $45.000 en gastos de cobranza con 15 días de atraso. Antes de 20 días no corresponde cobrar gastos: el monto debe ser $0.",
+            "requiere_revision": false
+        }
+    ],
+    "acuerdos": [],
+    "pagos": [],
+    "eventos": [
+        {
+            "id": "evt_01",
+            "caso_id": "cas_01",
+            "ts": "2026-12-05T19:08:37-03:00",
+            "tipo": "caso_creado",
+            "actor": "usuario",
+            "payload": {
+                "techo_clp": 900000
+            },
+            "trace_id": "seed"
+        },
+        {
+            "id": "evt_02",
+            "caso_id": "cas_01",
+            "ts": "2026-12-05T19:08:37-03:00",
+            "tipo": "ocr_ok",
+            "actor": "sistema",
+            "payload": {
+                "deudas": [
+                    "deu_01",
+                    "deu_02",
+                    "deu_03"
+                ],
+                "archivos": [
+                    "cmf.pdf"
+                ]
+            },
+            "trace_id": "seed"
+        },
+        {
+            "id": "evt_03",
+            "caso_id": "cas_01",
+            "ts": "2026-12-05T19:08:37-03:00",
+            "tipo": "regla_disparada",
+            "actor": "sistema",
+            "payload": {
+                "hallazgo_id": "hal_01",
+                "deuda_id": "deu_01",
+                "regla": "R02",
+                "articulo": {
+                    "norma": "Ley 19496",
+                    "art": "37",
+                    "croma_id": null
+                }
+            },
+            "trace_id": "seed"
+        },
+        {
+            "id": "evt_04",
+            "caso_id": "cas_01",
+            "ts": "2026-12-05T19:08:37-03:00",
+            "tipo": "regla_disparada",
+            "actor": "sistema",
+            "payload": {
+                "hallazgo_id": "hal_02",
+                "deuda_id": "deu_01",
+                "regla": "R04",
+                "articulo": {
+                    "norma": "Ley 19496",
+                    "art": "37 (Ley 21320)",
+                    "croma_id": null
+                }
+            },
+            "trace_id": "seed"
+        },
+        {
+            "id": "evt_05",
+            "caso_id": "cas_01",
+            "ts": "2026-12-05T19:08:37-03:00",
+            "tipo": "regla_disparada",
+            "actor": "sistema",
+            "payload": {
+                "hallazgo_id": "hal_03",
+                "deuda_id": "deu_01",
+                "regla": "R05",
+                "articulo": {
+                    "norma": "Ley 19496",
+                    "art": "37 (Ley 21320)",
+                    "croma_id": null
+                }
+            },
+            "trace_id": "seed"
+        },
+        {
+            "id": "evt_06",
+            "caso_id": "cas_01",
+            "ts": "2026-12-05T19:08:37-03:00",
+            "tipo": "regla_disparada",
+            "actor": "sistema",
+            "payload": {
+                "hallazgo_id": "hal_04",
+                "deuda_id": "deu_02",
+                "regla": "R01",
+                "articulo": {
+                    "norma": "Ley 18092",
+                    "art": "98 y 100",
+                    "croma_id": null
+                }
+            },
+            "trace_id": "seed"
+        },
+        {
+            "id": "evt_07",
+            "caso_id": "cas_01",
+            "ts": "2026-12-05T19:08:37-03:00",
+            "tipo": "regla_disparada",
+            "actor": "sistema",
+            "payload": {
+                "hallazgo_id": "hal_05",
+                "deuda_id": "deu_03",
+                "regla": "R03",
+                "articulo": {
+                    "norma": "Ley 19496",
+                    "art": "37",
+                    "croma_id": null
+                }
+            },
+            "trace_id": "seed"
+        }
+    ]
+}

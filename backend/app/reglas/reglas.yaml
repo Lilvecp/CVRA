@@ -1,0 +1,151 @@
+# Reglas legales como datos. El código en motor.py solo evalúa; plazos, topes,
+# normas y textos se cambian aquí. Cada regla tiene su test en tests/test_reglas.py.
+#
+# Nunca escribir "prescrita" a secas: siempre "posiblemente prescrita".
+# Solo un tribunal la declara y hay que alegarla (art. 2493 CC).
+
+version: 1
+
+reglas:
+  - id: R01
+    nombre: Pagaré posiblemente prescrito
+    condicion: Pagaré vencido hace más de 1 año, sin demanda notificada
+    aplica_a: [pagare]
+    parametros:
+      plazo_meses: 12
+    salida: posiblemente_prescrita
+    severidad: alta
+    articulo: { norma: "Ley 18092", art: "98 y 100" }
+    texto: >-
+      El pagaré venció el {vencimiento} y pasaron más de {plazo_meses} meses sin
+      demanda notificada. La acción de cobro está posiblemente prescrita.
+
+  - id: R01b
+    nombre: Pagaré con reconocimiento posterior
+    condicion: R01 + reconocimiento posterior al vencimiento
+    aplica_a: [pagare]
+    parametros:
+      plazo_meses: 12
+    salida: requiere_revision
+    severidad: media
+    articulo: { norma: "Código Civil", art: "2518" }
+    texto: >-
+      El pagaré venció el {vencimiento}, pero hubo un reconocimiento el
+      {reconocimiento} ({medio}) que puede haber interrumpido la prescripción.
+      Requiere revisión de un abogado.
+
+  - id: R02
+    nombre: Gastos de cobranza sobre el tope
+    condicion: Gastos de cobranza sobre el tope por tramos 9% / 6% / 3%
+    parametros:
+      tramos:
+        - { hasta_uf: 10, tasa: 0.09 }
+        - { hasta_uf: 50, tasa: 0.06 }
+        - { hasta_uf: null, tasa: 0.03 }
+    salida: gastos_excesivos
+    severidad: alta
+    articulo: { norma: "Ley 19496", art: "37" }
+    texto: >-
+      Cobran ${cobrado} en gastos de cobranza; el tope legal para un capital de
+      ${capital} es ${tope}. Exceso: ${exceso}.
+
+  - id: R03
+    nombre: Gastos de cobranza antes de 20 días de atraso
+    condicion: Gastos cobrados con menos de 20 días de atraso
+    parametros:
+      dias_minimos: 20
+    salida: gastos_improcedentes
+    severidad: alta
+    articulo: { norma: "Ley 19496", art: "37" }
+    texto: >-
+      Cobraron ${cobrado} en gastos de cobranza con {dias} días de atraso. Antes de
+      {dias_minimos} días no corresponde cobrar gastos: el monto debe ser $0.
+
+  # Límite semanal verificado (Carey, Ley 21.320).
+  - id: R04
+    nombre: Exceso de gestiones de cobranza
+    condicion: >-
+      Más de 1 llamada o visita en la misma semana (lunes a domingo), o más de 2
+      gestiones por otros medios, o 2 por otros medios con menos de 2 días entre ellas
+    parametros:
+      medios: [llamada, visita]
+      maximo_por_semana: 1
+      otros_medios: [whatsapp, sms, email, otro]
+      maximo_otros_por_semana: 2
+      dias_minimos_entre_otros: 2
+    salida: infraccion_cobranza
+    severidad: media
+    articulo: { norma: "Ley 19496", art: "37 (Ley 21320)" }
+    texto: >-
+      Hubo {cantidad} llamadas o visitas en la semana del {semana}; el máximo es
+      {maximo_por_semana}.
+    texto_otros: >-
+      Hubo {cantidad} gestiones por mensajes o correo en la semana del {semana}; el
+      máximo es {maximo_otros_por_semana}.
+    texto_lapso: >-
+      Hubo gestiones por mensajes o correo el {fecha_a} y el {fecha_b}, con menos de
+      {dias_minimos_entre_otros} días entre ellas.
+
+  # La ley dice "días u horas inhábiles"; el horario concreto viene de la cartilla
+  # oficial del Ministerio de Economía (lunes a sábado, 08:00 a 20:00, sin feriados).
+  - id: R05
+    nombre: Contacto en día u hora inhábil
+    condicion: Contacto en día u hora inhábil (lunes a sábado 08:00–20:00, sin feriados)
+    parametros:
+      medios: [llamada, visita, whatsapp, sms, email, otro]
+      dias_habiles: [0, 1, 2, 3, 4, 5]  # lunes=0 ... sábado=5
+      hora_inicio: "08:00"
+      hora_fin: "20:00"  # exclusivo
+      zona_horaria: America/Santiago
+      excluir_feriados: true  # lista en config/feriados.json
+    salida: infraccion_cobranza
+    severidad: media
+    articulo: { norma: "Ley 19496", art: "37 (Ley 21320)" }
+    texto: >-
+      Contacto por {medio} el {fecha} a las {hora}, fuera del horario permitido
+      (lunes a sábado, {hora_inicio} a {hora_fin}).
+    texto_feriado: >-
+      Contacto por {medio} el {fecha} a las {hora}, día feriado.
+
+  - id: R06
+    nombre: Deuda civil posiblemente prescrita
+    condicion: Deuda civil con más de 3 años (ejecutiva) o 5 (ordinaria)
+    aplica_a: [tarjeta, credito_consumo, otro]
+    parametros:
+      anos_ejecutiva: 3
+      anos_ordinaria: 5
+    salida: posiblemente_prescrita
+    severidad: alta
+    articulo: { norma: "Código Civil", art: "2515" }
+    texto: >-
+      La deuda venció el {vencimiento}, hace más de {anos} años, sin demanda
+      notificada. {detalle}
+
+  # ⚠ Requiere la tabla histórica de TMC de la CMF en config/tmc.json.
+  # El anatocismo es legal por defecto (art. 9 Ley 18.010); lo ilegal es superar la TMC.
+  - id: R09
+    nombre: Interés sobre la tasa máxima convencional
+    condicion: Tasa pactada o moratoria sobre la TMC vigente a la fecha del pacto
+    parametros:
+      # Art. 6 Ley 18.010: TMC = interés corriente + 50%. Art. 8: el interés en
+      # exceso se reduce al corriente.
+      factor_tmc_sobre_corriente: 1.5
+    salida: intereses_excesivos
+    severidad: alta
+    articulo: { norma: "Ley 18010", art: "6 y 8" }
+    texto: >-
+      La tasa {tipo_tasa} de {tasa}% anual supera la tasa máxima convencional de
+      {tmc}% vigente al {fecha_pacto}. Por ley el interés se reduce al corriente
+      ({corriente}% anual). {detalle}
+
+  - id: R07
+    nombre: Bloqueo de acuerdo
+    condicion: Oferta sobre el techo, o sobre una deuda marcada por R01, R01b o R06
+    parametros:
+      reglas_bloqueantes: [R01, R01b, R06]
+    articulo: { norma: "Política interna", art: "R07" }
+
+  - id: R08
+    nombre: Bloqueo de pago (anti-estafa)
+    condicion: RUT de destino distinto del acreedor o cobrador del informe CMF
+    articulo: { norma: "Política interna", art: "R08" }

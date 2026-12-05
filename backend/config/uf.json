@@ -1,0 +1,4 @@
+{
+  "valor_clp": 39700,
+  "nota": "Supuesto fijo para el demo (docs/especificacion-tecnica.md). En producción se toma la UF del día."
+}
