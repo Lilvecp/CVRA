@@ -30,9 +30,9 @@ Defensor no consulta DICOM por su cuenta ni guarda datos más allá del caso. M�
 
 ## Modelo de precio (uno solo)
 
-**Suscripción de $4.990 al mes, cobrada con Payku.** El diagnóstico y el semáforo son gratis siempre.
+**Suscripción de $9.990 al mes, cobrada con Payku.** El diagnóstico y el semáforo son gratis siempre.
 
-- Comparación: Equifax cobra $17.990 por un informe DICOM y $40.990 por 6 meses de monitoreo. Defensor cuesta menos y además entrega un plan, negociación, reclamos y protección contra estafas.
+- Comparación: Equifax cobra $17.990 por un informe DICOM y $40.990 por 6 meses de monitoreo. Defensor cobra más (≈$6.800 al mes de Equifax contra $9.990) porque no solo muestra el problema: entrega un plan, negocia, reclama y protege contra estafas. Un solo interés sobre la tasa máxima o gasto de cobranza ilegal detectado vale más que la suscripción.
 - Canal siguiente: empleadores, plataformas de RRHH y cajas pagan la misma suscripción por sus trabajadores (beneficio de salud financiera).
 - Los abogados verificados **no pagan por recibir casos**: así no hay incentivo a derivar mal. Publican precios fijos y no cobran por adelantado por "limpiar DICOM".
 

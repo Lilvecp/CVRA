@@ -21,7 +21,7 @@ Proyecto para Hack Infra Futuro 2026, track Fintech y Dinero (Payku).
 
 Nunca dice "prescrita": dice "posiblemente prescrita", porque solo un tribunal la declara. Nunca negocia ni reconoce una deuda posiblemente prescrita.
 
-**Para quién:** personas con deudas que empiezan a complicarse y todavía no llegan a la demanda. Diagnóstico gratis; suscripción de $4.990 al mes por Payku. Los abogados verificados no pagan por recibir casos. Además, Defensor marca las promesas típicas de "abogados chantas" (borrar DICOM, cobro por adelantado).
+**Para quién:** personas con deudas que empiezan a complicarse y todavía no llegan a la demanda. Diagnóstico gratis; suscripción de $9.990 al mes por Payku. Los abogados verificados no pagan por recibir casos. Además, Defensor marca las promesas típicas de "abogados chantas" (borrar DICOM, cobro por adelantado).
 
 Antes de cada pago, una guardia anti-estafa con reglas fijas solo permite pagar al acreedor o cobrador que aparece en el informe de la CMF.
 

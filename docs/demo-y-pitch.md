@@ -7,7 +7,7 @@ El centro es llegar antes: una persona que todavía no está demandada ve su rie
 1. **Diagnóstico (15 s).** Un integrante sube su informe CMF real y responde tres preguntas (ingreso, cuotas, si lo están llamando). Mistral OCR lo lee en vivo. Aparece el semáforo: carga financiera, mora temprana, intereses sobre la tasa máxima (R09).
 2. **Plan de opciones (20 s).** Opciones ordenadas por plata ahorrada: qué pagar primero, qué repactar antes de los 90 días, cuándo conviene la Superir y qué no hacer (pedir otro crédito para pagar). Cada opción cita su norma.
 3. **Repactación (25 s).** El agente redacta y envía la propuesta al acreedor, y la oferta pasa por el motor antes de aceptarse. Canal opcional: una llamada corta al juez que hace de ejecutivo de cobranza.
-4. **Pago con Payku (15 s).** Primera cuota del acuerdo pagada al acreedor que aparece en el informe CMF, y la suscripción de $4.990 al mes, ambas por Payku.
+4. **Pago con Payku (15 s).** Primera cuota del acuerdo pagada al acreedor que aparece en el informe CMF, y la suscripción de $9.990 al mes, ambas por Payku.
 5. **El resto del embudo (15 s).** Un aviso de "te borramos de DICOM por $150.000" marcado como chanta (R12). Y si el caso ya está demandado o prescrito: la bandeja del abogado verificado con el borrador de demanda listo.
 
 **Lo que ve el jurado:** el panel con cada regla disparada, su artículo y el fallo citado, y la línea de tiempo del caso.
@@ -23,7 +23,7 @@ Deck: [Slides de Defensor](https://claude.ai/artifact/1eK8fdqhuLDm46YbjbWc2n) (p
 1. **Gancho (0:00–0:20).** "Uno de cada siete deudores en Chile destina más de la mitad de su sueldo a pagar deudas. Cuando llega la demanda, ya es tarde. Defensor avisa antes de que el agua llegue al cuello."
 2. **Problema (0:20–0:45).** "Los cobradores ya tienen IA: una plataforma conversa con 150.000 deudores al día. El deudor tiene la ley a su favor (tasa máxima, tope de gastos, prescripción), pero no la conoce, y cuando busca ayuda se topa con abogados que prometen borrarlo de DICOM por adelantado."
 3. **Demo (0:45–2:15).** "Esta es una persona real del equipo, con su informe real. Lo simulado es el pago en sandbox y, si hay llamada, el ejecutivo es un juez."
-4. **Negocio (2:15–2:45).** "El diagnóstico es gratis. La suscripción cuesta $4.990 al mes por Payku: menos que el monitoreo de DICOM, que cobra $40.990 por seis meses, y además te defiende. Después vienen los empleadores y las cajas, que la pagan por sus trabajadores. No vendemos créditos ni cobramos a acreedores: estamos solo del lado del deudor." No decir que hay alianzas firmadas.
+4. **Negocio (2:15–2:45).** "El diagnóstico es gratis. La suscripción cuesta $9.990 al mes por Payku: más que el monitoreo de DICOM, que cobra $40.990 por seis meses, porque DICOM solo te muestra el problema y Defensor además te lo resuelve: plan, negociación, reclamos y protección contra estafas. Después vienen los empleadores y las cajas, que la pagan por sus trabajadores. No vendemos créditos ni cobramos a acreedores: estamos solo del lado del deudor." No decir que hay alianzas firmadas.
 5. **Cierre (2:45–3:00).** "Los cobradores ya tienen IA. Ahora los deudores también, y antes de que sea tarde. El código está en el repo y cada regla cita su artículo."
 
 ## Respuestas preparadas
@@ -40,8 +40,8 @@ Deck: [Slides de Defensor](https://claude.ai/artifact/1eK8fdqhuLDm46YbjbWc2n) (p
 | ¿Validaron con abogados? | Conversamos con un abogado de un estudio que defiende deudores; nos corrigió que la prescripción se alega con demanda. También consultamos a una jueza (solo decirlo si autoriza): muchos deudores no se defienden por falta de tiempo, y los intereses sobre la tasa máxima solo se ganan si se alegan. Seguimos validando con el civilista del estudio. |
 | ¿Qué pasa si se equivoca y el deudor reconoce una deuda prescrita? | El LLM no decide eso. El motor marca "posiblemente prescrita", `validar_oferta` rechaza cualquier acuerdo sobre ella y un filtro bloquea las frases de reconocimiento. Mostramos el test y el log del bloqueo. |
 | ¿Por qué un motor de reglas y no solo un LLM? | Porque una regla legal mal aplicada le cuesta plata al deudor. Las reglas son datos con tests; el LLM solo conversa y redacta. |
-| ¿Quién paga? | La persona: $4.990 al mes por Payku, con diagnóstico gratis. Después, empleadores y cajas por sus trabajadores. Los abogados verificados no pagan por recibir casos. |
-| ¿Por qué pagaría alguien que está apretado? | Porque le ahorra más de lo que cuesta: un interés sobre la tasa máxima o un gasto de cobranza ilegal vale más que $4.990. Y el diagnóstico es gratis: paga solo quien quiere el plan y la negociación. |
+| ¿Quién paga? | La persona: $9.990 al mes por Payku, con diagnóstico gratis. Después, empleadores y cajas por sus trabajadores. Los abogados verificados no pagan por recibir casos. |
+| ¿Por qué pagaría alguien que está apretado? | Porque le ahorra más de lo que cuesta: un interés sobre la tasa máxima o un gasto de cobranza ilegal suele valer más que $9.990. Y el diagnóstico es gratis: paga solo quien quiere el plan y la negociación. |
 | ¿Cómo detectan temprano sin finanzas abiertas? | Con lo que la persona trae con su consentimiento: informe CMF (gratis, mensual), DICOM (gratis cada 4 meses) y su ingreso. Recordatorio mensual. Con finanzas abiertas (julio 2027) será automático. |
 | ¿En qué se diferencian de Destácame o ChaoDeudas? | Ellos ganan con ofertas de acreedores. Nosotros no vendemos créditos ni cobramos a acreedores: solo defendemos al deudor. |
 | ¿Tienen alianzas? | No firmadas. Estamos validando con estudios; lo que se ve con 100 casos es simulado por API y lo decimos. |
