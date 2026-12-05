@@ -20,6 +20,7 @@ Salida = Literal[
     "gastos_excesivos",
     "gastos_improcedentes",
     "infraccion_cobranza",
+    "intereses_excesivos",
 ]
 TipoEvento = Literal[
     "caso_creado",
@@ -65,6 +66,7 @@ class DeudaIn(BaseModel):
 
     acreedor: str
     rut_acreedor: str
+    operacion: str | None = Field(default=None, description="Número de operación del informe CMF.")
     cobrador: str | None = None
     rut_cobrador: str | None = None
     tipo: TipoDeuda
@@ -78,6 +80,11 @@ class DeudaIn(BaseModel):
     demanda_notificada: bool = False
     fecha_demanda_notificada: date | None = None
     contactos: list[Contacto] = []
+    # R09: tasas y fecha del pacto. Si faltan, R09 no se evalúa.
+    tasa_interes_anual_pct: float | None = Field(default=None, ge=0, description="Tasa pactada, % anual.")
+    tasa_moratoria_anual_pct: float | None = Field(default=None, ge=0, description="Tasa moratoria, % anual.")
+    fecha_pacto: date | None = None
+    intereses_cobrados_clp: int | None = Field(default=None, ge=0)
     fuente: Fuente | None = None
 
 
@@ -213,3 +220,24 @@ class CasoCompleto(BaseModel):
     acuerdos: list[Acuerdo]
     pagos: list[Pago]
     eventos: list[Evento]
+
+
+class PlazoPorVencer(BaseModel):
+    deuda_id: str
+    acreedor: str
+    fecha_posible_prescripcion: date
+    dias_restantes: int
+
+
+class ResumenCaso(BaseModel):
+    """Fila de la bandeja del estudio (GET /api/estudio/casos)."""
+
+    caso_id: str
+    nombre: str | None
+    estado: EstadoCaso
+    deudas: int
+    posiblemente_prescritas: int
+    interrupciones_r01b: int
+    plazos_por_vencer: list[PlazoPorVencer]
+    plata_en_juego_clp: int
+    plata_defendida_clp: int

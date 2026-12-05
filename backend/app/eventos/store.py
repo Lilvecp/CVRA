@@ -34,6 +34,8 @@ class Store:
             self.acuerdos: dict[str, Acuerdo] = {}
             self.pagos: dict[str, Pago] = {}
             self.eventos: dict[str, Evento] = {}
+            # Deudas que ya pasaron por el motor. R07 se niega a validar las demás.
+            self.diagnosticadas: set[str] = set()
 
     def nuevo_id(self, prefijo: str) -> str:
         with self._lock:

@@ -19,6 +19,8 @@ from app.modelos import (
     OfertaIn,
     Pago,
     PagoIn,
+    PlazoPorVencer,
+    ResumenCaso,
     Split,
     Validacion,
 )
@@ -87,6 +89,7 @@ def diagnosticar_caso(s: Store, caso: Caso, trace_id: str, fecha: date | None = 
             trace_id,
             {"hallazgo_id": h.id, "deuda_id": h.deuda_id, "regla": h.regla, "articulo": h.articulo.model_dump()},
         )
+    s.diagnosticadas.update(d.id for d in deudas)
     caso.plata_defendida_clp = motor.plata_defendida(deudas, hallazgos)
     if caso.estado == "nuevo":
         caso.estado = "analizado"
@@ -98,7 +101,11 @@ def _resolver_deuda(s: Store, caso: Caso, deuda_id: str | None) -> Deuda:
         if deuda_id not in caso.deudas:
             raise Invalido(f"La deuda {deuda_id} no pertenece al caso {caso.id}.")
         return s.deudas[deuda_id]
-    negociables = [d for d in s.deudas_de(caso) if not motor.bloqueantes(s.hallazgos_de(caso, d.id))]
+    negociables = [
+        d
+        for d in s.deudas_de(caso)
+        if d.id in s.diagnosticadas and not motor.bloqueantes(s.hallazgos_de(caso, d.id))
+    ]
     if len(negociables) != 1:
         raise Invalido(
             f"El caso tiene {len(negociables)} deudas negociables: indique deuda_id "
@@ -109,6 +116,9 @@ def _resolver_deuda(s: Store, caso: Caso, deuda_id: str | None) -> Deuda:
 
 def validar_oferta(s: Store, caso: Caso, oferta: OfertaIn, trace_id: str, actor: Actor) -> tuple[Deuda, Validacion]:
     deuda = _resolver_deuda(s, caso, oferta.deuda_id)
+    if deuda.id not in s.diagnosticadas:
+        # Falla cerrado: sin diagnóstico no hay hallazgos y R07 aprobaría a ciegas.
+        raise Invalido(f"La deuda {deuda.id} no tiene diagnóstico: corra POST /diagnostico primero.")
     validacion = motor.validar_oferta(deuda, s.hallazgos_de(caso, deuda.id), oferta.monto_clp, caso.techo_clp)
     s.evento(
         caso,
@@ -158,7 +168,11 @@ def crear_pago(s: Store, caso: Caso, datos: PagoIn, trace_id: str) -> Pago:
             "guardia_bloqueo",
             "sistema",
             trace_id,
-            {"regla": "R08", "beneficiario_rut": datos.beneficiario_rut, "motivos": verificacion.motivos},
+            {
+                "regla": "R08",
+                "beneficiario_rut": motor.enmascarar_rut(datos.beneficiario_rut),
+                "motivos": verificacion.motivos,
+            },
         )
         raise Rechazado(verificacion)
 
@@ -198,3 +212,40 @@ def completo(s: Store, caso: Caso) -> CasoCompleto:
         pagos=[s.pagos[i] for i in caso.pagos],
         eventos=s.timeline(caso),
     )
+
+
+def bandeja(s: Store, dias_alerta: int = 90, fecha: date | None = None) -> list[ResumenCaso]:
+    """Resumen de todos los casos para el estudio: lo que un abogado revisaría a mano."""
+    fecha = fecha or hoy()
+    filas = []
+    for caso in s.casos.values():
+        deudas = s.deudas_de(caso)
+        hallazgos = s.hallazgos_de(caso)
+        plazos = []
+        for d in deudas:
+            limite = motor.fecha_posible_prescripcion(d)
+            if limite and 0 < (limite - fecha).days <= dias_alerta:
+                plazos.append(
+                    PlazoPorVencer(
+                        deuda_id=d.id,
+                        acreedor=d.acreedor,
+                        fecha_posible_prescripcion=limite,
+                        dias_restantes=(limite - fecha).days,
+                    )
+                )
+        filas.append(
+            ResumenCaso(
+                caso_id=caso.id,
+                nombre=caso.usuario.nombre,
+                estado=caso.estado,
+                deudas=len(deudas),
+                posiblemente_prescritas=len(
+                    {h.deuda_id for h in hallazgos if h.salida == "posiblemente_prescrita"}
+                ),
+                interrupciones_r01b=sum(1 for h in hallazgos if h.regla == "R01b"),
+                plazos_por_vencer=sorted(plazos, key=lambda x: x.dias_restantes),
+                plata_en_juego_clp=sum(d.monto_capital_clp + d.gastos_cobranza_cobrados_clp for d in deudas),
+                plata_defendida_clp=caso.plata_defendida_clp,
+            )
+        )
+    return filas

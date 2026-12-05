@@ -22,7 +22,10 @@ import yaml
 from app.modelos import Articulo, Deuda, Hallazgo, Validacion
 
 RUTA_REGLAS = Path(__file__).with_name("reglas.yaml")
-RUTA_UF = Path(__file__).resolve().parents[2] / "config" / "uf.json"
+RUTA_CONFIG = Path(__file__).resolve().parents[2] / "config"
+RUTA_UF = RUTA_CONFIG / "uf.json"
+RUTA_FERIADOS = RUTA_CONFIG / "feriados.json"
+RUTA_TMC = RUTA_CONFIG / "tmc.json"
 
 DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 
@@ -41,6 +44,27 @@ def valor_uf(ruta: Path = RUTA_UF) -> int:
     return int(json.loads(ruta.read_text(encoding="utf-8"))["valor_clp"])
 
 
+@lru_cache
+def feriados(ruta: Path = RUTA_FERIADOS) -> frozenset[date]:
+    datos = json.loads(ruta.read_text(encoding="utf-8"))
+    return frozenset(date.fromisoformat(f) for f in datos["feriados"])
+
+
+@lru_cache
+def tabla_tmc(ruta: Path = RUTA_TMC) -> tuple[dict, ...]:
+    return tuple(json.loads(ruta.read_text(encoding="utf-8"))["periodos"])
+
+
+def tmc_vigente(fecha: date, monto_uf: Decimal, periodos: Iterable[dict] | None = None) -> float | None:
+    """TMC (% anual) del período que cubre `fecha` y del tramo de `monto_uf`. None si no hay datos."""
+    for periodo in tabla_tmc() if periodos is None else periodos:
+        if date.fromisoformat(periodo["desde"]) <= fecha <= date.fromisoformat(periodo["hasta"]):
+            for tramo in periodo["tramos"]:
+                if tramo["hasta_uf"] is None or monto_uf <= Decimal(str(tramo["hasta_uf"])):
+                    return float(tramo["tmc_anual_pct"])
+    return None
+
+
 # --- Utilidades --------------------------------------------------------------
 
 
@@ -55,8 +79,33 @@ def clp(monto: int | Decimal) -> str:
     return f"{int(monto):,}".replace(",", ".")
 
 
-def normalizar_rut(rut: str) -> str:
-    return re.sub(r"[^0-9K]", "", rut.upper())
+def digito_verificador(cuerpo: str) -> str:
+    """Dígito verificador módulo 11 del RUT chileno."""
+    suma, factor = 0, 2
+    for d in reversed(cuerpo):
+        suma += int(d) * factor
+        factor = 2 if factor == 7 else factor + 1
+    return {11: "0", 10: "K"}.get(11 - suma % 11, str(11 - suma % 11))
+
+
+def parsear_rut(rut: str | None) -> tuple[str, str] | None:
+    """'97.000.000-3' -> ('97000000', '3'). None si el formato o el dígito verificador no calzan.
+
+    Solo acepta dígitos, puntos, guion y espacios: nada de borrar caracteres extraños.
+    """
+    if not rut:
+        return None
+    limpio = re.sub(r"[.\s-]", "", rut.strip().upper())
+    if not re.fullmatch(r"\d{1,9}[0-9K]", limpio):
+        return None
+    cuerpo, dv = limpio[:-1].lstrip("0") or "0", limpio[-1]
+    return (cuerpo, dv) if digito_verificador(cuerpo) == dv else None
+
+
+def enmascarar_rut(rut: str) -> str:
+    """Para logs y eventos: '15.111.222-6' -> '***222-6'."""
+    limpio = re.sub(r"[.\s]", "", rut)
+    return "***" + limpio[-5:] if len(limpio) > 5 else "***"
 
 
 def tope_gastos_cobranza(capital_clp: int, uf: int | None = None) -> int:
@@ -201,24 +250,55 @@ def _r04(deuda: Deuda, nuevo: Nuevo) -> list[Hallazgo]:
     r04 = cargar_reglas()["R04"]
     p = r04["parametros"]
     zona = cargar_reglas()["R05"]["parametros"]["zona_horaria"]
-    por_semana: dict[tuple[int, int], list[datetime]] = defaultdict(list)
+    directos: dict[tuple[int, int], list[datetime]] = defaultdict(list)
+    otros: dict[tuple[int, int], list[datetime]] = defaultdict(list)
     for c in deuda.contactos:
+        local = _a_chile(c.fecha_hora, zona)
         if c.medio in p["medios"]:
-            local = _a_chile(c.fecha_hora, zona)
-            por_semana[local.isocalendar()[:2]].append(local)
+            directos[local.isocalendar()[:2]].append(local)
+        elif c.medio in p["otros_medios"]:
+            otros[local.isocalendar()[:2]].append(local)
+
+    def lunes(clave: tuple[int, int]) -> str:
+        return date.fromisocalendar(clave[0], clave[1], 1).isoformat()
 
     hallazgos = []
-    for (ano, semana), fechas in sorted(por_semana.items()):
+    for clave, fechas in sorted(directos.items()):
         if len(fechas) > p["maximo_por_semana"]:
-            lunes = date.fromisocalendar(ano, semana, 1)
             hallazgos.append(
                 nuevo(
                     r04,
                     texto=r04["texto"].format(
-                        cantidad=len(fechas), semana=lunes.isoformat(), maximo_por_semana=p["maximo_por_semana"]
+                        cantidad=len(fechas), semana=lunes(clave), maximo_por_semana=p["maximo_por_semana"]
                     ),
                 )
             )
+    for clave, fechas in sorted(otros.items()):
+        fechas.sort()
+        if len(fechas) > p["maximo_otros_por_semana"]:
+            hallazgos.append(
+                nuevo(
+                    r04,
+                    texto=r04["texto_otros"].format(
+                        cantidad=len(fechas),
+                        semana=lunes(clave),
+                        maximo_otros_por_semana=p["maximo_otros_por_semana"],
+                    ),
+                )
+            )
+            continue
+        for a, b in zip(fechas, fechas[1:]):
+            if (b.date() - a.date()).days < p["dias_minimos_entre_otros"]:
+                hallazgos.append(
+                    nuevo(
+                        r04,
+                        texto=r04["texto_lapso"].format(
+                            fecha_a=a.date().isoformat(),
+                            fecha_b=b.date().isoformat(),
+                            dias_minimos_entre_otros=p["dias_minimos_entre_otros"],
+                        ),
+                    )
+                )
     return hallazgos
 
 
@@ -231,12 +311,14 @@ def _r05(deuda: Deuda, nuevo: Nuevo) -> list[Hallazgo]:
         if c.medio not in p["medios"]:
             continue
         local = _a_chile(c.fecha_hora, p["zona_horaria"])
-        dentro = local.weekday() in p["dias_habiles"] and inicio <= local.time() < fin
+        es_feriado = p.get("excluir_feriados", False) and local.date() in feriados()
+        dentro = local.weekday() in p["dias_habiles"] and inicio <= local.time() < fin and not es_feriado
         if not dentro:
+            plantilla = r05["texto_feriado"] if es_feriado else r05["texto"]
             hallazgos.append(
                 nuevo(
                     r05,
-                    texto=r05["texto"].format(
+                    texto=plantilla.format(
                         medio=c.medio,
                         fecha=f"{DIAS[local.weekday()]} {local.date().isoformat()}",
                         hora=local.strftime("%H:%M"),
@@ -246,6 +328,68 @@ def _r05(deuda: Deuda, nuevo: Nuevo) -> list[Hallazgo]:
                 )
             )
     return hallazgos
+
+
+def _r09(deuda: Deuda, uf: int, nuevo: Nuevo, periodos: Iterable[dict] | None = None) -> list[Hallazgo]:
+    """Tasa pactada o moratoria sobre la TMC vigente al pactar (arts. 6 y 8 Ley 18.010)."""
+    if deuda.fecha_pacto is None:
+        return []
+    r09 = cargar_reglas()["R09"]
+    factor = Decimal(str(r09["parametros"]["factor_tmc_sobre_corriente"]))
+    tmc = tmc_vigente(deuda.fecha_pacto, Decimal(deuda.monto_capital_clp) / Decimal(uf), periodos)
+    if tmc is None:
+        return []
+
+    hallazgos = []
+    for tipo_tasa, tasa in (("pactada", deuda.tasa_interes_anual_pct), ("moratoria", deuda.tasa_moratoria_anual_pct)):
+        if tasa is None or tasa <= tmc:
+            continue
+        corriente = Decimal(str(tmc)) / factor
+        recalculado = exceso = None
+        detalle = "Falta el monto de intereses cobrados para calcular el exceso."
+        # El exceso solo se estima con la tasa pactada: los intereses cobrados no
+        # distinguen la parte moratoria.
+        if tipo_tasa == "pactada" and deuda.intereses_cobrados_clp is not None:
+            # Estimación: misma base y mismo período, interés proporcional a la tasa.
+            recalculado = int(
+                (Decimal(deuda.intereses_cobrados_clp) * corriente / Decimal(str(tasa))).quantize(
+                    Decimal(1), rounding=ROUND_HALF_UP
+                )
+            )
+            exceso = deuda.intereses_cobrados_clp - recalculado
+            detalle = (
+                f"Intereses cobrados ${clp(deuda.intereses_cobrados_clp)}; recalculados al corriente, "
+                f"${clp(recalculado)} (estimación proporcional). Exceso estimado: ${clp(exceso)}."
+            )
+        hallazgos.append(
+            nuevo(
+                r09,
+                monto_recalculado_clp=recalculado,
+                exceso_clp=exceso,
+                texto=r09["texto"].format(
+                    tipo_tasa=tipo_tasa,
+                    tasa=f"{tasa:g}".replace(".", ","),
+                    tmc=f"{tmc:g}".replace(".", ","),
+                    fecha_pacto=deuda.fecha_pacto.isoformat(),
+                    corriente=f"{float(corriente):.2f}".replace(".", ","),
+                    detalle=detalle,
+                ),
+            )
+        )
+    return hallazgos
+
+
+def fecha_posible_prescripcion(deuda: Deuda) -> date | None:
+    """Desde cuándo la deuda podría estar posiblemente prescrita (pagaré 1 año, civil 3 años ejecutiva).
+
+    Para la bandeja del estudio: plazos que vencen pronto. None si hubo demanda notificada.
+    """
+    reglas = cargar_reglas()
+    if deuda.tipo in reglas["R01"]["aplica_a"]:
+        limite = sumar_meses(deuda.fecha_vencimiento, reglas["R01"]["parametros"]["plazo_meses"])
+    else:
+        limite = sumar_meses(deuda.fecha_vencimiento, 12 * reglas["R06"]["parametros"]["anos_ejecutiva"])
+    return None if _demanda_interrumpe(deuda, limite) else limite
 
 
 # --- API del motor -----------------------------------------------------------
@@ -285,6 +429,7 @@ def diagnosticar_deuda(
         *_r03_r02(deuda, uf, nuevo),
         *_r04(deuda, nuevo),
         *_r05(deuda, nuevo),
+        *_r09(deuda, uf, nuevo),
     ]
 
 
@@ -333,13 +478,16 @@ def validar_oferta(
 
 def verificar_beneficiario(deuda: Deuda, rut_destino: str) -> Validacion:
     """R08: solo se paga al acreedor o cobrador que aparece en el informe CMF."""
-    permitidos = {normalizar_rut(r) for r in (deuda.rut_acreedor, deuda.rut_cobrador) if r}
-    if normalizar_rut(rut_destino) in permitidos:
+    destino = parsear_rut(rut_destino)
+    if destino is None:
+        return Validacion(ok=False, reglas=["R08"], motivos=["El RUT de destino no es válido."])
+    permitidos = {r for r in (parsear_rut(deuda.rut_acreedor), parsear_rut(deuda.rut_cobrador)) if r}
+    if destino in permitidos:
         return Validacion(ok=True, reglas=["R08"])
     return Validacion(
         ok=False,
         reglas=["R08"],
-        motivos=[f"El RUT {rut_destino} no es el acreedor ni el cobrador del informe CMF."],
+        motivos=[f"El RUT {enmascarar_rut(rut_destino)} no es el acreedor ni el cobrador del informe CMF."],
     )
 
 

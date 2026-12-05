@@ -61,36 +61,51 @@ reglas:
       Cobraron ${cobrado} en gastos de cobranza con {dias} días de atraso. Antes de
       {dias_minimos} días no corresponde cobrar gastos: el monto debe ser $0.
 
-  # ⚠ Confirmar en LeyChile (vía Croma) la redacción exacta antes del demo.
+  # Límite semanal verificado (Carey, Ley 21.320).
   - id: R04
-    nombre: Exceso de llamadas o visitas
-    condicion: Más de 1 llamada o visita en la misma semana (lunes a domingo)
+    nombre: Exceso de gestiones de cobranza
+    condicion: >-
+      Más de 1 llamada o visita en la misma semana (lunes a domingo), o más de 2
+      gestiones por otros medios, o 2 por otros medios con menos de 2 días entre ellas
     parametros:
       medios: [llamada, visita]
       maximo_por_semana: 1
+      otros_medios: [whatsapp, sms, email, otro]
+      maximo_otros_por_semana: 2
+      dias_minimos_entre_otros: 2
     salida: infraccion_cobranza
     severidad: media
     articulo: { norma: "Ley 19496", art: "37 (Ley 21320)" }
     texto: >-
       Hubo {cantidad} llamadas o visitas en la semana del {semana}; el máximo es
       {maximo_por_semana}.
+    texto_otros: >-
+      Hubo {cantidad} gestiones por mensajes o correo en la semana del {semana}; el
+      máximo es {maximo_otros_por_semana}.
+    texto_lapso: >-
+      Hubo gestiones por mensajes o correo el {fecha_a} y el {fecha_b}, con menos de
+      {dias_minimos_entre_otros} días entre ellas.
 
-  # ⚠ Confirmar en LeyChile (vía Croma) días y horario exactos antes del demo.
+  # La ley dice "días u horas inhábiles"; el horario concreto viene de la cartilla
+  # oficial del Ministerio de Economía (lunes a sábado, 08:00 a 20:00, sin feriados).
   - id: R05
-    nombre: Contacto fuera de horario
-    condicion: Contacto fuera de horario hábil
+    nombre: Contacto en día u hora inhábil
+    condicion: Contacto en día u hora inhábil (lunes a sábado 08:00–20:00, sin feriados)
     parametros:
       medios: [llamada, visita, whatsapp, sms, email, otro]
       dias_habiles: [0, 1, 2, 3, 4, 5]  # lunes=0 ... sábado=5
       hora_inicio: "08:00"
       hora_fin: "20:00"  # exclusivo
       zona_horaria: America/Santiago
+      excluir_feriados: true  # lista en config/feriados.json
     salida: infraccion_cobranza
     severidad: media
     articulo: { norma: "Ley 19496", art: "37 (Ley 21320)" }
     texto: >-
       Contacto por {medio} el {fecha} a las {hora}, fuera del horario permitido
-      ({hora_inicio} a {hora_fin}).
+      (lunes a sábado, {hora_inicio} a {hora_fin}).
+    texto_feriado: >-
+      Contacto por {medio} el {fecha} a las {hora}, día feriado.
 
   - id: R06
     nombre: Deuda civil posiblemente prescrita
@@ -105,6 +120,23 @@ reglas:
     texto: >-
       La deuda venció el {vencimiento}, hace más de {anos} años, sin demanda
       notificada. {detalle}
+
+  # ⚠ Requiere la tabla histórica de TMC de la CMF en config/tmc.json.
+  # El anatocismo es legal por defecto (art. 9 Ley 18.010); lo ilegal es superar la TMC.
+  - id: R09
+    nombre: Interés sobre la tasa máxima convencional
+    condicion: Tasa pactada o moratoria sobre la TMC vigente a la fecha del pacto
+    parametros:
+      # Art. 6 Ley 18.010: TMC = interés corriente + 50%. Art. 8: el interés en
+      # exceso se reduce al corriente.
+      factor_tmc_sobre_corriente: 1.5
+    salida: intereses_excesivos
+    severidad: alta
+    articulo: { norma: "Ley 18010", art: "6 y 8" }
+    texto: >-
+      La tasa {tipo_tasa} de {tasa}% anual supera la tasa máxima convencional de
+      {tmc}% vigente al {fecha_pacto}. Por ley el interés se reduce al corriente
+      ({corriente}% anual). {detalle}
 
   - id: R07
     nombre: Bloqueo de acuerdo

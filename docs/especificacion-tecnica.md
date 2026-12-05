@@ -12,17 +12,18 @@ Contrato de datos, motor de reglas y agente de voz. Es la fuente única para bac
   "plata_defendida_clp": 412000 }
 
 // Deuda (salida de Mistral OCR con document_annotation_format)
-{ "id":"deu_01", "acreedor":"Banco X", "rut_acreedor":"97.000.000-0", "cobrador":"Cobranzas Y SpA", "rut_cobrador":"76.000.000-1",
+{ "id":"deu_01", "operacion":"PAG-0045821", "acreedor":"Banco X", "rut_acreedor":"97.000.000-3", "cobrador":"Cobranzas Y SpA", "rut_cobrador":"76.000.000-0",
   "tipo":"pagare|tarjeta|credito_consumo|otro", "monto_capital_clp":1000000,
   "gastos_cobranza_cobrados_clp":150000, "dias_atraso_cobro_gastos":45, "fecha_vencimiento":"2025-10-20",
   "reconocimientos":[{"fecha":"2026-03-01","medio":"whatsapp"}],
   "demanda_notificada":false, "fecha_demanda_notificada":null,
+  "tasa_interes_anual_pct":null, "tasa_moratoria_anual_pct":null, "fecha_pacto":null, "intereses_cobrados_clp":null,
   "contactos":[{"fecha_hora":"2026-12-01T21:30:00-03:00","medio":"llamada|visita|whatsapp|sms|email|otro","fuente":"captura_01.png"}],
   "fuente":{"archivo":"cmf.pdf","pagina":2,"confianza":0.93} }
 
 // Hallazgo
 { "id":"hal_01", "deuda_id":"deu_01", "regla":"R02",
-  "salida":"posiblemente_prescrita|requiere_revision|gastos_excesivos|gastos_improcedentes|infraccion_cobranza",
+  "salida":"posiblemente_prescrita|requiere_revision|gastos_excesivos|gastos_improcedentes|infraccion_cobranza|intereses_excesivos",
   "articulo":{"norma":"Ley 19496","art":"37","croma_id":"..."},
   "severidad":"alta|media|baja", "monto_recalculado_clp":71910,
   "exceso_clp":78090, "texto":"...", "requiere_revision":false }
@@ -42,7 +43,7 @@ Contrato de datos, motor de reglas y agente de voz. Es la fuente única para bac
   "actor":"sistema|agente_llm|agente_voz|usuario", "payload":{}, "trace_id":"..." }
 ```
 
-Campos agregados el 5 dic (los usan las reglas): `rut_cobrador` (R08), `dias_atraso_cobro_gastos` (R03), `contactos` (R04 y R05), `fecha_demanda_notificada` (una demanda notificada después del plazo no interrumpe), `salida` en el hallazgo, `techo_clp` y estado `nuevo` en el caso. Implementación y endpoints: `backend/README.md`; ejemplo completo: `fixtures/caso_ejemplo.json`.
+Campos agregados el 5 dic (los usan las reglas): `rut_cobrador` (R08), `dias_atraso_cobro_gastos` (R03), `contactos` (R04 y R05), `fecha_demanda_notificada` (una demanda notificada después del plazo no interrumpe), `salida` en el hallazgo, `techo_clp` y estado `nuevo` en el caso. Después: `operacion` y los campos de tasas de R09 (`tasa_interes_anual_pct`, `tasa_moratoria_anual_pct`, `fecha_pacto`, `intereses_cobrados_clp`). Decisiones y su porqué: `docs/decisiones-renato.md`. Implementación y endpoints: `backend/README.md`; ejemplo completo: `fixtures/caso_ejemplo.json`.
 
 ## 2. Motor de reglas
 
@@ -95,7 +96,7 @@ Límite semanal verificado ([Carey](https://www.carey.cl/ml/newsalert/405_nueva-
 
 ## 2c. Bandeja del estudio
 
-`GET /api/estudio/casos` lista todos los casos con: deudas posiblemente prescritas, plazos que vencen pronto, interrupciones detectadas (R01b) y plata en juego. Es el diferencial: un estudio no revisa 100 informes a mano.
+`GET /api/estudio/casos` lista todos los casos con: deudas posiblemente prescritas, plazos que vencen pronto, interrupciones detectadas (R01b) y plata en juego. Implementado: forma de cada fila en `ResumenCaso` (`backend/app/modelos.py`). Es el diferencial: un estudio no revisa 100 informes a mano.
 
 ## 3. Integraciones
 

@@ -6,6 +6,7 @@ Docs interactivas: http://localhost:8000/docs
 
 from __future__ import annotations
 
+import hmac
 import json
 import os
 import uuid
@@ -14,7 +15,7 @@ from datetime import date
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, Header, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -33,11 +34,18 @@ from app.modelos import (
     OfertaIn,
     Pago,
     PagoIn,
+    ResumenCaso,
     Validacion,
 )
 
 RUTA_MOCK = Path(__file__).resolve().parents[2] / "fixtures" / "ocr_mock.json"
 FECHA_DEMO = "2026-12-06"
+
+# Seguridad mínima para el demo (ver docs/decisiones-renato.md, sección Seguridad):
+# - MODO_DEMO=1 habilita seed, reinicio y la confirmación simulada de pagos. Por defecto apagado.
+# - API_KEY: si está definida, toda ruta salvo /api/salud exige el header X-Api-Key.
+MODO_DEMO = os.getenv("MODO_DEMO", "0") == "1"
+API_KEY = os.getenv("API_KEY")
 
 
 def sembrar_demo() -> Caso:
@@ -50,17 +58,34 @@ def sembrar_demo() -> Caso:
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    if os.getenv("SEMBRAR_DEMO", "1") == "1":
+    if MODO_DEMO:
         sembrar_demo()
     yield
 
 
-app = FastAPI(title="Defensor de Deudas API", version="0.1.0", lifespan=lifespan)
+def requiere_api_key(request: Request, x_api_key: Annotated[str | None, Header()] = None) -> None:
+    if API_KEY is None or request.url.path == "/api/salud":
+        return
+    if x_api_key is None or not hmac.compare_digest(x_api_key, API_KEY):
+        raise HTTPException(status_code=401, detail="Falta o es incorrecto el header X-Api-Key")
+
+
+def solo_demo() -> None:
+    if not MODO_DEMO:
+        raise HTTPException(status_code=404, detail="Solo disponible con MODO_DEMO=1")
+
+
+app = FastAPI(
+    title="Defensor de Deudas API",
+    version="0.2.0",
+    lifespan=lifespan,
+    dependencies=[Depends(requiere_api_key)],
+)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=os.getenv("CORS_ORIGINS", "*").split(","),
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=os.getenv("CORS_ORIGINS", "http://localhost:3000").split(","),
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type", "X-Api-Key", "X-Trace-Id"],
 )
 
 
@@ -156,10 +181,19 @@ def crear_pago(caso_id: str, datos: PagoIn, trace_id: Trace) -> Pago:
     return casos.crear_pago(store, store.caso(caso_id), datos, trace_id)
 
 
-@app.post("/api/casos/{caso_id}/pagos/{pago_id}/simular-confirmacion")
+@app.post("/api/casos/{caso_id}/pagos/{pago_id}/simular-confirmacion", dependencies=[Depends(solo_demo)])
 def simular_confirmacion(caso_id: str, pago_id: str, trace_id: Trace, exito: bool = True) -> Pago:
     """MOCK mientras no está el webhook de Payku: marca el pago como pagado o fallido."""
     return casos.confirmar_pago(store, store.caso(caso_id), pago_id, trace_id, exito)
+
+
+# --- Bandeja del estudio -----------------------------------------------------
+
+
+@app.get("/api/estudio/casos")
+def bandeja_estudio(dias_alerta: int = 90) -> list[ResumenCaso]:
+    """Todos los casos con prescritas, plazos por vencer, interrupciones (R01b) y plata en juego."""
+    return casos.bandeja(store, dias_alerta=dias_alerta)
 
 
 # --- Línea de tiempo ---------------------------------------------------------
@@ -173,7 +207,7 @@ def timeline(caso_id: str) -> list[Evento]:
 # --- Demo --------------------------------------------------------------------
 
 
-@app.post("/api/demo/reiniciar")
+@app.post("/api/demo/reiniciar", dependencies=[Depends(solo_demo)])
 def reiniciar_demo() -> CasoCompleto:
     """Borra todo y vuelve a cargar el caso simulado (queda como cas_01)."""
     store.reiniciar()

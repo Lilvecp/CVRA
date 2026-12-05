@@ -13,8 +13,8 @@ Las marcadas con ⚠ están pendientes de confirmar con el equipo o con LeyChile
 | D03 | Estado **en memoria** (`app/eventos/store.py`) | Suficiente para el demo; la persistencia es del bloque 23:30. Al reiniciar el servidor se pierde todo menos el caso de demo |
 | D04 | IDs legibles y correlativos: `cas_01`, `deu_01`, `hal_01`, `acu_01`, `pag_01`, `evt_01` | Se leen bien en el panel y en el pitch |
 | D05 | Lógica del caso en `app/casos.py`; `main.py` solo expone HTTP | La API, el seed y (después) las tools de voz usan las mismas funciones |
-| D06 | CORS abierto (`*`) por defecto, configurable con `CORS_ORIGINS` | Que el front de Camilo funcione sin pelear con CORS |
-| D07 | Al arrancar se carga `fixtures/ocr_mock.json` como `cas_01` ya diagnosticado, con fecha fija 2026-12-06. `POST /api/demo/reiniciar` lo deja limpio | Camilo y Andy pueden trabajar desde el minuto uno sin OCR ni claves |
+| D06 | CORS solo para `http://localhost:3000` por defecto; en Vercel se define `CORS_ORIGINS` con el dominio del front. Solo GET y POST | *Cambiado el 5 dic* tras la revisión de seguridad: antes era `*` |
+| D07 | Con `MODO_DEMO=1` (lo pone `make api`) se carga `fixtures/ocr_mock.json` como `cas_01` ya diagnosticado, con fecha fija 2026-12-06, y se habilitan `POST /api/demo/reiniciar` y la confirmación simulada de pagos. Sin esa variable esos endpoints responden 404 | Camilo y Andy trabajan sin OCR ni claves, pero un despliegue no deja borrar casos ni marcar pagos como pagados por accidente |
 | D08 | Errores: 404 no existe, 400 petición inválida, 422 rechazado por una regla (incluye `validacion` con los motivos) | El front distingue "pediste mal" de "la ley no lo permite" |
 | D09 | Header opcional `X-Trace-Id`; si no viene se genera uno | Seguir una operación completa en la línea de tiempo |
 
@@ -24,13 +24,15 @@ Las reglas necesitaban datos que el contrato original no tenía. Ya están en la
 
 | # | Campo | Para qué |
 | --- | --- | --- |
-| D10 | `Deuda.contactos[]` (`fecha_hora`, `medio`, `fuente`) | R04 y R05. **Andy debe sacarlos de las capturas** |
+| D10 | `Deuda.contactos[]` (`fecha_hora`, `medio`: llamada, visita, whatsapp, sms, email u otro; `fuente`) | R04 y R05. **Andy debe sacarlos de las capturas**, también los mensajes |
 | D11 | `Deuda.dias_atraso_cobro_gastos` | R03. Si viene vacío, R03 no se evalúa |
 | D12 | `Deuda.rut_cobrador` | R08: se puede pagar al acreedor o al cobrador del informe |
 | D13 | `Deuda.fecha_demanda_notificada` | Saber si la demanda llegó antes o después del plazo (D18) |
 | D14 | `Hallazgo.salida` (`posiblemente_prescrita`, `requiere_revision`, `gastos_excesivos`, `gastos_improcedentes`, `infraccion_cobranza`) | El front pinta la tarjeta sin tener que interpretar el id de la regla |
 | D15 | `Caso.techo_clp`, `Caso.acuerdos[]`, `Caso.pagos[]` y estado `nuevo` | El techo es el mandato del usuario; `nuevo` es antes del diagnóstico |
 | D16 | Eventos nuevos: `caso_creado` y `oferta_validada` | Que la línea de tiempo muestre todo el recorrido |
+| D38 | `Deuda.operacion` (número de operación del informe) | Las plantillas de carta, demanda y reclamo lo usan |
+| D39 | `Deuda.tasa_interes_anual_pct`, `tasa_moratoria_anual_pct`, `fecha_pacto`, `intereses_cobrados_clp` y salida `intereses_excesivos` | R09. **Andy debe sacarlos del contrato o la liquidación si aparecen**; si faltan, R09 no se evalúa |
 
 ## Motor de reglas
 
@@ -43,10 +45,15 @@ Las reglas necesitaban datos que el contrato original no tenía. Ya están en la
 | D21 | R06 con reconocimiento posterior agrega `requiere_revision` | Mismo criterio que R01b |
 | D22 | R03 tiene prioridad sobre R02: si los gastos se cobraron antes de 20 días, el recalculado es $0 y R02 no se evalúa | Si no corresponde cobrar gastos, no tiene sentido calcular su tope |
 | D23 | Tope de R02 con `Decimal` y redondeo al peso al final | Calza exacto con los casos 9, 10 y 11 |
-| D24 | ⚠ R04: "semana" = semana calendario de lunes a domingo; solo cuentan llamadas y visitas | Confirmar redacción de la Ley 21.320 en LeyChile (vía Croma) |
-| D25 | ⚠ R05: contacto permitido de lunes a sábado, 08:00 a 20:00 (20:00 ya es infracción), hora de Chile; aplica a todos los medios | Confirmar en LeyChile. Las horas en UTC se convierten a Chile; sin zona se asume Chile |
+| D24 | R04: "semana" = semana calendario de lunes a domingo. Máximo 1 llamada o visita; por otros medios (whatsapp, sms, email, otro) máximo 2, y entre dos de ellas al menos 2 días calendario (lunes y miércoles sí; lunes y martes no). Llamadas y mensajes se cuentan por separado | Límite verificado por el equipo (Carey, Ley 21.320). Lo de "semana calendario" y "días calendario" es interpretación mía |
+| D25 | R05: contacto permitido de lunes a sábado, 08:00 a 20:00 (20:00 ya es infracción), hora de Chile, **sin feriados**; aplica a todos los medios | Horario de la cartilla oficial (la ley solo dice "días u horas inhábiles"). Las horas en UTC se convierten a Chile; sin zona se asume Chile |
+| D40 | ⚠ Feriados en `backend/config/feriados.json` (2025 fijos y 2026 completos) | Los armé yo: **verificar contra el calendario oficial** antes del demo. Ojo: el 8 de diciembre es feriado, cualquier contacto ese día es R05 |
 | D26 | UF fija en $39.700 (`backend/config/uf.json`) | Supuesto de la especificación |
 | D27 | Fecha de referencia configurable con `FECHA_REFERENCIA` | Tests y demo deterministas |
+| D41 | ⚠ R09 compara la tasa pactada y la moratoria contra la TMC del período que cubre `fecha_pacto` y del tramo de monto en UF (`backend/config/tmc.json`). **La tabla está vacía a propósito**: sin datos reales de la CMF, R09 no se dispara | No inventar tasas. Hay que cargar la tabla histórica de la CMF (operaciones no reajustables en pesos, 90 días o más) |
+| D42 | R09: el interés en exceso se reduce al **corriente** = TMC / 1,5 (arts. 6 y 8 Ley 18.010). Si viene `intereses_cobrados_clp`, exceso estimado = cobrados × (1 − corriente / tasa pactada) | Estimación proporcional (misma base y período), y el texto lo dice. Con la tasa moratoria no se estima el exceso: los intereses cobrados no separan la parte moratoria |
+| D43 | El tramo de la TMC se elige con el capital en UF usando la UF fija, no la del día del pacto | Simplificación del demo; en producción, la UF de la fecha del pacto |
+| D44 | El anatocismo (interés sobre interés) no es regla propia | Es legal por defecto (art. 9 Ley 18.010); lo ilegal es superar la TMC, y eso lo detecta R09 |
 
 ## Acuerdos (R07)
 
@@ -61,16 +68,34 @@ Las reglas necesitaban datos que el contrato original no tenía. Ya están en la
 
 | # | Decisión | Por qué |
 | --- | --- | --- |
-| D32 | R08 compara el RUT de destino (normalizado, sin puntos ni guion) contra `rut_acreedor` y `rut_cobrador` | El informe CMF no trae cuentas bancarias; el RUT es lo verificable |
+| D32 | R08 valida formato y dígito verificador (módulo 11) del RUT de destino y lo compara como (cuerpo, dígito) contra `rut_acreedor` y `rut_cobrador`. Un RUT con dígito inválido o caracteres extraños se rechaza | El informe CMF no trae cuentas bancarias; el RUT es lo verificable. *Endurecido el 5 dic*: antes se borraban los caracteres no numéricos y `97.000.000-3abc` pasaba |
 | D33 | ⚠ Comisión de Defensor en el split = $0 (`COMISION_PLATAFORMA_CLP`) | El README dice que el deudor no le paga a Defensor (modelo B2B). Si Valentin quiere mostrar una comisión en la animación, se cambia la variable |
 | D34 | Con cuotas, el pago que se crea es el de la primera cuota (redondeada hacia arriba) | Payku cobra un monto por transacción |
 | D35 | Payku es un **mock** por ahora (`payku_tx = mock_pag_XX`) y `POST .../simular-confirmacion` hace de webhook | Payku real lo integra Camilo (22:00); el front puede probar el flujo completo antes |
+
+## Bandeja del estudio
+
+| # | Decisión | Por qué |
+| --- | --- | --- |
+| D45 | `GET /api/estudio/casos?dias_alerta=90`: por caso, deudas, posiblemente prescritas, interrupciones R01b, plazos por vencer, plata en juego y plata defendida | Es el diferencial que salió de la entrevista al abogado |
+| D46 | "Plazo por vencer" = fecha desde la que la deuda podría estar posiblemente prescrita (pagaré 1 año, civil 3 años por la ejecutiva) dentro de los próximos `dias_alerta` días; sin plazo si hubo demanda notificada | Le dice al estudio qué casos conviene esperar o preparar |
+| D47 | "Plata en juego" = capital + gastos cobrados de todas las deudas del caso | Lo que el cobrador pide hoy; la plata defendida es lo que se puede bajar |
 
 ## Plata defendida
 
 | # | Decisión | Por qué |
 | --- | --- | --- |
 | D36 | Suma del exceso de gastos (R02, R03) + capital de las deudas posiblemente prescritas de severidad alta y sin revisión pendiente | No inflar la cifra del pitch: una R06 media o una R01b todavía podrían cobrarse |
+
+## Seguridad (revisión automática del 5 dic)
+
+| # | Decisión | Por qué |
+| --- | --- | --- |
+| D48 | **Sin autenticación de usuarios** en el demo. Si se define `API_KEY`, toda ruta salvo `/api/salud` exige el header `X-Api-Key` | ⚠ Es una hackathon con estado en memoria. **Antes de subir el informe CMF real de alguien a un despliegue público, definir `API_KEY`** (llamar a la API desde el servidor de Next.js, no desde el navegador). Login y dueño por caso quedan fuera del demo |
+| D49 | Los IDs siguen siendo correlativos (`cas_01`) | Se leen bien en el demo; con `API_KEY` puesta no se pueden recorrer desde afuera. Cambiar a IDs aleatorios si hay usuarios reales |
+| D50 | R07 **falla cerrado**: una deuda que no pasó por el diagnóstico no se puede validar ni acordar (400) | Si se cargaban deudas después del diagnóstico, no tenían hallazgos y R07 las aprobaba a ciegas, aunque estuvieran posiblemente prescritas |
+| D51 | En los eventos de bloqueo R08 el RUT de destino se guarda enmascarado (`***222-6`) | La línea de tiempo se muestra en el panel y se exporta |
+| D52 | La confirmación de pago simulada solo existe con `MODO_DEMO=1` (D07). La real debe verificar con `GET /api/transaction/{id}` de Payku y la firma del webhook, nunca un flag del cliente | Que nadie marque un pago como pagado desde afuera |
 
 ## Lenguaje
 
@@ -80,6 +105,7 @@ Las reglas necesitaban datos que el contrato original no tenía. Ya están en la
 
 ## Pendiente de mi parte
 
+- Cargar la tabla real de TMC de la CMF (D41) y verificar los feriados (D40).
 - Validación de acuerdos como tools de voz (`/api/voz/...`) y webhook de Payku real: bloque 23:30.
 - Persistencia del estado del caso.
 - 100 casos sintéticos, GitHub Actions, `make demo`, test de la firma de Payku: bloque 06:00.

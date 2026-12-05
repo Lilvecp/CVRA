@@ -10,7 +10,7 @@ make api     # http://localhost:8000  (docs interactivas en /docs)
 make test    # 12 casos de la especificación + R06, R07, R08 + flujo HTTP
 ```
 
-Al arrancar se carga el caso simulado `fixtures/ocr_mock.json` como `cas_01`, ya diagnosticado.
+Con `make api` (que pone `MODO_DEMO=1`) se carga el caso simulado `fixtures/ocr_mock.json` como `cas_01`, ya diagnosticado.
 `POST /api/demo/reiniciar` lo vuelve a dejar limpio. El JSON completo de ejemplo está en
 `fixtures/caso_ejemplo.json`.
 
@@ -27,11 +27,12 @@ Al arrancar se carga el caso simulado `fixtures/ocr_mock.json` como `cas_01`, ya
 | POST | `/api/casos/{id}/ofertas/validar` | R07: `{deuda_id?, monto_clp, cuotas}` → `{ok, motivos, techo_clp}` |
 | POST | `/api/casos/{id}/acuerdos` | Revalida con R07 y registra; 422 si se rechaza |
 | POST | `/api/casos/{id}/pagos` | R08 sobre `beneficiario_rut`; crea el pago (Payku mock por ahora) |
-| POST | `/api/casos/{id}/pagos/{pago_id}/simular-confirmacion` | MOCK del webhook de Payku |
+| POST | `/api/casos/{id}/pagos/{pago_id}/simular-confirmacion` | MOCK del webhook de Payku (solo `MODO_DEMO=1`) |
 | GET | `/api/casos/{id}/timeline` | Línea de tiempo con `trace_id` |
-| POST | `/api/demo/reiniciar` | Vuelve al caso simulado |
+| GET | `/api/estudio/casos?dias_alerta=90` | Bandeja del estudio: prescritas, R01b, plazos por vencer, plata en juego |
+| POST | `/api/demo/reiniciar` | Vuelve al caso simulado (solo `MODO_DEMO=1`) |
 
-Errores: 404 no existe, 400 petición inválida, 422 rechazado por una regla (trae `validacion`).
+Errores: 401 falta `X-Api-Key` (si hay `API_KEY`), 404 no existe, 400 petición inválida, 422 rechazado por una regla (trae `validacion`).
 Header opcional `X-Trace-Id` para seguir una operación en la línea de tiempo.
 
 ## Variables
@@ -39,8 +40,9 @@ Header opcional `X-Trace-Id` para seguir una operación en la línea de tiempo.
 | Variable | Default | Uso |
 | --- | --- | --- |
 | `FECHA_REFERENCIA` | hoy (Chile) | Fecha fija para el motor (`2026-12-06`) |
-| `SEMBRAR_DEMO` | `1` | Cargar el caso simulado al arrancar |
+| `MODO_DEMO` | `0` (`make api` pone `1`) | Caso simulado al arrancar, reinicio y pago simulado |
+| `API_KEY` | sin definir | Si se define, exige el header `X-Api-Key`. **Obligatorio en un despliegue con datos reales** |
 | `COMISION_PLATAFORMA_CLP` | `0` | Parte de Defensor en el split (modelo B2B: 0) |
-| `CORS_ORIGINS` | `*` | Orígenes permitidos para el front |
+| `CORS_ORIGINS` | `http://localhost:3000` | Orígenes permitidos para el front, separados por coma |
 
-Las reglas (plazos, topes, normas, textos) se editan en `app/reglas/reglas.yaml`; la UF en `config/uf.json`.
+Las reglas (plazos, topes, normas, textos) se editan en `app/reglas/reglas.yaml`; la UF en `config/uf.json`, los feriados en `config/feriados.json` y la TMC de R09 en `config/tmc.json` (vacía hasta cargar los datos de la CMF).

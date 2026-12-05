@@ -5,9 +5,9 @@
   "deudas": [
     {
       "acreedor": "Banco Ejemplo",
-      "rut_acreedor": "97.000.000-0",
+      "rut_acreedor": "97.000.000-3",
       "cobrador": "Cobranzas Ejemplo SpA",
-      "rut_cobrador": "76.000.000-1",
+      "rut_cobrador": "76.000.000-0",
       "tipo": "tarjeta",
       "monto_capital_clp": 1000000,
       "gastos_cobranza_cobrados_clp": 150000,
@@ -24,9 +24,9 @@
     },
     {
       "acreedor": "Financiera Ejemplo",
-      "rut_acreedor": "96.000.000-2",
+      "rut_acreedor": "96.000.000-5",
       "cobrador": "Recuperaciones Ejemplo Ltda",
-      "rut_cobrador": "77.000.000-3",
+      "rut_cobrador": "77.000.000-9",
       "tipo": "pagare",
       "monto_capital_clp": 850000,
       "gastos_cobranza_cobrados_clp": 0,
@@ -38,7 +38,7 @@
     },
     {
       "acreedor": "Retail Ejemplo",
-      "rut_acreedor": "99.000.000-4",
+      "rut_acreedor": "99.000.000-K",
       "cobrador": null,
       "rut_cobrador": null,
       "tipo": "credito_consumo",
