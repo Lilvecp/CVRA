@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% from "macros.html" import bloque_cita %}
+{% block titulo %}Borrador de demanda de prescripción{% endblock %}
+{% block contenido %}
+<div class="destacado">
+  <b>BORRADOR PARA REVISIÓN DEL ABOGADO.</b> Generado a partir del informe CMF y del motor de reglas. No presentar sin
+  revisar procedimiento, tribunal competente, documentos fundantes y la vigencia de las acciones no cambiarias.
+</div>
+
+{% if revision %}
+<div class="destacado">
+  <b>Revisar antes de presentar:</b>
+  <ul>{% for r in revision %}<li>{{ r }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+<p class="meta">Procedimiento: {{ demanda.procedimiento }} · Materia: prescripción extintiva</p>
+
+<p><b>EN LO PRINCIPAL:</b> demanda declarativa de prescripción extintiva. <b>PRIMER OTROSÍ:</b> acompaña documentos.
+<b>SEGUNDO OTROSÍ:</b> patrocinio y poder.</p>
+
+<p><b>S. J. L. en lo Civil de {{ documento.ciudad }}</b> {{ demanda.tribunal_nota }}</p>
+
+<p>
+  <b>{{ cliente.nombre }}</b>, RUT <span class="num">{{ cliente.rut }}</span>, domiciliado para estos efectos en
+  {{ estudio.direccion }}, a US. respetuosamente digo:
+</p>
+
+<p>
+  Que vengo en interponer demanda declarativa de prescripción extintiva en contra de <b>{{ deuda.acreedor }}</b>{% if deuda.rut_acreedor %},
+  RUT <span class="num">{{ deuda.rut_acreedor }}</span>{% endif %}, representada legalmente por [nombre del representante legal], ambos
+  domiciliados en [domicilio del demandado], en virtud de los fundamentos de hecho y de derecho que paso a exponer:
+</p>
+
+<h2>I. Los hechos</h2>
+<ol>
+  <li>Según el informe "Conoce tu Deuda" emitido por la Comisión para el Mercado Financiero ({{ deuda.fuente }}), figura
+      a nombre del demandante una obligación con {{ deuda.acreedor }} documentada en {{ deuda.tipo_articulo }}, operación
+      {{ deuda.operacion }}, por un monto de <span class="num">{{ deuda.monto_cobrado }}</span>.</li>
+  <li>Dicha obligación se hizo exigible el <span class="num">{{ deuda.fecha_vencimiento }}</span>. Desde esa fecha han
+      transcurrido {{ deuda.tiempo_transcurrido }}.</li>
+  <li>A la fecha, al demandante no se le ha notificado demanda judicial alguna destinada al cobro de esta obligación.
+      {% if deuda.cobrador and deuda.cobrador != deuda.acreedor %}La cobranza se ha realizado solo por vía extrajudicial, a través de {{ deuda.cobrador }}.{% endif %}</li>
+  {% if not deuda.hay_reconocimiento %}<li>El demandante no ha reconocido la deuda ni renunciado a la prescripción.</li>{% endif %}
+</ol>
+
+<h2>II. El derecho</h2>
+<p>
+  La prescripción extintiva es un modo de extinguir las acciones y derechos ajenos por no haberlos ejercido durante cierto
+  lapso de tiempo (art. 2492 del Código Civil), y quien quiera aprovecharse de ella debe alegarla (art. 2493). El plazo se
+  cuenta desde que la obligación se hizo exigible (art. 2514).
+  {% if deuda.es_pagare %}Tratándose de un pagaré, las acciones cambiarias prescriben en el plazo de un año contado desde el
+  vencimiento (arts. 98 y 107 de la Ley 18.092), y la prescripción solo se interrumpe respecto del deudor a quien se le
+  notifica la demanda (art. 100).{% endif %}
+</p>
+
+{% for cita in citas %}{{ bloque_cita(cita) }}{% endfor %}
+
+<p>
+  En la especie, ha transcurrido en exceso el plazo legal sin que el acreedor haya ejercido sus acciones, por lo que estas
+  se encuentran extinguidas por prescripción.
+</p>
+
+<h2>Por tanto,</h2>
+<p>
+  en mérito de lo expuesto y de lo dispuesto en los artículos 2492, 2493, 2514 y siguientes del Código Civil{% if deuda.es_pagare %}
+  y 98 y siguientes de la Ley 18.092{% endif %}, <b>ruego a US.</b> tener por interpuesta demanda declarativa de prescripción
+  extintiva en contra de {{ deuda.acreedor }}, ya individualizada, acogerla a tramitación y, en definitiva, declarar:
+</p>
+<ol class="peticiones">
+  {% for p in demanda.peticiones %}<li>{{ p }}</li>{% endfor %}
+  <li>Que se condena en costas a la demandada.</li>
+</ol>
+
+<p><b>PRIMER OTROSÍ:</b> sírvase US. tener por acompañados los siguientes documentos:</p>
+<ol>{% for a in adjuntos %}<li>{{ a }}</li>{% endfor %}</ol>
+
+<p><b>SEGUNDO OTROSÍ:</b> sírvase US. tener presente que designo abogado patrocinante y confiero poder a
+  {{ estudio.abogado }}, de {{ estudio.nombre }}, con domicilio en {{ estudio.direccion }}, quien firma en señal de aceptación.</p>
+
+<div class="firmas">
+  <div><div class="linea-firma">{{ cliente.nombre }}<span>Demandante · RUT {{ cliente.rut }}</span></div></div>
+  <div><div class="linea-firma">{{ estudio.abogado }}<span>Abogado patrocinante · {{ estudio.nombre }}</span></div></div>
+</div>
+{% endblock %}

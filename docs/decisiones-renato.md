@@ -112,6 +112,13 @@ Las reglas necesitaban datos que el contrato original no tenía. Ya están en la
 | D61 | `verificar` de la firma Payku exige 64 caracteres hex. Los parámetros anidados se **excluyen** de la firma, como dice la documentación oficial (D59, versión de Camilo) | La versión de Camilo reemplazó mi rechazo de anidados; verifiqué su vector oficial por fuera del código con `openssl` |
 | D52 | La confirmación de pago simulada solo existe con `MODO_DEMO=1` (D07). La real debe verificar con `GET /api/transaction/{id}` de Payku y la firma del webhook, nunca un flag del cliente | Que nadie marque un pago como pagado desde afuera |
 
+## Integración con la parte de Andy (5 dic, rama `integracion/andy`, hecha por Valentin)
+
+| # | Decisión | Por qué |
+| --- | --- | --- |
+| D63 | La parte de Andy (OCR, Croma, redacción, guardia, voz) se monta en `main.py` a través de `app/puente.py`. **Una sola fuente de verdad: este store.** `POST /api/casos/desde-ocr` crea el caso aquí; los documentos y la voz trabajan sobre una copia del caso en el formato de Andy armada desde aquí; `validar_oferta` y `registrar_acuerdo` de la voz usan `casos.validar_oferta`/`registrar_acuerdo` (R07, D29, D30). Las rutas de casos de `app/agente/router.py` **no se montan** (repetían `/api/casos`, `/api/casos/{id}` y `/timeline`). El fixture de Andy pasó a `fixtures/ocr_mock_andy.json`; `fixtures/ocr_mock.json` sigue siendo el `cas_01` de D07 | Las dos ramas tenían almacén y esquema propios. Con el puente no se reescribió el código de ninguno: Andy sigue usando sus módulos y sus tests; el puente traduce `monto_recalculado_clp` (aquí, gastos recalculados; en Andy, capital + gastos), los medios de contacto (`email` ↔ `correo`) y enmascara RUT en los eventos de la guardia (D51). Los documentos generados viven en memoria (no en SQLite): se regeneran con un POST |
+| D64 | ⚠ `/api/voz/*` (salvo `/api/voz/llamadas`) y `/api/webhooks/elevenlabs` no piden `X-Api-Key` (`ruta_publica()` en `main.py`) | Los llama ElevenLabs, que no manda la key. Las tools exigen `X-Defensor-Secret` (fallan cerrado sin `VOZ_WEBHOOK_SECRET` salvo con `DEFENSOR_MOCK=1`) y el webhook verifica la firma HMAC. **Renato: revisar** |
+
 ## Lenguaje
 
 | # | Decisión | Por qué |
@@ -123,6 +130,6 @@ Las reglas necesitaban datos que el contrato original no tenía. Ya están en la
 - Agregar el certificado de febrero de 2025 a la TMC (D41) y el de diciembre de 2026 cuando se publique (~14-dic).
 - Verificar los feriados (D40).
 - Contar la prescripción desde la **exigibilidad** (consulta a la jueza): campos `clausula_aceleracion` y `fecha_primera_cuota_impaga`, con "requiere revisión" cuando hay cláusula.
-- Integrar la rama de Andy (OCR, agente, voz) con `app.casos` y el motor: hoy trae su propio almacén y esquema.
+- ~~Integrar la rama de Andy con `app.casos` y el motor~~: hecho vía `app/puente.py` (D63). Revisar D64.
 
 Si cambias una de estas decisiones, actualiza este archivo en el mismo commit.

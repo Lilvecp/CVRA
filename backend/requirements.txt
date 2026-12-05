@@ -3,3 +3,8 @@ uvicorn[standard]==0.55.0
 pydantic==2.14.4
 PyYAML==6.0.4
 tzdata==2026.6
+# Parte de Andy: OCR y Croma (httpx), .env (python-dotenv), plantillas (jinja2), subida de archivos (python-multipart)
+httpx==0.29.0
+python-dotenv
+jinja2
+python-multipart

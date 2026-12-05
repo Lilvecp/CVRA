@@ -83,9 +83,20 @@ async def lifespan(_: FastAPI):
             persistencia = None
 
 
+def ruta_publica(ruta: str) -> bool:
+    """Rutas sin X-Api-Key: salud, webhook de Payku y lo que llama ElevenLabs (D64).
+
+    Las tools de voz exigen su propio secreto (X-Defensor-Secret) y el webhook de ElevenLabs
+    verifica su firma HMAC; `/api/voz/llamadas` la usa el front y sí pide la key.
+    """
+    if ruta in RUTAS_PUBLICAS or ruta == "/api/webhooks/elevenlabs":
+        return True
+    return ruta.startswith("/api/voz/") and ruta != "/api/voz/llamadas"
+
+
 def requiere_api_key(request: Request, x_api_key: Annotated[str | None, Header()] = None) -> None:
     # El webhook de Payku no manda X-Api-Key; es seguro porque solo dispara un GET a Payku (C08).
-    if request.url.path in RUTAS_PUBLICAS or (API_KEY is None and MODO_DEMO):
+    if ruta_publica(request.url.path) or (API_KEY is None and MODO_DEMO):
         return
     if API_KEY is None:
         raise HTTPException(status_code=401, detail="API sin API_KEY configurada")
@@ -283,3 +294,15 @@ def reiniciar_demo() -> CasoCompleto:
     """Borra todo y vuelve a cargar el caso simulado (queda como cas_01)."""
     store.reiniciar()
     return casos.completo(store, sembrar_demo())
+
+
+# --- Parte de Andy: OCR, guardia, voz y documentos (vía app/puente.py, D63) ---
+
+from app import puente  # noqa: E402
+from app.guardia.router import router as guardia_router  # noqa: E402
+from app.ocr.router import router as ocr_router  # noqa: E402
+from app.voz.router import router as voz_router  # noqa: E402
+
+puente.conectar()
+for _r in (puente.router, ocr_router, guardia_router, voz_router):
+    app.include_router(_r)
