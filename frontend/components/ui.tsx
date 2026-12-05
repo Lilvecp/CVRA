@@ -1,7 +1,9 @@
 "use client";
 
+import { motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { IconoAtras } from "@/components/iconos";
 import { clp, type Tono } from "@/lib/api";
 
 // Clases completas (Tailwind no detecta clases armadas con plantillas).
@@ -13,74 +15,15 @@ export const TONO: Record<Tono, { texto: string; suave: string; punto: string; b
   defendida: { texto: "text-defendida", suave: "bg-defendidabg text-defendida", punto: "bg-defendida", borde: "border-defendida" },
 };
 
-/* ---------- Marca y navegación ---------- */
-
-export function Logo() {
-  return (
-    <svg viewBox="0 0 32 32" className="h-7 w-7 flex-none" aria-hidden="true">
-      <path d="M16 2 4 6.5v8.2c0 7.3 5 13.3 12 15.3 7-2 12-8 12-15.3V6.5L16 2Z" fill="currentColor" />
-      <path d="m10.5 16.2 3.8 3.8L21.8 12" fill="none" stroke="var(--c-defendida)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-const PASOS = ["Diagnóstico", "Acuerdo", "Pago", "Cerrado"];
-
-function Pasos({ paso }: { paso: number }) {
-  return (
-    <>
-      <ol className="hidden items-center gap-2 text-sm md:flex" aria-label="Avance del caso">
-        {PASOS.map((nombre, i) => (
-          <li key={nombre} aria-current={i === paso ? "step" : undefined} className="flex items-center gap-2">
-            {i > 0 && <span className={`h-px w-6 ${i <= paso ? "bg-texto" : "bg-linea"}`} aria-hidden="true" />}
-            <span
-              className={`grid h-6 w-6 place-items-center rounded-full text-xs font-semibold transition-colors duration-200 ${
-                i < paso ? "bg-defendida text-white" : i === paso ? "bg-acento text-acentotexto" : "bg-hundido text-suave"
-              }`}
-              aria-hidden="true"
-            >
-              {i < paso ? "✓" : i + 1}
-            </span>
-            <span className={i === paso ? "font-semibold" : "text-suave"}>
-              {nombre}
-              {i < paso && <span className="sr-only"> (listo)</span>}
-            </span>
-          </li>
-        ))}
-      </ol>
-      <p className="text-sm md:hidden">
-        <span className="text-suave">
-          Paso {paso + 1} de {PASOS.length} ·{" "}
-        </span>
-        <span className="font-semibold">{PASOS[paso]}</span>
-      </p>
-    </>
-  );
-}
-
-export function Encabezado({ paso = -1 }: { paso?: number }) {
-  return (
-    <header className="sticky top-0 z-20 border-b border-linea bg-fondo/95 backdrop-blur-sm">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-2 rounded-lg" aria-label="Defensor, ir a la bandeja">
-          <Logo />
-          <span className="text-[17px] font-semibold tracking-tight">Defensor</span>
-        </Link>
-        {paso >= 0 ? <Pasos paso={paso} /> : <span className="text-sm text-suave">Estudio demo</span>}
-      </div>
-    </header>
-  );
-}
-
 /* ---------- Acciones ---------- */
 
 type Variante = "principal" | "secundario" | "texto" | "peligro";
 
 const VARIANTE: Record<Variante, string> = {
-  principal: "bg-acento text-acentotexto hover:bg-[#1c2b57]",
-  secundario: "bg-panel text-texto ring-1 ring-inset ring-linea hover:ring-texto",
-  texto: "text-texto underline-offset-4 hover:underline !h-auto !px-0 py-1 text-left !whitespace-normal",
-  peligro: "text-ilegal ring-1 ring-inset ring-ilegal/30 hover:bg-ilegalbg",
+  principal: "bg-acento text-acentotexto hover:bg-[#252d3f]",
+  secundario: "bg-hundido text-texto hover:bg-[#e0e2e6]",
+  texto: "text-texto hover:underline underline-offset-4 !h-auto !px-0 py-1 text-left !justify-start !whitespace-normal",
+  peligro: "bg-ilegalbg text-ilegal hover:bg-[#f8dcda]",
 };
 
 export function Boton({
@@ -97,7 +40,7 @@ export function Boton({
   className?: string;
   children: React.ReactNode;
 } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  const clases = `inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold whitespace-nowrap transition-[background-color,box-shadow,opacity] duration-150 active:opacity-80 disabled:pointer-events-none disabled:opacity-50 ${VARIANTE[variante]} ${className}`;
+  const clases = `inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 text-[15px] font-medium whitespace-nowrap transition-[background-color,opacity,transform] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 ${VARIANTE[variante]} ${className}`;
   if (href && externo)
     return (
       <a href={href} target="_blank" rel="noreferrer" className={clases}>
@@ -117,20 +60,73 @@ export function Boton({
   );
 }
 
-export function Girando() {
-  return <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true" />;
+/** Acción redonda con etiqueta debajo (las de la pantalla de inicio de Revolut). */
+export function AccionRedonda({
+  icono,
+  etiqueta,
+  href,
+  onClick,
+  principal,
+  disabled,
+}: {
+  icono: React.ReactNode;
+  etiqueta: string;
+  href?: string;
+  onClick?: () => void;
+  principal?: boolean;
+  disabled?: boolean;
+}) {
+  const circulo = `grid h-12 w-12 place-items-center rounded-full transition-[background-color,transform] duration-150 group-active:scale-95 ${
+    principal ? "bg-acento text-acentotexto group-hover:bg-[#252d3f]" : "bg-panel text-texto group-hover:bg-hover"
+  }`;
+  const contenido = (
+    <>
+      <span className={circulo}>{icono}</span>
+      <span className="text-[13px] font-medium">{etiqueta}</span>
+    </>
+  );
+  const clases = "group flex w-24 flex-col items-center gap-2 rounded-2xl text-center disabled:opacity-50";
+  return href ? (
+    <Link href={href} className={clases}>
+      {contenido}
+    </Link>
+  ) : (
+    <button type="button" onClick={onClick} disabled={disabled} className={clases}>
+      {contenido}
+    </button>
+  );
+}
+
+export function Girando({ className = "h-4 w-4" }: { className?: string }) {
+  return <span className={`${className} animate-spin rounded-full border-2 border-current border-t-transparent`} aria-hidden="true" />;
 }
 
 /* ---------- Datos ---------- */
 
-export function Chip({ tono, children }: { tono: Tono; children: React.ReactNode }) {
-  return <span className={`inline-flex h-6 items-center rounded-full px-2.5 text-xs font-semibold whitespace-nowrap ${TONO[tono].suave}`}>{children}</span>;
+export function Avatar({ texto, tono = "neutro", grande }: { texto: string; tono?: Tono; grande?: boolean }) {
+  const iniciales = texto
+    .replace(/\(.*?\)/g, "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0])
+    .join("")
+    .toUpperCase();
+  return (
+    <span
+      className={`grid flex-none place-items-center rounded-full font-semibold ${TONO[tono].suave} ${grande ? "h-14 w-14 text-lg" : "h-10 w-10 text-sm"}`}
+      aria-hidden="true"
+    >
+      {iniciales}
+    </span>
+  );
 }
 
-export function Estado({ tono, children }: { tono: Tono; children: React.ReactNode }) {
+/** Señal de estado: punto y texto en el color del estado, sin relleno. */
+export function Senal({ tono, children }: { tono: Tono; children: React.ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-2 text-sm">
-      <span className={`h-2 w-2 flex-none rounded-full ${TONO[tono].punto}`} aria-hidden="true" />
+    <span className={`inline-flex items-center gap-1.5 text-sm font-medium whitespace-nowrap ${TONO[tono].texto}`}>
+      <span className={`h-1.5 w-1.5 flex-none rounded-full ${TONO[tono].punto}`} aria-hidden="true" />
       {children}
     </span>
   );
@@ -164,66 +160,101 @@ export function Contador({ valor, className = "" }: { valor: number; className?:
 /* ---------- Estructura ---------- */
 
 export function Pagina({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <main className={`mx-auto grid max-w-6xl gap-10 px-4 pt-8 pb-20 sm:px-6 sm:pt-10 ${className}`}>{children}</main>;
+  return <main className={`mx-auto grid max-w-[1280px] gap-8 px-4 pt-6 pb-16 sm:px-8 sm:pt-10 ${className}`}>{children}</main>;
 }
 
-export function Superficie({
+export function Tarjeta({
   children,
   className = "",
   as: Tag = "section",
+  ...props
 }: {
   children: React.ReactNode;
   className?: string;
-  as?: "section" | "div" | "article";
-}) {
-  return <Tag className={`rounded-3xl p-5 sm:p-6 ${/\bbg-/.test(className) ? "" : "bg-panel"} ${className}`}>{children}</Tag>;
+  as?: "section" | "div" | "article" | "aside";
+} & React.HTMLAttributes<HTMLElement>) {
+  return (
+    <Tag className={`rounded-[20px] ${/\bbg-/.test(className) ? "" : "bg-panel"} ${className}`} {...props}>
+      {children}
+    </Tag>
+  );
 }
 
-export function CabeceraCaso({ nombre, rut, id, plata }: { nombre: string; rut: string; id: string; plata: number }) {
+export function TituloSeccion({ children, accion, id }: { children: React.ReactNode; accion?: React.ReactNode; id?: string }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
-      <div className="min-w-0">
-        <Link href="/" className="inline-flex items-center gap-1 rounded text-sm text-suave hover:text-texto">
-          <span aria-hidden="true">←</span> Bandeja
-        </Link>
-        <h1 className="titulo mt-2 text-3xl sm:text-4xl">{nombre}</h1>
-        <p className="mt-1 text-sm text-suave">
-          RUT <span className="num">{rut}</span> · caso <span className="num">{id}</span>
-        </p>
+    <div className="flex items-center justify-between gap-4">
+      <h2 id={id} className="text-lg font-semibold tracking-tight">
+        {children}
+      </h2>
+      {accion}
+    </div>
+  );
+}
+
+const PASOS = ["Diagnóstico", "Acuerdo", "Pago", "Cerrado"];
+
+/** Avance del caso como barra de cuatro tramos. */
+export function Progreso({ paso }: { paso: number }) {
+  return (
+    <div aria-label={`Avance del caso: paso ${paso + 1} de 4, ${PASOS[paso]}`} role="img" className="grid grid-cols-4 gap-1.5">
+      {PASOS.map((nombre, i) => (
+        <div key={nombre} className="grid gap-2">
+          <div className="h-1 overflow-hidden rounded-full bg-hundido">
+            {i < paso && <div className="h-full w-full rounded-full bg-defendida" />}
+            {i === paso && (
+              <motion.div className="h-full rounded-full bg-texto" initial={{ width: "0%" }} animate={{ width: "100%" }} transition={{ duration: 0.45, ease: [0.2, 0.8, 0.2, 1] }} />
+            )}
+          </div>
+          <span className={`text-xs sm:text-[13px] ${i === paso ? "font-semibold text-texto" : i < paso ? "text-defendida" : "text-tenue"}`}>{nombre}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function CabeceraCaso({ nombre, rut, id, plata, paso }: { nombre: string; rut: string; id: string; plata: number; paso: number }) {
+  return (
+    <div className="grid gap-6">
+      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
+        <div className="flex min-w-0 items-center gap-4">
+          <Link href="/casos" aria-label="Volver a casos" className="grid h-10 w-10 flex-none place-items-center rounded-full bg-panel text-texto transition-colors duration-150 hover:bg-hover">
+            <IconoAtras />
+          </Link>
+          <div className="min-w-0">
+            <h1 className="truncate text-2xl font-semibold tracking-tight sm:text-[28px]">{nombre}</h1>
+            <p className="text-sm text-suave">
+              RUT <span className="num">{rut}</span> · <span className="num">{id}</span>
+            </p>
+          </div>
+        </div>
+        <div className="sm:text-right">
+          <div className="text-sm text-suave">Plata defendida</div>
+          <Contador valor={plata} className="text-[28px] leading-tight font-semibold text-defendida sm:text-[34px]" />
+        </div>
       </div>
-      <div className="sm:text-right">
-        <div className="text-sm text-suave">Plata defendida</div>
-        <Contador valor={plata} className="text-3xl font-semibold text-defendida sm:text-4xl" />
-      </div>
+      <Progreso paso={paso} />
     </div>
   );
 }
 
 /* ---------- Estados ---------- */
 
-export function Aviso({
-  tono = "ilegal",
-  titulo,
-  motivos,
-  children,
-}: {
-  tono?: Tono;
-  titulo?: string;
-  motivos?: string[];
-  children?: React.ReactNode;
-}) {
+export function Aviso({ tono = "ilegal", titulo, motivos, children }: { tono?: Tono; titulo?: string; motivos?: string[]; children?: React.ReactNode }) {
   const urgente = tono === "ilegal" || tono === "alerta";
   return (
-    <div role={urgente ? "alert" : "status"} className={`rounded-2xl px-4 py-3 text-sm ${TONO[tono].suave}`}>
-      {titulo && <p className="font-semibold">{titulo}</p>}
-      {motivos && motivos.length > 0 && (
-        <ul className="mt-1 grid gap-0.5">
-          {motivos.map((m) => (
-            <li key={m}>{m}</li>
-          ))}
-        </ul>
-      )}
-      {children}
+    <div role={urgente ? "alert" : "status"} className={`flex gap-3 rounded-2xl px-4 py-3.5 text-sm ${TONO[tono].suave}`}>
+      <span className={`mt-1.5 h-2 w-2 flex-none rounded-full ${TONO[tono].punto}`} aria-hidden="true" />
+      <div className="min-w-0">
+        {titulo && <p className="font-semibold">{titulo}</p>}
+        {motivos && motivos.length > 0 && (
+          <ul className="mt-0.5 grid gap-0.5">
+            {motivos.map((m) => (
+              <li key={m}>{m}</li>
+            ))}
+          </ul>
+        )}
+        {children}
+      </div>
     </div>
   );
 }
@@ -232,50 +263,47 @@ export function Esqueleto({ className = "" }: { className?: string }) {
   return <div className={`animate-pulse rounded-2xl bg-hundido ${className}`} />;
 }
 
-export function PantallaCargando({ paso = -1, texto = "Cargando…" }: { paso?: number; texto?: string }) {
+export function PantallaCargando({ texto = "Cargando…" }: { texto?: string }) {
   return (
-    <>
-      <Encabezado paso={paso} />
-      <Pagina>
-        <span className="sr-only" role="status">
-          {texto}
-        </span>
-        <div className="grid gap-3">
-          <Esqueleto className="h-4 w-24" />
-          <Esqueleto className="h-10 w-72" />
+    <Pagina>
+      <span className="sr-only" role="status">
+        {texto}
+      </span>
+      <div className="flex items-center gap-4">
+        <Esqueleto className="h-10 w-10 rounded-full" />
+        <div className="grid gap-2">
+          <Esqueleto className="h-6 w-56" />
+          <Esqueleto className="h-4 w-32" />
         </div>
-        <div className="grid gap-4 md:grid-cols-3">
-          <Esqueleto className="h-48" />
-          <Esqueleto className="h-48" />
-          <Esqueleto className="h-48" />
-        </div>
-      </Pagina>
-    </>
+      </div>
+      <Esqueleto className="h-1.5" />
+      <div className="grid gap-4 lg:grid-cols-[1fr_400px]">
+        <Esqueleto className="h-96 rounded-[20px]" />
+        <Esqueleto className="h-72 rounded-[20px]" />
+      </div>
+    </Pagina>
   );
 }
 
-export function PantallaError({ paso = -1, mensaje }: { paso?: number; mensaje: string }) {
+export function PantallaError({ mensaje }: { mensaje: string }) {
   return (
-    <>
-      <Encabezado paso={paso} />
-      <Pagina>
-        <div className="grid max-w-xl gap-4">
-          <h1 className="titulo text-3xl">No pudimos cargar esto</h1>
-          <Aviso titulo={mensaje}>
-            {/(503|fetch|API)/i.test(mensaje) && (
-              <p className="mt-1">
-                Revisa que la API esté corriendo (<span className="num">make api</span>) y vuelve a intentar.
-              </p>
-            )}
-          </Aviso>
-          <div className="flex gap-2">
-            <Boton onClick={() => location.reload()}>Reintentar</Boton>
-            <Boton variante="secundario" href="/">
-              Ir a la bandeja
-            </Boton>
-          </div>
+    <Pagina>
+      <Tarjeta className="grid max-w-xl gap-4 p-6">
+        <h1 className="text-2xl font-semibold tracking-tight">No pudimos cargar esto</h1>
+        <Aviso titulo={mensaje}>
+          {/(503|fetch|API)/i.test(mensaje) && (
+            <p className="mt-0.5">
+              Revisa que la API esté corriendo (<span className="num">make api</span>) y vuelve a intentar.
+            </p>
+          )}
+        </Aviso>
+        <div className="flex gap-2">
+          <Boton onClick={() => location.reload()}>Reintentar</Boton>
+          <Boton variante="secundario" href="/casos">
+            Ir a casos
+          </Boton>
         </div>
-      </Pagina>
-    </>
+      </Tarjeta>
+    </Pagina>
   );
 }

@@ -16,7 +16,8 @@ Las marcadas con ⚠ están pendientes de confirmar.
 | C18 | El acuerdo se propone desde la pantalla del caso (validar → registrar) y muestra los motivos de R07; hay botones para demostrar los bloqueos R07 (deuda posiblemente prescrita) y R08 (pago a cuenta personal) | Muestra en vivo que la IA no decide lo legal |
 | C19 | La bandeja usa `cobros_ilegales` e `intereses_sobre_tmc` (agregados a D45) para los chips y filtros | El diseño los mostraba y la API no los entregaba |
 | C20 | Las páginas con `useParams()` van dentro de `<Suspense>` (layout de `/casos/[id]`) | Next 16 lo exige; sin eso tira error en desarrollo |
-| C21 | Rediseño: superficies blancas sin bordes, montos grandes en sans (mono solo para RUT, ids y normas), botones píldora, una acción principal por pantalla. Animaciones con `motion` (patrones de motion-primitives): fondo deslizante en filtros, aparición de resultados y cambio de estado del pago, todas de 150 a 250 ms y respetando `prefers-reduced-motion`. El contador de plata defendida es el único efecto más largo (900 ms) | Referencia de calidad Revolut; menos aspecto de plantilla |
+| C21 | Diseño basado en la app web de Revolut: barra de navegación a todo el ancho (barra inferior en móvil), tarjetas blancas sobre gris, filas con avatar y monto a la derecha, estados como punto y texto de color (sin píldoras), y toda selección como barra segmentada con pastilla deslizante (resorte de ~200 ms, `motion`). Tipografía Onest y Geist Mono. Respeta `prefers-reduced-motion` | El primer rediseño seguía pareciendo plantilla; Revolut es la referencia de calidad pedida |
+| C22 | Rutas: `/` inicio (plata defendida, casos recientes, pendientes), `/casos` (lista con filtros en `?filtro=` y búsqueda) y el caso con deudas a la izquierda y la acción siguiente fija a la derecha | Cada pantalla responde qué estoy viendo y qué hago ahora |
 
 ## Payku
 

@@ -22,7 +22,8 @@ El navegador nunca llama a la API directo: todo pasa por `app/api/backend/[...ru
 
 | Ruta | Qué muestra |
 | --- | --- |
-| `/` | Bandeja del estudio: KPIs, filtros y tabla (`GET /api/estudio/casos`). Botón para cargar 99 casos simulados |
+| `/` | Inicio: plata defendida, casos recientes y pendientes del estudio (`GET /api/estudio/casos`). Botón para cargar 99 casos simulados |
+| `/casos` | Todos los casos con filtros (`?filtro=pres`, `ileg`, …) y búsqueda |
 | `/casos/[id]` | Diagnóstico por deuda con sus hallazgos y normas, propuesta de acuerdo validada por R07 y generación del pago (R08) |
 | `/casos/[id]/pago/[pagoId]` | QR real de Payku, estado que se refresca cada 3 s con `POST …/verificar`, split y bloqueos R08 |
 | `/casos/[id]/cerrado` | Resumen, pago confirmado y línea de tiempo completa del caso |

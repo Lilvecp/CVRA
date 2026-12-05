@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { Aviso, Boton, CabeceraCaso, Encabezado, Pagina, PantallaCargando, PantallaError, Superficie, TONO } from "@/components/ui";
+import { Aviso, Boton, CabeceraCaso, Pagina, PantallaCargando, PantallaError, Tarjeta, TONO } from "@/components/ui";
 import { clp, hora, type Evento, type Tono } from "@/lib/api";
 import { useCaso, vistaDeuda } from "@/lib/caso";
 
@@ -46,8 +46,8 @@ export default function CerradoPage() {
   const { id } = useParams<{ id: string }>();
   const { datos, error } = useCaso(id);
 
-  if (error) return <PantallaError paso={3} mensaje={error} />;
-  if (!datos) return <PantallaCargando paso={3} texto="Cargando el caso…" />;
+  if (error) return <PantallaError mensaje={error} />;
+  if (!datos) return <PantallaCargando texto="Cargando el caso…" />;
 
   const { caso, pagos, acuerdos } = datos;
   const pago = [...pagos].reverse().find((p) => p.estado === "success");
@@ -58,10 +58,8 @@ export default function CerradoPage() {
   const pendientes = vistas.filter((v) => v.negociable && v.deuda.id !== deuda?.id);
 
   return (
-    <>
-      <Encabezado paso={pago ? 3 : 2} />
-      <Pagina>
-        <CabeceraCaso nombre={caso.usuario.nombre ?? caso.id} rut={caso.usuario.rut} id={caso.id} plata={caso.plata_defendida_clp} />
+    <Pagina>
+        <CabeceraCaso nombre={caso.usuario.nombre ?? caso.id} rut={caso.usuario.rut} id={caso.id} plata={caso.plata_defendida_clp} paso={pago ? 3 : 2} />
 
         {!pago && (
           <div className="grid justify-items-start gap-3">
@@ -75,29 +73,29 @@ export default function CerradoPage() {
         {pago && acuerdo && deuda && (
           <section className="grid gap-6">
             <div>
-              <p className="font-medium text-defendida">✓ Deuda cerrada</p>
-              <h2 className="titulo mt-2 max-w-3xl text-3xl sm:text-5xl">
+              <p className="font-medium text-defendida">Deuda cerrada</p>
+              <h2 className="mt-2 max-w-4xl text-[32px] leading-[1.1] font-semibold tracking-tight sm:text-[48px]">
                 {deuda.acreedor} cobraba <span className="cifra text-suave line-through">{clp(deuda.monto_capital_clp + deuda.gastos_cobranza_cobrados_clp)}</span>
                 . Se cerró en <span className="cifra text-defendida">{clp(acuerdo.monto_clp)}</span>.
               </h2>
             </div>
             {(prescritas.length > 0 || pendientes.length > 0) && (
-              <div className="grid gap-px overflow-hidden rounded-3xl bg-linea sm:grid-cols-2">
+              <Tarjeta as="div" className="grid divide-y divide-linea sm:grid-cols-2 sm:divide-x sm:divide-y-0">
                 {prescritas.length > 0 && (
-                  <div className="bg-panel p-5">
+                  <div className="p-5 sm:p-6">
                     <p className="text-sm text-suave">Siguiente paso</p>
                     <p className="mt-1 font-medium">Demanda de prescripción contra {prescritas.map((v) => v.deuda.acreedor).join(" y ")}</p>
                   </div>
                 )}
                 {pendientes.length > 0 && (
-                  <div className="bg-panel p-5">
+                  <div className="p-5 sm:p-6">
                     <p className="text-sm text-suave">Queda por negociar</p>
                     <p className="mt-1 font-medium">{pendientes.map((v) => v.deuda.acreedor).join(", ")}</p>
                   </div>
                 )}
-              </div>
+              </Tarjeta>
             )}
-            <Superficie className="grid gap-3">
+            <Tarjeta className="grid gap-3 p-5 sm:p-6">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h3 className="text-lg font-semibold tracking-tight">Pago Payku</h3>
                 <span className="text-sm text-suave">
@@ -116,18 +114,18 @@ export default function CerradoPage() {
                   <div className="cifra flex flex-1 items-center justify-center bg-defendida text-white">{clp(pago.split.honorarios_estudio_clp)}</div>
                 )}
               </div>
-            </Superficie>
+            </Tarjeta>
           </section>
         )}
 
         <section className="grid gap-4" aria-labelledby="titulo-historial">
           <div>
-            <h2 id="titulo-historial" className="text-xl font-semibold tracking-tight">
+            <h2 id="titulo-historial" className="text-lg font-semibold tracking-tight">
               Historial del caso
             </h2>
             <p className="text-sm text-suave">Qué dato se leyó, qué regla se aplicó y qué se pagó, en orden.</p>
           </div>
-          <Superficie>
+          <Tarjeta className="p-5 sm:p-6">
             <ol className="grid text-sm">
               {datos.eventos.map((e, i, a) => {
                 const tono = TONO_EVENTO[e.tipo] ?? "neutro";
@@ -146,9 +144,8 @@ export default function CerradoPage() {
                 );
               })}
             </ol>
-          </Superficie>
+          </Tarjeta>
         </section>
-      </Pagina>
-    </>
+    </Pagina>
   );
 }

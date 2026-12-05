@@ -1,84 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Pestanas } from "@/components/movimiento";
-import { Boton, Chip, Contador, Encabezado, Esqueleto, Estado, Girando, Pagina, PantallaError, TONO } from "@/components/ui";
-import { api, clp, ESTADO_CASO, type ResumenCaso, type Tono } from "@/lib/api";
+import { useMemo } from "react";
+import { ListaCasos, plural, pronto, useBandeja, type IdFiltro } from "@/components/casos";
+import { IconoCaso, IconoChevron, IconoLista, IconoMas } from "@/components/iconos";
+import { AccionRedonda, Contador, Esqueleto, Girando, Pagina, PantallaError, Tarjeta, TituloSeccion, TONO } from "@/components/ui";
+import { clp, type ResumenCaso, type Tono } from "@/lib/api";
 
-type IdFiltro = "todos" | "pres" | "interr" | "pronto" | "ileg" | "tmc" | "negociando" | "pagado";
-
-const pronto = (c: ResumenCaso) => c.plazos_por_vencer.some((p) => p.dias_restantes <= 60);
-
-const FILTROS: { id: IdFiltro; nombre: string; f: (c: ResumenCaso) => boolean }[] = [
-  { id: "todos", nombre: "Todos", f: () => true },
-  { id: "pres", nombre: "Posiblemente prescritas", f: (c) => c.posiblemente_prescritas > 0 && !c.interrupciones_r01b },
-  { id: "interr", nombre: "Revisión del abogado", f: (c) => c.interrupciones_r01b > 0 },
-  { id: "pronto", nombre: "Prescriben pronto", f: pronto },
-  { id: "ileg", nombre: "Cobros ilegales", f: (c) => c.cobros_ilegales > 0 },
-  { id: "tmc", nombre: "Interés sobre tasa máxima", f: (c) => c.intereses_sobre_tmc > 0 },
-  { id: "negociando", nombre: "Negociando", f: (c) => c.estado === "negociando" || c.estado === "acordado" },
-  { id: "pagado", nombre: "Cerrados", f: (c) => c.estado === "pagado" },
-];
-
-const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
-
-function Hallazgos({ c }: { c: ResumenCaso }) {
-  if (!c.posiblemente_prescritas && !c.cobros_ilegales && !c.intereses_sobre_tmc)
-    return <span className="text-sm text-suave">Sin hallazgos</span>;
-  return (
-    <div className="flex flex-wrap gap-1.5">
-      {c.posiblemente_prescritas > 0 && <Chip tono="prescrita">{plural(c.posiblemente_prescritas, "posiblemente prescrita", "posiblemente prescritas")}</Chip>}
-      {c.cobros_ilegales > 0 && <Chip tono="ilegal">{plural(c.cobros_ilegales, "cobro ilegal", "cobros ilegales")}</Chip>}
-      {c.intereses_sobre_tmc > 0 && <Chip tono="alerta">interés sobre tasa máxima</Chip>}
-    </div>
-  );
-}
-
-function Plazo({ c }: { c: ResumenCaso }) {
-  const plazo = c.plazos_por_vencer[0];
-  if (c.interrupciones_r01b > 0) return <span className="font-medium text-alerta">Posible interrupción</span>;
-  if (c.posiblemente_prescritas > 0) return <span className="font-medium text-prescrita">Plazo cumplido</span>;
-  if (plazo)
-    return (
-      <span className={plazo.dias_restantes <= 60 ? "font-medium" : "text-suave"}>
-        Cumple en <span className="cifra">{plazo.dias_restantes}</span> días
-      </span>
-    );
-  return <span className="text-suave">—</span>;
-}
-
-export default function Bandeja() {
-  const [casos, setCasos] = useState<ResumenCaso[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [filtro, setFiltro] = useState<IdFiltro>("todos");
-  const [generando, setGenerando] = useState(false);
-
-  const cargar = useCallback(async () => {
-    try {
-      setCasos(await api<ResumenCaso[]>("/estudio/casos?dias_alerta=90"));
-      setError(null);
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  }, []);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    cargar();
-  }, [cargar]);
-
-  async function generarSinteticos() {
-    setGenerando(true);
-    try {
-      await api("/demo/sinteticos?n=99", { method: "POST" });
-      await cargar();
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setGenerando(false);
-    }
-  }
+export default function Inicio() {
+  const { casos, error, generando, generar, haySimulados } = useBandeja();
 
   const k = useMemo(() => {
     const c = casos ?? [];
@@ -86,6 +16,7 @@ export default function Bandeja() {
     return {
       total: c.length,
       plata: sum((x) => x.plata_defendida_clp),
+      enJuego: sum((x) => x.plata_en_juego_clp),
       pres: sum((x) => (x.interrupciones_r01b ? 0 : x.posiblemente_prescritas)),
       interr: c.filter((x) => x.interrupciones_r01b > 0).length,
       ileg: sum((x) => x.cobros_ilegales + x.intereses_sobre_tmc),
@@ -96,157 +27,85 @@ export default function Bandeja() {
 
   if (error && !casos) return <PantallaError mensaje={error} />;
 
-  const activo = FILTROS.find((f) => f.id === filtro)!;
-  const visibles = (casos ?? []).filter(activo.f);
-  const haySimulados = (casos ?? []).some((c) => c.simulado);
-
-  const atajos: { id: IdFiltro; n: number; tono: Tono; titulo: string; detalle: string }[] = [
+  const pendientes: { id: IdFiltro; n: number; tono: Tono; titulo: string; detalle: string }[] = [
     { id: "pres", n: k.pres, tono: "prescrita", titulo: "Deudas posiblemente prescritas", detalle: "Listas para alegar la prescripción" },
+    { id: "ileg", n: k.ileg, tono: "ilegal", titulo: "Cobros ilegales", detalle: `En ${plural(k.casosIleg, "caso", "casos")}` },
     { id: "interr", n: k.interr, tono: "alerta", titulo: "Casos para revisar", detalle: "El deudor pudo interrumpir el plazo" },
     { id: "pronto", n: k.pronto, tono: "neutro", titulo: "Prescriben en 60 días", detalle: "Avisar al cliente que no repacte" },
-    { id: "ileg", n: k.ileg, tono: "ilegal", titulo: "Cobros ilegales", detalle: `En ${plural(k.casosIleg, "caso", "casos")}` },
   ];
+  const recientes = (casos ?? []).filter((c) => !c.simulado).concat((casos ?? []).filter((c) => c.simulado)).slice(0, 6);
 
   return (
-    <>
-      <Encabezado />
-      <Pagina>
-        <section className="grid gap-6">
-          <div>
-            <p className="text-sm text-suave">{casos ? `Plata defendida en ${plural(k.total, "caso", "casos")}` : "Plata defendida"}</p>
-            {casos ? (
-              <Contador valor={k.plata} className="mt-1 block text-5xl font-semibold sm:text-7xl" />
-            ) : (
-              <Esqueleto className="mt-2 h-14 w-80 max-w-full sm:h-[72px]" />
-            )}
-            <p className="mt-3 max-w-xl text-suave">
-              Lo que tus clientes no van a pagar: deudas posiblemente prescritas y cobros que la ley no permite.
+    <Pagina>
+      <section className="grid justify-items-center gap-6 pt-4 text-center sm:pt-8">
+        <div className="grid justify-items-center gap-1">
+          <p className="text-[15px] text-suave">{casos ? `Plata defendida · ${plural(k.total, "caso", "casos")}` : "Plata defendida"}</p>
+          {casos ? (
+            <Contador valor={k.plata} className="text-[44px] leading-none font-semibold sm:text-[64px]" />
+          ) : (
+            <Esqueleto className="h-12 w-72 sm:h-16 sm:w-96" />
+          )}
+          {casos && k.enJuego > 0 && (
+            <p className="mt-2 text-sm text-suave">
+              de <span className="cifra font-medium text-texto">{clp(k.enJuego)}</span> que les cobran
             </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <Boton href="/casos/cas_01">Abrir caso demo</Boton>
-            {casos && !haySimulados && (
-              <Boton variante="secundario" onClick={generarSinteticos} disabled={generando}>
-                {generando && <Girando />}
-                {generando ? "Generando casos…" : "Cargar 99 casos simulados"}
-              </Boton>
-            )}
-          </div>
-        </section>
+          )}
+        </div>
+        <div className="flex flex-wrap justify-center gap-2 sm:gap-4">
+          <AccionRedonda principal href="/casos/cas_01" icono={<IconoCaso />} etiqueta="Caso demo" />
+          <AccionRedonda href="/casos" icono={<IconoLista />} etiqueta="Ver casos" />
+          {casos && !haySimulados && (
+            <AccionRedonda onClick={generar} disabled={generando} icono={generando ? <Girando className="h-5 w-5" /> : <IconoMas />} etiqueta={generando ? "Generando…" : "99 simulados"} />
+          )}
+        </div>
+      </section>
 
-        <section aria-label="Pendientes del estudio" className="grid grid-cols-2 gap-px overflow-hidden rounded-3xl bg-linea lg:grid-cols-4">
-          {atajos.map((a) => (
-            <button
-              key={a.id}
-              type="button"
-              onClick={() => setFiltro(a.id)}
-              aria-label={`${a.n} ${a.titulo}. Filtrar la lista`}
-              className="grid content-start gap-1 bg-panel p-5 text-left transition-colors duration-150 hover:bg-fondo focus-visible:relative focus-visible:z-10"
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <Tarjeta className="overflow-hidden" aria-labelledby="titulo-recientes">
+          <div className="px-4 pt-5 pb-2 sm:px-6">
+            <TituloSeccion
+              id="titulo-recientes"
+              accion={
+                <Link href="/casos" className="rounded-full text-sm font-medium text-suave hover:text-texto">
+                  Ver todos
+                </Link>
+              }
             >
-              {casos ? (
-                <span className={`cifra text-3xl font-semibold sm:text-4xl ${TONO[a.tono].texto}`}>{a.n}</span>
-              ) : (
-                <Esqueleto className="h-9 w-14" />
-              )}
-              <span className="font-medium">{a.titulo}</span>
-              <span className="text-sm text-suave">{a.detalle}</span>
-            </button>
-          ))}
-        </section>
-
-        <section className="grid gap-4" aria-labelledby="titulo-casos">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="titulo-casos" className="text-xl font-semibold tracking-tight">
               Casos
-            </h2>
-            {error && <span className="text-sm text-ilegal">{error}</span>}
+            </TituloSeccion>
           </div>
-          <Pestanas
-            etiqueta="Filtrar casos"
-            grupo="filtro-bandeja"
-            valor={filtro}
-            onCambio={setFiltro}
-            opciones={FILTROS.map((f) => ({ id: f.id, nombre: f.nombre, n: casos ? casos.filter(f.f).length : undefined }))}
-          />
-
-          {!casos ? (
-            <div className="grid gap-2">
+          {casos ? (
+            <ListaCasos casos={recientes} />
+          ) : (
+            <div className="grid gap-2 p-4 sm:px-6">
               {[0, 1, 2, 3].map((i) => (
-                <Esqueleto key={i} className="h-16" />
+                <Esqueleto key={i} className="h-14" />
               ))}
             </div>
-          ) : visibles.length === 0 ? (
-            <div className="grid justify-items-start gap-3 rounded-3xl bg-panel p-8">
-              <p className="font-medium">Ningún caso en «{activo.nombre}».</p>
-              <Boton variante="secundario" onClick={() => setFiltro("todos")}>
-                Ver todos los casos
-              </Boton>
-            </div>
-          ) : (
-            <div className="overflow-hidden rounded-3xl bg-panel">
-              {/* Escritorio */}
-              <table className="hidden w-full text-sm md:table">
-                <thead className="text-left text-suave">
-                  <tr className="border-b border-linea">
-                    <th className="px-6 py-3 font-medium">Cliente</th>
-                    <th className="px-3 py-3 font-medium">Hallazgos</th>
-                    <th className="px-3 py-3 font-medium">Prescripción</th>
-                    <th className="px-3 py-3 font-medium">Estado</th>
-                    <th className="px-6 py-3 text-right font-medium">Plata defendida</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-linea">
-                  {visibles.map((c) => {
-                    const [txt, tono] = ESTADO_CASO[c.estado];
-                    return (
-                      <tr key={c.caso_id} className="transition-colors duration-150 hover:bg-fondo">
-                        <td className="px-6 py-4">
-                          <Link href={`/casos/${c.caso_id}`} className="rounded font-medium hover:underline">
-                            {c.nombre ?? c.caso_id}
-                          </Link>
-                          <div className="text-xs text-suave">{plural(c.deudas, "deuda", "deudas")}</div>
-                        </td>
-                        <td className="px-3 py-4">
-                          <Hallazgos c={c} />
-                        </td>
-                        <td className="px-3 py-4">
-                          <Plazo c={c} />
-                        </td>
-                        <td className="px-3 py-4">
-                          <Estado tono={tono}>{txt}</Estado>
-                        </td>
-                        <td className={`cifra px-6 py-4 text-right text-base font-semibold ${c.plata_defendida_clp ? "text-defendida" : "text-suave"}`}>{clp(c.plata_defendida_clp)}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-              {/* Móvil */}
-              <ul className="divide-y divide-linea md:hidden">
-                {visibles.map((c) => {
-                  const [txt, tono] = ESTADO_CASO[c.estado];
-                  return (
-                    <li key={c.caso_id}>
-                      <Link href={`/casos/${c.caso_id}`} className="grid gap-2 p-4 active:bg-fondo">
-                        <div className="flex items-baseline justify-between gap-3">
-                          <span className="font-medium">{c.nombre ?? c.caso_id}</span>
-                          <span className={`cifra font-semibold ${c.plata_defendida_clp ? "text-defendida" : "text-suave"}`}>{clp(c.plata_defendida_clp)}</span>
-                        </div>
-                        <Hallazgos c={c} />
-                        <div className="flex flex-wrap justify-between gap-2 text-sm">
-                          <Estado tono={tono}>{txt}</Estado>
-                          <Plazo c={c} />
-                        </div>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
           )}
-          {haySimulados && <p className="text-sm text-suave">Los casos marcados «(simulado)» los genera la API para mostrar la vista del estudio. No son clientes reales.</p>}
-        </section>
-      </Pagina>
-    </>
+        </Tarjeta>
+
+        <Tarjeta className="overflow-hidden" aria-labelledby="titulo-pendientes">
+          <div className="px-5 pt-5 pb-2">
+            <TituloSeccion id="titulo-pendientes">Para atender</TituloSeccion>
+          </div>
+          <ul className="divide-y divide-linea">
+            {pendientes.map((p) => (
+              <li key={p.id}>
+                <Link href={`/casos?filtro=${p.id}`} className="flex items-center gap-4 px-5 py-4 transition-colors duration-150 hover:bg-hover">
+                  <span className={`cifra w-12 flex-none text-[26px] leading-none font-semibold ${TONO[p.tono].texto}`}>{casos ? p.n : "–"}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium">{p.titulo}</span>
+                    <span className="block text-sm text-suave">{p.detalle}</span>
+                  </span>
+                  <IconoChevron className="h-4 w-4 flex-none text-tenue" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Tarjeta>
+      </div>
+      {haySimulados && <p className="text-center text-sm text-tenue">99 de los casos son simulados: los genera la API para mostrar la vista del estudio.</p>}
+    </Pagina>
   );
 }

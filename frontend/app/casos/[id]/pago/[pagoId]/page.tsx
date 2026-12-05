@@ -3,8 +3,9 @@
 import { useParams } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useState } from "react";
+import { IconoCheck, IconoExterno } from "@/components/iconos";
 import { Cambio } from "@/components/movimiento";
-import { Aviso, Boton, CabeceraCaso, Encabezado, Girando, Pagina, PantallaCargando, PantallaError, Superficie } from "@/components/ui";
+import { Aviso, Avatar, Boton, CabeceraCaso, Girando, Pagina, PantallaCargando, PantallaError, Tarjeta } from "@/components/ui";
 import { api, clp, hora, type Pago } from "@/lib/api";
 import { useCaso } from "@/lib/caso";
 
@@ -43,139 +44,139 @@ export default function PagoPage() {
     }
   }
 
-  if (error) return <PantallaError paso={2} mensaje={error} />;
-  if (!datos) return <PantallaCargando paso={2} texto="Cargando el pago…" />;
-  if (!pago) return <PantallaError paso={2} mensaje={`No existe el pago ${pagoId} en este caso.`} />;
+  if (error) return <PantallaError mensaje={error} />;
+  if (!datos) return <PantallaCargando texto="Cargando el pago…" />;
+  if (!pago) return <PantallaError mensaje={`No existe el pago ${pagoId} en este caso.`} />;
 
   const { caso } = datos;
   const acuerdo = datos.acuerdos.find((a) => a.id === pago.acuerdo_id);
   const deuda = datos.deudas.find((d) => d.id === acuerdo?.deuda_id);
   const bloqueos = datos.eventos.filter((e) => e.tipo === "guardia_bloqueo" && (e.payload as { regla?: string }).regla === "R08");
   const { acreedor_clp, honorarios_estudio_clp, total_clp } = pago.split;
-  const pctAcreedor = total_clp ? (acreedor_clp / total_clp) * 100 : 100;
   const pagado = pago.estado === "success";
 
   return (
-    <>
-      <Encabezado paso={pagado ? 3 : 2} />
-      <Pagina>
-        <CabeceraCaso nombre={caso.usuario.nombre ?? caso.id} rut={caso.usuario.rut} id={caso.id} plata={caso.plata_defendida_clp} />
+    <Pagina>
+      <CabeceraCaso nombre={caso.usuario.nombre ?? caso.id} rut={caso.usuario.rut} id={caso.id} plata={caso.plata_defendida_clp} paso={pagado ? 3 : 2} />
 
-        {pagado && (
-          <Superficie className="flex flex-wrap items-center justify-between gap-4 bg-defendidabg">
-            <div>
-              <h2 className="text-lg font-semibold text-defendida">El acreedor recibió el pago</h2>
-              <p className="text-sm text-defendida">Confirmado consultando a Payku, no por un mensaje.</p>
-            </div>
-            <Boton href={`/casos/${id}/cerrado`}>Ver caso cerrado</Boton>
-          </Superficie>
-        )}
-
-        <div className="grid items-start gap-6 lg:grid-cols-[400px_1fr]">
-          <Superficie className="grid justify-items-center gap-5 text-center">
-            <div aria-live="polite" className="w-full">
-              <Cambio clave={pago.estado} className="grid justify-items-center gap-1">
-                {pago.estado === "pending" && (
-                  <span className="inline-flex items-center gap-2 text-sm font-medium text-alerta">
-                    <Girando /> Esperando el pago
-                  </span>
-                )}
-                {pagado && <span className="text-sm font-semibold text-defendida">✓ Pago confirmado por Payku</span>}
-                {pago.estado === "failed" && <span className="text-sm font-semibold text-ilegal">Pago rechazado</span>}
-              </Cambio>
-              <div className={`cifra mt-2 text-4xl font-semibold ${pagado ? "text-defendida" : ""}`}>{clp(total_clp)}</div>
-              <p className="mt-1 text-sm text-suave">a {deuda?.acreedor ?? "el acreedor"}</p>
-            </div>
-
-            {pago.url_pago ? (
-              <a
-                href={pago.url_pago}
-                target="_blank"
-                rel="noreferrer"
-                className={`rounded-2xl bg-white p-3 ring-1 ring-linea transition-opacity duration-200 ${pagado ? "opacity-30" : ""}`}
-                aria-label="Abrir el pago en Payku"
-              >
-                <QRCodeSVG value={pago.url_pago} size={208} marginSize={1} fgColor="#0f1b3d" />
-              </a>
-            ) : (
-              <div className="grid h-[232px] w-[232px] place-items-center rounded-2xl bg-fondo p-6 text-sm text-suave">
-                Pago simulado: la API corre sin tokens de Payku
-              </div>
-            )}
-
-            {pago.estado === "pending" && (
-              <div className="grid w-full gap-2">
-                <p className="text-sm text-suave">El cliente escanea el código o paga desde este equipo.</p>
-                {pago.url_pago && (
-                  <Boton variante="secundario" href={pago.url_pago} externo>
-                    Abrir pago en Payku ↗
-                  </Boton>
-                )}
-                {simulado && (
-                  <Boton variante="secundario" onClick={simularConfirmacion} disabled={simulando}>
-                    {simulando && <Girando />}
-                    Simular confirmación de Payku
-                  </Boton>
-                )}
-              </div>
-            )}
-            {errorPago && <Aviso tono="alerta" titulo="No pudimos consultar a Payku" motivos={[errorPago]} />}
-            <p className="text-xs text-suave">
-              {simulado ? "Simulado" : "Payku sandbox"} · <span className="num">{pago.payku_tx}</span>
-            </p>
-          </Superficie>
-
-          <div className="grid gap-6">
-            <Superficie className="grid gap-4">
-              <div>
-                <h2 className="text-lg font-semibold tracking-tight">A dónde va la plata</h2>
-                <p className="text-sm text-suave">Directo al acreedor. Defensor no toca la plata.</p>
-              </div>
-              <div className="flex h-12 overflow-hidden rounded-xl text-sm font-medium">
-                <div className="crece flex min-w-0 items-center gap-2 bg-acento px-4 text-acentotexto" style={{ width: `${pctAcreedor}%` }}>
-                  <span className="truncate">{deuda?.acreedor}</span>
-                  <span className="cifra ml-auto">{clp(acreedor_clp)}</span>
-                </div>
-                {honorarios_estudio_clp > 0 && (
-                  <div className="cifra flex flex-1 items-center justify-center bg-defendida text-white" title="Honorarios del estudio">
-                    {clp(honorarios_estudio_clp)}
-                  </div>
-                )}
-              </div>
-              <div className="flex flex-wrap justify-between gap-2 text-sm text-suave">
-                <span>
-                  RUT <span className="num">{deuda?.rut_acreedor}</span> según informe CMF
+      <div className="grid items-start gap-6 lg:grid-cols-[400px_minmax(0,1fr)]">
+        <Tarjeta className="grid justify-items-center gap-5 p-6 text-center">
+          <div aria-live="polite" className="grid w-full justify-items-center gap-1">
+            <Cambio clave={pago.estado} className="flex h-7 items-center">
+              {pago.estado === "pending" && (
+                <span className="inline-flex items-center gap-2 text-sm font-medium text-alerta">
+                  <Girando /> Esperando el pago
                 </span>
-                <span>{honorarios_estudio_clp > 0 ? "Incluye honorarios del estudio" : "Sin honorarios en este pago"}</span>
-              </div>
-            </Superficie>
-
-            <Superficie className="grid gap-3">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-lg font-semibold tracking-tight">Guardia anti-estafa</h2>
-                <span className="num text-xs text-defendida">R08 ok</span>
-              </div>
-              <ul className="grid gap-2 text-sm">
-                <li className="flex gap-2">
-                  <span className="text-defendida" aria-hidden="true">✓</span>El RUT de destino es el acreedor del informe CMF
-                </li>
-                <li className="flex gap-2">
-                  <span className="text-defendida" aria-hidden="true">✓</span>El pago se confirma consultando a Payku
-                </li>
-              </ul>
-              {bloqueos.map((b) => (
-                <div key={b.id} className="rounded-2xl bg-ilegalbg p-4 text-sm text-ilegal">
-                  <p className="font-semibold">Bloqueado a las {hora(b.ts).slice(0, 5)}</p>
-                  <p className="mt-0.5">
-                    Se pidió pagar al RUT <span className="num">{String((b.payload as { beneficiario_rut?: string }).beneficiario_rut)}</span>, que no es el
-                    acreedor ni el cobrador del informe CMF. No se generó el cobro.
-                  </p>
-                </div>
-              ))}
-            </Superficie>
+              )}
+              {pagado && (
+                <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-defendida">
+                  <IconoCheck className="h-4 w-4" /> Pago confirmado por Payku
+                </span>
+              )}
+              {pago.estado === "failed" && <span className="text-sm font-semibold text-ilegal">Pago rechazado</span>}
+            </Cambio>
+            <div className={`cifra text-[40px] leading-tight font-semibold ${pagado ? "text-defendida" : ""}`}>{clp(total_clp)}</div>
+            <p className="text-sm text-suave">
+              {acuerdo && acuerdo.cuotas > 1 ? `Cuota 1 de ${acuerdo.cuotas} · ` : ""}a {deuda?.acreedor ?? "el acreedor"}
+            </p>
           </div>
+
+          {pago.url_pago ? (
+            <a
+              href={pago.url_pago}
+              target="_blank"
+              rel="noreferrer"
+              className={`rounded-3xl bg-fondo p-4 transition-opacity duration-200 ${pagado ? "opacity-25" : ""}`}
+              aria-label="Abrir el pago en Payku"
+            >
+              <QRCodeSVG value={pago.url_pago} size={200} marginSize={1} fgColor="#121826" bgColor="#f2f3f5" />
+            </a>
+          ) : (
+            <div className="grid h-[232px] w-[232px] place-items-center rounded-3xl bg-fondo p-6 text-sm text-suave">Pago simulado: la API corre sin tokens de Payku</div>
+          )}
+
+          {pago.estado === "pending" && (
+            <div className="grid w-full gap-2">
+              {pago.url_pago && (
+                <Boton variante="secundario" href={pago.url_pago} externo>
+                  Abrir en Payku <IconoExterno className="h-4 w-4" />
+                </Boton>
+              )}
+              {simulado && (
+                <Boton variante="secundario" onClick={simularConfirmacion} disabled={simulando}>
+                  {simulando && <Girando />}
+                  Simular confirmación de Payku
+                </Boton>
+              )}
+            </div>
+          )}
+          {errorPago && <Aviso tono="alerta" titulo="No pudimos consultar a Payku" motivos={[errorPago]} />}
+          <p className="text-xs text-tenue">
+            {simulado ? "Simulado" : "Payku sandbox"} · <span className="num">{pago.payku_tx}</span>
+          </p>
+        </Tarjeta>
+
+        <div className="grid gap-6">
+          {pagado && (
+            <Tarjeta className="flex flex-wrap items-center justify-between gap-4 bg-defendidabg p-5 sm:p-6">
+              <div>
+                <h2 className="text-lg font-semibold text-defendida">El acreedor recibió el pago</h2>
+                <p className="text-sm text-defendida">Confirmado consultando a Payku, no por un mensaje.</p>
+              </div>
+              <Boton href={`/casos/${id}/cerrado`}>Ver caso cerrado</Boton>
+            </Tarjeta>
+          )}
+
+          <Tarjeta className="overflow-hidden">
+            <h2 className="px-5 pt-5 pb-2 text-lg font-semibold tracking-tight sm:px-6">A dónde va la plata</h2>
+            <ul className="divide-y divide-linea">
+              <li className="flex items-center gap-4 px-5 py-4 sm:px-6">
+                <Avatar texto={deuda?.acreedor ?? "Acreedor"} />
+                <div className="min-w-0 flex-1">
+                  <div className="font-medium">{deuda?.acreedor}</div>
+                  <div className="text-sm text-suave">
+                    Acreedor del informe CMF · <span className="num">{deuda?.rut_acreedor}</span>
+                  </div>
+                </div>
+                <span className="cifra font-semibold">{clp(acreedor_clp)}</span>
+              </li>
+              {honorarios_estudio_clp > 0 && (
+                <li className="flex items-center gap-4 px-5 py-4 sm:px-6">
+                  <Avatar texto="Estudio demo" tono="defendida" />
+                  <div className="flex-1 font-medium">Honorarios del estudio</div>
+                  <span className="cifra font-semibold">{clp(honorarios_estudio_clp)}</span>
+                </li>
+              )}
+            </ul>
+            <p className="border-t border-linea px-5 py-3 text-sm text-suave sm:px-6">Defensor no toca la plata: el pago va directo al acreedor.</p>
+          </Tarjeta>
+
+          <Tarjeta className="grid gap-3 p-5 sm:p-6">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-lg font-semibold tracking-tight">Guardia anti-estafa</h2>
+              <span className="num text-xs text-defendida">R08</span>
+            </div>
+            <ul className="grid gap-2 text-[15px]">
+              <li className="flex items-center gap-2.5">
+                <IconoCheck className="h-4 w-4 flex-none text-defendida" />
+                El RUT de destino es el acreedor del informe CMF
+              </li>
+              <li className="flex items-center gap-2.5">
+                <IconoCheck className="h-4 w-4 flex-none text-defendida" />
+                El pago se confirma consultando a Payku
+              </li>
+            </ul>
+            {bloqueos.map((b) => (
+              <Aviso key={b.id} titulo={`Bloqueado a las ${hora(b.ts).slice(0, 5)}`}>
+                <p className="mt-0.5">
+                  Se pidió pagar al RUT <span className="num">{String((b.payload as { beneficiario_rut?: string }).beneficiario_rut)}</span>, que no es el acreedor ni el cobrador del informe
+                  CMF. No se generó el cobro.
+                </p>
+              </Aviso>
+            ))}
+          </Tarjeta>
         </div>
-      </Pagina>
-    </>
+      </div>
+    </Pagina>
   );
 }
