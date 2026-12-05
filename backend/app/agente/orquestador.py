@@ -268,3 +268,21 @@ def documento_acuerdo(caso: Caso, acuerdo_id: str, pago: dict | None = None) -> 
     acuerdo = next(a for a in caso.acuerdos if a["id"] == acuerdo_id)
     datos = redactor.datos_acuerdo_pago(caso, acuerdo, caso.citas.get(acuerdo["deuda_id"], []), pago)
     return _guardar(caso, "acuerdo_pago", acuerdo["deuda_id"], datos, SALIDA_DIR / caso.id)
+
+
+def precalentar() -> None:
+    """Corre el caso demo una vez en segundo plano: abre conexiones y llena la caché de Croma.
+
+    Llamarlo al arrancar la app (lifespan/startup) para que el primer caso en vivo no tarde ~9 s.
+    """
+    import threading
+
+    from app.ocr.mistral_ocr import _mock
+
+    def _correr():
+        try:
+            analizar(_mock(), caso_id="cas_precalentado")
+        except Exception:  # noqa: BLE001 — precalentar nunca debe tumbar el arranque
+            pass
+
+    threading.Thread(target=_correr, daemon=True, name="precalentar").start()

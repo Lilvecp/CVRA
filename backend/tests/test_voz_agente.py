@@ -185,3 +185,10 @@ def test_redaccion_que_pierde_cifras_se_descarta(monkeypatch):
     monkeypatch.setattr(redactor, "chat_json", lambda *a, **k: {"hallazgos": [{"titulo": "T", "texto": "Se cobró de más."}]})
     out = redactor._hallazgos_redactados([{"regla": "R02", "texto": "Cobran $150.000, tope $71.910."}], "X")
     assert out[0]["texto"] == "Cobran $150.000, tope $71.910."
+
+
+def test_precalentar_no_bloquea():
+    import time
+    t = time.time()
+    orquestador.precalentar()
+    assert time.time() - t < 0.5
