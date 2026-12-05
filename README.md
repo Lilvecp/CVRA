@@ -20,6 +20,8 @@ Proyecto para Hack Infra Futuro 2026, track Fintech y Dinero (Payku).
 
 Nunca negocia deudas posiblemente prescritas, y en ellas no cobra nada.
 
+Antes de cada pago, una guardia anti-estafa con reglas fijas solo permite pagar a la cuenta del acreedor que aparece en el informe de la CMF, bloquea pagos a cuentas personales que pida un supuesto cobrador y marca texto inyectado en documentos de cobranza.
+
 ## Qué es real en el demo
 
 | Paso | Real | Simulado o controlado |
@@ -35,7 +37,7 @@ Nunca negocia deudas posiblemente prescritas, y en ellas no cobra nada.
 - [Dossier: problema, crítica, mercado y negocio](docs/dossier.md)
 - [Demo y pitch](docs/demo-y-pitch.md)
 - [Arquitectura](docs/arquitectura.md)
-- [Plan de construcción](docs/plan.md)
+- [Plan de acción por persona](docs/plan-de-accion.md) (versión visual: [docs/plan/index.html](docs/plan/index.html))
 
 ## Equipo
 

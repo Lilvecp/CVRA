@@ -1,0 +1,83 @@
+# Plan de acción
+
+Horas de Chile. Demo de punta a punta a las 04:00 del domingo; entrega domingo 13:00. Valentin y Camilo parten por lo visual y toman además Payku y los documentos; Renato y Andy llevan el núcleo del sistema.
+
+## Hitos
+
+| Hora | Hito |
+| --- | --- |
+| 19:30 | Contrato API |
+| 21:00 | Diseño 1-2 |
+| 23:30 | QR Payku |
+| 00:30 | 1ª llamada |
+| 04:00 | Demo completa |
+| 08:00 | Ensayo |
+| 11:00 | Congelar |
+| 13:00 | Entrega |
+
+## Todos juntos
+
+| Hora | Tarea | Detalle |
+| --- | --- | --- |
+| 18:00–18:30 | Kickoff y contrato de datos | Acordar el JSON del caso (deuda, regla, diagnóstico, acuerdo, pago). Repo, ramas y tokens: Payku sandbox, Mistral, Croma, ElevenLabs, Twilio. |
+| 08:00–11:00 | Tres ensayos con juez falso | 3 min de pitch + 2 min de preguntas, cronometrados. Uno hace de juez cobrador. Corregir lo que falle. |
+| 11:00–12:30 | Congelar y respaldar | Código congelado, video de respaldo grabado, README y diagrama en el repo. |
+| 12:30–13:00 | Entrega | Formulario, link del repo, link de la demo desplegada. |
+
+## Valentin: Diseño, documentos y pitch
+
+| Hora | Tarea | Detalle | Necesita | Entrega |
+| --- | --- | --- | --- | --- |
+| 18:30–19:15 | Mesas de Payku, Croma y organización | Payku: ¿marketplace activo en sandbox? ¿pago real de $1.000 en producción? Croma: endpoints de LeyChile y fallos PJUD. Organización: duración exacta del pitch. |  | Respuestas a Renato y Andy |
+| 19:15–19:45 | Documentos reales del caso | Alguien del equipo descarga su "Conoce tu Deuda" de la CMF con Clave Única. Conseguir capturas de cobranza reales (con permiso) o armarlas y anotarlo. |  | PDF y capturas a Andy |
+| 19:45–21:00 | Identidad y pantallas 1 y 2 | Nombre, logo, colores, tipografía. Pantalla 1: subir caso. Pantalla 2: diagnóstico con una tarjeta por deuda (prescrita, ilegal, recalculada, a negociar). |  | Diseño a Camilo 21:00 |
+| 21:00–22:30 | Pantallas 3, 4 y 5 | 3: llamada en vivo con transcripción y monto. 4: QR de Payku y estado del pago. 5: caso cerrado, split acreedor/Defensor y PDF del acuerdo. |  | Diseño a Camilo 22:30 |
+| 22:30–00:00 | Plantillas PDF: carta, reclamo SERNAC y acuerdo | Diseño de los 3 documentos que genera el agente, con espacios para la norma y el fallo citados. Andy los llena. |  | Plantillas a Andy 00:00 |
+| 00:00–01:30 | Deck del pitch y diagrama | 5 a 6 slides: gancho, problema, demo, negocio, cierre. Diagrama de arquitectura limpio para la slide y el README. |  |  |
+| 01:30–04:00 | Guion, QA visual y prueba de punta a punta | Guion de 3 minutos con tiempos. Revisar cada pantalla en el proyector. Estar en la prueba de las 04:00. | Demo integrada de Camilo |  |
+| 04:00–06:00 | Dormir |  |  |  |
+| 06:00–08:00 | Deck final y guion del video de respaldo | Pulir slides con capturas reales de la demo. Storyboard de 90 s del video. |  |  |
+
+## Camilo: Front y Payku
+
+| Hora | Tarea | Detalle | Necesita | Entrega |
+| --- | --- | --- | --- | --- |
+| 18:30–19:45 | Base del front | Next.js + Tailwind, layout, despliegue en Vercel, estados globales del caso. |  |  |
+| 19:45–22:00 | Pantallas 1 y 2 contra el mock | Subida con arrastrar y soltar, tabla de deudas y tarjetas de diagnóstico usando el JSON de ejemplo de Renato. | Contrato JSON de Renato 19:30 |  |
+| 22:00–23:30 | Payku sandbox | /api/maclient (acreedor), /api/maaffiliation (split), /api/transaction con marketplace, firma HMAC, webhook urlnotify. Plan B: transaction + /api/wallet/payout. | Respuesta de la mesa de Payku | QR funcionando 23:30 |
+| 23:30–01:30 | Pantallas 3 y 4 | Transcripción en vivo (polling o SSE), monto acordado grande, QR de Payku y estado del pago que cambia con el webhook. | Diseños de Valentin 22:30 |  |
+| 01:30–02:00 | Pantalla 5 y animación del split | Caso cerrado: barra que se divide entre acreedor y Defensor, descarga del PDF del acuerdo. |  |  |
+| 02:00–04:00 | Conectar a la API real | Reemplazar mocks por endpoints reales y probar el flujo completo. | API de Renato y stream de Andy | Demo integrada 04:00 |
+| 04:00–06:00 | Pulido y respaldo | Animaciones, estados de error y de carga, modo sin conexión con datos grabados. |  |  |
+| 06:00–08:00 | Dormir |  |  |  |
+
+## Renato: API y reglas
+
+| Hora | Tarea | Detalle | Necesita | Entrega |
+| --- | --- | --- | --- | --- |
+| 18:30–19:30 | Esqueleto de la API y mock | FastAPI con /caso, /diagnostico, /acuerdo, /pago y JSON de ejemplo publicado. |  | Contrato a Camilo 19:30 |
+| 19:30–22:00 | Motor de reglas con tests | Prescripción (pagaré 1 año, ejecutiva 3, ordinaria 5), DICOM 5 años, Ley 21.320 (1 llamada por semana, horario hábil), tope de gastos 9/6/3%. Cada regla devuelve su artículo. |  |  |
+| 22:00–23:30 | Diagnóstico | Unir el JSON de OCR de Andy con las reglas y devolver el diagnóstico por deuda, con artículo y monto recalculado. | JSON de OCR de Andy | Diagnóstico a Camilo |
+| 23:30–02:00 | Validación de acuerdos y estado del caso | Endpoint validar_acuerdo: rechaza cualquier acuerdo sobre una deuda posiblemente prescrita. Guardar estado del caso y recibir el webhook de Payku que integra Camilo. |  | validar_acuerdo para Andy |
+| 02:00–04:00 | Prueba de punta a punta | PDF, diagnóstico, llamada, acuerdo, pago y webhook en una sola corrida. |  | Demo integrada 04:00 |
+| 04:00–06:00 | Dormir |  |  |  |
+| 06:00–08:00 | Casos borde y README técnico | Más tests, logs visibles para el jurado, tabla de qué es real y qué es simulado. |  |  |
+
+## Andy: Agente, voz y anti-estafa
+
+| Hora | Tarea | Detalle | Necesita | Entrega |
+| --- | --- | --- | --- | --- |
+| 18:30–20:00 | OCR del informe y capturas | Mistral OCR sobre el PDF real y las capturas, salida en el JSON acordado. | PDF de Valentin 19:45 | JSON de OCR a Renato |
+| 20:00–22:00 | Agente con function calling | Mistral Large con herramientas: diagnosticar, citar_norma (Croma: LeyChile y fallos PJUD), redactar_carta, redactar_reclamo_sernac. | Respuesta de la mesa de Croma |  |
+| 22:00–00:30 | Agente de voz | ElevenLabs: se identifica como asistente de IA mandatado, avisa que graba, frases prohibidas ("reconozco la deuda"), herramienta registrar_acuerdo. Llamada saliente por Twilio a un número verificado. |  | Primera llamada real 00:30 |
+| 00:30–02:00 | Transcripción al panel | Enviar transcripción y acuerdo al backend para que Camilo los muestre en vivo. | validar_acuerdo de Renato | Stream a Camilo |
+| 02:00–04:00 | Prueba de punta a punta | Llamar a alguien del equipo haciendo de cobrador agresivo y ajustar el prompt. |  | Demo integrada 04:00 |
+| 04:00–06:00 | Dormir |  |  |  |
+| 06:00–07:00 | Guardrails y plan B de voz | Pruebas contra cobrador que presiona por reconocer la deuda. Voz por navegador (WebRTC) si falla la llamada. |  |  |
+| 07:00–08:00 | Guardia de pagos anti-estafa | Reglas fijas antes de cada pago Payku: solo a la cuenta del acreedor que aparece en el informe CMF; bloquea si un cobrador pide pagar a una cuenta personal; marca texto inyectado en documentos de cobranza. Se corta si no alcanza. | validar_acuerdo de Renato | Paso de 15 s para el demo |
+
+## Si no alcanza
+
+Se corta en este orden: guardia anti-estafa, reclamo SERNAC en PDF, split de Payku (queda payout), llamada telefónica (queda voz en navegador). Nunca se cortan las reglas de prescripción con tests ni el pago real por la API de Payku.
+
+Versión visual: [plan/index.html](plan/index.html).

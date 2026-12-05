@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan Defensor de Deudas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE work: a run sheet for a team of four on a 19-hour night
+   IDEA a transit timetable / shift board: lanes per person, stations as milestones
+   PICTURE swimlane timeline Sat 18:00 to Sun 13:00, two pairs, milestones and a live "ahora" line
+   COLOUR deep green ground band, lime-white, coral for milestones; visual pair coral-pink, system pair lime
+   TYPE Inter Tight 700 + Inter
+   LAYOUT laptop: title strip, full-width timeline, then person tabs + task list; phone: stacked, timeline scrolls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1512);--ink:light-dark(#10201c,#e8f1ec);--mute:light-dark(#4f6660,#9fb4ad);--rule:light-dark(#dfe7e4,#1f2e2a);--band:#00463c;--bandink:#f3fae6;--lime:#c9ef7a;--vis:#ff8a73;--sys:#9fe0c8;--coral:#ff6f59;--card:light-dark(#f5f8f6,#11201c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.top{background:var(--band);color:var(--bandink)}
+.wrap{max-width:1240px;margin:0 auto}
+.head{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(32px,5vw,50px);font-weight:800;text-wrap:balance}
+.sub{color:#cfe3d9;margin:10px 0 0;max-width:62ch}
+.clock{text-align:right}
+.clock b{display:block;font:800 clamp(30px,4vw,44px)/1 "Inter Tight",sans-serif;color:var(--lime);white-space:nowrap}
+.clock span{color:#cfe3d9;font-size:14px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;margin:22px 0 12px;font-size:14px;color:#cfe3d9}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px}
+.scroll{overflow-x:auto}
+.tl{position:relative;min-width:760px;padding-top:58px}
+.hours{position:absolute;inset:0 0 auto 120px;height:100%}
+.hours div{position:absolute;top:30px;bottom:0;border-left:1px solid rgba(255,255,255,.14);font-size:13px;color:#cfe3d9;padding-left:4px;white-space:nowrap}
+.ms{position:absolute;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;z-index:2}
+.ms i{width:12px;height:12px;background:var(--coral);transform:rotate(45deg);border:2px solid var(--band)}
+.ms em{font-style:normal;font-size:12px;background:var(--coral);color:#2b0c06;font-weight:600;padding:1px 6px;border-radius:4px;white-space:nowrap;margin-bottom:3px}
+.ms.alt em{transform:translateY(-22px)}
+.lane{display:grid;grid-template-columns:120px minmax(0,1fr);align-items:center;height:46px}
+.lane h3{font-size:16px;font-weight:700}
+.lane small{display:block;font:500 12px Inter,sans-serif;color:#cfe3d9;letter-spacing:0}
+.track{position:relative;height:34px}
+.bar{position:absolute;top:0;height:34px;border-radius:6px;padding:0 8px;font-size:12px;line-height:34px;color:#06201a;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid rgba(0,0,0,.18);cursor:pointer}
+.bar.vis{background:var(--vis)}.bar.sys{background:var(--sys)}.bar.all{background:var(--lime)}.bar.zz{background:repeating-linear-gradient(135deg,#2b5c52 0 6px,#244f46 6px 12px);color:#cfe3d9}
+.bar.done{opacity:.45}
+.gap{height:10px}
+.now{position:absolute;top:24px;bottom:0;width:2px;background:var(--lime);z-index:3}
+.now::after{content:"ahora";position:absolute;top:-2px;left:6px;font-size:12px;color:var(--lime);font-weight:600}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}
+.tabs button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--rule);background:transparent;color:var(--ink);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs button:focus-visible,.task input:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:32px 48px}
+.person h2{font-size:28px;font-weight:800;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.person h2 small{font:500 15px Inter,sans-serif;color:var(--mute);letter-spacing:0}
+.prog{height:8px;border-radius:4px;background:var(--rule);margin:12px 0 8px;overflow:hidden}
+.prog div{height:100%;background:var(--coral);transition:width .3s}
+.task{display:grid;grid-template-columns:96px 28px minmax(0,1fr);gap:4px 10px;padding:14px 0;border-top:1px solid var(--rule)}
+.task time{font:700 17px "Inter Tight",sans-serif;white-space:nowrap;padding-top:1px}
+.task time small{display:block;font:500 13px Inter,sans-serif;color:var(--mute)}
+.task input{width:22px;height:22px;margin:3px 0 0;accent-color:var(--coral);cursor:pointer}
+.task h4{margin:0;font-size:16px;font-weight:600;line-height:1.35}
+.task p{margin:4px 0 0;color:var(--mute);font-size:15px}
+.task.done h4{text-decoration:line-through;color:var(--mute)}
+.tag{display:inline-block;font-size:13px;font-weight:600;border-radius:4px;padding:1px 7px;margin:6px 6px 0 0}
+.tag.n{background:color-mix(in srgb,var(--coral) 22%,transparent)}
+.tag.g{background:color-mix(in srgb,var(--sys) 40%,transparent)}
+.tag.m{background:var(--lime);color:#14301f}
+.pairhead{font-size:15px;color:var(--mute);margin:0 0 6px}
+.note{font-size:14px;color:var(--mute);margin-top:28px}
+.reset{font:600 14px Inter,sans-serif;background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;min-height:44px}
+@media(max-width:600px){.task{grid-template-columns:72px 26px minmax(0,1fr)}.task time{font-size:15px}.clock{text-align:left}}
+@media(prefers-reduced-motion:reduce){.prog div{transition:none}}
+</style>
+</head>
+<body>
+<section class="band top">
+ <div class="wrap">
+  <div class="head">
+   <div>
+    <h1>Defensor de Deudas: quién hace qué hasta la entrega</h1>
+    <p class="sub">Valentin y Camilo parten por lo visual y toman además Payku y los documentos; Renato y Andy, el núcleo del sistema. Demo de punta a punta a las 04:00; entrega domingo 13:00.</p>
+   </div>
+   <div class="clock"><b id="left">—</b><span id="nowtxt">para la entrega</span></div>
+  </div>
+  <div class="legend">
+   <span><i style="background:var(--vis)"></i>Valentin y Camilo: pantallas, Payku, documentos, pitch</span>
+   <span><i style="background:var(--sys)"></i>Renato y Andy: API, reglas, agente, voz</span>
+   <span><i style="background:var(--lime)"></i>Todos juntos</span>
+   <span><i style="background:#2b5c52"></i>Dormir</span>
+   <span><i style="background:var(--coral);transform:rotate(45deg);width:11px;height:11px"></i>Hito</span>
+  </div>
+  <div class="scroll"><div class="tl" id="tl"></div></div>
+ </div>
+</section>
+<section class="band">
+ <div class="wrap">
+  <div class="tabs" id="tabs" role="group" aria-label="Filtrar por persona"></div>
+  <div class="grid" id="people"></div>
+  <p class="note">Los ticks se guardan solo en este navegador. Horas de Chile. <button class="reset" id="reset" type="button">Desmarcar todo</button></p>
+ </div>
+</section>
+<script>
+{
+const P={valentin:{n:'Valentin',r:'Diseño, documentos y pitch',k:'vis'},camilo:{n:'Camilo',r:'Front y Payku',k:'vis'},renato:{n:'Renato',r:'API y reglas',k:'sys'},andy:{n:'Andy',r:'Agente, voz y anti-estafa',k:'sys'}};
+const T=[
+['all','18:00','18:30','Kickoff y contrato de datos','Acordar el JSON del caso (deuda, regla, diagnóstico, acuerdo, pago). Repo, ramas y tokens: Payku sandbox, Mistral, Croma, ElevenLabs, Twilio.','','Desbloquea a todos'],
+['valentin','18:30','19:15','Mesas de Payku, Croma y organización','Payku: ¿marketplace activo en sandbox? ¿pago real de $1.000 en producción? Croma: endpoints de LeyChile y fallos PJUD. Organización: duración exacta del pitch.','','Respuestas a Renato y Andy'],
+['valentin','19:15','19:45','Documentos reales del caso','Alguien del equipo descarga su "Conoce tu Deuda" de la CMF con Clave Única. Conseguir capturas de cobranza reales (con permiso) o armarlas y anotarlo.','','PDF y capturas a Andy'],
+['valentin','19:45','21:00','Identidad y pantallas 1 y 2','Nombre, logo, colores, tipografía. Pantalla 1: subir caso. Pantalla 2: diagnóstico con una tarjeta por deuda (prescrita, ilegal, recalculada, a negociar).','','Diseño a Camilo 21:00'],
+['valentin','21:00','22:30','Pantallas 3, 4 y 5','3: llamada en vivo con transcripción y monto. 4: QR de Payku y estado del pago. 5: caso cerrado, split acreedor/Defensor y PDF del acuerdo.','','Diseño a Camilo 22:30'],
+['valentin','22:30','00:00','Plantillas PDF: carta, reclamo SERNAC y acuerdo','Diseño de los 3 documentos que genera el agente, con espacios para la norma y el fallo citados. Andy los llena.','','Plantillas a Andy 00:00'],
+['valentin','00:00','01:30','Deck del pitch y diagrama','5 a 6 slides: gancho, problema, demo, negocio, cierre. Diagrama de arquitectura limpio para la slide y el README.',''],
+['valentin','01:30','04:00','Guion, QA visual y prueba de punta a punta','Guion de 3 minutos con tiempos. Revisar cada pantalla en el proyector. Estar en la prueba de las 04:00.','Demo integrada de Camilo',''],
+['valentin','04:00','06:00','Dormir','',''],
+['valentin','06:00','08:00','Deck final y guion del video de respaldo','Pulir slides con capturas reales de la demo. Storyboard de 90 s del video.',''],
+['camilo','18:30','19:45','Base del front','Next.js + Tailwind, layout, despliegue en Vercel, estados globales del caso.','',''],
+['camilo','19:45','22:00','Pantallas 1 y 2 contra el mock','Subida con arrastrar y soltar, tabla de deudas y tarjetas de diagnóstico usando el JSON de ejemplo de Renato.','Contrato JSON de Renato 19:30',''],
+['camilo','22:00','23:30','Payku sandbox','/api/maclient (acreedor), /api/maaffiliation (split), /api/transaction con marketplace, firma HMAC, webhook urlnotify. Plan B: transaction + /api/wallet/payout.','Respuesta de la mesa de Payku','QR funcionando 23:30'],
+['camilo','23:30','01:30','Pantallas 3 y 4','Transcripción en vivo (polling o SSE), monto acordado grande, QR de Payku y estado del pago que cambia con el webhook.','Diseños de Valentin 22:30',''],
+['camilo','01:30','02:00','Pantalla 5 y animación del split','Caso cerrado: barra que se divide entre acreedor y Defensor, descarga del PDF del acuerdo.','',''],
+['camilo','02:00','04:00','Conectar a la API real','Reemplazar mocks por endpoints reales y probar el flujo completo.','API de Renato y stream de Andy','Demo integrada 04:00'],
+['camilo','04:00','06:00','Pulido y respaldo','Animaciones, estados de error y de carga, modo sin conexión con datos grabados.','',''],
+['camilo','06:00','08:00','Dormir','',''],
+['renato','18:30','19:30','Esqueleto de la API y mock','FastAPI con /caso, /diagnostico, /acuerdo, /pago y JSON de ejemplo publicado.','','Contrato a Camilo 19:30'],
+['renato','19:30','22:00','Motor de reglas con tests','Prescripción (pagaré 1 año, ejecutiva 3, ordinaria 5), DICOM 5 años, Ley 21.320 (1 llamada por semana, horario hábil), tope de gastos 9/6/3%. Cada regla devuelve su artículo.','',''],
+['renato','22:00','23:30','Diagnóstico','Unir el JSON de OCR de Andy con las reglas y devolver el diagnóstico por deuda, con artículo y monto recalculado.','JSON de OCR de Andy','Diagnóstico a Camilo'],
+['renato','23:30','02:00','Validación de acuerdos y estado del caso','Endpoint validar_acuerdo: rechaza cualquier acuerdo sobre una deuda posiblemente prescrita. Guardar estado del caso y recibir el webhook de Payku que integra Camilo.','','validar_acuerdo para Andy'],
+['renato','02:00','04:00','Prueba de punta a punta','PDF, diagnóstico, llamada, acuerdo, pago y webhook en una sola corrida.','','Demo integrada 04:00'],
+['renato','04:00','06:00','Dormir','',''],
+['renato','06:00','08:00','Casos borde y README técnico','Más tests, logs visibles para el jurado, tabla de qué es real y qué es simulado.',''],
+['andy','18:30','20:00','OCR del informe y capturas','Mistral OCR sobre el PDF real y las capturas, salida en el JSON acordado.','PDF de Valentin 19:45','JSON de OCR a Renato'],
+['andy','20:00','22:00','Agente con function calling','Mistral Large con herramientas: diagnosticar, citar_norma (Croma: LeyChile y fallos PJUD), redactar_carta, redactar_reclamo_sernac.','Respuesta de la mesa de Croma',''],
+['andy','22:00','00:30','Agente de voz','ElevenLabs: se identifica como asistente de IA mandatado, avisa que graba, frases prohibidas ("reconozco la deuda"), herramienta registrar_acuerdo. Llamada saliente por Twilio a un número verificado.','','Primera llamada real 00:30'],
+['andy','00:30','02:00','Transcripción al panel','Enviar transcripción y acuerdo al backend para que Camilo los muestre en vivo.','validar_acuerdo de Renato','Stream a Camilo'],
+['andy','02:00','04:00','Prueba de punta a punta','Llamar a alguien del equipo haciendo de cobrador agresivo y ajustar el prompt.','','Demo integrada 04:00'],
+['andy','04:00','06:00','Dormir','',''],
+['andy','06:00','07:00','Guardrails y plan B de voz','Pruebas contra cobrador que presiona por reconocer la deuda. Voz por navegador (WebRTC) si falla la llamada.',''],
+['andy','07:00','08:00','Guardia de pagos anti-estafa','Reglas fijas antes de cada pago Payku: solo a la cuenta del acreedor que aparece en el informe CMF; bloquea si un cobrador pide pagar a una cuenta personal; marca texto inyectado en documentos de cobranza. Se corta si no alcanza.','validar_acuerdo de Renato','Paso de 15 s para el demo'],
+['all','08:00','11:00','Tres ensayos con juez falso','3 min de pitch + 2 min de preguntas, cronometrados. Uno hace de juez cobrador. Corregir lo que falle.','','Primer ensayo 08:00'],
+['all','11:00','12:30','Congelar y respaldar','Código congelado, video de respaldo grabado, README y diagrama en el repo.','','Código congelado 11:00'],
+['all','12:30','13:00','Entrega','Formulario, link del repo, link de la demo desplegada.','','Entrega 13:00']
+];
+const MS=[['19:30','Contrato API'],['21:00','Diseño 1-2'],['23:30','QR Payku'],['00:30','1ª llamada'],['04:00','Demo completa'],['08:00','Ensayo'],['11:00','Congelar'],['13:00','Entrega']];
+const SPAN=19*60,LAB=120;
+const m=t=>{const[h,x]=t.split(':').map(Number);return(h>=18?h-18:h+6)*60+x};
+const pct=v=>(v/SPAN*100)+'%';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const id=t=>t[0]+'-'+t[1];
+let done={};try{done=JSON.parse(localStorage.getItem('dd-done')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('dd-done',JSON.stringify(done))}catch(e){}};
+let who='todos';
+const kind=t=>t[0]==='all'?'all':t[3]==='Dormir'?'zz':P[t[0]].k;
+const tl=document.getElementById('tl');
+const drawTL=()=>{
+ const hours=[];for(let i=0;i<=19;i++){const h=(18+i)%24;hours.push(`<div style="left:${pct(i*60)}">${String(h).padStart(2,'0')}:00</div>`)}
+ const ms=MS.map((x,i)=>`<div class="ms${i%2?' alt':''}" style="left:calc(${LAB}px + (100% - ${LAB}px) * ${m(x[0])/SPAN})"><em>${esc(x[0])} ${esc(x[1])}</em><i></i></div>`).join('');
+ const lane=(p)=>{const bars=T.filter(t=>t[0]===p||t[0]==='all').map(t=>`<div class="bar ${kind(t)}${done[id(t)]?' done':''}" data-p="${t[0]==='all'?'todos':p}" title="${esc(t[1]+'–'+t[2]+' '+t[3])}" style="left:${pct(m(t[1]))};width:calc(${pct(m(t[2])-m(t[1]))} - 2px)">${esc(t[3])}</div>`).join('');return `<div class="lane"><h3>${P[p].n}<small>${P[p].r}</small></h3><div class="track">${bars}</div></div>`};
+ tl.innerHTML=`<div class="hours">${hours.join('')}</div>${ms}${lane('valentin')}${lane('camilo')}<div class="gap"></div>${lane('renato')}${lane('andy')}<div class="now" id="now" hidden></div>`;
+ tick();
+};
+const tick=()=>{
+ const start=Date.UTC(2026,11,5,21,0),end=Date.UTC(2026,11,6,16,0),now=Date.now();
+ const el=document.getElementById('now');const left=end-now;
+ const L=document.getElementById('left');
+ if(left<=0){L.textContent='Entregado';document.getElementById('nowtxt').textContent='domingo 13:00'}
+ else{const h=Math.floor(left/36e5),mi=Math.floor(left%36e5/6e4);L.textContent=`${h} h ${String(mi).padStart(2,'0')} min`}
+ if(el){if(now>=start&&now<=end){el.hidden=false;el.style.left=`calc(${LAB}px + (100% - ${LAB}px) * ${(now-start)/(end-start)})`}else el.hidden=true}
+};
+const tabs=document.getElementById('tabs');
+const drawTabs=()=>{tabs.innerHTML=[['todos','Todos'],...Object.entries(P).map(([k,v])=>[k,v.n])].map(([k,n])=>`<button type="button" id="tab-${k}" data-k="${k}" aria-pressed="${who===k}">${n}</button>`).join('')};
+const ppl=document.getElementById('people');
+const drawPeople=()=>{
+ const list=who==='todos'?Object.keys(P):[who];
+ ppl.innerHTML=list.map(p=>{
+  const ts=T.filter(t=>(t[0]===p||t[0]==='all')&&t[3]!=='Dormir');
+  const n=ts.filter(t=>done[id(t)]).length;
+  const rows=T.filter(t=>t[0]===p||t[0]==='all').map(t=>{
+   const zz=t[3]==='Dormir',k=id(t);
+   return `<div class="task${done[k]?' done':''}"><time>${t[1]}<small>a ${t[2]}</small></time>${zz?'<span></span>':`<input type="checkbox" id="c-${p}-${k}" data-k="${k}" ${done[k]?'checked':''} aria-label="${esc(t[3])}">`}<div><h4>${esc(t[3])}${t[0]==='all'?' <span class="tag m">todos</span>':''}</h4>${t[4]?`<p>${esc(t[4])}</p>`:''}${t[5]?`<span class="tag n">Necesita: ${esc(t[5])}</span>`:''}${t[6]?`<span class="tag g">Entrega: ${esc(t[6])}</span>`:''}</div></div>`}).join('');
+  return `<article class="person"><h2>${P[p].n} <small>${P[p].r}</small></h2><div class="prog"><div style="width:${ts.length?n/ts.length*100:0}%"></div></div><p class="pairhead">${n} de ${ts.length} tareas hechas</p>${rows}</article>`}).join('');
+};
+tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;who=b.dataset.k;drawTabs();drawPeople()});
+tl.addEventListener('click',e=>{const b=e.target.closest('.bar');if(!b)return;who=b.dataset.p;drawTabs();drawPeople();ppl.scrollIntoView({behavior:'smooth',block:'start'})});
+ppl.addEventListener('change',e=>{const c=e.target;if(!c.dataset.k)return;if(c.checked)done[c.dataset.k]=1;else delete done[c.dataset.k];save();drawPeople();drawTL()});
+document.getElementById('reset').addEventListener('click',()=>{done={};save();drawPeople();drawTL()});
+drawTabs();drawTL();drawPeople();
+const timer=setInterval(tick,30000);
+}
+</script>
+</body>
+</html>
