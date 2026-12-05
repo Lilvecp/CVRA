@@ -1,0 +1,67 @@
+"""Endpoints del agente para el front: crear/analizar caso, ver caso, línea de tiempo y documentos.
+
+Renato los incluye en main con: app.include_router(agente_router)
+"""
+from pathlib import Path
+
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse, HTMLResponse
+
+from app.agente import casos, orquestador
+from app.ocr.mistral_ocr import _mock, leer_caso
+
+router = APIRouter(tags=["agente"])
+
+
+def _caso(caso_id: str) -> casos.Caso:
+    try:
+        return casos.obtener(caso_id)
+    except KeyError as e:
+        raise HTTPException(404, str(e)) from None
+
+
+def _vista(caso: casos.Caso) -> dict:
+    return caso.model_dump(exclude={"eventos"}) | {"plata_defendida": casos.clp(caso.plata_defendida_clp)}
+
+
+@router.post("/api/casos/demo")
+def crear_demo(caso_id: str = "cas_01"):
+    """Caso de la demo desde fixtures/ocr_mock.json, sin claves."""
+    return _vista(orquestador.analizar(_mock(), caso_id=caso_id))
+
+
+@router.post("/api/casos")
+async def crear_caso(informe: UploadFile | None = File(None), capturas: list[UploadFile] = File(default=[]),
+                     nombre: str = Form("Andrés V."), rut: str = Form("12.345.678-5"), telefono: str = Form("")):
+    ocr = leer_caso((await informe.read(), informe.filename) if informe else None,
+                    [(await c.read(), c.filename) for c in capturas])
+    return _vista(orquestador.analizar(ocr, casos.Usuario(nombre=nombre, rut=rut, telefono=telefono)))
+
+
+@router.get("/api/casos/{caso_id}")
+def ver_caso(caso_id: str):
+    return _vista(_caso(caso_id))
+
+
+@router.get("/api/casos/{caso_id}/timeline")
+def timeline(caso_id: str):
+    return [e.model_dump() for e in _caso(caso_id).eventos]
+
+
+@router.get("/api/casos/{caso_id}/documentos/{doc_id}")
+def documento(caso_id: str, doc_id: str, formato: str = "html"):
+    doc = next((d for d in _caso(caso_id).documentos if d["id"] == doc_id), None)
+    if not doc:
+        raise HTTPException(404, "Documento no existe")
+    if formato == "pdf" and doc["pdf"]:
+        return FileResponse(doc["pdf"], media_type="application/pdf")
+    return HTMLResponse(Path(doc["html"]).read_text(encoding="utf-8"))
+
+
+@router.post("/api/casos/{caso_id}/acuerdos/{acuerdo_id}/documento")
+def documento_acuerdo(caso_id: str, acuerdo_id: str, pago: dict | None = None):
+    """Lo llama el flujo Payku (Camilo) tras confirmar el pago, para emitir el acuerdo firmado."""
+    caso = _caso(caso_id)
+    if not any(a["id"] == acuerdo_id for a in caso.acuerdos):
+        raise HTTPException(404, "Acuerdo no existe")
+    return orquestador.documento_acuerdo(caso, acuerdo_id, pago)

@@ -1,0 +1,218 @@
+"""Arma los datos de cada plantilla (plantillas/*.html) desde el caso y los renderiza a HTML/PDF.
+
+Reglas que no se rompen:
+- Los hechos (montos, fechas, artículos) salen del motor de reglas y de Croma, nunca del LLM.
+- Mistral Large solo reescribe la prosa de los hallazgos del reclamo; si su texto dice "prescrita"
+  sin "posiblemente" o agrega cifras que no venían, se descarta y queda el texto determinista.
+"""
+import re
+from datetime import date
+from pathlib import Path
+
+from jinja2 import ChoiceLoader, Environment, FileSystemLoader, StrictUndefined
+
+from app.agente.casos import Caso, clp
+from app.agente.mistral import chat_json
+from app.agente.reglas_adapter import UF_CLP, tope_gastos
+from app.config import PLANTILLAS_DIR
+
+# Plantillas propias del agente (borrador de demanda) + las compartidas de plantillas/ (base, macros, cartas).
+PLANTILLAS_AGENTE = Path(__file__).parent / "plantillas"
+_env = Environment(loader=ChoiceLoader([FileSystemLoader(PLANTILLAS_AGENTE), FileSystemLoader(PLANTILLAS_DIR)]),
+                   undefined=StrictUndefined, autoescape=True)
+
+MARCA = {"nombre": "Defensor", "bajada": "La ley, de tu lado"}
+ESTUDIO = {"nombre": "Estudio Lenis & Bufadel", "abogado": "Paula Rojas",
+           "email": "casos@estudio-ejemplo.cl", "direccion": "Santiago, Chile"}
+TIPOS = {"pagare": "Pagaré", "tarjeta": "Tarjeta de crédito", "credito_consumo": "Crédito de consumo", "otro": "Otro"}
+TITULOS = {
+    "R02": "Gastos de cobranza sobre el tope legal",
+    "R03": "Gastos de cobranza cobrados antes de los 20 días de atraso",
+    "R04": "Llamadas de cobranza sobre la frecuencia permitida",
+    "R05": "Contacto de cobranza fuera del horario permitido",
+}
+
+
+def _dmy(iso: str) -> str:
+    return date.fromisoformat(iso).strftime("%d-%m-%Y")
+
+
+def _tiempo(desde_iso: str, hoy: date) -> str:
+    d = date.fromisoformat(desde_iso)
+    meses = (hoy.year - d.year) * 12 + hoy.month - d.month - (hoy.day < d.day)
+    anios, resto = divmod(max(meses, 0), 12)
+    partes = []
+    if anios:
+        partes.append(f"{anios} año{'s' if anios > 1 else ''}")
+    if resto:
+        partes.append(f"{resto} mes{'es' if resto > 1 else ''}")
+    return " y ".join(partes) or "menos de 1 mes"
+
+
+def _comun(caso: Caso, hoy: date) -> dict:
+    return {
+        "marca": MARCA,
+        "estudio": ESTUDIO,
+        "cliente": {"nombre": caso.usuario.nombre, "rut": caso.usuario.rut, "fecha_mandato": hoy.strftime("%d-%m-%Y")},
+        "documento": {"ciudad": "Santiago", "fecha": hoy.strftime("%d-%m-%Y"), "trace_id": caso.trace_id},
+        "caso": {"id": caso.id},
+    }
+
+
+def _cita_dict(c) -> dict:
+    d = c.model_dump() if hasattr(c, "model_dump") else dict(c)
+    return {k: d.get(k, "") for k in ("norma", "articulo", "rol", "texto", "fuente", "fecha_consulta", "url")}
+
+
+# ---------- datos por plantilla ----------
+
+def datos_carta_prescripcion(caso: Caso, deuda_id: str, citas: list, hoy: date | None = None) -> dict:
+    hoy = hoy or date.today()
+    d = caso.deuda(deuda_id)
+    fuente = f"Informe Conoce tu Deuda de la CMF, página {d.fuente.pagina}" if d.fuente else "Informe Conoce tu Deuda de la CMF"
+    return {**_comun(caso, hoy),
+            "deuda": {"acreedor": d.acreedor, "cobrador": d.cobrador or d.acreedor, "tipo": TIPOS.get(d.tipo, d.tipo),
+                      "operacion": d.id, "monto_cobrado": clp(d.monto_capital_clp + d.gastos_cobranza_cobrados_clp),
+                      "fecha_vencimiento": _dmy(d.fecha_vencimiento),
+                      "tiempo_transcurrido": _tiempo(d.fecha_vencimiento, hoy), "fuente": fuente},
+            "citas": [_cita_dict(c) for c in citas]}
+
+
+def _meses(desde_iso: str, hoy: date) -> int:
+    d = date.fromisoformat(desde_iso)
+    return (hoy.year - d.year) * 12 + hoy.month - d.month - (hoy.day < d.day)
+
+
+def datos_demanda_prescripcion(caso: Caso, deuda_id: str, citas: list, hoy: date | None = None) -> dict:
+    """Borrador de demanda declarativa de prescripción: el abogado alega la prescripción en juicio, no por carta.
+
+    Solo pide declarar prescritas las acciones cuyo plazo ya corrió. Lo dudoso va al recuadro "Revisar".
+    """
+    hoy = hoy or date.today()
+    d = caso.deuda(deuda_id)
+    meses = _meses(d.fecha_vencimiento, hoy)
+    es_pagare = d.tipo == "pagare"
+    peticiones, revision = [], []
+    if es_pagare and meses >= 12:
+        peticiones.append(f"Que se encuentra prescrita la acción cambiaria derivada del pagaré operación {d.id}, "
+                          f"suscrito a favor de {d.acreedor} (art. 98 de la Ley 18.092).")
+    if meses >= 36:
+        peticiones.append("Que se encuentra prescrita la acción ejecutiva para el cobro de la obligación (art. 2515 del Código Civil).")
+    if meses >= 60:
+        peticiones.append("Que se encuentra prescrita la acción ordinaria para el cobro de la obligación (art. 2515 del Código Civil).")
+        peticiones.append("Que, en consecuencia, la obligación se encuentra extinguida respecto del demandante.")
+    else:
+        revision.append(f"Han pasado {_tiempo(d.fecha_vencimiento, hoy)} desde el vencimiento: la acción ordinaria o causal "
+                        "del crédito podría subsistir (5 años, art. 2515 CC). La demanda solo pide lo ya prescrito.")
+    reconocimientos = [f"{_dmy(r.fecha)} por {r.medio}" for r in d.reconocimientos if r.fecha > d.fecha_vencimiento]
+    reconocimientos += [f"{_dmy(c.fecha)} por {c.medio}" for c in caso.contactos
+                        if c.deuda_id == d.id and getattr(c, "reconoce_deuda", False)]
+    hay_reconocimiento = bool(reconocimientos) or any(h["regla"] == "R01b" for h in caso.hallazgos_de(d.id))
+    if hay_reconocimiento:
+        revision.append("Hay un posible reconocimiento de la deuda posterior al vencimiento ("
+                        + (", ".join(reconocimientos) or "ver hallazgo R01b")
+                        + "): puede haber interrumpido la prescripción (art. 2518 CC). Confirmar antes de demandar.")
+    revision.append("Completar representante legal y domicilio del demandado, y definir procedimiento y tribunal competente.")
+    fuente = f"página {d.fuente.pagina}" if d.fuente else "sin página"
+    return {**_comun(caso, hoy),
+            "deuda": {"acreedor": d.acreedor, "rut_acreedor": d.rut_acreedor, "cobrador": d.cobrador,
+                      "tipo_articulo": "un pagaré" if es_pagare else f"un {TIPOS.get(d.tipo, d.tipo).lower()}",
+                      "es_pagare": es_pagare, "operacion": d.id, "hay_reconocimiento": hay_reconocimiento,
+                      "monto_cobrado": clp(d.monto_capital_clp + d.gastos_cobranza_cobrados_clp),
+                      "fecha_vencimiento": _dmy(d.fecha_vencimiento), "tiempo_transcurrido": _tiempo(d.fecha_vencimiento, hoy),
+                      "fuente": fuente},
+            "demanda": {"procedimiento": "por definir (ordinario o sumario)", "tribunal_nota": "[verificar competencia]",
+                        "peticiones": peticiones},
+            "revision": revision,
+            "citas": [_cita_dict(c) for c in citas],
+            "adjuntos": ["Informe Conoce tu Deuda de la CMF", "Copia del pagaré o documento de la deuda, si se dispone",
+                         "Mandato judicial"]}
+
+
+def _hallazgos_redactados(hallazgos: list[dict], deuda_acreedor: str) -> list[dict]:
+    base = [{"titulo": TITULOS.get(h["regla"], h["regla"]), "texto": h["texto"]} for h in hallazgos]
+    respuesta = chat_json(
+        "Eres abogado chileno de derecho del consumidor. Reescribe cada hallazgo en tono formal y breve "
+        "para un reclamo ante SERNAC. No agregues hechos, cifras, normas ni fechas que no estén en el texto. "
+        "Nunca escribas 'prescrita' sin 'posiblemente'. Devuelve JSON {\"hallazgos\":[{\"titulo\":..,\"texto\":..}]} "
+        "con el mismo número de elementos y en el mismo orden.",
+        f"Acreedor: {deuda_acreedor}\nHallazgos: {base}",
+    )
+    if not respuesta or len(respuesta.get("hallazgos", [])) != len(base):
+        return base
+    salida = []
+    for original, nuevo in zip(base, respuesta["hallazgos"]):
+        texto = str(nuevo.get("texto", ""))
+        cifras_orig = set(re.findall(r"\d[\d.]*", original["texto"]))
+        cifras_nuevas = set(re.findall(r"\d[\d.]*", texto))
+        inseguro = (re.search(r"(?<!posiblemente )prescrit", texto, re.I) or not cifras_nuevas <= cifras_orig or not texto)
+        salida.append(original if inseguro else {"titulo": str(nuevo.get("titulo") or original["titulo"]), "texto": texto})
+    return salida
+
+
+def datos_reclamo_sernac(caso: Caso, deuda_id: str, citas: list, fallos: list, hoy: date | None = None) -> dict:
+    hoy = hoy or date.today()
+    d = caso.deuda(deuda_id)
+    propios = [h for h in caso.hallazgos_de(deuda_id) if h["regla"] in TITULOS]
+    contactos = [c for c in caso.contactos if c.deuda_id == deuda_id and c.medio in ("llamada", "visita")]
+    gastos = None
+    if any(h["regla"] == "R02" for h in propios):
+        tope = tope_gastos(d.monto_capital_clp)
+        gastos = {"capital": clp(d.monto_capital_clp),
+                  "capital_uf": f"{d.monto_capital_clp / UF_CLP:.2f}".replace(".", ","),
+                  "cobrados": clp(d.gastos_cobranza_cobrados_clp), "tope": clp(tope),
+                  "exceso": clp(d.gastos_cobranza_cobrados_clp - tope)}
+    return {**_comun(caso, hoy),
+            "deuda": {"acreedor": d.acreedor, "cobrador": d.cobrador or d.acreedor, "rut_cobrador": "",
+                      "tipo": TIPOS.get(d.tipo, d.tipo), "operacion": d.id},
+            "hallazgos": _hallazgos_redactados(propios, d.acreedor),
+            "contactos": [{"fecha": _dmy(c.fecha), "hora": c.hora, "medio": c.medio.capitalize(),
+                           "nota": "Fuera de horario" if _fuera_horario(c.fecha, c.hora) else ""}
+                          for c in contactos],
+            "gastos": gastos,
+            "citas": [_cita_dict(c) for c in citas],
+            "fallos": [_cita_dict(f) for f in fallos],
+            "adjuntos": ["Informe Conoce tu Deuda de la CMF", "Capturas de los mensajes de cobranza",
+                         "Registro de llamadas", "Mandato del consumidor"]}
+
+
+def _fuera_horario(fecha: str, hora: str) -> bool:
+    f = date.fromisoformat(fecha)
+    h = int(hora.split(":")[0])
+    return f.weekday() == 6 or (f.weekday() < 5 and not 8 <= h < 20) or (f.weekday() == 5 and not 10 <= h < 14)
+
+
+def datos_acuerdo_pago(caso: Caso, acuerdo: dict, citas: list, pago: dict | None = None, hoy: date | None = None) -> dict:
+    hoy = hoy or date.today()
+    d = caso.deuda(acuerdo["deuda_id"])
+    cobrado = d.monto_capital_clp + d.gastos_cobranza_cobrados_clp
+    recalculado = d.monto_capital_clp + min(d.gastos_cobranza_cobrados_clp, tope_gastos(d.monto_capital_clp))
+    pago = pago or {}
+    return {**_comun(caso, hoy),
+            "deuda": {"acreedor": d.acreedor, "rut_acreedor": d.rut_acreedor, "cobrador": d.cobrador or d.acreedor},
+            "acuerdo": {"id": acuerdo["id"], "conversation_id": acuerdo.get("conversation_id", ""), "ejecutivo": "",
+                        "cuotas_texto": "pago único" if acuerdo["cuotas"] == 1 else f"{acuerdo['cuotas']} cuotas",
+                        "condiciones": acuerdo["condiciones_texto"],
+                        "reglas": " y ".join(acuerdo["validacion"].get("reglas", ["R07"]))},
+            "montos": {"cobrado": clp(cobrado), "exceso": clp(cobrado - recalculado), "recalculado": clp(recalculado),
+                       "rebaja": clp(recalculado - acuerdo["monto_clp"]), "acuerdo": clp(acuerdo["monto_clp"])},
+            "citas": [_cita_dict(c) for c in citas],
+            "pago": {"payku_tx": pago.get("payku_tx", "pendiente"),
+                     "acreedor_monto": clp(pago.get("acreedor_clp", acuerdo["monto_clp"])),
+                     "estudio_monto": clp(pago.get("plataforma_clp", 0))}}
+
+
+# ---------- render ----------
+
+def render(plantilla: str, datos: dict) -> str:
+    return _env.get_template(f"{plantilla}.html").render(**datos)
+
+
+def a_pdf(html: str, destino: Path) -> bool:
+    """PDF con WeasyPrint si está instalado (necesita pango). Si no, el front muestra el HTML."""
+    try:
+        from weasyprint import HTML
+    except (ImportError, OSError):
+        return False
+    HTML(string=html, base_url=str(PLANTILLAS_DIR)).write_pdf(destino)
+    return True
