@@ -20,18 +20,21 @@ Las marcadas con ⚠ están pendientes de confirmar.
 | C04b | Mandar siempre un header `User-Agent` propio | Sin él, Cloudflare responde 403 a clientes como `urllib` de Python |
 | C04c | Crear una transacción responde `status: register` con `id` (`trx…`) y `url` de pago. Al consultarla queda `pending` hasta que se paga | Probado el 5 dic. Ojo: el `GET` devolvió `order: null` aunque se mandó; no usar `order` para cruzar el pago con el caso, usar el `id` de Payku |
 | C05 | `Sign` = HMAC-SHA256 hex con el token privado sobre `urlencode(path)&k1=v1&...`, con las claves en orden alfabético, **valores codificados para URL** y excluyendo los que sean objeto o arreglo. Corregido en `app/payku/firma.py` y probado con el vector oficial (`/api/suclient` → `c9c86202…dd12bb`). Ver D59 | La versión sin codificar los valores daba otra firma: toda llamada firmada (suscripciones, anulaciones, mall, payouts) habría fallado |
-| C06 | ⚠ La integración vive en `backend/app/payku/` | El estado del caso está en el backend (D03) y el webhook tiene que actualizarlo. Confirmar con Renato |
+| C06 | La integración vive en `backend/app/payku/` (`firma.py`, `cliente.py`), sin dependencias nuevas. Se activa con `PAYKU_TOKEN_PUBLICO`; sin él queda el mock (D35) | El estado del caso está en el backend (D03) y el webhook tiene que actualizarlo |
 | C07 | Flujo: `POST /api/maclient` (acreedor) → `POST /api/maaffiliation` (split) → `POST /api/transaction` → URL de pago y QR. Plan B: transacción normal + `POST /api/wallet/payout` | ⚠ No está verificado que el marketplace funcione en sandbox |
 | C08 | Un pago está confirmado **solo** si `GET /api/transaction/{id}` responde `success`. El webhook `urlnotify` solo dispara esa consulta | El webhook no trae una firma que se pueda verificar. Calza con D52 |
 | C09 | Estados: `register` y `pending` → `pending`; `success` → `success`; `rejected` y `failed` → `failed` | El webhook usa `success\|failed` y la API `register\|pending\|success\|rejected` |
-| C10 | ⚠ `urlnotify` necesita una URL pública: backend desplegado o un túnel | Payku no puede llamar a `localhost` |
+| C10 | ⚠ `urlnotify` = `PAYKU_URL_PUBLICA/api/payku/notificacion?caso=…&pago=…`. En local Payku no llega, así que el front hace polling a `POST …/pagos/{id}/verificar` | Payku no puede llamar a `localhost`. Para el demo: backend desplegado o túnel |
+| C12 | El webhook es público (sin `X-Api-Key`), ignora el cuerpo y solo llama a `verificar_pago`, que consulta `GET /api/transaction/{id}` | Un webhook falso no puede marcar nada como pagado |
+| C13 | Si Payku falla al crear el cobro, la API responde **502** y deja un evento `pago_error` | El front distingue "Payku caído" de un error nuestro (400/422) |
+| C14 | Monto enviado a Payku = `split.total_clp` (cuota + honorarios); medio de pago Webpay (`payment: 1`) | Probado el 5 dic: $620.000 con la VISA de prueba → `success` y caso `pagado` |
+| C15 | Variables: `PAYKU_BASE_URL`, `PAYKU_TOKEN_PUBLICO`, `PAYKU_TOKEN_PRIVADO`, `PAYKU_URL_PUBLICA`, `PAYKU_URL_RETORNO`, `PAYKU_EMAIL_PAGADOR`. `make api` carga `backend/.env` si existe | Los tokens nunca van al repo |
 | C11 | ⚠ El split es entre el acreedor y los honorarios del estudio, con comisión de Defensor en $0 | D33 y demo-y-pitch.md. Alinear con Valentin la animación de la pantalla 5 |
 
 ## Pendiente de mi parte
 
 - Base del front y pantallas 1 y 2 contra `MODO_DEMO`.
-- Cliente de Payku con `Sign` y `test_payku_sign.py`.
-- Marketplace en sandbox o plan B, y webhook con verificación por `GET`, reemplazando el mock de D35.
+- Marketplace (split real) en sandbox, o el plan B con payout.
 - Pantallas 3, 4 y 5.
 
 Si cambias una de estas decisiones, actualiza este archivo en el mismo commit.
