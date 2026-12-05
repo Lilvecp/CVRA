@@ -39,6 +39,16 @@ Antes de cada pago, una guardia anti-estafa con reglas fijas solo permite pagar 
 | UF | Supuesto | Fija en $39.700 |
 | Respaldo | Grabado | Video por integración; se declara como grabado si se usa |
 
+## Cómo correrlo
+
+```bash
+make setup   # una vez
+make api     # API en http://localhost:8000 (modo demo)
+make front   # en otra terminal: abrir http://localhost:3001/diseno/
+```
+
+La bandeja se llena sola con el caso de la demo y 99 casos sintéticos. Cada pantalla muestra arriba si usa la **API en vivo** o **datos de ejemplo**; con `?api=off` funciona sin backend (plan B).
+
 ## Arquitectura
 
 ![Arquitectura de Defensor](diseno/diagrama-arquitectura.png)

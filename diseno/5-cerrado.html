@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Caso cerrado · prototipo</title>
+<title>Caso cerrado · Defensor</title>
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script src="comun.js"></script>
+<script src="api.js"></script>
 <style>
   .crece{animation:crece 1.2s cubic-bezier(.2,.8,.2,1) both}
   @keyframes crece{from{width:0}}
@@ -18,9 +19,9 @@
 <main class="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:px-6">
   <section class="grid gap-4 rounded-marca bg-defendidabg p-6 text-defendida lg:grid-cols-[1fr_auto] lg:items-center">
     <div>
-      <div class="text-xs font-bold uppercase tracking-wider">Caso cerrado · 06-12-2026</div>
-      <h2 class="titulo text-3xl">Deuda con Tienda Rubí cerrada en <span class="num">$820.000</span>. Le cobraban <span class="num">$1.150.000</span>.</h2>
-      <p class="mt-1 text-sm">Además, quedó listo el borrador de demanda de prescripción contra Banco Austral y el reclamo SERNAC quedó presentado. Queda Financiera Sur por negociar.</p>
+      <div id="fecha" class="text-xs font-bold uppercase tracking-wider">Caso cerrado</div>
+      <h2 id="titular" class="titulo text-3xl"></h2>
+      <p id="resto" class="mt-1 text-sm"></p>
     </div>
     <div class="text-right">
       <div class="text-xs font-bold uppercase tracking-wider">Plata defendida</div>
@@ -30,11 +31,8 @@
 
   <section class="rounded-marca border border-linea bg-panel p-5">
     <h3 class="titulo text-base">Split del pago Payku</h3>
-    <div class="mt-4 flex h-14 overflow-hidden rounded-marca text-sm font-semibold">
-      <div class="crece flex min-w-0 flex-1 items-center bg-acento px-4 text-acentotexto">Tienda Rubí recibió <span class="num ml-auto pl-2">$800.000</span></div>
-      <div class="num flex w-28 flex-none items-center justify-center bg-defendida text-white">$20.000</div>
-    </div>
-    <div class="mt-2 flex justify-between text-xs text-suave"><span>Directo al acreedor · <span class="num">trx_8f3a21</span> confirmada con GET /api/transaction</span><span>Honorarios del estudio</span></div>
+    <div id="split" class="mt-4 flex h-14 overflow-hidden rounded-marca text-sm font-semibold"></div>
+    <div id="split-nota" class="mt-2 flex justify-between gap-4 text-xs text-suave"></div>
   </section>
 
   <div class="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
@@ -43,7 +41,10 @@
       <ul class="mt-3 grid gap-2 text-sm" id="docs"></ul>
     </section>
     <section class="rounded-marca border border-linea bg-panel p-5">
-      <h3 class="titulo text-base">Línea de tiempo</h3>
+      <div class="flex items-baseline justify-between gap-2">
+        <h3 class="titulo text-base">Línea de tiempo</h3>
+        <a id="timeline-json" class="hidden text-xs font-semibold text-suave underline" target="_blank" rel="noopener">JSON con trace_id ↗</a>
+      </div>
       <ol class="mt-3 grid gap-0 text-sm" id="linea"></ol>
     </section>
   </div>
@@ -51,37 +52,82 @@
 
 <script>
 document.getElementById('cab').innerHTML = encabezado(4);
-document.getElementById('franja').innerHTML = franjaCaso(1180000);
-animarContador(document.getElementById('grande'), 0, 1180000, 1800);
 
-document.getElementById('docs').innerHTML = [
-  ['Acuerdo de pago firmado', 'Pago único $820.000 · eliminación del registro', 'defendida'],
-  ['Comprobante Payku', 'Split acreedor y estudio', 'defendida'],
-  ['Borrador de demanda de prescripción', 'Para firma del abogado · Banco Austral', 'prescrita'],
-  ['Reclamo SERNAC', 'Presentado contra Cobranzas Delta SpA', 'ilegal'],
-].map(([t, d, k]) => `
-  <li class="flex items-center gap-3 rounded-marca border border-linea px-3 py-2.5">
-    <span class="h-8 w-1.5 flex-none rounded-full bg-${k}"></span>
-    <div class="min-w-0 flex-1"><div class="font-semibold">${t}</div><div class="text-xs text-suave">${d}</div></div>
-    <span class="rounded-marca border border-linea px-2 py-1 text-xs font-semibold">PDF ↓</span>
-  </li>`).join('');
-
-document.getElementById('linea').innerHTML = [
+const EJEMPLO_LINEA = [
   ['18:31:04', 'ocr_ok', 'Informe CMF leído · 3 deudas · confianza 0,93', 'neutro'],
   ['18:31:06', 'regla_disparada', 'R01 posiblemente prescrita · Banco Austral', 'prescrita'],
   ['18:31:06', 'regla_disparada', 'R02 exceso $78.090 · R04 4 llamadas en una semana', 'ilegal'],
   ['18:31:09', 'cita_obtenida', 'Ley 19.496 art. 37 y fallo CS vía Croma', 'neutro'],
-  ['18:32:10', 'llamada_iniciada', 'Agente de voz llama a Cobranzas Delta', 'neutro'],
   ['18:32:21', 'guardia_bloqueo', 'Frase "reconozca la deuda" rechazada', 'ilegal'],
-  ['18:32:26', 'tool_call', 'validar_oferta $850.000 rechazada por R07', 'alerta'],
+  ['18:32:26', 'oferta_validada', 'Oferta $850.000 rechazada por R07', 'alerta'],
   ['18:32:33', 'acuerdo_registrado', '$820.000 pago único', 'defendida'],
   ['18:33:40', 'pago_confirmado', 'Payku trx_8f3a21 · split ok', 'defendida'],
-].map(([h, tipo, d, k], i, a) => `
-  <li class="grid grid-cols-[64px_16px_1fr] gap-3">
-    <span class="num pt-0.5 text-xs text-suave">${h}</span>
-    <span class="relative flex justify-center"><span class="mt-1.5 h-2.5 w-2.5 rounded-full bg-${k}"></span>${i < a.length - 1 ? '<span class="absolute top-4 bottom-0 w-px bg-[color:var(--c-linea)]"></span>' : ''}</span>
-    <div class="pb-3"><div class="num text-xs font-semibold text-${k}">${tipo}</div><div>${d}</div></div>
-  </li>`).join('');
+];
+
+(async () => {
+  await mostrarConexion();
+  const v = await cargarCaso(CASO_ID);
+  const acuerdo = v.vivo ? v.acuerdo : { deuda_id: 'deu_02', monto_clp: 820000, cuotas: 1 };
+  const pago = v.vivo ? v.pago : { payku_tx: 'trx_8f3a21', estado: 'success', split: { acreedor_clp: 800000, honorarios_estudio_clp: 20000, total_clp: 820000 } };
+  const deuda = acuerdo ? (v.D[acuerdo.deuda_id] || v.deudas[0]) : null;
+
+  // Plata defendida: lo que ya detectó el motor + la rebaja lograda en el acuerdo.
+  const total = v.plataTotal;
+  document.getElementById('franja').innerHTML = franjaCaso(total, v);
+  animarContador(document.getElementById('grande'), 0, total, 1800);
+
+  const hoy = new Date().toLocaleDateString('es-CL').replace(/\//g, '-');
+  document.getElementById('fecha').textContent = `${pago && pago.estado === 'success' ? 'Caso cerrado' : 'Pago pendiente'} · ${v.vivo ? hoy : '06-12-2026'}`;
+  if (deuda) {
+    document.getElementById('titular').innerHTML = `Deuda con ${deuda.acreedor} cerrada en <span class="num">${clp(acuerdo.monto_clp)}</span>. Le cobraban <span class="num">${clp(deuda.antes)}</span>.`;
+  } else {
+    document.getElementById('titular').textContent = 'Todavía no hay un acuerdo registrado.';
+  }
+  const pres = v.deudas.filter(d => d.estado === 'prescrita');
+  const pendientes = v.deudas.filter(d => d !== deuda && (d.estado === 'negociar' || d.estado === 'ilegal'));
+  document.getElementById('resto').textContent = [
+    pres.length ? `Quedó listo el borrador de demanda de prescripción contra ${pres.map(d => d.acreedor).join(' y ')}, para firma del abogado.` : '',
+    v.deudas.some(d => d.estado === 'ilegal') ? 'El reclamo SERNAC por cobro ilegal quedó preparado.' : '',
+    pendientes.length ? `Queda ${pendientes.map(d => d.acreedor).join(' y ')} por negociar.` : '',
+  ].filter(Boolean).join(' ');
+
+  if (pago) {
+    const sp = pago.split, hon = sp.honorarios_estudio_clp || 0;
+    document.getElementById('split').innerHTML = `
+      <div class="crece flex min-w-0 flex-1 items-center bg-acento px-4 text-acentotexto">${deuda.acreedor} ${pago.estado === 'success' ? 'recibió' : 'recibe'} <span class="num ml-auto pl-2">${clp(sp.acreedor_clp)}</span></div>
+      ${hon ? `<div class="num flex w-28 flex-none items-center justify-center bg-defendida text-white">${clp(hon)}</div>` : ''}`;
+    document.getElementById('split-nota').innerHTML = `<span>Directo al acreedor · <span class="num">${pago.payku_tx}</span> ${pago.estado === 'success' ? 'confirmada' : 'pendiente'}</span><span>${hon ? 'Honorarios del estudio' : 'Honorarios del estudio: $0 en esta demo'}</span>`;
+  } else {
+    document.getElementById('split').innerHTML = '<div class="flex flex-1 items-center bg-fondo px-4 text-suave">Sin pago todavía</div>';
+  }
+
+  document.getElementById('docs').innerHTML = [
+    acuerdo ? ['Acuerdo de pago', `${acuerdo.cuotas > 1 ? acuerdo.cuotas + ' cuotas' : 'Pago único'} ${clp(acuerdo.monto_clp)} · eliminación del registro`, 'defendida'] : null,
+    pago ? ['Comprobante Payku', 'Split acreedor y estudio', 'defendida'] : null,
+    ...pres.map(d => ['Borrador de demanda de prescripción', `Para firma del abogado · ${d.acreedor}`, 'prescrita']),
+    ...v.deudas.filter(d => d.estado === 'ilegal').map(d => ['Reclamo SERNAC', `Contra ${d.cobrador}`, 'ilegal']),
+  ].filter(Boolean).map(([t, d, k]) => `
+    <li class="flex items-center gap-3 rounded-marca border border-linea px-3 py-2.5">
+      <span class="h-8 w-1.5 flex-none rounded-full bg-${k}"></span>
+      <div class="min-w-0 flex-1"><div class="font-semibold">${t}</div><div class="text-xs text-suave">${d}</div></div>
+      <span class="rounded-marca border border-linea px-2 py-1 text-xs font-semibold">PDF</span>
+    </li>`).join('');
+
+  // Línea de tiempo: la real de la API (últimos eventos) o la de ejemplo.
+  let filas = EJEMPLO_LINEA;
+  if (v.vivo && v.eventos) {
+    const sinRepetir = v.eventos.filter((e, i, a) => !(i && a[i - 1].tipo === e.tipo && a[i - 1].texto === e.texto));
+    filas = sinRepetir.slice(-14).map(e => [e.hora, e.tipo, e.texto, e.color]);
+    const j = document.getElementById('timeline-json');
+    j.href = `${API.base}/api/casos/${v.id}/timeline`; j.classList.remove('hidden');
+  }
+  document.getElementById('linea').innerHTML = filas.map(([h, tipo, d, k], i, a) => `
+    <li class="grid grid-cols-[64px_16px_1fr] gap-3">
+      <span class="num pt-0.5 text-xs text-suave">${h}</span>
+      <span class="relative flex justify-center"><span class="mt-1.5 h-2.5 w-2.5 rounded-full bg-${k}"></span>${i < a.length - 1 ? '<span class="absolute top-4 bottom-0 w-px bg-[color:var(--c-linea)]"></span>' : ''}</span>
+      <div class="pb-3"><div class="num text-xs font-semibold text-${k}">${tipo}</div><div>${d}</div></div>
+    </li>`).join('');
+})();
 </script>
 </body>
 </html>
