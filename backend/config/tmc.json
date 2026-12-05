@@ -1,26 +1,1093 @@
 {
-  "nota": "Tasa máxima convencional (TMC) de la CMF para operaciones no reajustables en moneda nacional de 90 días o más, por tramo de monto en UF. ⚠ VACÍA A PROPÓSITO: cargar la tabla histórica real de la CMF. Sin un período que cubra la fecha del pacto, R09 no se evalúa. No inventar valores.",
-  "periodos": [],
-  "formato": {
-    "desde": "YYYY-MM-DD",
-    "hasta": "YYYY-MM-DD",
-    "tramos": [
-      {
-        "hasta_uf": 50,
-        "tmc_anual_pct": 0.0
-      },
-      {
-        "hasta_uf": 200,
-        "tmc_anual_pct": 0.0
-      },
-      {
-        "hasta_uf": 5000,
-        "tmc_anual_pct": 0.0
-      },
-      {
-        "hasta_uf": null,
-        "tmc_anual_pct": 0.0
-      }
-    ]
+ "nota": "Tasa máxima convencional (TMC) e interés corriente de la CMF, operaciones no reajustables en moneda nacional de 90 días o más, por tramo de monto en UF (literales 2.a a 2.d de cada certificado). Vigencia: desde la publicación en el Diario Oficial hasta el día anterior a la siguiente. Extraído de los certificados mensuales de la CMF (https://www.cmfchile.cl/portal/estadisticas/626/w4-propertyvalue-29487.html). Falta el certificado de febrero de 2025: los pactos del 14-feb al 14-mar de 2025 no se evalúan. Desde febrero de 2026 rige la nueva metodología de la CMF.",
+ "periodos": [
+  {
+   "desde": "2024-01-15",
+   "hasta": "2024-02-14",
+   "certificado": "N° 01/2024",
+   "mes_datos": "2023-12",
+   "tramos": [
+    {
+     "literal": "2.a",
+     "hasta_uf": 50,
+     "tmc_anual_pct": 41.88,
+     "corriente_anual_pct": 39.73
+    },
+    {
+     "literal": "2.b",
+     "hasta_uf": 200,
+     "tmc_anual_pct": 34.88,
+     "corriente_anual_pct": 30.75
+    },
+    {
+     "literal": "2.c",
+     "hasta_uf": 5000,
+     "tmc_anual_pct": 31.32,
+     "corriente_anual_pct": 20.88
+    },
+    {
+     "literal": "2.d",
+     "hasta_uf": null,
+     "tmc_anual_pct": 16.08,
+     "corriente_anual_pct": 10.72
+    }
+   ]
+  },
+  {
+   "desde": "2024-02-15",
+   "hasta": "2024-03-14",
+   "certificado": "N° 02/2024",
+   "mes_datos": "2024-01",
+   "tramos": [
+    {
+     "literal": "2.a",
+     "hasta_uf": 50,
+     "tmc_anual_pct": 41.06,
+     "corriente_anual_pct": 39.45
+    },
+    {
+     "literal": "2.b",
+     "hasta_uf": 200,
+     "tmc_anual_pct": 34.06,
+     "corriente_anual_pct": 30.05
+    },
+    {
+     "literal": "2.c",
+     "hasta_uf": 5000,
+     "tmc_anual_pct": 30.09,
+     "corriente_anual_pct": 20.06
+    },
+    {
+     "literal": "2.d",
+     "hasta_uf": null,
+     "tmc_anual_pct": 16.05,
+     "corriente_anual_pct": 10.7
+    }
+   ]
+  },
+  {
+   "desde": "2024-03-15",
+   "hasta": "2024-04-14",
+   "certificado": "N° 03/2024",
+   "mes_datos": "2024-02",
+   "tramos": [
+    {
+     "literal": "2.a",
+     "hasta_uf": 50,
+     "tmc_anual_pct": 40.74,
+     "corriente_anual_pct": 39.06
+    },
+    {
+     "literal": "2.b",
+     "hasta_uf": 200,
+     "tmc_anual_pct": 33.74,
+     "corriente_anual_pct": 29.77
+    },
+    {
+     "literal": "2.c",
+     "hasta_uf": 5000,
+     "tmc_anual_pct": 29.61,
+     "corriente_anual_pct": 19.74
+    },
+    {
+     "literal": "2.d",
+     "hasta_uf": null,
+     "tmc_anual_pct": 14.46,
+     "corriente_anual_pct": 9.64
+    }
+   ]
+  },
+  {
+   "desde": "2024-04-15",
+   "hasta": "2024-05-14",
+   "certificado": "N° 04/2024",
+   "mes_datos": "2024-03",
+   "tramos": [
+    {
+     "literal": "2.a",
+     "hasta_uf": 50,
+     "tmc_anual_pct": 39.4,
+     "corriente_anual_pct": 38.48
+    },
+    {
+     "literal": "2.b",
+     "hasta_uf": 200,
+     "tmc_anual_pct": 32.4,
+     "corriente_anual_pct": 28.93
+    },
+    {
+     "literal": "2.c",
+     "hasta_uf": 5000,
+     "tmc_anual_pct": 27.6,
+     "corriente_anual_pct": 18.4
+    },
+    {
+     "literal": "2.d",
+     "hasta_uf": null,
+     "tmc_anual_pct": 15.0,
+     "corriente_anual_pct": 10.0
+    }
+   ]
+  },
+  {
+   "desde": "2024-05-15",
+   "hasta": "2024-06-14",
+   "certificado": "N° 05/2024",
+   "mes_datos": "2024-04",
+   "tramos": [
+    {
+     "literal": "2.a",
+     "hasta_uf": 50,
+     "tmc_anual_pct": 39.32,
+     "corriente_anual_pct": 37.86
+    },
+    {
+     "literal": "2.b",
+     "hasta_uf": 200,
+     "tmc_anual_pct": 32.32,
+     "corriente_anual_pct": 28.37
+    },
+    {
+     "literal": "2.c",
+     "hasta_uf": 5000,
+     "tmc_anual_pct": 27.48,
+     "corriente_anual_pct": 18.32
+    },
+    {
+     "literal": "2.d",
+     "hasta_uf": null,
+     "tmc_anual_pct": 14.46,
+     "corriente_anual_pct": 9.64
+    }
+   ]
+  },
+  {
+   "desde": "2024-06-15",
+   "hasta": "2024-07-14",
+   "certificado": "N° 06/2024",
+   "mes_datos": "2024-05",
+   "tramos": [
+    {
+     "literal": "2.a",
+     "hasta_uf": 50,
+     "tmc_anual_pct": 39.08,
+     "corriente_anual_pct": 37.43
+    },
+    {
+     "literal": "2.b",
+     "hasta_uf": 200,
+     "tmc_anual_pct": 32.08,
+     "corriente_anual_pct": 28.13
+    },
+    {
+     "literal": "2.c",
+     "hasta_uf": 5000,
+     "tmc_anual_pct": 27.12,
+     "corriente_anual_pct": 18.08
+    },
+    {
+     "literal": "2.d",
+     "hasta_uf": null,
+     "tmc_anual_pct": 13.71,
+     "corriente_anual_pct": 9.14
+    }
+   ]
+  },
+  {
+   "desde": "2024-07-15",
+   "hasta": "2024-08-13",
+   "certificado": "N° 07/2024",
+   "mes_datos": "2024-06",
+   "tramos": [
+    {
+     "literal": "2.a",
+     "hasta_uf": 50,
+     "tmc_anual_pct": 38.58,
+     "corriente_anual_pct": 37.19
+    },
+    {
+     "literal": "2.b",
+     "hasta_uf": 200,
+     "tmc_anual_pct": 31.58,
+     "corriente_anual_pct": 27.94
+    },
+    {
+     "literal": "2.c",
+     "hasta_uf": 5000,
+     "tmc_anual_pct": 26.37,
+     "corriente_anual_pct": 17.58
+    },
+    {
+     "literal": "2.d",
+     "hasta_uf": null,
+     "tmc_anual_pct": 12.45,
+     "corriente_anual_pct": 8.3
+    }
+   ]
+  },
+  {
+   "desde": "2024-08-14",
+   "hasta": "2024-09-13",
+   "certificado": "N° 08/2024",
+   "mes_datos": "2024-07",
+   "tramos": [
+    {
+     "literal": "2.a",
+     "hasta_uf": 50,
+     "tmc_anual_pct": 38.58,
+     "corriente_anual_pct": 36.86
+    },
+    {
+     "literal": "2.b",
+     "hasta_uf": 200,
+     "tmc_anual_pct": 31.58,
+     "corriente_anual_pct": 27.76
+    },
+    {
+     "literal": "2.c",
+     "hasta_uf": 5000,
+     "tmc_anual_pct": 26.37,
+     "corriente_anual_pct": 17.58
+    },
+    {
+     "literal": "2.d",
+     "hasta_uf": null,
+     "tmc_anual_pct": 11.91,
+     "corriente_anual_pct": 7.94
+    }
+   ]
+  },
+  {
+   "desde": "2024-09-14",
+   "hasta": "2024-10-14",
+   "certificado": "N° 09/2024",
+   "mes_datos": "2024-08",
+   "tramos": [
+    {
+     "literal": "2.a",
+     "hasta_uf": 50,
+     "tmc_anual_pct": 38.16,
+     "corriente_anual_pct": 36.62
+    },
+    {
+     "literal": "2.b",
+     "hasta_uf": 200,
+     "tmc_anual_pct": 31.16,
+     "corriente_anual_pct": 27.24
+    },
+    {
+     "literal": "2.c",
+     "hasta_uf": 5000,
+     "tmc_anual_pct": 25.74,
+     "corriente_anual_pct": 17.16
+    },
+    {
+     "literal": "2.d",
+     "hasta_uf": null,
+     "tmc_anual_pct": 11.73,
+     "corriente_anual_pct": 7.82
+    }
+   ]
+  },
+  {
+   "desde": "2024-10-15",
+   "hasta": "2024-11-14",
+   "certificado": "N° 10/2024",
+   "mes_datos": "2024-09",
+   "tramos": [
+    {
+     "literal": "2.a",
+     "hasta_uf": 50,
+     "tmc_anual_pct": 38.1,
+     "corriente_anual_pct": 36.55
+    },
+    {
+     "literal": "2.b",
+     "hasta_uf": 200,
+     "tmc_anual_pct": 31.1,
+     "corriente_anual_pct": 27.27
+    },
+    {
+     "literal": "2.c",
+     "hasta_uf": 5000,
+     "tmc_anual_pct": 25.65,
+     "corriente_anual_pct": 17.1
+    },
+    {
+     "literal": "2.d",
+     "hasta_uf": null,
+     "tmc_anual_pct": 11.67,
+     "corriente_anual_pct": 7.78
+    }
+   ]
+  },
+  {
+   "desde": "2024-11-15",
+   "hasta": "2024-12-13",
+   "certificado": "N° 11/2024",
+   "mes_datos": "2024-10",
+   "tramos": [
+    {
+     "literal": "2.a",
+     "hasta_uf": 50,
+     "tmc_anual_pct": 38.2,
+     "corriente_anual_pct": 36.33
+    },
+    {
+     "literal": "2.b",
+     "hasta_uf": 200,
+     "tmc_anual_pct": 31.2,
+     "corriente_anual_pct": 27.26
+    },
+    {
+     "literal": "2.c",
+     "hasta_uf": 5000,
+     "tmc_anual_pct": 25.8,
+     "corriente_anual_pct": 17.2
+    },
+    {
+     "literal": "2.d",
+     "hasta_uf": null,
+     "tmc_anual_pct": 11.13,
+     "corriente_anual_pct": 7.42
+    }
+   ]
+  },
+  {
+   "desde": "2024-12-14",
+   "hasta": "2025-01-14",
+   "certificado": "N° 12/2024",
+   "mes_datos": "2024-11",
+   "tramos": [
+    {
+     "literal": "2.a",
+     "hasta_uf": 50,
+     "tmc_anual_pct": 38.56,
+     "corriente_anual_pct": 36.36
+    },
+    {
+     "literal": "2.b",
+     "hasta_uf": 200,
+     "tmc_anual_pct": 31.56,
+     "corriente_anual_pct": 27.36
+    },
+    {
+     "literal": "2.c",
+     "hasta_uf": 5000,
+     "tmc_anual_pct": 26.34,
+     "corriente_anual_pct": 17.56
+    },
+    {
+     "literal": "2.d",
+     "hasta_uf": null,
+     "tmc_anual_pct": 10.86,
+     "corriente_anual_pct": 7.24
+    }
+   ]
+  },
+  {
+   "desde": "2025-01-15",
+   "hasta": "2025-02-13",
+   "certificado": "N° 01/2025",
+   "mes_datos": "2024-12",
+   "tramos": [
+    {
+     "literal": "2.a",
+     "hasta_uf": 50,
+     "tmc_anual_pct": 39.08,
+     "corriente_anual_pct": 36.56
+    },
+    {
+     "literal": "2.b",
+     "hasta_uf": 200,
+     "tmc_anual_pct": 32.08,
+     "corriente_anual_pct": 27.65
+    },
+    {
+     "literal": "2.c",
+     "hasta_uf": 5000,
+     "tmc_anual_pct": 27.12,
+     "corriente_anual_pct": 18.08
+    },
+    {
+     "literal": "2.d",
+     "hasta_uf": null,
+     "tmc_anual_pct": 10.62,
+     "corriente_anual_pct": 7.08
+    }
+   ]
+  },
+  {
+   "desde": "2025-03-15",
+   "hasta": "2025-04-14",
+   "certificado": "N° 03/2025",
+   "mes_datos": "2025-02",
+   "tramos": [
+    {
+     "literal": "2.a",
+     "hasta_uf": 50,
+     "tmc_anual_pct": 39.44,
+     "corriente_anual_pct": 37.26
+    },
+    {
+     "literal": "2.b",
+     "hasta_uf": 200,
+     "tmc_anual_pct": 32.44,
+     "corriente_anual_pct": 28.61
+    },
+    {
+     "literal": "2.c",
+     "hasta_uf": 5000,
+     "tmc_anual_pct": 27.66,
+     "corriente_anual_pct": 18.44
+    },
+    {
+     "literal": "2.d",
+     "hasta_uf": null,
+     "tmc_anual_pct": 10.92,
+     "corriente_anual_pct": 7.28
+    }
+   ]
+  },
+  {
+   "desde": "2025-04-15",
+   "hasta": "2025-05-14",
+   "certificado": "N° 04/2025",
+   "mes_datos": "2025-03",
+   "tramos": [
+    {
+     "literal": "2.a",
+     "hasta_uf": 50,
+     "tmc_anual_pct": 38.2,
+     "corriente_anual_pct": 37.01
+    },
+    {
+     "literal": "2.b",
+     "hasta_uf": 200,
+     "tmc_anual_pct": 31.2,
+     "corriente_anual_pct": 27.47
+    },
+    {
+     "literal": "2.c",
+     "hasta_uf": 5000,
+     "tmc_anual_pct": 25.8,
+     "corriente_anual_pct": 17.2
+    },
+    {
+     "literal": "2.d",
+     "hasta_uf": null,
+     "tmc_anual_pct": 11.22,
+     "corriente_anual_pct": 7.48
+    }
+   ]
+  },
+  {
+   "desde": "2025-05-15",
+   "hasta": "2025-06-13",
+   "certificado": "N° 05/2025",
+   "mes_datos": "2025-04",
+   "tramos": [
+    {
+     "literal": "2.a",
+     "hasta_uf": 50,
+     "tmc_anual_pct": 38.26,
+     "corriente_anual_pct": 36.72
+    },
+    {
+     "literal": "2.b",
+     "hasta_uf": 200,
+     "tmc_anual_pct": 31.26,
+     "corriente_anual_pct": 27.29
+    },
+    {
+     "literal": "2.c",
+     "hasta_uf": 5000,
+     "tmc_anual_pct": 25.89,
+     "corriente_anual_pct": 17.26
+    },
+    {
+     "literal": "2.d",
+     "hasta_uf": null,
+     "tmc_anual_pct": 10.8,
+     "corriente_anual_pct": 7.2
+    }
+   ]
+  },
+  {
+   "desde": "2025-06-14",
+   "hasta": "2025-07-14",
+   "certificado": "N° 06/2025",
+   "mes_datos": "2025-05",
+   "tramos": [
+    {
+     "literal": "2.a",
+     "hasta_uf": 50,
+     "tmc_anual_pct": 38.26,
+     "corriente_anual_pct": 36.35
+    },
+    {
+     "literal": "2.b",
+     "hasta_uf": 200,
+     "tmc_anual_pct": 31.26,
+     "corriente_anual_pct": 27.34
+    },
+    {
+     "literal": "2.c",
+     "hasta_uf": 5000,
+     "tmc_anual_pct": 25.89,
+     "corriente_anual_pct": 17.26
+    },
+    {
+     "literal": "2.d",
+     "hasta_uf": null,
+     "tmc_anual_pct": 10.77,
+     "corriente_anual_pct": 7.18
+    }
+   ]
+  },
+  {
+   "desde": "2025-07-15",
+   "hasta": "2025-08-13",
+   "certificado": "N° 07/2025",
+   "mes_datos": "2025-06",
+   "tramos": [
+    {
+     "literal": "2.a",
+     "hasta_uf": 50,
+     "tmc_anual_pct": 37.82,
+     "corriente_anual_pct": 36.36
+    },
+    {
+     "literal": "2.b",
+     "hasta_uf": 200,
+     "tmc_anual_pct": 30.82,
+     "corriente_anual_pct": 27.22
+    },
+    {
+     "literal": "2.c",
+     "hasta_uf": 5000,
+     "tmc_anual_pct": 25.23,
+     "corriente_anual_pct": 16.82
+    },
+    {
+     "literal": "2.d",
+     "hasta_uf": null,
+     "tmc_anual_pct": 10.32,
+     "corriente_anual_pct": 6.88
+    }
+   ]
+  },
+  {
+   "desde": "2025-08-14",
+   "hasta": "2025-09-14",
+   "certificado": "N° 08/2025",
+   "mes_datos": "2025-07",
+   "tramos": [
+    {
+     "literal": "2.a",
+     "hasta_uf": 50,
+     "tmc_anual_pct": 38.1,
+     "corriente_anual_pct": 36.18
+    },
+    {
+     "literal": "2.b",
+     "hasta_uf": 200,
+     "tmc_anual_pct": 31.1,
+     "corriente_anual_pct": 27.11
+    },
+    {
+     "literal": "2.c",
+     "hasta_uf": 5000,
+     "tmc_anual_pct": 25.65,
+     "corriente_anual_pct": 17.1
+    },
+    {
+     "literal": "2.d",
+     "hasta_uf": null,
+     "tmc_anual_pct": 10.29,
+     "corriente_anual_pct": 6.86
+    }
+   ]
+  },
+  {
+   "desde": "2025-09-15",
+   "hasta": "2025-10-14",
+   "certificado": "N° 09/2025",
+   "mes_datos": "2025-08",
+   "tramos": [
+    {
+     "literal": "2.a",
+     "hasta_uf": 50,
+     "tmc_anual_pct": 37.8,
+     "corriente_anual_pct": 36.04
+    },
+    {
+     "literal": "2.b",
+     "hasta_uf": 200,
+     "tmc_anual_pct": 30.8,
+     "corriente_anual_pct": 27.03
+    },
+    {
+     "literal": "2.c",
+     "hasta_uf": 5000,
+     "tmc_anual_pct": 25.2,
+     "corriente_anual_pct": 16.8
+    },
+    {
+     "literal": "2.d",
+     "hasta_uf": null,
+     "tmc_anual_pct": 10.44,
+     "corriente_anual_pct": 6.96
+    }
+   ]
+  },
+  {
+   "desde": "2025-10-15",
+   "hasta": "2025-11-14",
+   "certificado": "N° 10/2025",
+   "mes_datos": "2025-09",
+   "tramos": [
+    {
+     "literal": "2.a",
+     "hasta_uf": 50,
+     "tmc_anual_pct": 37.92,
+     "corriente_anual_pct": 36.12
+    },
+    {
+     "literal": "2.b",
+     "hasta_uf": 200,
+     "tmc_anual_pct": 30.92,
+     "corriente_anual_pct": 27.23
+    },
+    {
+     "literal": "2.c",
+     "hasta_uf": 5000,
+     "tmc_anual_pct": 25.38,
+     "corriente_anual_pct": 16.92
+    },
+    {
+     "literal": "2.d",
+     "hasta_uf": null,
+     "tmc_anual_pct": 10.08,
+     "corriente_anual_pct": 6.72
+    }
+   ]
+  },
+  {
+   "desde": "2025-11-15",
+   "hasta": "2025-12-14",
+   "certificado": "N° 11/2025",
+   "mes_datos": "2025-10",
+   "tramos": [
+    {
+     "literal": "2.a",
+     "hasta_uf": 50,
+     "tmc_anual_pct": 37.78,
+     "corriente_anual_pct": 35.97
+    },
+    {
+     "literal": "2.b",
+     "hasta_uf": 200,
+     "tmc_anual_pct": 30.78,
+     "corriente_anual_pct": 26.96
+    },
+    {
+     "literal": "2.c",
+     "hasta_uf": 5000,
+     "tmc_anual_pct": 25.17,
+     "corriente_anual_pct": 16.78
+    },
+    {
+     "literal": "2.d",
+     "hasta_uf": null,
+     "tmc_anual_pct": 10.05,
+     "corriente_anual_pct": 6.7
+    }
+   ]
+  },
+  {
+   "desde": "2025-12-15",
+   "hasta": "2026-01-14",
+   "certificado": "N° 12/2025",
+   "mes_datos": "2025-11",
+   "tramos": [
+    {
+     "literal": "2.a",
+     "hasta_uf": 50,
+     "tmc_anual_pct": 37.88,
+     "corriente_anual_pct": 35.98
+    },
+    {
+     "literal": "2.b",
+     "hasta_uf": 200,
+     "tmc_anual_pct": 30.88,
+     "corriente_anual_pct": 27.02
+    },
+    {
+     "literal": "2.c",
+     "hasta_uf": 5000,
+     "tmc_anual_pct": 25.32,
+     "corriente_anual_pct": 16.88
+    },
+    {
+     "literal": "2.d",
+     "hasta_uf": null,
+     "tmc_anual_pct": 10.08,
+     "corriente_anual_pct": 6.72
+    }
+   ]
+  },
+  {
+   "desde": "2026-01-15",
+   "hasta": "2026-02-13",
+   "certificado": "N° 01/2026",
+   "mes_datos": "2025-12",
+   "tramos": [
+    {
+     "literal": "2.a",
+     "hasta_uf": 50,
+     "tmc_anual_pct": 38.04,
+     "corriente_anual_pct": 36.04
+    },
+    {
+     "literal": "2.b",
+     "hasta_uf": 200,
+     "tmc_anual_pct": 31.04,
+     "corriente_anual_pct": 27.15
+    },
+    {
+     "literal": "2.c",
+     "hasta_uf": 5000,
+     "tmc_anual_pct": 25.56,
+     "corriente_anual_pct": 17.04
+    },
+    {
+     "literal": "2.d",
+     "hasta_uf": null,
+     "tmc_anual_pct": 9.9,
+     "corriente_anual_pct": 6.6
+    }
+   ]
+  },
+  {
+   "desde": "2026-02-14",
+   "hasta": "2026-03-13",
+   "certificado": "N° 02/2026",
+   "mes_datos": "2026-01",
+   "tramos": [
+    {
+     "literal": "2.a",
+     "hasta_uf": 50,
+     "tmc_anual_pct": 40.2,
+     "corriente_anual_pct": 30.8
+    },
+    {
+     "literal": "2.b",
+     "hasta_uf": 200,
+     "tmc_anual_pct": 33.2,
+     "corriente_anual_pct": 27.18
+    },
+    {
+     "literal": "2.c",
+     "hasta_uf": 5000,
+     "tmc_anual_pct": 28.8,
+     "corriente_anual_pct": 19.2
+    },
+    {
+     "literal": "2.d",
+     "hasta_uf": null,
+     "tmc_anual_pct": 9.96,
+     "corriente_anual_pct": 6.64
+    }
+   ]
+  },
+  {
+   "desde": "2026-03-14",
+   "hasta": "2026-04-14",
+   "certificado": "N° 03/2026",
+   "mes_datos": "2026-02",
+   "tramos": [
+    {
+     "literal": "2.a",
+     "hasta_uf": 50,
+     "tmc_anual_pct": 40.9,
+     "corriente_anual_pct": 31.54
+    },
+    {
+     "literal": "2.b",
+     "hasta_uf": 200,
+     "tmc_anual_pct": 33.9,
+     "corriente_anual_pct": 28.06
+    },
+    {
+     "literal": "2.c",
+     "hasta_uf": 5000,
+     "tmc_anual_pct": 29.85,
+     "corriente_anual_pct": 19.9
+    },
+    {
+     "literal": "2.d",
+     "hasta_uf": null,
+     "tmc_anual_pct": 10.05,
+     "corriente_anual_pct": 6.7
+    }
+   ]
+  },
+  {
+   "desde": "2026-04-15",
+   "hasta": "2026-05-14",
+   "certificado": "N° 04/2026",
+   "mes_datos": "2026-03",
+   "tramos": [
+    {
+     "literal": "2.a",
+     "hasta_uf": 50,
+     "tmc_anual_pct": 40.6,
+     "corriente_anual_pct": 30.66
+    },
+    {
+     "literal": "2.b",
+     "hasta_uf": 200,
+     "tmc_anual_pct": 33.6,
+     "corriente_anual_pct": 28.61
+    },
+    {
+     "literal": "2.c",
+     "hasta_uf": 5000,
+     "tmc_anual_pct": 29.4,
+     "corriente_anual_pct": 19.6
+    },
+    {
+     "literal": "2.d",
+     "hasta_uf": null,
+     "tmc_anual_pct": 9.99,
+     "corriente_anual_pct": 6.66
+    }
+   ]
+  },
+  {
+   "desde": "2026-05-15",
+   "hasta": "2026-06-14",
+   "certificado": "N° 05/2026",
+   "mes_datos": "2026-04",
+   "tramos": [
+    {
+     "literal": "2.a",
+     "hasta_uf": 50,
+     "tmc_anual_pct": 41.28,
+     "corriente_anual_pct": 32.43
+    },
+    {
+     "literal": "2.b",
+     "hasta_uf": 200,
+     "tmc_anual_pct": 34.28,
+     "corriente_anual_pct": 29.25
+    },
+    {
+     "literal": "2.c",
+     "hasta_uf": 5000,
+     "tmc_anual_pct": 30.42,
+     "corriente_anual_pct": 20.28
+    },
+    {
+     "literal": "2.d",
+     "hasta_uf": null,
+     "tmc_anual_pct": 9.84,
+     "corriente_anual_pct": 6.56
+    }
+   ]
+  },
+  {
+   "desde": "2026-06-15",
+   "hasta": "2026-07-14",
+   "certificado": "N° 06/2026",
+   "mes_datos": "2026-05",
+   "tramos": [
+    {
+     "literal": "2.a",
+     "hasta_uf": 50,
+     "tmc_anual_pct": 41.42,
+     "corriente_anual_pct": 33.19
+    },
+    {
+     "literal": "2.b",
+     "hasta_uf": 200,
+     "tmc_anual_pct": 34.42,
+     "corriente_anual_pct": 29.67
+    },
+    {
+     "literal": "2.c",
+     "hasta_uf": 5000,
+     "tmc_anual_pct": 30.63,
+     "corriente_anual_pct": 20.42
+    },
+    {
+     "literal": "2.d",
+     "hasta_uf": null,
+     "tmc_anual_pct": 10.14,
+     "corriente_anual_pct": 6.76
+    }
+   ]
+  },
+  {
+   "desde": "2026-07-15",
+   "hasta": "2026-08-13",
+   "certificado": "N° 07/2026",
+   "mes_datos": "2026-06",
+   "tramos": [
+    {
+     "literal": "2.a",
+     "hasta_uf": 50,
+     "tmc_anual_pct": 41.46,
+     "corriente_anual_pct": 32.04
+    },
+    {
+     "literal": "2.b",
+     "hasta_uf": 200,
+     "tmc_anual_pct": 34.46,
+     "corriente_anual_pct": 29.52
+    },
+    {
+     "literal": "2.c",
+     "hasta_uf": 5000,
+     "tmc_anual_pct": 30.69,
+     "corriente_anual_pct": 20.46
+    },
+    {
+     "literal": "2.d",
+     "hasta_uf": null,
+     "tmc_anual_pct": 10.11,
+     "corriente_anual_pct": 6.74
+    }
+   ]
+  },
+  {
+   "desde": "2026-08-14",
+   "hasta": "2026-09-14",
+   "certificado": "N° 08/2026",
+   "mes_datos": "2026-07",
+   "tramos": [
+    {
+     "literal": "2.a",
+     "hasta_uf": 50,
+     "tmc_anual_pct": 41.5,
+     "corriente_anual_pct": 33.34
+    },
+    {
+     "literal": "2.b",
+     "hasta_uf": 200,
+     "tmc_anual_pct": 34.5,
+     "corriente_anual_pct": 29.72
+    },
+    {
+     "literal": "2.c",
+     "hasta_uf": 5000,
+     "tmc_anual_pct": 30.75,
+     "corriente_anual_pct": 20.5
+    },
+    {
+     "literal": "2.d",
+     "hasta_uf": null,
+     "tmc_anual_pct": 9.93,
+     "corriente_anual_pct": 6.62
+    }
+   ]
+  },
+  {
+   "desde": "2026-09-15",
+   "hasta": "2026-10-14",
+   "certificado": "N° 09/2026",
+   "mes_datos": "2026-08",
+   "tramos": [
+    {
+     "literal": "2.a",
+     "hasta_uf": 50,
+     "tmc_anual_pct": 41.06,
+     "corriente_anual_pct": 32.74
+    },
+    {
+     "literal": "2.b",
+     "hasta_uf": 200,
+     "tmc_anual_pct": 34.06,
+     "corriente_anual_pct": 29.61
+    },
+    {
+     "literal": "2.c",
+     "hasta_uf": 5000,
+     "tmc_anual_pct": 30.09,
+     "corriente_anual_pct": 20.06
+    },
+    {
+     "literal": "2.d",
+     "hasta_uf": null,
+     "tmc_anual_pct": 9.96,
+     "corriente_anual_pct": 6.64
+    }
+   ]
+  },
+  {
+   "desde": "2026-10-15",
+   "hasta": "2026-11-13",
+   "certificado": "N° 10/2026",
+   "mes_datos": "2026-09",
+   "tramos": [
+    {
+     "literal": "2.a",
+     "hasta_uf": 50,
+     "tmc_anual_pct": 41.02,
+     "corriente_anual_pct": 32.82
+    },
+    {
+     "literal": "2.b",
+     "hasta_uf": 200,
+     "tmc_anual_pct": 34.02,
+     "corriente_anual_pct": 29.56
+    },
+    {
+     "literal": "2.c",
+     "hasta_uf": 5000,
+     "tmc_anual_pct": 30.03,
+     "corriente_anual_pct": 20.02
+    },
+    {
+     "literal": "2.d",
+     "hasta_uf": null,
+     "tmc_anual_pct": 10.05,
+     "corriente_anual_pct": 6.7
+    }
+   ]
+  },
+  {
+   "desde": "2026-11-14",
+   "hasta": "2026-12-13",
+   "certificado": "N° 11/2026",
+   "mes_datos": "2026-10",
+   "tramos": [
+    {
+     "literal": "2.a",
+     "hasta_uf": 50,
+     "tmc_anual_pct": 41.12,
+     "corriente_anual_pct": 31.85
+    },
+    {
+     "literal": "2.b",
+     "hasta_uf": 200,
+     "tmc_anual_pct": 34.12,
+     "corriente_anual_pct": 29.15
+    },
+    {
+     "literal": "2.c",
+     "hasta_uf": 5000,
+     "tmc_anual_pct": 30.18,
+     "corriente_anual_pct": 20.12
+    },
+    {
+     "literal": "2.d",
+     "hasta_uf": null,
+     "tmc_anual_pct": 10.05,
+     "corriente_anual_pct": 6.7
+    }
+   ]
   }
+ ]
 }

@@ -125,7 +125,6 @@ def generar(n: int, hoy: date, semilla: int = 42) -> list[CasoCrear]:
                 ),
                 techo_clp=None,
                 deudas=deudas,
-                simulado=True,
             )
         )
     return casos

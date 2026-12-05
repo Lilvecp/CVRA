@@ -197,7 +197,6 @@ class CasoCrear(BaseModel):
     usuario: Usuario
     techo_clp: int | None = Field(default=None, ge=0)
     deudas: list[DeudaIn] = []
-    simulado: bool = False
 
 
 class OfertaIn(BaseModel):
@@ -246,6 +245,7 @@ class ResumenCaso(BaseModel):
     deudas: int
     posiblemente_prescritas: int
     interrupciones_r01b: int
+    intereses_sobre_tmc: int
     plazos_por_vencer: list[PlazoPorVencer]
     plata_en_juego_clp: int
     plata_defendida_clp: int

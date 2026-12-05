@@ -55,14 +55,21 @@ def tabla_tmc(ruta: Path = RUTA_TMC) -> tuple[dict, ...]:
     return tuple(json.loads(ruta.read_text(encoding="utf-8"))["periodos"])
 
 
-def tmc_vigente(fecha: date, monto_uf: Decimal, periodos: Iterable[dict] | None = None) -> float | None:
-    """TMC (% anual) del período que cubre `fecha` y del tramo de `monto_uf`. None si no hay datos."""
+def tramo_tmc(fecha: date, monto_uf: Decimal, periodos: Iterable[dict] | None = None) -> dict | None:
+    """Tramo del certificado CMF vigente en `fecha` para `monto_uf`: tmc_anual_pct, corriente_anual_pct,
+    certificado. None si no hay datos para esa fecha."""
     for periodo in tabla_tmc() if periodos is None else periodos:
         if date.fromisoformat(periodo["desde"]) <= fecha <= date.fromisoformat(periodo["hasta"]):
             for tramo in periodo["tramos"]:
                 if tramo["hasta_uf"] is None or monto_uf <= Decimal(str(tramo["hasta_uf"])):
-                    return float(tramo["tmc_anual_pct"])
+                    return {**tramo, "certificado": periodo.get("certificado")}
     return None
+
+
+def tmc_vigente(fecha: date, monto_uf: Decimal, periodos: Iterable[dict] | None = None) -> float | None:
+    """TMC (% anual) del período que cubre `fecha` y del tramo de `monto_uf`. None si no hay datos."""
+    tramo = tramo_tmc(fecha, monto_uf, periodos)
+    return None if tramo is None else float(tramo["tmc_anual_pct"])
 
 
 # --- Utilidades --------------------------------------------------------------
@@ -336,15 +343,22 @@ def _r09(deuda: Deuda, uf: int, nuevo: Nuevo, periodos: Iterable[dict] | None = 
         return []
     r09 = cargar_reglas()["R09"]
     factor = Decimal(str(r09["parametros"]["factor_tmc_sobre_corriente"]))
-    tmc = tmc_vigente(deuda.fecha_pacto, Decimal(deuda.monto_capital_clp) / Decimal(uf), periodos)
-    if tmc is None:
+    tramo = tramo_tmc(deuda.fecha_pacto, Decimal(deuda.monto_capital_clp) / Decimal(uf), periodos)
+    if tramo is None:
         return []
+    tmc = float(tramo["tmc_anual_pct"])
+    # Interés corriente publicado en el mismo certificado; si la tabla no lo trae, TMC / 1,5.
+    corriente = (
+        Decimal(str(tramo["corriente_anual_pct"]))
+        if tramo.get("corriente_anual_pct") is not None
+        else Decimal(str(tmc)) / factor
+    )
+    fuente = f" (CMF, certificado {tramo['certificado']})" if tramo.get("certificado") else ""
 
     hallazgos = []
     for tipo_tasa, tasa in (("pactada", deuda.tasa_interes_anual_pct), ("moratoria", deuda.tasa_moratoria_anual_pct)):
         if tasa is None or tasa <= tmc:
             continue
-        corriente = Decimal(str(tmc)) / factor
         recalculado = exceso = None
         detalle = "Falta el monto de intereses cobrados para calcular el exceso."
         # El exceso solo se estima con la tasa pactada: los intereses cobrados no
@@ -370,7 +384,7 @@ def _r09(deuda: Deuda, uf: int, nuevo: Nuevo, periodos: Iterable[dict] | None = 
                     tipo_tasa=tipo_tasa,
                     tasa=f"{tasa:g}".replace(".", ","),
                     tmc=f"{tmc:g}".replace(".", ","),
-                    fecha_pacto=deuda.fecha_pacto.isoformat(),
+                    fecha_pacto=deuda.fecha_pacto.isoformat() + fuente,
                     corriente=f"{float(corriente):.2f}".replace(".", ","),
                     detalle=detalle,
                 ),

@@ -42,4 +42,7 @@ def firmar(path: str, params: Mapping[str, Any], token_privado: str) -> str:
 
 
 def verificar(path: str, params: Mapping[str, Any], token_privado: str, firma: str) -> bool:
-    return hmac.compare_digest(firmar(path, params, token_privado), firma.lower())
+    candidata = firma.strip().lower()
+    if len(candidata) != 64 or any(ch not in "0123456789abcdef" for ch in candidata):
+        return False
+    return hmac.compare_digest(firmar(path, params, token_privado), candidata)

@@ -311,8 +311,8 @@ def test_r09_moratoria_sobre_tmc_sin_exceso_calculado():
 def test_r09_sin_tabla_o_sin_fecha_no_se_evalua():
     assert r09(deuda(fecha_pacto=date(2023, 6, 1), tasa_interes_anual_pct=90.0)) == []
     assert r09(deuda(tasa_interes_anual_pct=90.0)) == []
-    # la tabla real está vacía a propósito hasta cargar los datos de la CMF
-    assert "R09" not in reglas_de(deuda(fecha_pacto=date(2024, 6, 1), tasa_interes_anual_pct=90.0))
+    # con la tabla real: pacto en un hueco (feb 2025) no se evalúa
+    assert "R09" not in reglas_de(deuda(fecha_pacto=date(2025, 2, 20), tasa_interes_anual_pct=90.0))
 
 
 # --- RUT -------------------------------------------------------------------------
@@ -331,3 +331,28 @@ def test_plazo_de_prescripcion_para_bandeja():
     assert motor.fecha_posible_prescripcion(deuda(tipo="pagare", fecha_vencimiento=date(2026, 1, 31))) == date(2027, 1, 31)
     assert motor.fecha_posible_prescripcion(deuda(fecha_vencimiento=date(2024, 2, 29))) == date(2027, 2, 28)
     assert motor.fecha_posible_prescripcion(deuda(tipo="pagare", fecha_vencimiento=date(2026, 1, 1), demanda_notificada=True)) is None
+
+
+# --- R09 con la tabla real de la CMF (config/tmc.json) ------------------------
+
+
+def test_tabla_tmc_real_valores_verificados():
+    # Certificado 11/2026 (Diario Oficial 14-nov-2026) y 09/2026, verificados contra el texto publicado
+    assert motor.tmc_vigente(date(2026, 11, 20), motor.Decimal(25)) == 41.12
+    assert motor.tmc_vigente(date(2026, 9, 20), motor.Decimal(100)) == 34.06
+    assert motor.tmc_vigente(date(2026, 9, 20), motor.Decimal(1000)) == 30.09
+    assert motor.tramo_tmc(date(2026, 11, 20), motor.Decimal(25))["corriente_anual_pct"] == 31.85
+
+
+def test_tabla_tmc_huecos_no_se_evaluan():
+    assert motor.tmc_vigente(date(2025, 2, 20), motor.Decimal(25)) is None  # falta certificado feb 2025
+    assert motor.tmc_vigente(date(2023, 6, 1), motor.Decimal(25)) is None   # antes de la tabla
+
+
+def test_r09_con_tabla_real_usa_corriente_publicado():
+    d = deuda(monto_capital_clp=1_000_000, fecha_pacto=date(2026, 11, 20),
+              tasa_interes_anual_pct=63.70, intereses_cobrados_clp=637_000)
+    [h] = reglas_de(d)["R09"]
+    # 25,19 UF: tramo 2.a, TMC 41,12%, corriente 31,85%: 637.000 * 31,85 / 63,70 = 318.500
+    assert h.monto_recalculado_clp == 318_500 and h.exceso_clp == 318_500
+    assert "11/2026" in h.texto and "31,85" in h.texto
