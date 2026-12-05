@@ -114,6 +114,12 @@ Las reglas necesitaban datos que el contrato original no tenía. Ya están en la
 | D61 | `verificar` de la firma Payku exige 64 caracteres hex. Los parámetros anidados se **excluyen** de la firma, como dice la documentación oficial (D59, versión de Camilo) | La versión de Camilo reemplazó mi rechazo de anidados; verifiqué su vector oficial por fuera del código con `openssl` |
 | D52 | La confirmación de pago simulada solo existe con `MODO_DEMO=1` (D07). La real debe verificar con `GET /api/transaction/{id}` de Payku y la firma del webhook, nunca un flag del cliente | Que nadie marque un pago como pagado desde afuera |
 
+### D66 · Autenticación de ElevenLabs (aprobada por Renato el 5 de diciembre de 2026)
+
+- La excepción a `X-Api-Key` se concede por método y plantilla exacta. Comprende `GET /api/voz/casos/{caso_id}` y los POST de `/api/voz/citas`, `/api/voz/fallos`, `/api/voz/ofertas/validar`, `/api/voz/acuerdos`, `/api/voz/destino/verificar` y `/api/webhooks/elevenlabs`. Iniciar llamadas, abrir sesiones web y agregar rutas nuevas requiere la clave general.
+- Las herramientas verifican `X-Defensor-Secret` contra `VOZ_WEBHOOK_SECRET`. Solo se permite simularlas sin secreto cuando coinciden `MODO_DEMO=1` y `DEFENSOR_MOCK=1`.
+- El webhook verifica la firma HMAC con `ELEVENLABS_WEBHOOK_SECRET` antes de procesar el evento. Fuera del modo demo explícito rechaza la petición si falta el secreto o la firma es inválida. La ausencia de `ELEVENLABS_API_KEY` no habilita el modo demo.
+
 ## Lenguaje
 
 | # | Decisión | Por qué |
