@@ -27,6 +27,8 @@ class Store:
 
     def reiniciar(self) -> None:
         with self._lock:
+            # Sube con cada objeto o evento nuevo: la persistencia solo guarda si cambió.
+            self.version = getattr(self, "version", 0) + 1
             self._contadores: dict[str, int] = defaultdict(int)
             self.casos: dict[str, Caso] = {}
             self.deudas: dict[str, Deuda] = {}
@@ -40,6 +42,7 @@ class Store:
     def nuevo_id(self, prefijo: str) -> str:
         with self._lock:
             self._contadores[prefijo] += 1
+            self.version += 1
             return f"{prefijo}_{self._contadores[prefijo]:02d}"
 
     def caso(self, caso_id: str) -> Caso:

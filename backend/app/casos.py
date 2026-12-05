@@ -24,11 +24,18 @@ from app.modelos import (
     Split,
     Validacion,
 )
+from app.payku import cliente as payku
 from app.reglas import motor
 
 # Split Payku entre acreedor y honorarios del estudio (docs/demo-y-pitch.md). Defensor no
 # cobra en el pago: el estudio paga la suscripción. El porcentaje lo define el equipo.
 HONORARIOS_ESTUDIO_PCT = float(os.getenv("HONORARIOS_ESTUDIO_PCT", "0"))
+
+# Payku real (docs/decisiones-camilo.md). Sin PAYKU_TOKEN_PUBLICO se usa el pago simulado (D35).
+# PAYKU_URL_PUBLICA: URL pública del backend para el webhook (C10); PAYKU_URL_RETORNO: a dónde vuelve el pagador.
+PAYKU_URL_PUBLICA = os.getenv("PAYKU_URL_PUBLICA", "http://localhost:8000").rstrip("/")
+PAYKU_URL_RETORNO = os.getenv("PAYKU_URL_RETORNO", "http://localhost:3000")
+PAYKU_EMAIL_PAGADOR = os.getenv("PAYKU_EMAIL_PAGADOR", "pagos@defensor.example")
 
 
 class Rechazado(Exception):
@@ -39,6 +46,10 @@ class Rechazado(Exception):
 
 class Invalido(ValueError):
     pass
+
+
+class ErrorPasarela(RuntimeError):
+    """Payku no respondió o rechazó la operación (502 hacia el front)."""
 
 
 def hoy() -> date:
@@ -180,11 +191,29 @@ def crear_pago(s: Store, caso: Caso, datos: PagoIn, trace_id: str) -> Pago:
     cuota = math.ceil(acuerdo.monto_clp / acuerdo.cuotas)
     honorarios = round(cuota * HONORARIOS_ESTUDIO_PCT / 100)
     pago_id = s.nuevo_id("pag")
+    total = cuota + honorarios
+    payku_tx, url_pago = f"mock_{pago_id}", None
+    if payku.configurado():
+        try:
+            tx = payku.Payku().crear_transaccion(
+                # El GET de Payku no devuelve `order` (C04c): el cruce se hace por el id trx… y por ?pago= en urlnotify.
+                orden=f"{caso.id}-{pago_id}-{datetime.now(ZONA):%H%M%S}",
+                monto_clp=total,
+                email=PAYKU_EMAIL_PAGADOR,
+                asunto=f"Acuerdo {acuerdo.id} · caso {caso.id}",
+                url_retorno=f"{PAYKU_URL_RETORNO}/casos/{caso.id}/pago/{pago_id}",
+                url_notificacion=f"{PAYKU_URL_PUBLICA}/api/payku/notificacion?caso={caso.id}&pago={pago_id}",
+            )
+        except payku.PaykuError as e:
+            s.evento(caso, "pago_error", "sistema", trace_id, {"pago_id": pago_id, "error": str(e)})
+            raise ErrorPasarela(str(e)) from e
+        payku_tx, url_pago = tx["id"], tx["url"]
     pago = Pago(
         id=pago_id,
         acuerdo_id=acuerdo.id,
-        payku_tx=f"mock_{pago_id}",
-        split=Split(acreedor_clp=cuota, honorarios_estudio_clp=honorarios, total_clp=cuota + honorarios),
+        payku_tx=payku_tx,
+        url_pago=url_pago,
+        split=Split(acreedor_clp=cuota, honorarios_estudio_clp=honorarios, total_clp=total),
         beneficiario_verificado=True,
     )
     s.pagos[pago.id] = pago
@@ -201,6 +230,23 @@ def confirmar_pago(s: Store, caso: Caso, pago_id: str, trace_id: str, exito: boo
     s.evento(caso, "pago_confirmado", "sistema", trace_id, {"pago_id": pago.id, "estado": pago.estado})
     if exito:
         caso.estado = "pagado"
+    return pago
+
+
+def verificar_pago(s: Store, caso: Caso, pago_id: str, trace_id: str) -> Pago:
+    """Consulta el estado real en Payku (GET /api/transaction/{id}) y lo aplica. Nunca confía en el webhook (C08)."""
+    if pago_id not in caso.pagos:
+        raise Invalido(f"El pago {pago_id} no pertenece al caso {caso.id}.")
+    pago = s.pagos[pago_id]
+    if pago.estado != "pending" or not pago.payku_tx or pago.payku_tx.startswith("mock_"):
+        return pago  # ya cerrado, o pago simulado: no hay nada que consultar
+    try:
+        tx = payku.Payku().obtener_transaccion(pago.payku_tx)
+    except payku.PaykuError as e:
+        raise ErrorPasarela(str(e)) from e
+    estado = payku.estado_contrato(tx.get("status"))
+    if estado != "pending":
+        return confirmar_pago(s, caso, pago_id, trace_id, exito=estado == "success")
     return pago
 
 

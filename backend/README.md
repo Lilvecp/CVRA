@@ -29,6 +29,8 @@ Si ya había datos guardados, se cargan en vez de sembrar de nuevo; `POST /api/d
 | POST | `/api/casos/{id}/acuerdos` | Revalida con R07 y registra; 422 si se rechaza |
 | POST | `/api/casos/{id}/pagos` | R08 sobre `beneficiario_rut`; crea el pago (Payku mock por ahora) |
 | POST | `/api/casos/{id}/pagos/{pago_id}/simular-confirmacion` | MOCK del webhook de Payku (solo `MODO_DEMO=1`) |
+| POST | `/api/casos/{id}/pagos/{pago_id}/verificar` | Consulta el estado real en Payku y lo aplica (polling del front) |
+| POST | `/api/payku/notificacion?caso=&pago=` | Webhook `urlnotify` de Payku. Sin API key; no confía en el cuerpo, verifica por GET |
 | GET | `/api/casos/{id}/timeline` | Línea de tiempo con `trace_id` |
 | GET | `/api/estudio/casos?dias_alerta=90` | Bandeja del estudio: prescritas, R01b, plazos por vencer, plata en juego |
 | POST | `/api/demo/sinteticos?n=100&semilla=42` | Agrega casos SIMULADOS para la bandeja (solo `MODO_DEMO=1`) |

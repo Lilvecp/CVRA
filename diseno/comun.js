@@ -116,7 +116,7 @@ const CASO = {
     { id: 'deu_01', acreedor: 'Banco Austral', cobrador: 'Recupera Chile SpA', tipo: 'Pagaré', capital: 850000, gastos: 0,
       vencimiento: '14-08-2025', estado: 'prescrita', regla: 'R01', norma: 'Ley 18.092 arts. 98 y 100',
       titulo: 'Posiblemente prescrita',
-      texto: 'Pagaré vencido hace 16 meses y sin demanda notificada. No pagar ni reconocer esta deuda: el abogado alega la prescripción con demanda.',
+      texto: 'Pagaré vencido hace más de 15 meses y sin demanda notificada. No pagar ni reconocer esta deuda: el abogado alega la prescripción con demanda.',
       antes: 850000, despues: 0, accion: 'Borrador de demanda listo', comision: 'Comisión $0', defendido: 850000 },
     { id: 'deu_02', acreedor: 'Tienda Rubí', cobrador: 'Cobranzas Delta SpA', tipo: 'Tarjeta de crédito', capital: 1000000, gastos: 150000,
       vencimiento: '02-09-2026', estado: 'ilegal', regla: 'R02 · R04', norma: 'Ley 19.496 art. 37 (Ley 21.320)',

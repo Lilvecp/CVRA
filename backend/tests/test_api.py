@@ -178,6 +178,10 @@ def test_persistencia_sobrevive_reinicio(tmp_path, monkeypatch):
         assert [x["id"] for x in caso["acuerdos"]] == [a["id"]]
         assert len(caso["eventos"]) == eventos
         assert c.post("/api/casos", json={"usuario": {"rut": "1-9", "telefono": "+1"}}).json()["id"] == "cas_02"
+        # un POST que no cambia nada no reescribe la base
+        guardado = db.stat().st_mtime_ns
+        assert c.post("/api/casos/cas_99/diagnostico").status_code == 404
+        assert db.stat().st_mtime_ns == guardado
         # R07 sigue fallando cerrado tras recargar
         v = c.post("/api/casos/cas_01/ofertas/validar", json={"deuda_id": "deu_01", "monto_clp": 1})
         assert v.status_code == 200

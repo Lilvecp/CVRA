@@ -31,7 +31,7 @@
       "operacion": "PAG-0045821",
       "monto_cobrado": "$850.000",
       "fecha_vencimiento": "14-08-2025",
-      "tiempo_transcurrido": "1 año y 4 meses",
+      "tiempo_transcurrido": "1 año y 3 meses",
       "fuente": "Informe Conoce tu Deuda de la CMF, página 2"
     },
     "citas": [
@@ -162,7 +162,8 @@
     },
     "hallazgo": {
       "regla": "R01 posiblemente prescrita",
-      "reconocimientos": ""
+      "reconocimientos": "",
+      "revisar_exigibilidad": "si el pagaré tiene cláusula de aceleración, el plazo puede contarse desde la primera cuota impaga. Confirmar la fecha de exigibilidad con el título."
     },
     "deuda": {
       "acreedor": "Banco Austral",
@@ -172,7 +173,7 @@
       "operacion": "PAG-0045821",
       "monto_cobrado": "$850.000",
       "fecha_vencimiento": "14-08-2025",
-      "tiempo_transcurrido": "1 año y 4 meses",
+      "tiempo_transcurrido": "1 año y 3 meses",
       "fecha_informe": "05-12-2026"
     },
     "citas": [
@@ -197,6 +198,16 @@
       "Informe Conoce tu Deuda de la CMF",
       "Copia del título, si se tiene",
       "Mandato judicial"
+    ],
+    "fallos": [
+      {
+        "norma": "Corte Suprema",
+        "rol": "por confirmar",
+        "texto": "Ejemplo: aquí va el extracto del fallo que entrega Croma desde PJUD.",
+        "fuente": "PJUD vía Croma",
+        "fecha_consulta": "06-12-2026",
+        "url": ""
+      }
     ]
   }
 }

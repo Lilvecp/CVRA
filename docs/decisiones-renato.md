@@ -71,8 +71,8 @@ Las reglas necesitaban datos que el contrato original no tenía. Ya están en la
 | D32 | R08 valida formato y dígito verificador (módulo 11) del RUT de destino y lo compara como (cuerpo, dígito) contra `rut_acreedor` y `rut_cobrador`. Un RUT con dígito inválido o caracteres extraños se rechaza | El informe CMF no trae cuentas bancarias; el RUT es lo verificable. *Endurecido el 5 dic*: antes se borraban los caracteres no numéricos y `97.000.000-3abc` pasaba |
 | D33 | El split es **acreedor + honorarios del estudio** (`split.acreedor_clp`, `split.honorarios_estudio_clp`, `split.total_clp`). El acreedor recibe la cuota acordada completa; los honorarios van **encima** (`total = cuota + honorarios`). ⚠ El porcentaje (`HONORARIOS_ESTUDIO_PCT`, por defecto 0) lo define el equipo | *Cambiado el 5 dic*: el guion del demo dice "split entre acreedor y honorarios del estudio"; Defensor no cobra en el pago. Si los honorarios salieran de la cuota, el acreedor recibiría menos de lo acordado |
 | D34 | Con cuotas, el pago que se crea es el de la primera cuota (redondeada hacia arriba) | Payku cobra un monto por transacción |
-| D35 | Payku es un **mock** por ahora (`payku_tx = mock_pag_XX`) y `POST .../simular-confirmacion` hace de webhook | Payku real lo integra Camilo (22:00); el front puede probar el flujo completo antes |
-| D59 | ⚠ Firma Payku en `app/payku/firma.py` según la regla de la especificación: HMAC-SHA256 hex sobre `urlencode(path)&k=v...` con claves en orden alfabético; los valores van **sin** codificar; `true`/`false` para booleanos. Test verificado con `openssl`; el test del vector oficial queda saltado | No se encontró la documentación pública de la firma (docs.payku.com responde 404). **Pedir en la mesa de Payku el vector de ejemplo** y confirmar si los valores se codifican |
+| D35 | Si `PAYKU_TOKEN_PUBLICO` está definido, `crear_pago` crea la transacción real en Payku (`app/payku/cliente.py`) y devuelve `url_pago`; si no, sigue el **mock** (`payku_tx = mock_pag_XX`) con `simular-confirmacion` | *Cambiado el 5 dic por Camilo*: Payku real probado de punta a punta en sandbox. Ver docs/decisiones-camilo.md |
+| D59 | Firma Payku en `app/payku/firma.py`: HMAC-SHA256 hex sobre `urlencode(path)&k=v...` con claves en orden alfabético; los valores **van codificados para URL** como `urlencode` de PHP (espacio → `+`, `@` → `%40`, `~` → `%7E`); los valores objeto o arreglo se excluyen; `true`/`false` para booleanos ⚠ (PHP daría `1`/vacío: evitar booleanos en lo firmado). Test con el **vector oficial** (`c9c86202…dd12bb`) | *Cambiado el 5 dic por Camilo*: la versión sin codificar no daba el vector oficial. La doc está en `https://docs.payku.com/ai/payku-docs-es.md`, sección "Firma". Renato verificó el vector armando la cadena a mano y firmando con `openssl` |
 
 ## Bandeja del estudio
 
@@ -102,14 +102,14 @@ Las reglas necesitaban datos que el contrato original no tenía. Ya están en la
 
 | # | Decisión | Por qué |
 | --- | --- | --- |
-| D48 | **Sin autenticación de usuarios** en el demo: una sola `API_KEY` compartida (header `X-Api-Key`) para todo salvo `/api/salud`. **Fuera de `MODO_DEMO` es obligatoria: sin ella la API no arranca** (falla cerrado). En modo demo local puede faltar | *Endurecido el 5 dic*. La key se usa desde el servidor de Next.js, no desde el navegador. Login, dueño por caso y un rol aparte para la bandeja (`/api/estudio/*` ve todos los casos) quedan fuera del demo ⚠ |
+| D48 | **Sin autenticación de usuarios** en el demo: una sola `API_KEY` compartida (header `X-Api-Key`) para todo salvo `/api/salud` y `/api/payku/notificacion` (Payku no manda la key; el webhook solo dispara un GET a Payku, C08). **Fuera de `MODO_DEMO` es obligatoria: sin ella la API no arranca** (falla cerrado). En modo demo local puede faltar | *Endurecido el 5 dic*. La key se usa desde el servidor de Next.js, no desde el navegador. Login, dueño por caso y un rol aparte para la bandeja (`/api/estudio/*` ve todos los casos) quedan fuera del demo ⚠ |
 | D49 | Los IDs siguen siendo correlativos (`cas_01`) | Se leen bien en el demo; con `API_KEY` puesta no se pueden recorrer desde afuera. Cambiar a IDs aleatorios si hay usuarios reales |
 | D50 | R07 **falla cerrado**: una deuda que no pasó por el diagnóstico no se puede validar ni acordar (400) | Si se cargaban deudas después del diagnóstico, no tenían hallazgos y R07 las aprobaba a ciegas, aunque estuvieran posiblemente prescritas |
 | D51 | En los eventos y mensajes de R08 el RUT de destino se muestra enmascarado: solo el dígito verificador (`***-6`) | La línea de tiempo se muestra en el panel y se exporta |
 | D53 | `/docs` y `/openapi.json` solo existen en `MODO_DEMO` | Las docs de FastAPI no pasan por la API key |
 | D60 | `simulado` no se acepta del cliente: solo lo pone el servidor en `POST /api/demo/sinteticos` | Que nadie haga pasar un caso real por simulado ni al revés |
-| D62 | Persistencia: tras cada POST que no falla con 5xx (incluidos los rechazos, que dejan eventos) se guarda una foto completa del estado en SQLite (`DB_PATH`, `make api` usa `backend/data/defensor.db`). Al arrancar se carga; si había datos, el demo no vuelve a sembrar `cas_01`. Para empezar de cero: `POST /api/demo/reiniciar` o borrar el archivo | Lo mínimo que sobrevive a un reinicio sin cambiar la lógica. ⚠ En Vercel el disco es efímero: si la API se despliega ahí, hace falta una base de datos del Marketplace (Postgres) |
-| D61 | La firma Payku rechaza parámetros anidados y `verificar` exige 64 caracteres hex | La revisión marcó que valores con `&` o `=` pueden ser ambiguos; eso lo define el esquema de Payku y se confirma en la mesa (D59) |
+| D62 | Persistencia: tras cada POST que no falla con 5xx (incluidos los rechazos, que dejan eventos) se guarda una foto completa del estado en SQLite (`DB_PATH`, `make api` usa `backend/data/defensor.db`). Solo se escribe si la petición cambió el estado (`store.version`): un 404/400 o un webhook sin efecto no escribe. Al arrancar se carga; si había datos, el demo no vuelve a sembrar `cas_01`. Para empezar de cero: `POST /api/demo/reiniciar` o borrar el archivo | Lo mínimo que sobrevive a un reinicio sin cambiar la lógica. ⚠ En Vercel el disco es efímero: si la API se despliega ahí, hace falta una base de datos del Marketplace (Postgres) |
+| D61 | `verificar` de la firma Payku exige 64 caracteres hex. Los parámetros anidados se **excluyen** de la firma, como dice la documentación oficial (D59, versión de Camilo) | La versión de Camilo reemplazó mi rechazo de anidados; verifiqué su vector oficial por fuera del código con `openssl` |
 | D52 | La confirmación de pago simulada solo existe con `MODO_DEMO=1` (D07). La real debe verificar con `GET /api/transaction/{id}` de Payku y la firma del webhook, nunca un flag del cliente | Que nadie marque un pago como pagado desde afuera |
 
 ## Lenguaje
@@ -122,7 +122,7 @@ Las reglas necesitaban datos que el contrato original no tenía. Ya están en la
 
 - Agregar el certificado de febrero de 2025 a la TMC (D41) y el de diciembre de 2026 cuando se publique (~14-dic).
 - Verificar los feriados (D40).
-- Vector oficial de la firma de Payku (D59).
-- Validación de acuerdos como tools de voz (`/api/voz/...`) y webhook de Payku real: bloque 23:30.
+- Contar la prescripción desde la **exigibilidad** (consulta a la jueza): campos `clausula_aceleracion` y `fecha_primera_cuota_impaga`, con "requiere revisión" cuando hay cláusula.
+- Integrar la rama de Andy (OCR, agente, voz) con `app.casos` y el motor: hoy trae su propio almacén y esquema.
 
 Si cambias una de estas decisiones, actualiza este archivo en el mismo commit.

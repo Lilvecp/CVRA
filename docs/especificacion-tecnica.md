@@ -39,7 +39,7 @@ Contrato de datos, motor de reglas y agente de voz. Es la fuente única para bac
 
 // Evento (línea de tiempo, solo se agregan, nunca se editan)
 { "id":"evt_01", "caso_id":"cas_01", "ts":"2026-12-06T12:31:04-03:00",
-  "tipo":"caso_creado|ocr_ok|regla_disparada|cita_obtenida|carta_generada|llamada_iniciada|tool_call|oferta_validada|acuerdo_registrado|guardia_bloqueo|pago_creado|pago_confirmado",
+  "tipo":"caso_creado|ocr_ok|regla_disparada|cita_obtenida|carta_generada|llamada_iniciada|tool_call|oferta_validada|acuerdo_registrado|guardia_bloqueo|pago_creado|pago_confirmado|pago_error|webhook_recibido",
   "actor":"sistema|agente_llm|agente_voz|usuario", "payload":{}, "trace_id":"..." }
 ```
 
