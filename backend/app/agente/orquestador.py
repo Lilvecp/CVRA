@@ -110,17 +110,17 @@ def generar_documentos_caso(caso: Caso, hoy: date | None = None) -> list[dict]:
         reglas = {h["regla"] for h in caso.hallazgos_de(d.id)}
         citas = caso.citas.get(d.id, [])
         if reglas & (PRESCRITAS | REVISION_PRESCRIPCION):
-            citas_presc = [c for c in citas if c["norma"] != "Ley 19.496"]
+            citas_presc = [c for c in citas if not c["norma"].startswith("Ley 19.496")]
             # Para el estudio: borrador de demanda (la prescripción se alega en juicio, art. 2493 CC).
             datos = redactor.datos_demanda_prescripcion(caso, d.id, citas_presc, hoy)
             nuevos.append(_guardar(caso, "demanda_prescripcion", d.id, datos, destino))
         if reglas & PRESCRITAS and not reglas & REVISION_PRESCRIPCION:
             # Carta extrajudicial al cobrador solo si no hay reconocimiento que revisar.
-            datos = redactor.datos_carta_prescripcion(caso, d.id, [c for c in citas if c["norma"] != "Ley 19.496"], hoy)
+            datos = redactor.datos_carta_prescripcion(caso, d.id, [c for c in citas if not c["norma"].startswith("Ley 19.496")], hoy)
             nuevos.append(_guardar(caso, "carta_prescripcion", d.id, datos, destino))
         if reglas & RECLAMABLES:
             fallos = [citar_fallo("gastos de cobranza extrajudicial Ley 19.496 artículo 37")]
-            datos = redactor.datos_reclamo_sernac(caso, d.id, [c for c in citas if c["norma"] == "Ley 19.496"], fallos, hoy)
+            datos = redactor.datos_reclamo_sernac(caso, d.id, [c for c in citas if c["norma"].startswith("Ley 19.496")], fallos, hoy)
             nuevos.append(_guardar(caso, "reclamo_sernac", d.id, datos, destino))
     return nuevos
 

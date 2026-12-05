@@ -59,6 +59,16 @@ def _comun(caso: Caso, hoy: date) -> dict:
     }
 
 
+def es_literal(c) -> bool:
+    """Croma no tiene todo (p. ej. Código Civil, Ley 18.092): esas citas son solo referencia, no texto legal."""
+    d = c.model_dump() if hasattr(c, "model_dump") else dict(c)
+    return bool(d.get("texto")) and not str(d.get("fuente", "")).startswith("Referencia")
+
+
+def _citas(citas: list) -> list[dict]:
+    return [_cita_dict(c) for c in citas if es_literal(c)]
+
+
 def _cita_dict(c) -> dict:
     d = c.model_dump() if hasattr(c, "model_dump") else dict(c)
     return {k: d.get(k, "") for k in ("norma", "articulo", "rol", "texto", "fuente", "fecha_consulta", "url")}
@@ -75,7 +85,7 @@ def datos_carta_prescripcion(caso: Caso, deuda_id: str, citas: list, hoy: date |
                       "operacion": d.id, "monto_cobrado": clp(d.monto_capital_clp + d.gastos_cobranza_cobrados_clp),
                       "fecha_vencimiento": _dmy(d.fecha_vencimiento),
                       "tiempo_transcurrido": _tiempo(d.fecha_vencimiento, hoy), "fuente": fuente},
-            "citas": [_cita_dict(c) for c in citas]}
+            "citas": _citas(citas)}
 
 
 def _meses(desde_iso: str, hoy: date) -> int:
@@ -124,7 +134,7 @@ def datos_demanda_prescripcion(caso: Caso, deuda_id: str, citas: list, hoy: date
             "demanda": {"procedimiento": "por definir (ordinario o sumario)", "tribunal_nota": "[verificar competencia]",
                         "peticiones": peticiones},
             "revision": revision,
-            "citas": [_cita_dict(c) for c in citas],
+            "citas": _citas(citas),
             "adjuntos": ["Informe Conoce tu Deuda de la CMF", "Copia del pagaré o documento de la deuda, si se dispone",
                          "Mandato judicial"]}
 
@@ -170,8 +180,8 @@ def datos_reclamo_sernac(caso: Caso, deuda_id: str, citas: list, fallos: list, h
                            "nota": "Fuera de horario" if _fuera_horario(c.fecha, c.hora) else ""}
                           for c in contactos],
             "gastos": gastos,
-            "citas": [_cita_dict(c) for c in citas],
-            "fallos": [_cita_dict(f) for f in fallos],
+            "citas": _citas(citas),
+            "fallos": _citas(fallos),
             "adjuntos": ["Informe Conoce tu Deuda de la CMF", "Capturas de los mensajes de cobranza",
                          "Registro de llamadas", "Mandato del consumidor"]}
 
@@ -196,7 +206,7 @@ def datos_acuerdo_pago(caso: Caso, acuerdo: dict, citas: list, pago: dict | None
                         "reglas": " y ".join(acuerdo["validacion"].get("reglas", ["R07"]))},
             "montos": {"cobrado": clp(cobrado), "exceso": clp(cobrado - recalculado), "recalculado": clp(recalculado),
                        "rebaja": clp(recalculado - acuerdo["monto_clp"]), "acuerdo": clp(acuerdo["monto_clp"])},
-            "citas": [_cita_dict(c) for c in citas],
+            "citas": _citas(citas),
             "pago": {"payku_tx": pago.get("payku_tx", "pendiente"),
                      "acreedor_monto": clp(pago.get("acreedor_clp", acuerdo["monto_clp"])),
                      "estudio_monto": clp(pago.get("plataforma_clp", 0))}}

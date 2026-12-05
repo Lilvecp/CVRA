@@ -148,3 +148,19 @@ def test_reconocimiento_va_a_revision_y_no_a_carta(caso):
     assert "interrumpido la prescripción" in html
     assert "no ha reconocido la deuda" not in html
     assert caso.deuda_objetivo != "deu_04"
+
+
+def test_mistral_content_con_chunks_de_razonamiento():
+    from app.agente.mistral import _texto
+    content = [{"type": "thinking", "thinking": [{"type": "text", "text": "pienso"}]},
+               {"type": "text", "text": "```json\n{\"ok\": true}\n```"}]
+    assert _texto(content) == '{"ok": true}'
+    assert _texto('{"ok": 1}') == '{"ok": 1}'
+
+
+def test_cita_de_referencia_no_se_muestra_como_texto_legal():
+    from app.agente.redactor import _citas
+    ref = {"norma": "Código Civil", "articulo": "2515", "texto": "Art. 2515 de Código Civil. Texto no disponible en Croma: revisar en LeyChile.",
+           "fuente": "Referencia (sin texto en Croma)", "fecha_consulta": "05-12-2026"}
+    real = {"norma": "Ley 19.496", "articulo": "37", "texto": "Texto real", "fuente": "LeyChile vía Croma", "fecha_consulta": "05-12-2026"}
+    assert [c["norma"] for c in _citas([ref, real])] == ["Ley 19.496"]

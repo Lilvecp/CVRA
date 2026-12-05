@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel
 
 from app.agente import casos, orquestador
+from app.agente.redactor import es_literal
 from app.config import env, modo_demo
 from app.croma.cliente import citar_fallo, citar_ley
 from app.guardia.guardia import detectar_inyeccion, verificar_pago
@@ -83,6 +84,9 @@ def tool_citar_ley(body: CitaIn):
         except KeyError:
             pass
     # El agente solo necesita norma, artículo y un extracto corto para leer.
+    if not es_literal(c):
+        return {"norma": c.norma, "articulo": c.articulo, "extracto": "", "fuente": c.fuente, "demo": c.demo,
+                "instruccion": "No hay texto literal: menciona solo la norma y el artículo, sin citar su contenido."}
     return {"norma": c.norma, "articulo": c.articulo, "extracto": c.texto[:400], "fuente": c.fuente, "demo": c.demo}
 
 
