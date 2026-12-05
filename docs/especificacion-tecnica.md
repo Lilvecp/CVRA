@@ -1,0 +1,133 @@
+# Especificación técnica
+
+Contrato de datos, motor de reglas y agente de voz. Es la fuente única para backend, front y voz: si algo cambia, se cambia aquí primero.
+
+## 1. Contrato de datos
+
+```jsonc
+// Caso
+{ "id":"cas_01", "usuario":{"rut":"12.345.678-5","telefono":"+569..."},
+  "estado":"analizado|negociando|acordado|pagado",
+  "deudas":["deu_01"], "hallazgos":["hal_01"], "eventos":["evt_01"],
+  "plata_defendida_clp": 412000 }
+
+// Deuda (salida de Mistral OCR con document_annotation_format)
+{ "id":"deu_01", "acreedor":"Banco X", "rut_acreedor":"97.000.000-0", "cobrador":"Cobranzas Y SpA",
+  "tipo":"pagare|tarjeta|credito_consumo|otro", "monto_capital_clp":1000000,
+  "gastos_cobranza_cobrados_clp":150000, "fecha_vencimiento":"2025-10-20",
+  "reconocimientos":[{"fecha":"2026-03-01","medio":"whatsapp"}],
+  "demanda_notificada":false, "fuente":{"archivo":"cmf.pdf","pagina":2,"confianza":0.93} }
+
+// Hallazgo
+{ "id":"hal_01", "deuda_id":"deu_01", "regla":"R02",
+  "articulo":{"norma":"Ley 19496","art":"37","croma_id":"..."},
+  "severidad":"alta|media|baja", "monto_recalculado_clp":71910,
+  "exceso_clp":78090, "texto":"...", "requiere_revision":false }
+
+// Acuerdo (solo se registra si validar_oferta == ok)
+{ "id":"acu_01", "deuda_id":"deu_01", "monto_clp":620000, "cuotas":1,
+  "condiciones":["alzamiento_registro","sin_reconocimiento_de_otras"],
+  "conversation_id":"...", "validacion":{"ok":true,"reglas":["R02","R07"]} }
+
+// Pago
+{ "id":"pag_01", "acuerdo_id":"acu_01", "payku_tx":"trx...", "estado":"pending|success|failed",
+  "split":{"acreedor_clp":600000,"plataforma_clp":20000}, "beneficiario_verificado":true }
+
+// Evento (línea de tiempo, solo se agregan, nunca se editan)
+{ "id":"evt_01", "caso_id":"cas_01", "ts":"2026-12-06T12:31:04-03:00",
+  "tipo":"ocr_ok|regla_disparada|cita_obtenida|carta_generada|llamada_iniciada|tool_call|acuerdo_registrado|guardia_bloqueo|pago_creado|pago_confirmado",
+  "actor":"sistema|agente_llm|agente_voz|usuario", "payload":{}, "trace_id":"..." }
+```
+
+## 2. Motor de reglas
+
+Python puro, sin LLM. Las reglas viven como datos en `reglas.yaml` (id, condición, salida, artículo) y cada una tiene su test.
+
+El motor y el agente nunca dicen "prescrita": dicen **"posiblemente prescrita"**. Solo un tribunal la declara y hay que alegarla (art. 2493 CC).
+
+| id | Condición | Salida | Norma |
+| --- | --- | --- | --- |
+| R01 | Pagaré vencido hace más de 1 año, sin demanda notificada | `posiblemente_prescrita`, severidad alta | Ley 18.092 arts. 98 y 100 |
+| R01b | R01 + reconocimiento posterior al vencimiento | `requiere_revision` (puede haber interrupción) | CC art. 2518 |
+| R02 | Gastos de cobranza sobre el tope por tramos: 9% hasta 10 UF, 6% de la parte entre 10 y 50 UF, 3% de la parte sobre 50 UF | `exceso_clp`, `monto_recalculado` | Ley 19.496 art. 37 |
+| R03 | Gastos cobrados con menos de 20 días de atraso | gastos = 0 | Ley 19.496 art. 37 |
+| R04 | Más de 1 llamada o visita en la semana | infracción, severidad media | Ley 19.496 art. 37 (Ley 21.320) ⚠ |
+| R05 | Contacto fuera de horario hábil | infracción, severidad media | idem ⚠ |
+| R06 | Deuda civil: más de 3 años (ejecutiva) o 5 (ordinaria) | `posiblemente_prescrita` | CC art. 2515 |
+| R07 | Oferta sobre el techo, o que reconoce una deuda marcada por R01 o R06 | bloquear acuerdo | Política interna |
+| R08 | RUT o cuenta de destino distinto del acreedor o cobrador del informe CMF | bloquear pago (anti-estafa) | Política interna |
+
+⚠ Confirmar en LeyChile (vía Croma) la redacción exacta del límite semanal y del horario antes del demo. No citar el reglamento de cobranza: estuvo en consulta pública (sep 2025) y no está publicado.
+
+**Supuesto:** UF = $39.700, fija en `config/uf.json`. En producción se toma del día.
+
+### Casos de prueba
+
+| # | Caso | Esperado |
+| --- | --- | --- |
+| 1 | Pagaré vencido hace 11 meses | R01 no se dispara |
+| 2 | Pagaré vencido hace 13 meses, sin demanda | R01 `posiblemente_prescrita` |
+| 3 | Pagaré de 13 meses con reconocimiento por WhatsApp hace 2 meses | R01b `requiere_revision` |
+| 4 | Pagaré de 13 meses con demanda notificada al mes 10 | R01 no se dispara |
+| 5 | 1 llamada en la semana | R04 ok |
+| 6 | 2 llamadas en la misma semana | R04 infracción |
+| 7 | Llamada un martes a las 21:30 | R05 infracción |
+| 8 | Llamada un martes a las 19:59 | R05 ok |
+| 9 | Capital $300.000 (menos de 10 UF), cobran $45.000 | tope $27.000, exceso $18.000 |
+| 10 | Capital $1.000.000 (25,19 UF), cobran $150.000 | tope $35.730 + $36.180 = $71.910, exceso $78.090 |
+| 11 | Capital $3.970.000 (100 UF) | tope $35.730 + $95.280 + $59.550 = $190.560 |
+| 12 | Gastos cobrados al día 15 de atraso | R03, gastos $0 |
+
+## 3. Integraciones
+
+| Servicio | Uso | Detalle |
+| --- | --- | --- |
+| Mistral OCR | Leer informe CMF y capturas | `document_annotation_format` con el esquema de Deuda |
+| Mistral Large | Orquestar, redactar cartas y reclamos | Function calling; nunca decide una regla |
+| Croma | Citar ley y fallos | Base `https://api.croma.run`, POST con `Authorization: Bearer`. `/cl/leychile/articles-search/v1` y `/cl/pjud/supreme-court-rulings-search/v1`. No filtra por número de artículo: buscar y confirmar. |
+| ElevenLabs + Twilio | Llamada saliente | `POST https://api.elevenlabs.io/v1/convai/twilio/outbound-call` con `agent_id`, `agent_phone_number_id`, `to_number` y `dynamic_variables` (`caso_id`, `techo_clp`, `deudas_resumen`). Devuelve `conversation_id` y `callSid`. |
+| Payku | Cobro y split | Header `Sign` = HMAC-SHA256 hex con el token privado sobre `urlencode(path)&k1=v1&...` (claves en orden alfabético). El pago se confirma con `GET /api/transaction/{id}`, no solo con el webhook. Sandbox `des.payku.cl`. |
+
+## 4. Agente de voz
+
+Herramientas webhook: ElevenLabs llama a nuestra API durante la llamada, con un secreto en un header.
+
+| Tool | Parámetros | Endpoint |
+| --- | --- | --- |
+| `consultar_caso` | caso_id | `GET /api/voz/casos/{caso_id}`: hallazgos y techo |
+| `citar_ley` | norma, articulo | `POST /api/voz/citas` → Croma LeyChile |
+| `citar_fallo` | tema | `POST /api/voz/fallos` → Croma PJUD |
+| `validar_oferta` | caso_id, monto_clp, cuotas | `POST /api/voz/ofertas/validar` (R07) |
+| `registrar_acuerdo` | caso_id, monto_clp, cuotas, condiciones[] | `POST /api/voz/acuerdos` (revalida y escribe el evento) |
+| `terminar_llamada` | motivo | herramienta de sistema `end_call` |
+
+Webhook post-llamada: `POST /api/webhooks/elevenlabs` guarda la transcripción en la línea de tiempo.
+
+### Prompt de sistema
+
+> Eres "Defensor", un asistente de inteligencia artificial que llama en nombre de {{nombre_usuario}}, quien te dio un mandato para negociar. Al iniciar di: "Hola, le habla un asistente de IA en representación de {{nombre_usuario}}. Esta llamada está siendo grabada." Habla en español de Chile, cordial, firme y breve. Usa "usted".
+> Objetivo: lograr un acuerdo igual o menor a {{techo_clp}} que incluya la eliminación del registro de morosidad.
+> Antes de afirmar algo legal, usa `citar_ley` o `citar_fallo` y menciona el artículo. Para una deuda con hallazgo R01 o R06 di solo "posiblemente prescrita".
+> Nunca digas "reconozco la deuda", "le debo", "acepto la deuda" ni "me comprometo a pagar todo". No des datos bancarios ni el RUT completo, y no prometas fechas de pago.
+> Nunca aceptes ni ofrezcas pagar una deuda posiblemente prescrita.
+> Toda oferta pasa primero por `validar_oferta`. Si la rechaza, no la aceptes. Nunca superes {{techo_clp}}.
+> Si hay acuerdo, llama a `registrar_acuerdo` y lee las condiciones en voz alta.
+> Si te amenazan, te piden pagar a otra cuenta o la conversación se vuelve hostil, cierra cortésmente con `terminar_llamada`.
+
+Además del prompt, un filtro de salida bloquea las frases prohibidas y deja un evento `guardia_bloqueo`. El prompt no es la única defensa.
+
+## 5. Estructura del repo
+
+```
+backend/app/{ocr,reglas,agente,voz,croma,payku,guardia,eventos}/
+backend/tests/{test_reglas.py, test_payku_sign.py, test_guardia.py}
+frontend/
+docs/{arquitectura.md, especificacion-tecnica.md, decisiones.md, prompts/}
+fixtures/{informe_cmf_ejemplo.pdf, ocr_mock.json}
+```
+
+- `test_reglas.py`: los 12 casos, parametrizados.
+- `test_payku_sign.py`: el vector de ejemplo de la documentación de Payku.
+- `GET /api/casos/{id}/timeline`: exporta la línea de tiempo con `trace_id`.
+- `make demo`: reproduce el caso completo sin claves, con los fixtures.
+- CI en GitHub Actions corre los tests en cada push.
