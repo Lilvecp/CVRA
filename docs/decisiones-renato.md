@@ -69,9 +69,10 @@ Las reglas necesitaban datos que el contrato original no tenía. Ya están en la
 | # | Decisión | Por qué |
 | --- | --- | --- |
 | D32 | R08 valida formato y dígito verificador (módulo 11) del RUT de destino y lo compara como (cuerpo, dígito) contra `rut_acreedor` y `rut_cobrador`. Un RUT con dígito inválido o caracteres extraños se rechaza | El informe CMF no trae cuentas bancarias; el RUT es lo verificable. *Endurecido el 5 dic*: antes se borraban los caracteres no numéricos y `97.000.000-3abc` pasaba |
-| D33 | ⚠ Comisión de Defensor en el split = $0 (`COMISION_PLATAFORMA_CLP`) | El README dice que el deudor no le paga a Defensor (modelo B2B). Si Valentin quiere mostrar una comisión en la animación, se cambia la variable |
+| D33 | El split es **acreedor + honorarios del estudio** (`split.acreedor_clp`, `split.honorarios_estudio_clp`, `split.total_clp`). El acreedor recibe la cuota acordada completa; los honorarios van **encima** (`total = cuota + honorarios`). ⚠ El porcentaje (`HONORARIOS_ESTUDIO_PCT`, por defecto 0) lo define el equipo | *Cambiado el 5 dic*: el guion del demo dice "split entre acreedor y honorarios del estudio"; Defensor no cobra en el pago. Si los honorarios salieran de la cuota, el acreedor recibiría menos de lo acordado |
 | D34 | Con cuotas, el pago que se crea es el de la primera cuota (redondeada hacia arriba) | Payku cobra un monto por transacción |
 | D35 | Payku es un **mock** por ahora (`payku_tx = mock_pag_XX`) y `POST .../simular-confirmacion` hace de webhook | Payku real lo integra Camilo (22:00); el front puede probar el flujo completo antes |
+| D59 | ⚠ Firma Payku en `app/payku/firma.py` según la regla de la especificación: HMAC-SHA256 hex sobre `urlencode(path)&k=v...` con claves en orden alfabético; los valores van **sin** codificar; `true`/`false` para booleanos. Test verificado con `openssl`; el test del vector oficial queda saltado | No se encontró la documentación pública de la firma (docs.payku.com responde 404). **Pedir en la mesa de Payku el vector de ejemplo** y confirmar si los valores se codifican |
 
 ## Bandeja del estudio
 
@@ -80,6 +81,16 @@ Las reglas necesitaban datos que el contrato original no tenía. Ya están en la
 | D45 | `GET /api/estudio/casos?dias_alerta=90`: por caso, deudas, posiblemente prescritas, interrupciones R01b, plazos por vencer, plata en juego y plata defendida | Es el diferencial que salió de la entrevista al abogado |
 | D46 | "Plazo por vencer" = fecha desde la que la deuda podría estar posiblemente prescrita (pagaré 1 año, civil 3 años por la ejecutiva) dentro de los próximos `dias_alerta` días; sin plazo si hubo demanda notificada | Le dice al estudio qué casos conviene esperar o preparar |
 | D47 | "Plata en juego" = capital + gastos cobrados de todas las deudas del caso | Lo que el cobrador pide hoy; la plata defendida es lo que se puede bajar |
+
+## Casos sintéticos, demo y CI
+
+| # | Decisión | Por qué |
+| --- | --- | --- |
+| D54 | `POST /api/demo/sinteticos?n=100&semilla=42` (solo `MODO_DEMO`) agrega casos **simulados** ya diagnosticados (`simulado: true` en el caso y en la bandeja) | El demo abre con la bandeja de 100 casos y se dice en voz alta que son sintéticos |
+| D55 | Deterministas: misma semilla y fecha, mismos casos. Perfiles con peso: pagaré prescrito, pagaré por prescribir (vence en 3 a 30 días, "plazos que vencen este mes"), pagaré con reconocimiento (R01b), civil prescrita, gastos sobre el tope, gastos antes de 20 días, cobranza abusiva, tasa alta (R09) y deuda limpia | Que la bandeja muestre cada tipo de hallazgo del guion |
+| D56 | Usuarios con RUT `SIM-0001`, nombres "Andrés B. (simulado)", teléfono `+56900000000`; acreedores y cobradores ficticios con RUT de empresa inventado (dígito verificador válido) | No usar por accidente el RUT de una persona real |
+| D57 | `make demo` (`backend/scripts/demo.py`) recorre el caso completo en proceso, sin claves: diagnóstico, bloqueos R07 y R08, acuerdo, pago simulado, línea de tiempo y bandeja | Plan B y prueba rápida antes de presentar |
+| D58 | GitHub Actions (`.github/workflows/tests.yml`) corre los tests y `make demo` en cada push y PR, con Python 3.14 | Lo pedía la especificación |
 
 ## Plata defendida
 
@@ -91,10 +102,11 @@ Las reglas necesitaban datos que el contrato original no tenía. Ya están en la
 
 | # | Decisión | Por qué |
 | --- | --- | --- |
-| D48 | **Sin autenticación de usuarios** en el demo. Si se define `API_KEY`, toda ruta salvo `/api/salud` exige el header `X-Api-Key` | ⚠ Es una hackathon con estado en memoria. **Antes de subir el informe CMF real de alguien a un despliegue público, definir `API_KEY`** (llamar a la API desde el servidor de Next.js, no desde el navegador). Login y dueño por caso quedan fuera del demo |
+| D48 | **Sin autenticación de usuarios** en el demo: una sola `API_KEY` compartida (header `X-Api-Key`) para todo salvo `/api/salud`. **Fuera de `MODO_DEMO` es obligatoria: sin ella la API no arranca** (falla cerrado). En modo demo local puede faltar | *Endurecido el 5 dic*. La key se usa desde el servidor de Next.js, no desde el navegador. Login, dueño por caso y un rol aparte para la bandeja (`/api/estudio/*` ve todos los casos) quedan fuera del demo ⚠ |
 | D49 | Los IDs siguen siendo correlativos (`cas_01`) | Se leen bien en el demo; con `API_KEY` puesta no se pueden recorrer desde afuera. Cambiar a IDs aleatorios si hay usuarios reales |
 | D50 | R07 **falla cerrado**: una deuda que no pasó por el diagnóstico no se puede validar ni acordar (400) | Si se cargaban deudas después del diagnóstico, no tenían hallazgos y R07 las aprobaba a ciegas, aunque estuvieran posiblemente prescritas |
-| D51 | En los eventos de bloqueo R08 el RUT de destino se guarda enmascarado (`***222-6`) | La línea de tiempo se muestra en el panel y se exporta |
+| D51 | En los eventos y mensajes de R08 el RUT de destino se muestra enmascarado: solo el dígito verificador (`***-6`) | La línea de tiempo se muestra en el panel y se exporta |
+| D53 | `/docs` y `/openapi.json` solo existen en `MODO_DEMO` | Las docs de FastAPI no pasan por la API key |
 | D52 | La confirmación de pago simulada solo existe con `MODO_DEMO=1` (D07). La real debe verificar con `GET /api/transaction/{id}` de Payku y la firma del webhook, nunca un flag del cliente | Que nadie marque un pago como pagado desde afuera |
 
 ## Lenguaje
@@ -105,9 +117,10 @@ Las reglas necesitaban datos que el contrato original no tenía. Ya están en la
 
 ## Pendiente de mi parte
 
-- Cargar la tabla real de TMC de la CMF (D41) y verificar los feriados (D40).
+- Cargar la tabla real de TMC de la CMF (D41): los certificados mensuales están en el Diario Oficial; el único valor confirmado es nov 2026, hasta 50 UF, 41,12% anual. Mientras tanto R09 no aparece en la bandeja.
+- Verificar los feriados (D40).
+- Vector oficial de la firma de Payku (D59).
 - Validación de acuerdos como tools de voz (`/api/voz/...`) y webhook de Payku real: bloque 23:30.
 - Persistencia del estado del caso.
-- 100 casos sintéticos, GitHub Actions, `make demo`, test de la firma de Payku: bloque 06:00.
 
 Si cambias una de estas decisiones, actualiza este archivo en el mismo commit.

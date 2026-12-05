@@ -7,7 +7,8 @@ FastAPI + motor de reglas determinista (sin LLM). Contrato en `docs/especificaci
 ```bash
 make setup   # crea backend/.venv e instala dependencias
 make api     # http://localhost:8000  (docs interactivas en /docs)
-make test    # 12 casos de la especificación + R06, R07, R08 + flujo HTTP
+make test    # 12 casos de la especificación + R04 a R09 + firma Payku + flujo HTTP
+make demo    # recorre el caso completo y la bandeja con 100 casos simulados, sin claves
 ```
 
 Con `make api` (que pone `MODO_DEMO=1`) se carga el caso simulado `fixtures/ocr_mock.json` como `cas_01`, ya diagnosticado.
@@ -30,6 +31,7 @@ Con `make api` (que pone `MODO_DEMO=1`) se carga el caso simulado `fixtures/ocr_
 | POST | `/api/casos/{id}/pagos/{pago_id}/simular-confirmacion` | MOCK del webhook de Payku (solo `MODO_DEMO=1`) |
 | GET | `/api/casos/{id}/timeline` | Línea de tiempo con `trace_id` |
 | GET | `/api/estudio/casos?dias_alerta=90` | Bandeja del estudio: prescritas, R01b, plazos por vencer, plata en juego |
+| POST | `/api/demo/sinteticos?n=100&semilla=42` | Agrega casos SIMULADOS para la bandeja (solo `MODO_DEMO=1`) |
 | POST | `/api/demo/reiniciar` | Vuelve al caso simulado (solo `MODO_DEMO=1`) |
 
 Errores: 401 falta `X-Api-Key` (si hay `API_KEY`), 404 no existe, 400 petición inválida, 422 rechazado por una regla (trae `validacion`).
@@ -41,8 +43,8 @@ Header opcional `X-Trace-Id` para seguir una operación en la línea de tiempo.
 | --- | --- | --- |
 | `FECHA_REFERENCIA` | hoy (Chile) | Fecha fija para el motor (`2026-12-06`) |
 | `MODO_DEMO` | `0` (`make api` pone `1`) | Caso simulado al arrancar, reinicio y pago simulado |
-| `API_KEY` | sin definir | Si se define, exige el header `X-Api-Key`. **Obligatorio en un despliegue con datos reales** |
-| `COMISION_PLATAFORMA_CLP` | `0` | Parte de Defensor en el split (modelo B2B: 0) |
+| `API_KEY` | sin definir | Exige el header `X-Api-Key`. **Fuera de `MODO_DEMO` es obligatoria: sin ella no arranca** |
+| `HONORARIOS_ESTUDIO_PCT` | `0` | Honorarios del estudio en el split, % sobre la cuota, encima de lo que recibe el acreedor |
 | `CORS_ORIGINS` | `http://localhost:3000` | Orígenes permitidos para el front, separados por coma |
 
 Las reglas (plazos, topes, normas, textos) se editan en `app/reglas/reglas.yaml`; la UF en `config/uf.json`, los feriados en `config/feriados.json` y la TMC de R09 en `config/tmc.json` (vacía hasta cargar los datos de la CMF).

@@ -31,7 +31,8 @@
             "evt_06",
             "evt_07"
         ],
-        "plata_defendida_clp": 973090
+        "plata_defendida_clp": 973090,
+        "simulado": false
     },
     "deudas": [
         {
@@ -217,18 +218,19 @@
         {
             "id": "evt_01",
             "caso_id": "cas_01",
-            "ts": "2026-12-05T19:08:37-03:00",
+            "ts": "2026-12-05T19:19:43-03:00",
             "tipo": "caso_creado",
             "actor": "usuario",
             "payload": {
-                "techo_clp": 900000
+                "techo_clp": 900000,
+                "simulado": false
             },
             "trace_id": "seed"
         },
         {
             "id": "evt_02",
             "caso_id": "cas_01",
-            "ts": "2026-12-05T19:08:37-03:00",
+            "ts": "2026-12-05T19:19:43-03:00",
             "tipo": "ocr_ok",
             "actor": "sistema",
             "payload": {
@@ -246,7 +248,7 @@
         {
             "id": "evt_03",
             "caso_id": "cas_01",
-            "ts": "2026-12-05T19:08:37-03:00",
+            "ts": "2026-12-05T19:19:43-03:00",
             "tipo": "regla_disparada",
             "actor": "sistema",
             "payload": {
@@ -264,7 +266,7 @@
         {
             "id": "evt_04",
             "caso_id": "cas_01",
-            "ts": "2026-12-05T19:08:37-03:00",
+            "ts": "2026-12-05T19:19:43-03:00",
             "tipo": "regla_disparada",
             "actor": "sistema",
             "payload": {
@@ -282,7 +284,7 @@
         {
             "id": "evt_05",
             "caso_id": "cas_01",
-            "ts": "2026-12-05T19:08:37-03:00",
+            "ts": "2026-12-05T19:19:43-03:00",
             "tipo": "regla_disparada",
             "actor": "sistema",
             "payload": {
@@ -300,7 +302,7 @@
         {
             "id": "evt_06",
             "caso_id": "cas_01",
-            "ts": "2026-12-05T19:08:37-03:00",
+            "ts": "2026-12-05T19:19:43-03:00",
             "tipo": "regla_disparada",
             "actor": "sistema",
             "payload": {
@@ -318,7 +320,7 @@
         {
             "id": "evt_07",
             "caso_id": "cas_01",
-            "ts": "2026-12-05T19:08:37-03:00",
+            "ts": "2026-12-05T19:19:43-03:00",
             "tipo": "regla_disparada",
             "actor": "sistema",
             "payload": {

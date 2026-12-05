@@ -103,9 +103,9 @@ def parsear_rut(rut: str | None) -> tuple[str, str] | None:
 
 
 def enmascarar_rut(rut: str) -> str:
-    """Para logs y eventos: '15.111.222-6' -> '***222-6'."""
-    limpio = re.sub(r"[.\s]", "", rut)
-    return "***" + limpio[-5:] if len(limpio) > 5 else "***"
+    """Para logs y eventos: '15.111.222-6' -> '***-6' (solo el dígito verificador)."""
+    limpio = re.sub(r"[.\s-]", "", rut.strip().upper())
+    return f"***-{limpio[-1]}" if limpio else "***"
 
 
 def tope_gastos_cobranza(capital_clp: int, uf: int | None = None) -> int:

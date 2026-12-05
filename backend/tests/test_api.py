@@ -35,7 +35,8 @@ def test_flujo_acuerdo_pago_confirmacion(client):
     p = client.post("/api/casos/cas_01/pagos", json={"acuerdo_id": acuerdo["id"], "beneficiario_rut": "97.000.000-3"})
     assert p.status_code == 201
     pago = p.json()
-    assert pago["split"]["acreedor_clp"] + pago["split"]["plataforma_clp"] == 620_000
+    assert pago["split"]["acreedor_clp"] == 620_000  # el acreedor recibe lo acordado, completo
+    assert pago["split"]["total_clp"] == 620_000 + pago["split"]["honorarios_estudio_clp"]
 
     c = client.post(f"/api/casos/cas_01/pagos/{pago['id']}/simular-confirmacion")
     assert c.json()["estado"] == "success"
@@ -123,5 +124,34 @@ def test_api_key(client, monkeypatch):
 def test_endpoints_de_demo_apagados_sin_modo_demo(client, monkeypatch):
     import app.main as m
     monkeypatch.setattr(m, "MODO_DEMO", False)
-    assert client.post("/api/demo/reiniciar").status_code == 404
-    assert client.post("/api/casos/cas_01/pagos/pag_01/simular-confirmacion").status_code == 404
+    assert client.post("/api/demo/reiniciar").status_code == 401  # sin API_KEY: cerrado
+    monkeypatch.setattr(m, "API_KEY", "secreto")
+    h = {"X-Api-Key": "secreto"}
+    assert client.post("/api/demo/reiniciar", headers=h).status_code == 404
+    assert client.post("/api/casos/cas_01/pagos/pag_01/simular-confirmacion", headers=h).status_code == 404
+
+
+def test_sin_api_key_fuera_de_modo_demo_no_arranca(monkeypatch):
+    import app.main as m
+    monkeypatch.setattr(m, "MODO_DEMO", False)
+    monkeypatch.setattr(m, "API_KEY", None)
+    with pytest.raises(RuntimeError, match="API_KEY"):
+        with TestClient(m.app):
+            pass
+
+
+def test_sinteticos_para_la_bandeja(client):
+    r = client.post("/api/demo/sinteticos?n=100&semilla=7")
+    assert r.status_code == 201
+    filas = r.json()
+    assert len(filas) == 100 and all(f["simulado"] for f in filas)
+    assert sum(f["posiblemente_prescritas"] for f in filas) > 10
+    assert sum(f["interrupciones_r01b"] for f in filas) > 0
+    assert sum(len(f["plazos_por_vencer"]) for f in filas) > 0
+    # sin RUT reales de personas
+    assert all(c["usuario"]["rut"].startswith("SIM-") for c in client.get("/api/casos").json() if c["simulado"])
+    # misma semilla, mismos casos
+    otra = client.post("/api/demo/sinteticos?n=100&semilla=7").json()
+    assert [f["plata_en_juego_clp"] for f in otra] == [f["plata_en_juego_clp"] for f in filas]
+    bandeja = client.get("/api/estudio/casos").json()
+    assert len(bandeja) == 201 and sum(not f["simulado"] for f in bandeja) == 1

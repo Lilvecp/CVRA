@@ -134,6 +134,7 @@ class Caso(BaseModel):
     pagos: list[str] = []
     eventos: list[str] = []
     plata_defendida_clp: int = 0
+    simulado: bool = Field(default=False, description="Caso sintético de la bandeja; se declara en el demo.")
 
 
 # --- Acuerdo y pago ----------------------------------------------------------
@@ -157,8 +158,11 @@ class Acuerdo(BaseModel):
 
 
 class Split(BaseModel):
+    """El acreedor recibe la cuota completa; los honorarios del estudio van aparte."""
+
     acreedor_clp: int
-    plataforma_clp: int
+    honorarios_estudio_clp: int
+    total_clp: int
 
 
 class Pago(BaseModel):
@@ -191,6 +195,7 @@ class CasoCrear(BaseModel):
     usuario: Usuario
     techo_clp: int | None = Field(default=None, ge=0)
     deudas: list[DeudaIn] = []
+    simulado: bool = False
 
 
 class OfertaIn(BaseModel):
@@ -234,6 +239,7 @@ class ResumenCaso(BaseModel):
 
     caso_id: str
     nombre: str | None
+    simulado: bool
     estado: EstadoCaso
     deudas: int
     posiblemente_prescritas: int

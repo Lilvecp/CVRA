@@ -26,9 +26,9 @@ from app.modelos import (
 )
 from app.reglas import motor
 
-# Modelo B2B: el deudor no paga comisión a Defensor (README). Se deja configurable
-# para la animación del split si el equipo decide mostrar una comisión.
-COMISION_PLATAFORMA_CLP = int(os.getenv("COMISION_PLATAFORMA_CLP", "0"))
+# Split Payku entre acreedor y honorarios del estudio (docs/demo-y-pitch.md). Defensor no
+# cobra en el pago: el estudio paga la suscripción. El porcentaje lo define el equipo.
+HONORARIOS_ESTUDIO_PCT = float(os.getenv("HONORARIOS_ESTUDIO_PCT", "0"))
 
 
 class Rechazado(Exception):
@@ -47,9 +47,9 @@ def hoy() -> date:
 
 
 def crear_caso(s: Store, datos: CasoCrear, trace_id: str) -> Caso:
-    caso = Caso(id=s.nuevo_id("cas"), usuario=datos.usuario, techo_clp=datos.techo_clp)
+    caso = Caso(id=s.nuevo_id("cas"), usuario=datos.usuario, techo_clp=datos.techo_clp, simulado=datos.simulado)
     s.casos[caso.id] = caso
-    s.evento(caso, "caso_creado", "usuario", trace_id, {"techo_clp": datos.techo_clp})
+    s.evento(caso, "caso_creado", "usuario", trace_id, {"techo_clp": datos.techo_clp, "simulado": datos.simulado})
     if datos.deudas:
         agregar_deudas(s, caso, datos.deudas, trace_id)
     return caso
@@ -177,13 +177,13 @@ def crear_pago(s: Store, caso: Caso, datos: PagoIn, trace_id: str) -> Pago:
         raise Rechazado(verificacion)
 
     cuota = math.ceil(acuerdo.monto_clp / acuerdo.cuotas)
-    comision = min(COMISION_PLATAFORMA_CLP, cuota)
+    honorarios = round(cuota * HONORARIOS_ESTUDIO_PCT / 100)
     pago_id = s.nuevo_id("pag")
     pago = Pago(
         id=pago_id,
         acuerdo_id=acuerdo.id,
         payku_tx=f"mock_{pago_id}",
-        split=Split(acreedor_clp=cuota - comision, plataforma_clp=comision),
+        split=Split(acreedor_clp=cuota, honorarios_estudio_clp=honorarios, total_clp=cuota + honorarios),
         beneficiario_verificado=True,
     )
     s.pagos[pago.id] = pago
@@ -237,6 +237,7 @@ def bandeja(s: Store, dias_alerta: int = 90, fecha: date | None = None) -> list[
             ResumenCaso(
                 caso_id=caso.id,
                 nombre=caso.usuario.nombre,
+                simulado=caso.simulado,
                 estado=caso.estado,
                 deudas=len(deudas),
                 posiblemente_prescritas=len(
