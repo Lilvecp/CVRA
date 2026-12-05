@@ -45,6 +45,24 @@ def _citas_para(reglas: set[str]) -> list:
     return citas
 
 
+FALLOS = {  # tema de búsqueda en PJUD según la regla que se reclama
+    "gastos": ("gastos de cobranza extrajudicial Ley 19.496 artículo 37", {"R02", "R03"}),
+    "hostigamiento": ("cobranza extrajudicial hostigamiento llamadas", {"R04", "R05"}),
+}
+
+
+def _fallos_para(reglas: set[str]) -> list:
+    """Un fallo por tipo de infracción, sin repetir el mismo rol."""
+    fallos, roles = [], set()
+    for tema, disparan in FALLOS.values():
+        if reglas & disparan:
+            f = citar_fallo(tema)
+            if f.rol not in roles or not f.rol:
+                roles.add(f.rol)
+                fallos.append(f)
+    return fallos
+
+
 def _correr_guardia(caso: Caso) -> None:
     """Revisa capturas: instrucciones inyectadas y cuentas de destino que no son del acreedor (R08)."""
     for c in caso.contactos:
@@ -119,7 +137,7 @@ def generar_documentos_caso(caso: Caso, hoy: date | None = None) -> list[dict]:
             datos = redactor.datos_carta_prescripcion(caso, d.id, [c for c in citas if not c["norma"].startswith("Ley 19.496")], hoy)
             nuevos.append(_guardar(caso, "carta_prescripcion", d.id, datos, destino))
         if reglas & RECLAMABLES:
-            fallos = [citar_fallo("gastos de cobranza extrajudicial Ley 19.496 artículo 37")]
+            fallos = _fallos_para(reglas)
             datos = redactor.datos_reclamo_sernac(caso, d.id, [c for c in citas if c["norma"].startswith("Ley 19.496")], fallos, hoy)
             nuevos.append(_guardar(caso, "reclamo_sernac", d.id, datos, destino))
     return nuevos
