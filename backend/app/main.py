@@ -102,7 +102,7 @@ RUTAS_ELEVENLABS = {
 
 
 def ruta_publica(ruta: str) -> bool:
-    """Rutas sin X-Api-Key: salud, webhook de Payku y lo que llama ElevenLabs (D64).
+    """Rutas sin X-Api-Key: salud, webhook de Payku y lo que llama ElevenLabs (D66).
 
     Las tools de voz exigen su propio secreto (X-Defensor-Secret) y el webhook de ElevenLabs
     verifica su firma HMAC. `/api/voz/llamadas` y `/api/voz/sesion-web` las usa el front y sí piden la key.
@@ -127,6 +127,7 @@ RUTAS_CON_RED = {
     "/api/casos/{caso_id}/pagos/{pago_id}/verificar",
     "/api/payku/notificacion",
 }
+# Las de Andy (OCR, Croma, redacción, ElevenLabs) se suman al montarlas, al final del archivo (D65).
 ESPERA_MAXIMA_CANDADO_S = 15
 
 
@@ -393,7 +394,7 @@ def reiniciar_demo() -> CasoCompleto:
     return casos.completo(store, sembrar_demo())
 
 
-# --- Parte de Andy: OCR, guardia, voz y documentos (vía app/puente.py, D63) ---
+# --- Parte de Andy: OCR, guardia, voz y documentos (vía app/puente.py, D65) ---
 
 from app import puente  # noqa: E402
 from app.guardia.router import router as guardia_router  # noqa: E402
@@ -401,5 +402,9 @@ from app.ocr.router import router as ocr_router  # noqa: E402
 from app.voz.router import router as voz_router  # noqa: E402
 
 puente.conectar()
+# Llaman a Mistral, Croma o ElevenLabs: sin candado global; el puente lo toma por tramos (D64, D65).
+RUTAS_CON_RED |= puente.RUTAS_CON_RED | {
+    "/api/ocr", "/api/voz/citas", "/api/voz/fallos", "/api/voz/llamadas", "/api/voz/sesion-web",
+}
 for _r in (puente.router, ocr_router, guardia_router, voz_router):
     app.include_router(_r)

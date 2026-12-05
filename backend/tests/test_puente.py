@@ -75,3 +75,13 @@ def test_rutas_de_elevenlabs_sin_api_key_y_llamadas_con_key():
     assert not ruta_publica("/api/voz/sesion-web")  # token WebRTC: la usa el front
     assert not ruta_publica("/api/casos/cas_01/documentos")
     assert not ruta_publica("/api/ocr")
+
+
+def test_rutas_con_red_no_toman_el_candado_global():
+    """OCR, Croma y redacción hablan por la red: van en RUTAS_CON_RED (D64, D65)."""
+    from app.main import RUTAS_CON_RED
+
+    for ruta in ("/api/casos/desde-ocr", "/api/casos/{caso_id}/documentos",
+                 "/api/casos/{caso_id}/acuerdos/{acuerdo_id}/documento", "/api/voz/llamadas"):
+        assert ruta in RUTAS_CON_RED
+    assert "/api/voz/acuerdos" not in RUTAS_CON_RED  # escribe en el store: candado completo

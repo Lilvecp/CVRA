@@ -41,7 +41,7 @@ Si ya había datos guardados, se cargan en vez de sembrar de nuevo; `POST /api/d
 | POST | `/api/casos/{id}/acuerdos/{acuerdo_id}/documento` | Acuerdo de pago firmado, con el último pago |
 | POST | `/api/ocr` | Solo el OCR (`ResultadoOCR`), sin crear caso |
 | POST | `/api/guardia/verificar` | R08 de Andy sobre un destino y textos |
-| GET · POST | `/api/voz/*` | Tools del agente ElevenLabs (header `X-Defensor-Secret`); leen y escriben en este mismo store (D63) |
+| GET · POST | `/api/voz/*` | Tools del agente ElevenLabs (header `X-Defensor-Secret`); leen y escriben en este mismo store (D65) |
 | POST | `/api/voz/llamadas` | Inicia una llamada (la usa el front; pide `X-Api-Key`) |
 | POST | `/api/webhooks/elevenlabs` | Post-llamada de ElevenLabs (firma HMAC) |
 
