@@ -170,7 +170,8 @@ export default function CasoPage() {
                   <span className="font-medium">{v.negociable ? "Negociable" : "No se negocia · va a demanda"}</span>
                   {v.deuda.fuente && (
                     <span className="text-xs text-suave">
-                      {v.deuda.fuente.archivo} p. {v.deuda.fuente.pagina}
+                      {v.deuda.fuente.archivo}
+                      {v.deuda.fuente.pagina ? ` p. ${v.deuda.fuente.pagina}` : ""}
                     </span>
                   )}
                 </div>
