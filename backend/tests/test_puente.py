@@ -72,5 +72,6 @@ def test_rutas_de_elevenlabs_sin_api_key_y_llamadas_con_key():
     assert ruta_publica("/api/voz/casos/cas_01")  # tools: X-Defensor-Secret
     assert ruta_publica("/api/webhooks/elevenlabs")  # firma HMAC
     assert not ruta_publica("/api/voz/llamadas")  # la usa el front
+    assert not ruta_publica("/api/voz/sesion-web")  # token WebRTC: la usa el front
     assert not ruta_publica("/api/casos/cas_01/documentos")
     assert not ruta_publica("/api/ocr")

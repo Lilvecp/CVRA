@@ -88,15 +88,24 @@ async def lifespan(app_: FastAPI):
             persistencia = None
 
 
+# Lo que llama ElevenLabs (no manda X-Api-Key). Lista explícita: una ruta nueva de voz pide la key por defecto.
+RUTAS_ELEVENLABS = {
+    "/api/webhooks/elevenlabs",
+    "/api/voz/citas",
+    "/api/voz/fallos",
+    "/api/voz/ofertas/validar",
+    "/api/voz/acuerdos",
+    "/api/voz/destino/verificar",
+}
+
+
 def ruta_publica(ruta: str) -> bool:
     """Rutas sin X-Api-Key: salud, webhook de Payku y lo que llama ElevenLabs (D64).
 
     Las tools de voz exigen su propio secreto (X-Defensor-Secret) y el webhook de ElevenLabs
-    verifica su firma HMAC; `/api/voz/llamadas` la usa el front y sí pide la key.
+    verifica su firma HMAC. `/api/voz/llamadas` y `/api/voz/sesion-web` las usa el front y sí piden la key.
     """
-    if ruta in RUTAS_PUBLICAS or ruta == "/api/webhooks/elevenlabs":
-        return True
-    return ruta.startswith("/api/voz/") and ruta != "/api/voz/llamadas"
+    return ruta in RUTAS_PUBLICAS or ruta in RUTAS_ELEVENLABS or ruta.startswith("/api/voz/casos/")
 
 
 def requiere_api_key(request: Request, x_api_key: Annotated[str | None, Header()] = None) -> None:
