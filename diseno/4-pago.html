@@ -142,8 +142,14 @@ function bloquear(texto) {
   document.getElementById('split-nota').innerHTML = `<span>Directo al acreedor · RUT <span class="num">${rutAcreedor}</span> (según informe CMF)</span><span>${hon ? 'Honorarios del estudio' : 'Honorarios del estudio: $0 en esta demo'}</span>`;
 
   let sondeo;
+  let documentoEmitido = false;
   const listo = () => {
     clearInterval(sondeo);
+    // Con el pago confirmado, el backend emite el acuerdo de pago firmado (plantilla de Andy).
+    if (v.vivo && Array.isArray(v.documentos) && !documentoEmitido) {
+      documentoEmitido = true;
+      API.post(`/api/casos/${v.id}/acuerdos/${acuerdo.id}/documento`).catch(e => console.warn('[Defensor] acuerdo:', e.message));
+    }
     pintarEstado(true, 'Pago confirmado por Payku');
     document.getElementById('seguir').classList.remove('hidden');
     document.getElementById('simular').disabled = true;

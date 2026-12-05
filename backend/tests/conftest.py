@@ -1,4 +1,8 @@
 import os
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 # Los tests corren en modo demo (seed, reinicio, pago simulado) y sin API key.
 os.environ["MODO_DEMO"] = "1"
@@ -7,3 +11,6 @@ os.environ.pop("API_KEY", None)
 # Sin Payku real en los tests: se usa el pago simulado, o un Payku falso en test_payku_cliente.py.
 for _k in ("PAYKU_TOKEN_PUBLICO", "PAYKU_TOKEN_PRIVADO"):
     os.environ.pop(_k, None)
+
+# Parte de Andy sin claves: OCR, Croma, Mistral y voz en modo demo.
+os.environ.setdefault("DEFENSOR_MOCK", "1")

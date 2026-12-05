@@ -90,9 +90,29 @@ async def lifespan(app_: FastAPI):
             persistencia = None
 
 
+# Lo que llama ElevenLabs (no manda X-Api-Key). Lista explícita: una ruta nueva de voz pide la key por defecto.
+RUTAS_ELEVENLABS = {
+    "/api/webhooks/elevenlabs",
+    "/api/voz/citas",
+    "/api/voz/fallos",
+    "/api/voz/ofertas/validar",
+    "/api/voz/acuerdos",
+    "/api/voz/destino/verificar",
+}
+
+
+def ruta_publica(ruta: str) -> bool:
+    """Rutas sin X-Api-Key: salud, webhook de Payku y lo que llama ElevenLabs (D66).
+
+    Las tools de voz exigen su propio secreto (X-Defensor-Secret) y el webhook de ElevenLabs
+    verifica su firma HMAC. `/api/voz/llamadas` y `/api/voz/sesion-web` las usa el front y sí piden la key.
+    """
+    return ruta in RUTAS_PUBLICAS or ruta in RUTAS_ELEVENLABS or ruta.startswith("/api/voz/casos/")
+
+
 def requiere_api_key(request: Request, x_api_key: Annotated[str | None, Header()] = None) -> None:
     # El webhook de Payku no manda X-Api-Key; es seguro porque solo dispara un GET a Payku (C08).
-    if request.url.path in RUTAS_PUBLICAS or (API_KEY is None and MODO_DEMO):
+    if ruta_publica(request.url.path) or (API_KEY is None and MODO_DEMO):
         return
     if API_KEY is None:
         raise HTTPException(status_code=401, detail="API sin API_KEY configurada")
@@ -107,6 +127,7 @@ RUTAS_CON_RED = {
     "/api/casos/{caso_id}/pagos/{pago_id}/verificar",
     "/api/payku/notificacion",
 }
+# Las de Andy (OCR, Croma, redacción, ElevenLabs) se suman al montarlas, al final del archivo (D65).
 ESPERA_MAXIMA_CANDADO_S = 15
 
 
@@ -371,3 +392,19 @@ def reiniciar_demo() -> CasoCompleto:
     """Borra todo y vuelve a cargar el caso simulado (queda como cas_01)."""
     store.reiniciar()
     return casos.completo(store, sembrar_demo())
+
+
+# --- Parte de Andy: OCR, guardia, voz y documentos (vía app/puente.py, D65) ---
+
+from app import puente  # noqa: E402
+from app.guardia.router import router as guardia_router  # noqa: E402
+from app.ocr.router import router as ocr_router  # noqa: E402
+from app.voz.router import router as voz_router  # noqa: E402
+
+puente.conectar()
+# Llaman a Mistral, Croma o ElevenLabs: sin candado global; el puente lo toma por tramos (D64, D65).
+RUTAS_CON_RED |= puente.RUTAS_CON_RED | {
+    "/api/ocr", "/api/voz/citas", "/api/voz/fallos", "/api/voz/llamadas", "/api/voz/sesion-web",
+}
+for _r in (puente.router, ocr_router, guardia_router, voz_router):
+    app.include_router(_r)

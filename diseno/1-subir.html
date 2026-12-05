@@ -115,7 +115,7 @@ function mostrar(v, aviso) {
   document.getElementById('ir-diagnostico').href = enlace('2-diagnostico.html', v.id);
   const av = document.getElementById('aviso-ocr');
   av.classList.toggle('hidden', !aviso); av.textContent = aviso || '';
-  document.getElementById('franja').innerHTML = franjaCaso(0, v);
+  document.getElementById('franja').innerHTML = franjaCaso(v.vivo ? v.plataDefendida : 0, v);
   document.getElementById('resultado').classList.remove('hidden');
 }
 
@@ -126,7 +126,7 @@ async function cargarEjemplo() {
   mostrar(v);
 }
 
-// Archivos reales: OCR de Andy (POST /api/ocr) → crear caso → reglas. Si falta algo, cae al caso de ejemplo.
+// Archivos reales: POST /api/casos/desde-ocr (OCR de Andy → caso de Renato → reglas → guardia). Si falla, caso de ejemplo.
 async function subir(files) {
   files = [...files];
   if (!files.length) return;
@@ -141,15 +141,9 @@ async function subir(files) {
       const informe = files.find(f => f.type === 'application/pdf');
       if (informe) fd.append('informe', informe);
       files.filter(f => f !== informe).forEach(f => fd.append('capturas', f));
-      const ocr = await API.form('/api/ocr', fd);
-      const deudas = ocr.deudas || [];
-      if (!deudas.length) throw new Error('El OCR no encontró deudas en el informe.');
-      // Contactos de las capturas: si el OCR los devuelve aparte, quedan en la primera deuda con cobrador.
-      if (ocr.contactos?.length && !deudas.some(d => d.contactos?.length)) {
-        (deudas.find(d => d.cobrador) || deudas[0]).contactos = ocr.contactos;
-      }
-      const caso = await API.post('/api/casos', { usuario: { nombre: 'Cliente nuevo', rut: '12.345.678-5', telefono: '+56900000000' }, techo_clp: 900000, deudas });
-      await API.post(`/api/casos/${caso.id}/diagnostico`);
+      fd.append('nombre', 'Cliente nuevo');
+      fd.append('techo_clp', '900000');
+      const caso = await API.form('/api/casos/desde-ocr', fd);
       return cargarCaso(caso.id);
     });
     mostrar(v);

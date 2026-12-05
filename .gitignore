@@ -4,9 +4,11 @@ __pycache__/
 .pytest_cache/
 .env
 .env.*
+!.env.example
 .DS_Store
 node_modules/
 .next/
 .vercel
 backend/data/
 *.db
+backend/salida/
