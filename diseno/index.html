@@ -74,8 +74,8 @@ const nPres = sum(c => c.interr ? 0 : c.pres), nInterr = sum(c => c.interr), nPr
 document.getElementById('kpis').innerHTML = [
   ['Casos activos', casos.length, '1 real · 99 simulados', 'texto', false],
   ['Plata defendida', clp(sum(c => c.plata)), 'Deudas posiblemente prescritas y cobros ilegales', 'defendida', true],
-  ['Deudas posiblemente prescritas', sum(c => c.pres), 'No se negocian: van a demanda', 'prescrita', false],
-  ['Cobros ilegales detectados', sum(c => c.ileg + (c.tmc || 0)), 'Gastos sobre el tope, cobranza abusiva o interés sobre la tasa máxima', 'ilegal', false],
+  ['Deudas posiblemente prescritas', nPres, `No se negocian: van a demanda. Otras ${nInterr} en revisión por posible interrupción`, 'prescrita', false],
+  ['Cobros ilegales detectados', sum(c => c.ileg + (c.tmc || 0)), `En ${casos.filter(c => c.ileg || c.tmc).length} casos: gastos sobre el tope, cobranza abusiva o interés sobre la tasa máxima`, 'ilegal', false],
 ].map(([t, v, d, k, destacado]) => `
   <div class="rounded-marca p-4 ${destacado ? 'bg-defendidabg' : 'border border-linea bg-panel'}">
     <div class="text-xs font-semibold uppercase tracking-wider ${destacado ? 'text-defendida' : 'text-suave'}">${t}</div>
@@ -108,7 +108,7 @@ pintarAcciones();
 
 const FILTROS = [
   ['todos', 'Todos', () => true],
-  ['pres', 'Posiblemente prescritas', c => c.pres > 0],
+  ['pres', 'Posiblemente prescritas', c => c.pres > 0 && !c.interr],
   ['interr', 'Revisión del abogado', c => c.interr > 0],
   ['pronto', 'Prescriben pronto', c => typeof c.prescripcion === 'number' && c.prescripcion <= 60],
   ['ileg', 'Cobros ilegales', c => c.ileg > 0],
@@ -118,7 +118,7 @@ const FILTROS = [
 ];
 let filtro = 'todos';
 function pintarFiltros() {
-  document.getElementById('filtros').innerHTML = FILTROS.map(([k, n, f]) => `
+  document.getElementById('filtros').innerHTML = '<span class="text-xs font-semibold uppercase tracking-wider text-suave">Casos</span>' + FILTROS.map(([k, n, f]) => `
     <button type="button" data-f="${k}" aria-pressed="${filtro === k}"
       class="rounded-marca border px-3 py-1.5 text-sm font-semibold ${filtro === k ? 'border-acento bg-acento text-acentotexto' : 'border-linea bg-panel hover:border-acento'}">
       ${n} <span class="num opacity-70">${casos.filter(f).length}</span></button>`).join('');
