@@ -1,0 +1,27 @@
+{
+  "deudas": [
+    {
+      "id": "dic_01",
+      "acreedor": "Tienda Rubí",
+      "rut_acreedor": "96.509.660-4",
+      "cobrador": "",
+      "tipo": "tarjeta",
+      "monto_capital_clp": 1000000,
+      "fecha_vencimiento": "2026-06-10",
+      "origen": "dicom",
+      "fuente": {"archivo": "informe_dicom.pdf", "pagina": 1, "confianza": 0.94}
+    },
+    {
+      "id": "dic_02",
+      "acreedor": "Comercial Valle Sur SpA",
+      "rut_acreedor": "76.354.771-K",
+      "cobrador": "",
+      "tipo": "otro",
+      "monto_capital_clp": 189900,
+      "fecha_vencimiento": "2026-10-03",
+      "dias_mora": 63,
+      "origen": "dicom",
+      "fuente": {"archivo": "informe_dicom.pdf", "pagina": 1, "confianza": 0.9}
+    }
+  ]
+}

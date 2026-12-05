@@ -57,3 +57,23 @@ def test_textos_con_formato_chileno():
     assert "$150.000, tope $71.910, exceso $78.090" in r02["texto"].replace("$71.909", "$71.910").replace("$78.091", "$78.090")
     r05 = next(h for h in H if h["regla"] == "R05")
     assert "25-11-2026" in r05["texto"]
+
+
+# DICOM: suma morosidades que no están en la CMF, sin duplicar acreedores
+from app.ocr.mistral_ocr import leer_caso, unir_dicom  # noqa: E402
+
+
+def test_dicom_suma_solo_acreedores_nuevos():
+    caso = leer_caso(None, [], (b"%PDF", "informe_dicom.pdf"))
+    origenes = {d.acreedor: d.origen for d in caso.deudas}
+    assert origenes["Comercial Valle Sur SpA"] == "dicom"
+    assert origenes["Tienda Rubí"] == "cmf"  # está en ambos: manda la CMF
+    assert sum(d.acreedor == "Tienda Rubí" for d in caso.deudas) == 1
+
+
+def test_unir_dicom_por_nombre_si_no_hay_rut():
+    from app.ocr.esquema import Deuda
+    cmf = [Deuda(acreedor="Banco Austral", monto_capital_clp=1, fecha_vencimiento="2026-01-01")]
+    dic = [Deuda(acreedor="banco austral ", monto_capital_clp=1, fecha_vencimiento="2026-01-01", origen="dicom"),
+           Deuda(acreedor="Óptica Norte", monto_capital_clp=2, fecha_vencimiento="2026-01-01", origen="dicom")]
+    assert [d.acreedor for d in unir_dicom(cmf, dic)] == ["Banco Austral", "Óptica Norte"]

@@ -1,7 +1,11 @@
 """Lectura del informe "Conoce tu Deuda" de la CMF y de capturas de cobranza con Mistral OCR.
 
-Sin MISTRAL_API_KEY (o con DEFENSOR_MOCK=1) devuelve fixtures/ocr_mock.json, para que el resto
-del equipo pueda trabajar sin claves.
+También lee el informe DICOM de Equifax (gratis cada 4 meses) para sumar morosidades que no
+están en la CMF (retail, cajas, otros). Una morosidad DICOM de un acreedor que ya está en la CMF
+no se duplica: manda el informe CMF.
+
+Sin MISTRAL_API_KEY (o con DEFENSOR_MOCK=1) devuelve fixtures/ocr_mock.json (y dicom_mock.json),
+para que el resto del equipo pueda trabajar sin claves.
 """
 import base64
 import json
@@ -11,7 +15,7 @@ from pathlib import Path
 import httpx
 
 from app.config import FIXTURES_DIR, env, modo_demo
-from app.ocr.esquema import Contacto, Deuda, Fuente, ResultadoOCR, _AnotacionCaptura, _AnotacionInforme
+from app.ocr.esquema import Contacto, Deuda, Fuente, ResultadoOCR, _AnotacionCaptura, _AnotacionDicom, _AnotacionInforme
 
 OCR_URL = "https://api.mistral.ai/v1/ocr"
 
@@ -68,6 +72,37 @@ def leer_informe(contenido: bytes, nombre: str = "conoce_tu_deuda.pdf") -> list[
     return deudas
 
 
+def _mock_dicom() -> list[Deuda]:
+    datos = json.loads((FIXTURES_DIR / "dicom_mock.json").read_text())
+    return [Deuda.model_validate(d) for d in datos["deudas"]]
+
+
+def leer_dicom(contenido: bytes, nombre: str = "informe_dicom.pdf") -> list[Deuda]:
+    if modo_demo("MISTRAL_API_KEY"):
+        return _mock_dicom()
+    respuesta = _llamar_ocr(contenido, nombre, _AnotacionDicom, "informe_dicom")
+    anotacion = json.loads(respuesta.get("document_annotation") or "{}")
+    deudas = [Deuda.model_validate(d) for d in anotacion.get("deudas", [])]
+    for i, d in enumerate(deudas, start=1):
+        d.id = f"dic_{i:02d}"
+        d.origen = "dicom"
+        d.fuente = d.fuente or Fuente(archivo=nombre, pagina=1, confianza=0.9)
+    return deudas
+
+
+def _rut(r: str) -> str:
+    return "".join(c for c in (r or "").upper() if c.isdigit() or c == "K")
+
+
+def unir_dicom(cmf: list[Deuda], dicom: list[Deuda]) -> list[Deuda]:
+    """Agrega las morosidades DICOM cuyo acreedor no aparece en la CMF (por RUT, o por nombre si no hay RUT)."""
+    ruts = {_rut(d.rut_acreedor) for d in cmf} - {""}
+    nombres = {d.acreedor.strip().lower() for d in cmf}
+    nuevas = [d for d in dicom
+              if (_rut(d.rut_acreedor) not in ruts if _rut(d.rut_acreedor) else d.acreedor.strip().lower() not in nombres)]
+    return cmf + nuevas
+
+
 def leer_captura(contenido: bytes, nombre: str) -> list[Contacto]:
     if modo_demo("MISTRAL_API_KEY"):
         return _mock().contactos
@@ -76,21 +111,28 @@ def leer_captura(contenido: bytes, nombre: str) -> list[Contacto]:
     return [Contacto.model_validate(c) for c in anotacion.get("contactos", [])]
 
 
-def leer_caso(informe: tuple[bytes, str] | None, capturas: list[tuple[bytes, str]]) -> ResultadoOCR:
-    """Punto de entrada: informe CMF + capturas → ResultadoOCR (JSON del contrato)."""
+def leer_caso(informe: tuple[bytes, str] | None, capturas: list[tuple[bytes, str]],
+              dicom: tuple[bytes, str] | None = None) -> ResultadoOCR:
+    """Punto de entrada: informe CMF + DICOM opcional + capturas → ResultadoOCR (JSON del contrato)."""
     if modo_demo("MISTRAL_API_KEY"):
-        return _mock()
+        caso = _mock()
+        if dicom:
+            caso.deudas = unir_dicom(caso.deudas, _mock_dicom())
+        return caso
     deudas = leer_informe(*informe) if informe else []
+    if dicom:
+        deudas = unir_dicom(deudas, leer_dicom(*dicom))
     contactos: list[Contacto] = []
     for contenido, nombre in capturas:
         contactos.extend(leer_captura(contenido, nombre))
     return ResultadoOCR(deudas=deudas, contactos=contactos, modo="real")
 
 
-def leer_archivos(informe: Path | None, capturas: list[Path]) -> ResultadoOCR:
+def leer_archivos(informe: Path | None, capturas: list[Path], dicom: Path | None = None) -> ResultadoOCR:
     return leer_caso(
         (informe.read_bytes(), informe.name) if informe else None,
         [(p.read_bytes(), p.name) for p in capturas],
+        (dicom.read_bytes(), dicom.name) if dicom else None,
     )
 
 
