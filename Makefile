@@ -1,6 +1,6 @@
 PY := backend/.venv/bin
 
-.PHONY: setup api test
+.PHONY: setup api test demo
 
 setup:
 	python3 -m venv backend/.venv
@@ -11,3 +11,6 @@ api:
 
 test:
 	cd backend && .venv/bin/pytest -q
+
+demo:
+	cd backend && .venv/bin/python scripts/demo.py

@@ -35,7 +35,7 @@ Contrato de datos, motor de reglas y agente de voz. Es la fuente única para bac
 
 // Pago
 { "id":"pag_01", "acuerdo_id":"acu_01", "payku_tx":"trx...", "estado":"pending|success|failed",
-  "split":{"acreedor_clp":600000,"plataforma_clp":20000}, "beneficiario_verificado":true, "url_pago":null }
+  "split":{"acreedor_clp":620000,"honorarios_estudio_clp":0,"total_clp":620000}, "beneficiario_verificado":true, "url_pago":null }
 
 // Evento (línea de tiempo, solo se agregan, nunca se editan)
 { "id":"evt_01", "caso_id":"cas_01", "ts":"2026-12-06T12:31:04-03:00",

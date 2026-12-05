@@ -15,11 +15,11 @@ from datetime import date
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app import casos
+from app import casos, sinteticos
 from app.eventos.store import NoEncontrado, store
 from app.modelos import (
     Acuerdo,
@@ -43,7 +43,8 @@ FECHA_DEMO = "2026-12-06"
 
 # Seguridad mínima para el demo (ver docs/decisiones-renato.md, sección Seguridad):
 # - MODO_DEMO=1 habilita seed, reinicio y la confirmación simulada de pagos. Por defecto apagado.
-# - API_KEY: si está definida, toda ruta salvo /api/salud exige el header X-Api-Key.
+# - API_KEY: toda ruta salvo /api/salud exige el header X-Api-Key. Fuera de MODO_DEMO es
+#   obligatoria: sin ella la API no arranca (falla cerrado).
 MODO_DEMO = os.getenv("MODO_DEMO", "0") == "1"
 API_KEY = os.getenv("API_KEY")
 
@@ -58,14 +59,18 @@ def sembrar_demo() -> Caso:
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    if not MODO_DEMO and not API_KEY:
+        raise RuntimeError("Falta API_KEY. Defínela, o usa MODO_DEMO=1 para desarrollo local.")
     if MODO_DEMO:
         sembrar_demo()
     yield
 
 
 def requiere_api_key(request: Request, x_api_key: Annotated[str | None, Header()] = None) -> None:
-    if API_KEY is None or request.url.path == "/api/salud":
+    if request.url.path == "/api/salud" or (API_KEY is None and MODO_DEMO):
         return
+    if API_KEY is None:
+        raise HTTPException(status_code=401, detail="API sin API_KEY configurada")
     if x_api_key is None or not hmac.compare_digest(x_api_key, API_KEY):
         raise HTTPException(status_code=401, detail="Falta o es incorrecto el header X-Api-Key")
 
@@ -80,6 +85,10 @@ app = FastAPI(
     version="0.2.0",
     lifespan=lifespan,
     dependencies=[Depends(requiere_api_key)],
+    # Las docs no pasan por la API key: solo se publican en modo demo.
+    docs_url="/docs" if MODO_DEMO else None,
+    redoc_url=None,
+    openapi_url="/openapi.json" if MODO_DEMO else None,
 )
 app.add_middleware(
     CORSMiddleware,
@@ -205,6 +214,18 @@ def timeline(caso_id: str) -> list[Evento]:
 
 
 # --- Demo --------------------------------------------------------------------
+
+
+@app.post("/api/demo/sinteticos", status_code=201, dependencies=[Depends(solo_demo)])
+def generar_sinteticos(trace_id: Trace, n: int = Query(100, ge=1, le=500), semilla: int = 42) -> list[ResumenCaso]:
+    """Agrega n casos SIMULADOS (simulado=true) ya diagnosticados, para la bandeja del estudio."""
+    fecha = casos.hoy()
+    ids = set()
+    for datos in sinteticos.generar(n, fecha, semilla):
+        caso = casos.crear_caso(store, datos, trace_id)
+        casos.diagnosticar_caso(store, caso, trace_id, fecha)
+        ids.add(caso.id)
+    return [f for f in casos.bandeja(store) if f.caso_id in ids]
 
 
 @app.post("/api/demo/reiniciar", dependencies=[Depends(solo_demo)])
