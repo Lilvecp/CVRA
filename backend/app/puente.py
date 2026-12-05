@@ -133,14 +133,14 @@ async def crear_desde_ocr(
     archivo = (await informe.read(), informe.filename or "informe.pdf") if informe else None
     imagenes = [(await c.read(), c.filename or "captura.png") for c in capturas]
     ocr = await anyio.to_thread.run_sync(leer_caso, archivo, imagenes)
-    return await request.app.state.en_candado(request.app, _crear_desde_ocr, ocr, nombre, rut, telefono, techo_clp, trace_id)
-
-
-def _crear_desde_ocr(ocr, nombre, rut, telefono, techo_clp, trace_id) -> Caso:
     deudas = deudas_desde_ocr(ocr)
     if not deudas:
         raise HTTPException(422, "El OCR no encontró deudas en el informe.")
     datos = CasoCrear(usuario=Usuario(nombre=nombre, rut=rut, telefono=telefono), techo_clp=techo_clp, deudas=deudas)
+    return await request.app.state.en_candado(request.app, _guardar_ocr, datos, ocr, trace_id)
+
+
+def _guardar_ocr(datos: CasoCrear, ocr: esquema.ResultadoOCR, trace_id: str) -> Caso:
     caso = casos_r.crear_caso(store, datos, trace_id)
     _guardia_capturas(caso, ocr, trace_id)
     return casos_r.diagnosticar_caso(store, caso, trace_id)

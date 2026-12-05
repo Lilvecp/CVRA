@@ -9,7 +9,7 @@ Horas de Chile. Demo de punta a punta a las 04:00 del domingo; entrega domingo 1
 | 19:30 | Contrato API |
 | 21:00 | Diseño 1-2 |
 | 23:30 | QR Payku |
-| 00:30 | 1ª demanda |
+| 00:30 | 1ª repactación |
 | 04:00 | Demo completa |
 | 08:00 | Ensayo |
 | 11:00 | Congelar |
@@ -31,7 +31,7 @@ Horas de Chile. Demo de punta a punta a las 04:00 del domingo; entrega domingo 1
 | 18:30–19:15 | Mesas de Payku, Croma y organización | Payku: ¿marketplace activo en sandbox? ¿pago real de $1.000 en producción? Croma: endpoints de LeyChile y fallos PJUD. Organización: duración exacta del pitch. Lanzar la encuesta con QR en mesas (docs/validacion.md). Preguntar a mentores por 2 o 3 abogados que defiendan deudores y validar precio ($15.000 al mes por caso) y proceso real de cobranza. |  | Respuestas a Renato y Andy |
 | 19:15–19:45 | Documentos reales del caso | Alguien del equipo descarga su "Conoce tu Deuda" de la CMF con Clave Única. Conseguir capturas de cobranza reales (con permiso) o armarlas y anotarlo. |  | PDF y capturas a Andy |
 | 19:45–21:00 | Identidad y pantallas 1 y 2 | Nombre, logo, colores, tipografía. Pantalla 1: subir caso. Pantalla 2: diagnóstico con una tarjeta por deuda (prescrita, ilegal, recalculada, a negociar). |  | Diseño a Camilo 21:00 |
-| 21:00–22:30 | Pantallas 3, 4 y 5 | 3: llamada en vivo con transcripción y monto. 4: QR de Payku y estado del pago. 5: caso cerrado, split acreedor/Defensor y PDF del acuerdo. |  | Diseño a Camilo 22:30 |
+| 21:00–22:30 | Pantallas del embudo | Pivote 20:26 (docs/embudo.md). 3: semáforo de carga financiera y alertas. 4: plan de opciones con plata ahorrada y norma citada. 5: repactación y pago Payku (cuota + suscripción $9.990). Aviso "abogado chanta" marcado. |  | Diseño a Camilo 22:30 |
 | 22:30–00:00 | Plantillas PDF: demanda de prescripción, reclamo SERNAC y acuerdo | Diseño de los 3 documentos que genera el agente (la demanda es el entregable principal para el estudio), con espacios para la norma y el fallo citados. Andy los llena. |  | Plantillas a Andy 00:00 |
 | 00:00–01:30 | Deck del pitch y diagrama | 5 a 6 slides: gancho, problema, demo, negocio, cierre. Diagrama de arquitectura limpio para la slide y el README. |  |  |
 | 01:30–04:00 | Guion, QA visual y prueba de punta a punta | Guion de 3 minutos con tiempos. Revisar cada pantalla en el proyector. Estar en la prueba de las 04:00. | Demo integrada de Camilo |  |
@@ -44,8 +44,8 @@ Horas de Chile. Demo de punta a punta a las 04:00 del domingo; entrega domingo 1
 | --- | --- | --- | --- | --- |
 | 18:30–19:45 | Base del front | Next.js + Tailwind, layout, despliegue en Vercel, estados globales del caso. |  |  |
 | 19:45–22:00 | Pantallas 1 y 2 contra el mock | Subida con arrastrar y soltar, tabla de deudas y tarjetas de diagnóstico usando el JSON de ejemplo de Renato. | Contrato JSON de Renato 19:30 |  |
-| 22:00–23:30 | Payku sandbox | /api/maclient (acreedor), /api/maaffiliation (split), /api/transaction con marketplace, firma HMAC, webhook urlnotify. Plan B: transaction + /api/wallet/payout. | Respuesta de la mesa de Payku | QR funcionando 23:30 |
-| 23:30–01:30 | Pantallas 3 y 4 | Panel "IA vs juez": transcripción en vivo y una tarjeta por cada herramienta que usa el agente, con artículo y fallo. Contador "plata defendida" por SSE. QR de Payku y estado del pago que cambia con el webhook. | Diseños de Valentin 22:30 |  |
+| 22:00–23:30 | Payku sandbox: suscripción y pago | Suscripción de $9.990/mes y pago de la primera cuota del acuerdo al acreedor del informe CMF. Firma HMAC, confirmar con GET /api/transaction/{id}. Preguntar a Payku si hay split (ya no es crítico). | Respuesta de la mesa de Payku | QR funcionando 23:30 |
+| 23:30–01:30 | Semáforo, plan y repactación | Pantalla de 3 preguntas (ingreso, cuotas, si lo llaman), semáforo, plan de opciones ordenado y estado de la repactación. La bandeja y la demanda quedan como etapa 3 (ya hechas). | Diseños de Valentin 22:30 |  |
 | 01:30–02:00 | Pantalla 5 y animación del split | Caso cerrado: barra que se divide entre acreedor y Defensor, descarga del PDF del acuerdo. |  |  |
 | 02:00–04:00 | Conectar a la API real | Reemplazar mocks por endpoints reales y probar el flujo completo. | API de Renato y stream de Andy | Demo integrada 04:00 |
 | 04:00–06:00 | Pulido y respaldo | Bandeja del estudio con los 100 casos simulados (filtros, plata defendida total). Línea de tiempo del caso (OCR, regla, herramienta, cita, decisión, pago) para el jurado. Estados de error y de carga, modo sin conexión con datos grabados. |  |  |
@@ -57,7 +57,7 @@ Horas de Chile. Demo de punta a punta a las 04:00 del domingo; entrega domingo 1
 | --- | --- | --- | --- | --- |
 | 18:30–19:30 | Esqueleto de la API y mock | FastAPI con /caso, /diagnostico, /acuerdo, /pago y JSON de ejemplo publicado. |  | Contrato a Camilo 19:30 |
 | 19:30–22:00 | Motor de reglas con tests | Reglas R01 a R09 (R09: tasa sobre la máxima convencional) como datos en reglas.yaml y los 12 casos de prueba de docs/especificacion-tecnica.md. Cada regla devuelve su artículo. Nunca dice "prescrita", solo "posiblemente prescrita". |  |  |
-| 22:00–23:30 | Diagnóstico | Unir el JSON de OCR de Andy con las reglas y devolver el diagnóstico por deuda, con artículo y monto recalculado. | JSON de OCR de Andy | Diagnóstico a Camilo |
+| 22:00–23:30 | Diagnóstico temprano | Reglas R10 (carga financiera), R11 (mora 1-89 días) y R12 (abogado chanta) con tests, más endpoint de semáforo y plan de opciones. validar_oferta: la repactación no puede dejar la carga en rojo. | JSON de OCR de Andy | Diagnóstico a Camilo |
 | 23:30–02:00 | Validación de acuerdos y estado del caso | Endpoint validar_acuerdo: rechaza cualquier acuerdo sobre una deuda posiblemente prescrita. Guardar estado del caso y recibir el webhook de Payku que integra Camilo. |  | validar_acuerdo para Andy |
 | 02:00–04:00 | Prueba de punta a punta | PDF, diagnóstico, llamada, acuerdo, pago y webhook en una sola corrida. |  | Demo integrada 04:00 |
 | 04:00–06:00 | Dormir |  |  |  |
@@ -69,7 +69,7 @@ Horas de Chile. Demo de punta a punta a las 04:00 del domingo; entrega domingo 1
 | --- | --- | --- | --- | --- |
 | 18:30–20:00 | OCR del informe y capturas | Mistral OCR sobre el PDF real y las capturas, salida en el JSON acordado. | PDF de Valentin 19:45 | JSON de OCR a Renato |
 | 20:00–22:00 | Agente con function calling | Mistral Large con herramientas: diagnosticar, redactar_demanda_prescripcion, citar_norma (Croma: LeyChile y fallos PJUD), redactar_carta, redactar_reclamo_sernac. | Respuesta de la mesa de Croma |  |
-| 22:00–00:30 | Borrador de demanda y voz opcional | Primero: borrador de demanda de prescripción con fallos citados por Croma. Después, si alcanza: ElevenLabs con el prompt y las 6 herramientas webhook de docs/especificacion-tecnica.md (consultar_caso, citar_ley, citar_fallo, validar_oferta, registrar_acuerdo, terminar_llamada). Filtro de frases prohibidas. Llamada saliente por Twilio a un número verificado. |  | Borrador de demanda 00:30 |
+| 22:00–00:30 | Plan de opciones y repactación | Mistral Large arma el plan de opciones desde las reglas (sin inventar normas) y redacta la propuesta de repactación al acreedor por correo o WhatsApp. Voz opcional si sobra tiempo. El borrador de demanda queda para la etapa 3. |  | Primera repactación 00:30 |
 | 00:30–02:00 | Transcripción al panel | Enviar transcripción y acuerdo al backend para que Camilo los muestre en vivo. | validar_acuerdo de Renato | Stream a Camilo |
 | 02:00–04:00 | Prueba de punta a punta | Llamar a alguien del equipo haciendo de cobrador agresivo y ajustar el prompt. |  | Demo integrada 04:00 |
 | 04:00–06:00 | Dormir |  |  |  |

@@ -133,3 +133,13 @@ def test_api_responde_mientras_espera_ocr(client, monkeypatch):
         finally:
             continuar.set()
         assert creacion.result(timeout=2).status_code == 201
+
+
+def test_rutas_con_red_no_toman_el_candado_global():
+    """OCR, Croma y redacción hablan por la red: van en RUTAS_CON_RED (D64, D65)."""
+    from app.main import RUTAS_CON_RED
+
+    for ruta in ("/api/casos/desde-ocr", "/api/casos/{caso_id}/documentos",
+                 "/api/casos/{caso_id}/acuerdos/{acuerdo_id}/documento", "/api/voz/llamadas"):
+        assert ruta in RUTAS_CON_RED
+    assert "/api/voz/acuerdos" not in RUTAS_CON_RED  # escribe en el store: candado completo
