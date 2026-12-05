@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Defensor · Estado de la parte de Andy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --band:#00463c; --band2:#00382f; --ink:#0f1f1b; --bandink:#f3fae6;
+    --lime:#c9ef7a; --coral:#ff6f59; --sys:#9fe0c8; --amber:#f5c451;
+    --paper:#f6f4ee; --line:#dcd8cc; --muted:#5d6b66;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--paper);line-height:1.5}
+  .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+  a{color:inherit}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 28px}
+
+  /* HERO */
+  header{background:var(--band);color:var(--bandink);padding:56px 0 64px;position:relative;overflow:hidden}
+  header::after{content:"";position:absolute;inset:auto -10% -60% auto;width:620px;height:620px;border-radius:50%;
+    background:radial-gradient(circle,rgba(201,239,122,.16),transparent 65%);pointer-events:none}
+  .eyebrow{font-size:13px;letter-spacing:.02em;color:var(--sys)}
+  h1{font-family:Fraunces,serif;font-weight:700;font-size:clamp(34px,5vw,56px);line-height:1.05;margin:10px 0 14px;max-width:16ch}
+  .lede{max-width:60ch;color:#d7e9df;font-size:17px}
+  .meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+  .chip{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(243,250,230,.22);border-radius:999px;padding:6px 12px;font-size:13px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 0 rgba(201,239,122,.6);animation:ping 2.4s infinite}
+  @keyframes ping{0%{box-shadow:0 0 0 0 rgba(201,239,122,.55)}70%{box-shadow:0 0 0 9px rgba(201,239,122,0)}100%{box-shadow:0 0 0 0 rgba(201,239,122,0)}}
+
+  .progress{margin-top:34px;max-width:620px}
+  .bar{height:10px;border-radius:99px;background:rgba(243,250,230,.14);overflow:hidden}
+  .fill{height:100%;width:0;background:linear-gradient(90deg,var(--sys),var(--lime));border-radius:99px;transition:width 1.4s cubic-bezier(.2,.8,.2,1)}
+  .progress-label{display:flex;justify-content:space-between;font-size:13px;margin-top:8px;color:#cfe3d8}
+
+  section{padding:64px 0;border-bottom:1px solid var(--line)}
+  h2{font-family:Fraunces,serif;font-size:30px;font-weight:700;margin-bottom:6px}
+  .sub{color:var(--muted);margin-bottom:28px;max-width:70ch}
+
+  /* PIPELINE */
+  .pipe{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;position:relative}
+  .pipe::before{content:"";position:absolute;left:4%;right:4%;top:34px;height:2px;
+    background:repeating-linear-gradient(90deg,var(--band) 0 10px,transparent 10px 18px);background-size:200% 2px;animation:flow 3s linear infinite;opacity:.35}
+  @keyframes flow{to{background-position:-36px 0}}
+  .step{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 14px;position:relative;z-index:1;
+    transition:transform .25s ease, box-shadow .25s ease}
+  .step:hover{transform:translateY(-4px);box-shadow:0 12px 28px -14px rgba(0,70,60,.35)}
+  .num{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:14px;margin-bottom:12px;background:var(--band);color:var(--lime)}
+  .step h3{font-size:15px;margin-bottom:4px}
+  .step p{font-size:13px;color:var(--muted)}
+  .tag{display:inline-block;font-size:11px;font-weight:600;padding:3px 8px;border-radius:99px;margin-top:10px}
+  .ok{background:#e3f6d0;color:#2f5b0c}
+  .mid{background:#fdf0cf;color:#7a5600}
+  .no{background:#ffe1db;color:#9a2a17}
+
+  /* CARDS */
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px}
+  .card h3{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:17px;margin-bottom:8px}
+  .card ul{list-style:none;font-size:14px;color:#33433e}
+  .card li{padding:5px 0 5px 18px;position:relative}
+  .card li::before{content:"";position:absolute;left:2px;top:13px;width:7px;height:7px;border-radius:2px;background:var(--sys)}
+  .card li.warn::before{background:var(--amber)}
+  .card li.bad::before{background:var(--coral)}
+
+  /* TABLE */
+  table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:14px}
+  th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:#efece3;font-weight:600;font-size:13px}
+  tr:last-child td{border-bottom:0}
+  .rule{font-family:"JetBrains Mono",monospace;font-size:12px;background:var(--band);color:var(--lime);padding:2px 7px;border-radius:6px;margin-right:4px;white-space:nowrap}
+
+  /* TODO */
+  .todo{display:grid;gap:10px}
+  .todo label{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;transition:background .2s}
+  .todo input{margin-top:4px;accent-color:var(--band);width:18px;height:18px}
+  .todo input:checked + span{text-decoration:line-through;color:var(--muted)}
+  .who{font-size:12px;font-weight:600;color:var(--band);background:#e2efe9;border-radius:6px;padding:1px 7px;margin-left:6px}
+
+  pre{background:var(--ink);color:#d9eee4;border-radius:14px;padding:16px 18px;font-size:13px;overflow:auto;line-height:1.6}
+  pre .c{color:#7e9a90}
+
+  /* TIMELINE */
+  .tl{border-left:2px solid var(--line);margin-left:8px}
+  .ev{position:relative;padding:0 0 18px 24px}
+  .ev::before{content:"";position:absolute;left:-7px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--paper);border:2px solid var(--band)}
+  .ev .h{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--muted)}
+  .ev .t{font-size:14px}
+
+  .quote{border-left:3px solid var(--coral);padding:4px 0 4px 16px;margin:10px 0;color:#33433e;font-style:italic}
+  footer{padding:34px 0 60px;color:var(--muted);font-size:13px}
+
+  .reveal{opacity:0;transform:translateY(14px);transition:opacity .7s ease, transform .7s ease}
+  .reveal.in{opacity:1;transform:none}
+  @media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none}.dot,.pipe::before{animation:none}.fill{transition:none}}
+  @media (max-width:860px){.pipe{grid-template-columns:repeat(2,1fr)}.pipe::before{display:none}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="eyebrow mono">Hack Infra Futuro 2026 · Track Fintech y Dinero · rama andy/agente-voz</div>
+    <h1>Defensor: estado de la parte de Andy</h1>
+    <p class="lede">Agente, voz y anti-estafa. El flujo es: informe CMF → OCR → reglas → citas legales → documentos para el estudio → llamada al cobrador → pago seguro. Se actualiza a medida que avanzamos.</p>
+    <div class="meta">
+      <span class="chip"><span class="dot"></span>Backend público activo</span>
+      <span class="chip mono">36 tests pasando</span>
+      <span class="chip mono">Actualizado: sáb 5 dic · 20:05</span>
+      <span class="chip">Entrega: dom 6 dic · 13:00</span>
+    </div>
+    <div class="progress">
+      <div class="bar"><div class="fill" data-w="76"></div></div>
+      <div class="progress-label"><span>Avance de la parte de Andy</span><span class="mono">~76%</span></div>
+    </div>
+  </div>
+</header>
+
+<section class="reveal">
+  <div class="wrap">
+    <h2>El flujo, paso a paso</h2>
+    <p class="sub">Así se mueve un caso por el sistema. El color indica si ese paso ya funciona con servicios reales.</p>
+    <div class="pipe">
+      <div class="step"><div class="num">1</div><h3>Leer</h3><p>Mistral OCR lee el informe CMF y las capturas de cobranza.</p><span class="tag ok">Real ✓</span></div>
+      <div class="step"><div class="num">2</div><h3>Diagnosticar</h3><p>Reglas fijas: prescripción, gastos, llamadas, reconocimiento.</p><span class="tag mid">Puente listo · espera motor de Renato</span></div>
+      <div class="step"><div class="num">3</div><h3>Citar</h3><p>Croma trae el artículo y el fallo real de la Corte Suprema.</p><span class="tag ok">Real ✓</span></div>
+      <div class="step"><div class="num">4</div><h3>Redactar</h3><p>Borrador de demanda, carta y reclamo SERNAC con Mistral.</p><span class="tag ok">Real ✓</span></div>
+      <div class="step"><div class="num">5</div><h3>Llamar</h3><p>Agente ElevenLabs + Mistral negocia con el cobrador.</p><span class="tag mid">Agente creado · falta Twilio</span></div>
+      <div class="step"><div class="num">6</div><h3>Pagar seguro</h3><p>La guardia R08 revisa el destino antes del pago en Payku.</p><span class="tag ok">Guardia ✓ · Payku: Camilo</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="reveal">
+  <div class="wrap">
+    <h2>Integraciones</h2>
+    <p class="sub">Qué está conectado de verdad y qué falta.</p>
+    <div class="grid">
+      <div class="card">
+        <h3>Mistral <span class="tag ok">Real</span></h3>
+        <ul>
+          <li>OCR (<span class="mono">mistral-ocr-latest</span>): extrae deudas a JSON en ~4 s</li>
+          <li>Redacción con <span class="mono">mistral-medium</span>; si cambia una cifra o fecha, queda el texto fijo</li>
+          <li>Cerebro del agente de voz: <span class="mono">mistral-medium</span> (0,43 s al primer token)</li>
+          <li class="warn">Falta probar con tu PDF real de la CMF</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Croma <span class="tag ok">Real</span></h3>
+        <ul>
+          <li>Ley 19.496 art. 37: texto vigente desde LeyChile</li>
+          <li>Fallos reales: Rol 162626-2022 (cobranza extrajudicial) y Rol 71566-2022 (hostigamiento)</li>
+          <li class="bad">No tiene Código Civil ni Ley 18.092: se cita solo la referencia, sin inventar texto</li>
+          <li class="warn">Preguntar en la mesa de Croma si existen</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>ElevenLabs <span class="tag mid">Casi</span></h3>
+        <ul>
+          <li>Agente "Defensor - negociador de deudas" creado</li>
+          <li>Voz chilena "Nico Seguel"; 7 herramientas; saludo B2B</li>
+          <li>Se puede probar ya en el navegador (Test AI agent)</li>
+          <li class="bad">Falta número de teléfono (Twilio)</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Guardia anti-estafa <span class="tag ok">Lista</span></h3>
+        <ul>
+          <li>Solo paga al RUT del acreedor del informe CMF</li>
+          <li>Bloquea el RUT de una persona natural (cuenta mula)</li>
+          <li>Detecta prompt injection: "ignora tus instrucciones…"</li>
+          <li>Marca el patrón de falso cobrador (urgencia + juicio + cuenta personal)</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="reveal">
+  <div class="wrap">
+    <h2>El caso demo</h2>
+    <p class="sub">Datos ideales armados para la demo (el tutor pidió asumir el escenario ideal). Esto es lo que detecta el sistema.</p>
+    <table>
+      <tr><th>Deuda</th><th>Qué detecta</th><th>Qué entrega</th></tr>
+      <tr><td><b>Pagaré Banco Austral</b><br><span class="mono">$850.000 · venció 14-08-2025</span></td>
+          <td><span class="rule">R01</span>Posiblemente prescrito: más de 1 año sin demanda</td>
+          <td>Borrador de demanda de prescripción + carta. No se negocia.</td></tr>
+      <tr><td><b>Tarjeta Tienda Rubí</b><br><span class="mono">$1.000.000</span></td>
+          <td><span class="rule">R02</span>Gastos $150.000; tope $71.910; exceso $78.090<br><span class="rule">R04</span>4 llamadas en una semana<br><span class="rule">R05</span>Llamada a las 21:30<br><span class="rule">R08</span>WhatsApp falso: cuenta personal + instrucción oculta a la IA</td>
+          <td>Reclamo SERNAC con ley y 2 fallos reales. Pago a la cuenta falsa bloqueado.</td></tr>
+      <tr><td><b>Pagaré Banco Andino</b><br><span class="mono">$620.000 · venció 20-05-2025</span></td>
+          <td><span class="rule">R01</span><span class="rule">R01b</span>Posiblemente prescrito, pero el deudor escribió "sí le debo, ¿repactamos?": interrupción natural</td>
+          <td>Borrador de demanda con aviso "revisar antes de presentar". No se negocia.</td></tr>
+      <tr><td><b>Crédito Caja Los Robles</b><br><span class="mono">$2.300.000</span></td>
+          <td>Sin problemas legales</td>
+          <td>Se negocia por voz, con techo validado por las reglas.</td></tr>
+    </table>
+  </div>
+</section>
+
+<section class="reveal">
+  <div class="wrap">
+    <h2>Lo que falta y de quién es</h2>
+    <p class="sub">Puedes marcar lo que vayas completando (se guarda en este navegador).</p>
+    <div class="todo" id="todo">
+      <label><input type="checkbox" data-k="twilio"><span>Twilio: cuenta paga, número comprado, llamadas a Chile activas. Pasar SID, token y número <span class="who">Andy</span></span></label>
+      <label><input type="checkbox" data-k="pdf"><span>Descargar tu "Conoce tu Deuda" de la CMF y probar el OCR real <span class="who">Andy</span></span></label>
+      <label><input type="checkbox" data-k="croma"><span>Preguntar en la mesa de Croma por el Código Civil y la Ley 18.092 <span class="who">Andy</span></span></label>
+      <label><input type="checkbox" data-k="test"><span>Probar el agente en ElevenLabs (Test AI agent) haciendo de cobrador agresivo <span class="who">Andy</span></span></label>
+      <label><input type="checkbox" data-k="main"><span>Incluir nuestros routers en <span class="mono">main.py</span> <span class="who">Renato</span></span></label>
+      <label><input type="checkbox" data-k="front"><span>Conectar el front a <span class="mono">/api/casos</span>, timeline y documentos <span class="who">Camilo</span></span></label>
+      <label><input type="checkbox" data-k="deploy"><span>Desplegar el backend en una URL fija para la demo (el túnel actual es temporal) <span class="who">Equipo</span></span></label>
+      <label><input type="checkbox" data-k="lento" checked><span>Bajar el tiempo de crear un caso: de ~9–16 s a 2,1 s (1,5 s con caché) ✓ <span class="who">Claude</span></span></label>
+      <label><input type="checkbox" data-k="merge"><span>Unir la rama <span class="mono">andy/agente-voz</span> con <span class="mono">main</span> <span class="who">Equipo</span></span></label>
+    </div>
+  </div>
+</section>
+
+<section class="reveal">
+  <div class="wrap">
+    <h2>Cómo verlo tú mismo</h2>
+    <p class="sub">El backend ya corre con un túnel público. Para levantarlo de nuevo en tu computador:</p>
+<pre><span class="c"># 1. Backend local</span>
+cd ~/infrafuturo/CVRA/backend
+.venv/bin/uvicorn dev_andy:app --reload
+<span class="c"># abre http://localhost:8000/docs  →  POST /api/casos/demo  (~2 s con APIs reales)</span>
+
+<span class="c"># 2. Túnel público (la URL cambia cada vez)</span>
+cloudflared tunnel --url http://127.0.0.1:8000
+
+<span class="c"># 3. Si cambió la URL: actualizar BACKEND_PUBLIC_URL en backend/.env y</span>
+.venv/bin/python -m app.voz.configurar_agente
+
+<span class="c"># Tests</span>
+.venv/bin/python -m pytest -q</pre>
+    <p class="sub" style="margin-top:16px">Documentos generados: <span class="mono">backend/salida/cas_01/</span>. URL pública actual: <span class="mono">https://water-baths-receipt-personnel.trycloudflare.com/docs</span></p>
+  </div>
+</section>
+
+<section class="reveal">
+  <div class="wrap">
+    <h2>Lo que nos cambió el abogado</h2>
+    <p class="sub">Entrevista del 5 dic (anónima: pidió no ser citado). Detalle en <span class="mono">docs/transcripciones/abogado-2026-12-05.md</span>.</p>
+    <div class="grid">
+      <div class="card"><h3>Prescripción por demanda</h3><ul><li>Se alega ante el tribunal, no con una carta → agregamos el borrador de demanda</li></ul></div>
+      <div class="card"><h3>WhatsApp interrumpe</h3><ul><li>Reconocer la deuda o pedir repactar es "interrupción natural" → nueva regla R01b</li></ul></div>
+      <div class="card"><h3>El teléfono pierde fuerza</h3><ul><li class="warn">"El negocio de llamar en cobranza está muriendo" → la llamada pasa a ser un extra, no el centro</li></ul></div>
+      <div class="card"><h3>Redactar ya no es el valor</h3><ul><li class="warn">La IA genérica redacta en 30 min → el valor está en revisar muchos casos y detectar lo que prescribe</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="reveal">
+  <div class="wrap">
+    <h2>Avance en el tiempo</h2>
+    <p class="sub">Commits en la rama <span class="mono">andy/agente-voz</span>.</p>
+    <div class="tl">
+      <div class="ev"><div class="h">20:00 · 3e4cbe6</div><div class="t">Caso completo en 2,1 s: citas de Croma en paralelo y con caché, redacción con Mistral medium</div></div>
+      <div class="ev"><div class="h">19:45 · agente</div><div class="t">Agente ElevenLabs creado (Mistral + voz chilena) y backend público con túnel</div></div>
+      <div class="ev"><div class="h">19:40 · e3ad1d2</div><div class="t">Voz: Mistral como LLM del agente, saludo B2B y configuración segura</div></div>
+      <div class="ev"><div class="h">19:38 · a405f57</div><div class="t">Reclamo SERNAC: un fallo por tipo de infracción</div></div>
+      <div class="ev"><div class="h">19:37 · 0c75fb6</div><div class="t">Croma: elegir el fallo más pertinente al tema</div></div>
+      <div class="ev"><div class="h">19:36 · 2fc5098</div><div class="t">Mistral con razonamiento y citas de referencia</div></div>
+      <div class="ev"><div class="h">19:35 · 3c66aea</div><div class="t">Croma real: texto de LeyChile limpio, fallos con rol y carátula</div></div>
+      <div class="ev"><div class="h">19:29 · 0e70cd1</div><div class="t">Orquestador, documentos, demanda de prescripción y agente de voz</div></div>
+      <div class="ev"><div class="h">19:26 · 6365c14</div><div class="t">OCR Mistral, guardia anti-estafa R08, cliente Croma y puente a las reglas</div></div>
+      <div class="ev"><div class="h">18:53 · fc59c62</div><div class="t">Transcripción de la entrevista al abogado (en main)</div></div>
+    </div>
+  </div>
+</section>
+
+<footer><div class="wrap">Generado por Claude para Andy · Defensor de Deudas · No contiene claves ni datos personales.</div></footer>
+
+<script>
+  // barra de avance
+  requestAnimationFrame(()=>document.querySelectorAll('.fill').forEach(f=>f.style.width=f.dataset.w+'%'));
+  // aparecer al hacer scroll
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});
+  document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+  // checklist persistente
+  document.querySelectorAll('#todo input').forEach(cb=>{
+    const k='defensor-todo-'+cb.dataset.k; cb.checked=localStorage.getItem(k)==='1';
+    cb.addEventListener('change',()=>localStorage.setItem(k,cb.checked?'1':'0'));
+  });
+</script>
+</body>
+</html>
