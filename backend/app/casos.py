@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import os
+from dataclasses import dataclass
 from datetime import date, datetime
 
 from app.eventos.store import ZONA, Store
@@ -166,8 +167,19 @@ def registrar_acuerdo(s: Store, caso: Caso, datos: AcuerdoIn, trace_id: str, act
     return acuerdo
 
 
-def crear_pago(s: Store, caso: Caso, datos: PagoIn, trace_id: str) -> Pago:
-    """Crea el pago tras la guardia R08. Payku real llega en el bloque de Camilo (22:00)."""
+@dataclass
+class PlanPago:
+    """Lo que se decide con el candado tomado, antes de hablar con Payku (D64)."""
+
+    pago_id: str
+    acuerdo_id: str
+    cuota: int
+    honorarios: int
+    params_payku: dict | None  # None: pago simulado
+
+
+def preparar_pago(s: Store, caso: Caso, datos: PagoIn, trace_id: str) -> PlanPago:
+    """Fase 1 (con candado): valida el acuerdo y la guardia R08, y reserva el id del pago."""
     if datos.acuerdo_id not in caso.acuerdos:
         raise Invalido(f"El acuerdo {datos.acuerdo_id} no pertenece al caso {caso.id}.")
     acuerdo = s.acuerdos[datos.acuerdo_id]
@@ -191,35 +203,60 @@ def crear_pago(s: Store, caso: Caso, datos: PagoIn, trace_id: str) -> Pago:
     cuota = math.ceil(acuerdo.monto_clp / acuerdo.cuotas)
     honorarios = round(cuota * HONORARIOS_ESTUDIO_PCT / 100)
     pago_id = s.nuevo_id("pag")
-    total = cuota + honorarios
-    payku_tx, url_pago = f"mock_{pago_id}", None
+    params = None
     if payku.configurado():
-        try:
-            tx = payku.Payku().crear_transaccion(
-                # El GET de Payku no devuelve `order` (C04c): el cruce se hace por el id trx… y por ?pago= en urlnotify.
-                orden=f"{caso.id}-{pago_id}-{datetime.now(ZONA):%H%M%S}",
-                monto_clp=total,
-                email=PAYKU_EMAIL_PAGADOR,
-                asunto=f"Acuerdo {acuerdo.id} · caso {caso.id}",
-                url_retorno=f"{PAYKU_URL_RETORNO}/casos/{caso.id}/pago/{pago_id}",
-                url_notificacion=f"{PAYKU_URL_PUBLICA}/api/payku/notificacion?caso={caso.id}&pago={pago_id}",
-            )
-        except payku.PaykuError as e:
-            s.evento(caso, "pago_error", "sistema", trace_id, {"pago_id": pago_id, "error": str(e)})
-            raise ErrorPasarela(str(e)) from e
-        payku_tx, url_pago = tx["id"], tx["url"]
+        params = dict(
+            # El GET de Payku no devuelve `order` (C04c): el cruce se hace por el id trx… y por ?pago= en urlnotify.
+            orden=f"{caso.id}-{pago_id}-{datetime.now(ZONA):%H%M%S}",
+            monto_clp=cuota + honorarios,
+            email=PAYKU_EMAIL_PAGADOR,
+            asunto=f"Acuerdo {acuerdo.id} · caso {caso.id}",
+            url_retorno=f"{PAYKU_URL_RETORNO}/casos/{caso.id}/pago/{pago_id}",
+            url_notificacion=f"{PAYKU_URL_PUBLICA}/api/payku/notificacion?caso={caso.id}&pago={pago_id}",
+        )
+    return PlanPago(pago_id, acuerdo.id, cuota, honorarios, params)
+
+
+def pedir_cobro_payku(plan: PlanPago) -> dict:
+    """Fase 2 (sin candado): crea la transacción en Payku. Red: nunca con el candado tomado."""
+    try:
+        return payku.Payku().crear_transaccion(**plan.params_payku)
+    except payku.PaykuError as e:
+        raise ErrorPasarela(str(e)) from e
+
+
+def registrar_pago(
+    s: Store, caso: Caso, plan: PlanPago, tx: dict | None, error: str | None, trace_id: str
+) -> Pago:
+    """Fase 3 (con candado): registra el pago creado, o el error de Payku."""
+    if error is not None:
+        s.evento(caso, "pago_error", "sistema", trace_id, {"pago_id": plan.pago_id, "error": error})
+        raise ErrorPasarela(error)
+    payku_tx, url_pago = (tx["id"], tx["url"]) if tx else (f"mock_{plan.pago_id}", None)
     pago = Pago(
-        id=pago_id,
-        acuerdo_id=acuerdo.id,
+        id=plan.pago_id,
+        acuerdo_id=plan.acuerdo_id,
         payku_tx=payku_tx,
         url_pago=url_pago,
-        split=Split(acreedor_clp=cuota, honorarios_estudio_clp=honorarios, total_clp=total),
+        split=Split(acreedor_clp=plan.cuota, honorarios_estudio_clp=plan.honorarios, total_clp=plan.cuota + plan.honorarios),
         beneficiario_verificado=True,
     )
     s.pagos[pago.id] = pago
     caso.pagos.append(pago.id)
     s.evento(caso, "pago_creado", "sistema", trace_id, pago.model_dump())
     return pago
+
+
+def crear_pago(s: Store, caso: Caso, datos: PagoIn, trace_id: str) -> Pago:
+    """Las tres fases seguidas (uso directo, sin servidor). La API las separa para soltar el candado."""
+    plan = preparar_pago(s, caso, datos, trace_id)
+    tx, error = None, None
+    if plan.params_payku:
+        try:
+            tx = pedir_cobro_payku(plan)
+        except ErrorPasarela as e:
+            error = str(e)
+    return registrar_pago(s, caso, plan, tx, error, trace_id)
 
 
 def confirmar_pago(s: Store, caso: Caso, pago_id: str, trace_id: str, exito: bool = True) -> Pago:
@@ -233,21 +270,39 @@ def confirmar_pago(s: Store, caso: Caso, pago_id: str, trace_id: str, exito: boo
     return pago
 
 
-def verificar_pago(s: Store, caso: Caso, pago_id: str, trace_id: str) -> Pago:
-    """Consulta el estado real en Payku (GET /api/transaction/{id}) y lo aplica. Nunca confía en el webhook (C08)."""
+def transaccion_pendiente(s: Store, caso: Caso, pago_id: str) -> str | None:
+    """Fase 1 (con candado): id de Payku a consultar, o None si el pago ya cerró o es simulado."""
     if pago_id not in caso.pagos:
         raise Invalido(f"El pago {pago_id} no pertenece al caso {caso.id}.")
     pago = s.pagos[pago_id]
     if pago.estado != "pending" or not pago.payku_tx or pago.payku_tx.startswith("mock_"):
-        return pago  # ya cerrado, o pago simulado: no hay nada que consultar
+        return None
+    return pago.payku_tx
+
+
+def consultar_payku(transaccion_id: str) -> str:
+    """Fase 2 (sin candado): estado real en Payku (GET /api/transaction/{id}), la única fuente de verdad (C08)."""
     try:
-        tx = payku.Payku().obtener_transaccion(pago.payku_tx)
+        tx = payku.Payku().obtener_transaccion(transaccion_id)
     except payku.PaykuError as e:
         raise ErrorPasarela(str(e)) from e
-    estado = payku.estado_contrato(tx.get("status"))
-    if estado != "pending":
+    return payku.estado_contrato(tx.get("status"))
+
+
+def aplicar_estado_payku(s: Store, caso: Caso, pago_id: str, estado: str, trace_id: str) -> Pago:
+    """Fase 3 (con candado): aplica el estado si el pago sigue pendiente (otra petición pudo cerrarlo)."""
+    pago = s.pagos[pago_id]
+    if pago.estado == "pending" and estado != "pending":
         return confirmar_pago(s, caso, pago_id, trace_id, exito=estado == "success")
     return pago
+
+
+def verificar_pago(s: Store, caso: Caso, pago_id: str, trace_id: str) -> Pago:
+    """Las tres fases seguidas (uso directo, sin servidor). Nunca confía en el webhook (C08)."""
+    tx_id = transaccion_pendiente(s, caso, pago_id)
+    if tx_id is None:
+        return s.pagos[pago_id]
+    return aplicar_estado_payku(s, caso, pago_id, consultar_payku(tx_id), trace_id)
 
 
 def completo(s: Store, caso: Caso) -> CasoCompleto:
