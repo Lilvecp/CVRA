@@ -6,7 +6,7 @@ Audios de mentorías y entrevistas de validación, transcritos localmente (no se
 | Fecha | Archivo | Quién | Para qué |
 | --- | --- | --- | --- |
 | 5 dic 18:19 | [../mentoria-fintech-2026-12-05.md](../mentoria-fintech-2026-12-05.md) | Mentor fintech | Feedback de la idea |
-| 5 dic 18:51 | [abogado-2026-12-05.md](abogado-2026-12-05.md) | Abogado de un estudio (contacto familiar, laboralista) | Validación legal y de compra |
+| 5 dic 18:51 | [abogado-2026-12-05.md](abogado-2026-12-05.md) | Abogado de un estudio (contacto del equipo, laboralista) | Validación legal y de compra |
 
 ## Cómo transcribir un audio nuevo
 
