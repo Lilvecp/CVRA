@@ -19,8 +19,10 @@ from app.eventos.store import ZONA, Store
 class Persistencia:
     def __init__(self, ruta: str | Path) -> None:
         self.ruta = Path(ruta)
-        self.ruta.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        self.ruta.parent.mkdir(parents=True, exist_ok=True)
+        os.chmod(self.ruta.parent, 0o700)  # mkdir(mode=) no aplica si la carpeta ya existía
         self._lock = threading.Lock()
+        self._ultima_version = -1
         self.ruta.touch(mode=0o600, exist_ok=True)
         os.chmod(self.ruta, 0o600)  # trae RUT y deudas de personas: solo el dueño lee
         self._con = sqlite3.connect(self.ruta, check_same_thread=False)
@@ -30,16 +32,25 @@ class Persistencia:
         )
         self._con.commit()
 
-    def guardar(self, store: Store) -> None:
-        """Llamar con el candado de peticiones tomado (lo hace `serializar` en main.py) o antes de
-        atender peticiones, para que la foto sea consistente."""
-        foto = json.dumps(store.exportar(), ensure_ascii=False)
+    def foto(self, store: Store) -> tuple[int, str]:
+        """Con el candado de peticiones tomado: foto consistente del estado y su versión."""
+        return store.version, json.dumps(store.exportar(), ensure_ascii=False)
+
+    def escribir(self, version: int, foto: str) -> None:
+        """Sin el candado de peticiones: escribe la foto si es más nueva que la última escrita."""
         with self._lock:
+            if version <= self._ultima_version:
+                return
+            self._ultima_version = version
             self._con.execute(
                 "INSERT OR REPLACE INTO estado (id, json, actualizado) VALUES (1, ?, ?)",
                 (foto, datetime.now(ZONA).isoformat(timespec="seconds")),
             )
             self._con.commit()
+
+    def guardar(self, store: Store) -> None:
+        """Foto y escritura seguidas: solo antes de atender peticiones (arranque)."""
+        self.escribir(*self.foto(store))
 
     def cargar(self, store: Store) -> bool:
         """Carga la foto guardada en el store. False si no había nada."""
