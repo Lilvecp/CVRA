@@ -119,7 +119,6 @@ Las reglas necesitaban datos que el contrato original no tenía. Ya están en la
 
 - Cargar la tabla real de TMC de la CMF (D41): los certificados mensuales están en el Diario Oficial; el único valor confirmado es nov 2026, hasta 50 UF, 41,12% anual. Mientras tanto R09 no aparece en la bandeja.
 - Verificar los feriados (D40).
-- Vector oficial de la firma de Payku (D59).
 - Validación de acuerdos como tools de voz (`/api/voz/...`) y webhook de Payku real: bloque 23:30.
 - Persistencia del estado del caso.
 
