@@ -7,6 +7,7 @@ En Vercel el disco es efímero: ahí haría falta una base de datos de verdad (D
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 import threading
 from datetime import datetime
@@ -18,8 +19,10 @@ from app.eventos.store import ZONA, Store
 class Persistencia:
     def __init__(self, ruta: str | Path) -> None:
         self.ruta = Path(ruta)
-        self.ruta.parent.mkdir(parents=True, exist_ok=True)
+        self.ruta.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         self._lock = threading.Lock()
+        self.ruta.touch(mode=0o600, exist_ok=True)
+        os.chmod(self.ruta, 0o600)  # trae RUT y deudas de personas: solo el dueño lee
         self._con = sqlite3.connect(self.ruta, check_same_thread=False)
         self._con.execute(
             "CREATE TABLE IF NOT EXISTS estado ("
@@ -28,6 +31,8 @@ class Persistencia:
         self._con.commit()
 
     def guardar(self, store: Store) -> None:
+        """Llamar con el candado de peticiones tomado (lo hace `serializar` en main.py) o antes de
+        atender peticiones, para que la foto sea consistente."""
         foto = json.dumps(store.exportar(), ensure_ascii=False)
         with self._lock:
             self._con.execute(
