@@ -3,6 +3,7 @@
 Croma no filtra por número de artículo: se busca por texto y se confirma el artículo en el resultado.
 Sin CROMA_API_KEY devuelve citas de demo marcadas como tales (nunca se presentan como texto legal real).
 """
+import re
 from datetime import date
 
 import httpx
@@ -42,13 +43,32 @@ def _post(ruta: str, consulta: str, limite: int) -> list[dict]:
     )
     r.raise_for_status()
     datos = r.json()
-    # La forma exacta de la respuesta se confirma en la mesa de Croma; aceptamos las variantes comunes.
+    # Forma confirmada (5 dic 2026): {"data": {"results": [...], "total": n, ...}}
+    if isinstance(datos, dict) and isinstance(datos.get("data"), dict):
+        datos = datos["data"]
     if isinstance(datos, list):
         return datos
-    for clave in ("results", "data", "items", "articles", "rulings"):
+    for clave in ("results", "items"):
         if isinstance(datos.get(clave), list):
             return datos[clave]
     return []
+
+
+def limpiar_texto_ley(texto: str) -> str:
+    """LeyChile trae una segunda columna con anotaciones ("Ley N° 19.496 / Art. 37 / D.O. ...").
+    Se corta cada línea donde empieza esa columna y se colapsan espacios."""
+    lineas = []
+    for linea in texto.splitlines():
+        if re.match(r"^\s{30,}\S", linea):  # línea que es solo anotación de margen
+            continue
+        linea = re.split(r"(?<=\S)\s{8,}", linea, maxsplit=1)
+        lineas.append(linea[0] if len(linea) == 1 else linea[0])
+    plano = " ".join(" ".join(lineas).split())
+    return plano
+
+
+def _num_articulo(nombre: str) -> str:
+    return re.sub(r"[^0-9a-zA-Z]", "", (nombre or "").replace("º", "").replace("°", "")).lower()
 
 
 def _campo(d: dict, *claves: str) -> str:
@@ -63,22 +83,23 @@ def citar_ley(norma: str, articulo: str, tema: str = "") -> Cita:
         return Cita(norma=norma, articulo=articulo, texto=TEXTO_DEMO, fuente="LeyChile vía Croma (demo)",
                     fecha_consulta=_hoy(), demo=True)
     resultados = _post(RUTA_LEYES, f"{norma} artículo {articulo} {tema}".strip(), 5)
-    # Confirmar el artículo: preferir el resultado cuyo número coincide.
-    elegido = next(
-        (r for r in resultados if _campo(r, "article", "articulo", "number").strip(" .°º") == articulo),
-        resultados[0] if resultados else None,
-    )
+    vigentes = [r for r in resultados if not r.get("repealed")]
+    elegido = next((r for r in vigentes if _num_articulo(r.get("name", "")) == _num_articulo(articulo)), None)
     if not elegido:
-        return Cita(norma=norma, articulo=articulo, texto=TEXTO_DEMO, fuente="Sin resultado en Croma",
-                    fecha_consulta=_hoy(), demo=True)
+        # Croma no cubre todas las normas (p. ej. Código Civil y Ley 18.092 al 5 dic 2026):
+        # se deja la referencia sin inventar texto.
+        return Cita(norma=norma, articulo=articulo,
+                    texto=f"Art. {articulo} de {norma}. Texto no disponible en Croma: revisar en LeyChile.",
+                    fuente="Referencia (sin texto en Croma)", fecha_consulta=_hoy())
+    nombre_norma = elegido.get("norm_name") or norma
     return Cita(
-        norma=_campo(elegido, "norm", "norma", "law_title", "title") or norma,
-        articulo=_campo(elegido, "article", "articulo", "number") or articulo,
-        texto=_campo(elegido, "text", "texto", "content", "body"),
-        fuente="LeyChile vía Croma",
+        norma=norma if nombre_norma == norma else f"{norma} ({nombre_norma})",
+        articulo=elegido.get("name") or articulo,
+        texto=limpiar_texto_ley(elegido.get("text", ""))[:2000],
+        fuente=f"LeyChile vía Croma, versión {elegido.get('version_date', '')}".strip(", "),
         fecha_consulta=_hoy(),
-        url=_campo(elegido, "url", "link", "source_url"),
-        croma_id=_campo(elegido, "id", "_id"),
+        url=f"https://www.bcn.cl/leychile/navegar?idNorma={elegido['norm_id']}" if elegido.get("norm_id") else "",
+        croma_id=str(elegido.get("part_id", "")),
     )
 
 
@@ -86,17 +107,23 @@ def citar_fallo(tema: str) -> Cita:
     if modo_demo("CROMA_API_KEY"):
         return Cita(norma="Corte Suprema", rol="demo", texto=FALLO_DEMO, fuente="PJUD vía Croma (demo)",
                     fecha_consulta=_hoy(), demo=True)
-    resultados = _post(RUTA_FALLOS, tema, 3)
+    resultados = _post(RUTA_FALLOS, tema, 5)
     if not resultados:
         return Cita(norma="Corte Suprema", rol="", texto=FALLO_DEMO, fuente="Sin resultado en Croma",
                     fecha_consulta=_hoy(), demo=True)
-    f = resultados[0]
+    # Preferir fallos con carátula y PDF disponible.
+    f = sorted(resultados, key=lambda r: (not r.get("case_title"), r.get("document_status") != "kept"))[0]
+    fecha = f.get("ruling_date") or ""
+    if fecha:
+        fecha = date.fromisoformat(fecha).strftime("%d-%m-%Y")
+    caratula = f.get("case_title") or "Carátula anonimizada"
+    extracto = " ".join((f.get("excerpt") or "").split())[:600]
     return Cita(
         norma="Corte Suprema",
-        rol=_campo(f, "rol", "case_number", "role"),
-        texto=_campo(f, "summary", "extract", "text", "texto", "content")[:1200],
+        rol=f.get("case_number", ""),
+        texto=f"{caratula}, sentencia de {fecha} ({f.get('appeal_type', '')}, {f.get('outcome', '')}). {extracto}".strip(),
         fuente="PJUD vía Croma",
         fecha_consulta=_hoy(),
-        url=_campo(f, "url", "link"),
-        croma_id=_campo(f, "id", "_id"),
+        url=f.get("document_url") or "",
+        croma_id=str(f.get("id", "")),
     )
