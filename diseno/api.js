@@ -56,6 +56,14 @@ const API = (() => {
 
 const TIPOS_DEUDA = { pagare: 'Pagaré', tarjeta: 'Tarjeta de crédito', credito_consumo: 'Crédito de consumo', otro: 'Otra deuda' };
 const SALIDAS_ILEGALES = new Set(['gastos_excesivos', 'gastos_improcedentes', 'infraccion_cobranza', 'intereses_excesivos']);
+const TIPOS_DOC = {
+  demanda_prescripcion: ['Borrador de demanda de prescripción', 'prescrita'],
+  carta_prescripcion: ['Carta al cobrador (opcional)', 'prescrita'],
+  reclamo_sernac: ['Reclamo SERNAC', 'ilegal'],
+  acuerdo_pago: ['Acuerdo de pago', 'defendida'],
+};
+// Documento generado por el backend (redacción de Andy con citas de Croma). Sin PDF, se abre el HTML.
+const urlDocumento = (casoId, doc) => `${API.base}/api/casos/${casoId}/documentos/${doc.id}?formato=${doc.pdf ? 'pdf' : 'html'}`;
 const fechaCL = (iso) => iso ? iso.slice(0, 10).split('-').reverse().join('-') : '—';
 const normaCL = (a) => `${a.norma.replace(/\d{4,}/g, n => Number(n).toLocaleString('es-CL'))} art. ${a.art.replace(/\d{5,}/g, n => Number(n).toLocaleString('es-CL'))}`;
 const sinSimulado = (n) => (n || '').replace(/\s*\(simulado\)$/, '');
@@ -68,7 +76,7 @@ function deudaDesdeApi(d, hallazgos) {
   const pres = hs.find(h => h.salida === 'posiblemente_prescrita');
   const ilegales = hs.filter(h => SALIDAS_ILEGALES.has(h.salida));
   const exceso = ilegales.reduce((s, h) => s + (h.exceso_clp || 0), 0);
-  const recalculado = hs.find(h => h.monto_recalculado_clp != null);
+  const recalculado = hs.find(h => (h.regla === 'R02' || h.regla === 'R03') && h.monto_recalculado_clp != null);  // R09 también recalcula, pero intereses
   let estado = 'negociar';
   if (revision) estado = 'revision';
   else if (pres) estado = 'prescrita';
@@ -100,8 +108,8 @@ const EVENTOS = {
   caso_creado: ['neutro', () => 'Caso creado'],
   ocr_ok: ['neutro', p => `Informe CMF leído · ${(p.deudas || []).length} deudas`],
   regla_disparada: ['ilegal', (p, D) => `${p.regla} · ${D[p.deuda_id]?.acreedor || p.deuda_id} · ${normaCL(p.articulo)}`],
-  cita_obtenida: ['neutro', p => `Cita de ${p.norma || 'Croma'}${p.rol ? ' · Rol ' + p.rol : ''}`],
-  carta_generada: ['prescrita', p => `Documento generado: ${(p.tipo || '').replace(/_/g, ' ')}`],
+  cita_obtenida: ['neutro', (p, D) => p.normas ? `Croma · ${p.normas.join(' · ')} · ${D[p.deuda_id]?.acreedor || ''}` : `Cita de ${p.norma || 'Croma'}${p.rol ? ' · Rol ' + p.rol : ''}`],
+  carta_generada: ['prescrita', (p, D) => `${(TIPOS_DOC[p.tipo] || [(p.tipo || '').replace(/_/g, ' ')])[0]} · ${D[p.deuda_id]?.acreedor || ''}`],
   oferta_validada: ['alerta', p => `Oferta ${clp(p.monto_clp)} ${p.ok ? 'aprobada' : 'rechazada'} por ${p.ok ? 'R07' : (p.reglas || []).filter(x => ['R01', 'R01b', 'R06', 'R07'].includes(x)).join(' · ') || 'R07'}`],
   acuerdo_registrado: ['defendida', p => `Acuerdo ${clp(p.monto_clp)} · ${p.cuotas > 1 ? p.cuotas + ' cuotas' : 'pago único'}`],
   guardia_bloqueo: ['ilegal', p => `${p.regla} bloquea: ${(p.motivos || [])[0] || ''}`],
@@ -123,7 +131,10 @@ function eventoDesdeApi(e, D) {
 async function cargarCaso(casoId) {
   if (await API.disponible()) {
     try {
-      const c = await API.get(`/api/casos/${casoId}/completo`);
+      const [c, documentos] = await Promise.all([
+        API.get(`/api/casos/${casoId}/completo`),
+        API.get(`/api/casos/${casoId}/documentos`).catch(() => null),  // null: backend sin el puente de Andy
+      ]);
       const deudas = c.deudas.map(d => deudaDesdeApi(d, c.hallazgos));
       const D = Object.fromEntries(deudas.map(d => [d.id, d]));
       const acuerdo = c.acuerdos.at(-1) || null;
@@ -134,7 +145,7 @@ async function cargarCaso(casoId) {
         vivo: true, id: c.caso.id, plataTotal: c.caso.plata_defendida_clp + rebaja, cliente: sinSimulado(c.caso.usuario?.nombre) || c.caso.id,
         rut: c.caso.usuario?.rut || '—', simulado: !!c.caso.simulado, estado: c.caso.estado,
         techo: c.caso.techo_clp, plataDefendida: c.caso.plata_defendida_clp, deudas, D, hallazgos: c.hallazgos,
-        acuerdo, pago, documentos: c.documentos || null,
+        acuerdo, pago, documentos,
         eventos: c.eventos.map(e => eventoDesdeApi(e, D)),
       };
     } catch (e) {

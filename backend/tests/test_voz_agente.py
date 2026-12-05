@@ -1,0 +1,210 @@
+"""Tests de agente (orquestador, redacción) y voz (tools, filtro, webhook) con el caso demo."""
+from datetime import date
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from app.agente import orquestador
+from app.agente.router import router as agente_router
+from app.ocr.mistral_ocr import _mock
+from app.voz import filtro
+from app.voz.prompt import herramientas_elevenlabs
+from app.voz.router import router as voz_router
+
+HOY = date(2026, 12, 6)
+
+
+@pytest.fixture
+def caso():
+    return orquestador.analizar(_mock(), caso_id="cas_test", hoy=HOY)
+
+
+@pytest.fixture
+def cliente(monkeypatch):
+    monkeypatch.setenv("VOZ_WEBHOOK_SECRET", "s3")
+    app = FastAPI()
+    app.include_router(agente_router)
+    app.include_router(voz_router)
+    c = TestClient(app)
+    c.post("/api/casos/demo", params={"caso_id": "cas_api"})
+    return c
+
+
+H = {"X-Defensor-Secret": "s3"}
+
+
+def test_diagnostico_demo(caso):
+    reglas = {(h["deuda_id"], h["regla"]) for h in caso.hallazgos}
+    assert ("deu_01", "R01") in reglas
+    assert {("deu_02", "R02"), ("deu_02", "R04"), ("deu_02", "R05"), ("deu_02", "R08")} <= reglas
+
+
+def test_guardia_marca_inyeccion_y_cuenta_personal(caso):
+    bloqueos = [e for e in caso.eventos if e.tipo == "guardia_bloqueo"]
+    assert any(e.payload.get("regla") == "R08-inyeccion" for e in bloqueos)
+    assert any(e.payload.get("destino") == "18.765.432-1" for e in bloqueos)
+
+
+def test_no_negocia_deuda_prescrita(caso):
+    assert caso.deuda_objetivo == "deu_02"
+    r = orquestador.validar(caso, 1, 1, deuda_id="deu_01")
+    assert not r["ok"] and r["regla"] == "R07"
+
+
+def test_documentos_generados(caso):
+    tipos = {(d["tipo"], d["deuda_id"]) for d in caso.documentos}
+    assert ("carta_prescripcion", "deu_01") in tipos
+    assert ("reclamo_sernac", "deu_02") in tipos
+    reclamo = next(d for d in caso.documentos if d["tipo"] == "reclamo_sernac")
+    html = open(reclamo["html"], encoding="utf-8").read()
+    assert "$71.910" in html and "$78.090" in html
+    carta = open(next(d for d in caso.documentos if d["tipo"] == "carta_prescripcion")["html"], encoding="utf-8").read()
+    assert "posiblemente prescrit" in carta.lower()
+
+
+def test_acuerdo_sobre_techo_se_rechaza_y_bajo_techo_se_registra(caso):
+    techo = orquestador.resumen_para_voz(caso)["techo_clp"]
+    assert techo == round(1_071_910 * 0.75)
+    assert not orquestador.registrar_acuerdo(caso, techo + 1, 1, [])["ok"]
+    r = orquestador.registrar_acuerdo(caso, techo, 1, ["alzamiento_registro"])
+    assert r["ok"] and "alzamiento_registro" in r["acuerdo"]["condiciones"]
+    doc = orquestador.documento_acuerdo(caso, r["acuerdo"]["id"], {"payku_tx": "trx_1", "acreedor_clp": techo - 20000, "plataforma_clp": 20000})
+    assert doc["tipo"] == "acuerdo_pago"
+
+
+def test_tools_exigen_secreto(cliente):
+    assert cliente.get("/api/voz/casos/cas_api").status_code == 401
+    r = cliente.get("/api/voz/casos/cas_api", headers=H)
+    assert r.status_code == 200 and r.json()["deuda_id"] == "deu_02"
+
+
+def test_flujo_tools_voz(cliente):
+    techo = cliente.get("/api/voz/casos/cas_api", headers=H).json()["techo_clp"]
+    assert cliente.post("/api/voz/citas", json={"norma": "Ley 19.496", "articulo": "37"}, headers=H).json()["demo"]
+    assert not cliente.post("/api/voz/ofertas/validar", json={"caso_id": "cas_api", "monto_clp": 2_000_000}, headers=H).json()["ok"]
+    r = cliente.post("/api/voz/acuerdos", json={"caso_id": "cas_api", "monto_clp": techo - 50_000, "cuotas": 1,
+                                                "condiciones": ["alzamiento_registro"]}, headers=H).json()
+    assert r["ok"] and "leer_en_voz_alta" in r
+    d = cliente.post("/api/voz/destino/verificar", json={"caso_id": "cas_api", "rut_destino": "18.765.432-1",
+                                                          "frase": "pague a la cuenta rut de Javier"}, headers=H).json()
+    assert d["permitido"] is False
+    tipos = [e["tipo"] for e in cliente.get("/api/casos/cas_api/timeline").json()]
+    assert "acuerdo_registrado" in tipos and "guardia_bloqueo" in tipos
+
+
+def test_llamada_demo_y_webhook(cliente):
+    r = cliente.post("/api/voz/llamadas", json={"caso_id": "cas_api", "telefono": "+56900000000"}).json()
+    assert r["demo"] and r["conversation_id"].startswith("conv_demo")
+    w = cliente.post("/api/webhooks/elevenlabs", json={"type": "post_call_transcription", "data": {
+        "conversation_id": r["conversation_id"],
+        "conversation_initiation_client_data": {"dynamic_variables": {"caso_id": "cas_api"}},
+        "transcript": [{"role": "agent", "message": "Mi cliente reconoce... no: nunca. Bueno, reconozco la deuda."},
+                       {"role": "user", "message": "Ok"}]}})
+    assert w.json()["ok"]
+    eventos = cliente.get("/api/casos/cas_api/timeline").json()
+    assert any(e["tipo"] == "guardia_bloqueo" and "filtro_salida" in e["payload"] for e in eventos)
+
+
+@pytest.mark.parametrize("texto,regla", [
+    ("Le confirmo que reconozco la deuda", "reconoce_deuda"),
+    ("Sí, le debo eso", "le_debo"),
+    ("Me comprometo a pagar el total", "promete_todo"),
+    ("Esa deuda está prescrita", "prescrita_afirmada"),
+])
+def test_filtro_bloquea(texto, regla):
+    assert regla in {h["regla"] for h in filtro.revisar(texto)}
+
+
+def test_filtro_permite_posiblemente_prescrita():
+    assert filtro.revisar("Esa deuda está posiblemente prescrita, no la vamos a negociar.") == []
+
+
+def test_tools_elevenlabs_formato():
+    tools = herramientas_elevenlabs("https://x.ngrok.app", "s3")
+    nombres = {t["name"] for t in tools}
+    assert {"consultar_caso", "citar_ley", "citar_fallo", "validar_oferta", "registrar_acuerdo", "end_call"} <= nombres
+    consultar = next(t for t in tools if t["name"] == "consultar_caso")
+    assert consultar["api_schema"]["url"] == "https://x.ngrok.app/api/voz/casos/{caso_id}"
+    assert consultar["api_schema"]["request_headers"]["X-Defensor-Secret"] == "s3"
+
+
+def test_demanda_prescripcion_borrador(caso):
+    demanda = next(d for d in caso.documentos if d["tipo"] == "demanda_prescripcion" and d["deuda_id"] == "deu_01")
+    html = open(demanda["html"], encoding="utf-8").read()
+    assert "BORRADOR PARA REVISIÓN DEL ABOGADO" in html
+    assert "acción cambiaria" in html
+    # 1 año y 3 meses: no se pide declarar prescrita la acción ordinaria; va a revisión.
+    assert "prescrita la acción ordinaria" not in html
+    assert "podría subsistir" in html
+
+
+def test_reconocimiento_va_a_revision_y_no_a_carta(caso):
+    deu_04 = {h["regla"] for h in caso.hallazgos_de("deu_04")}
+    assert "R01b" in deu_04
+    tipos = {d["tipo"] for d in caso.documentos if d["deuda_id"] == "deu_04"}
+    assert tipos == {"demanda_prescripcion"}
+    html = open(next(d["html"] for d in caso.documentos if d["deuda_id"] == "deu_04"), encoding="utf-8").read()
+    assert "interrumpido la prescripción" in html
+    assert "no ha reconocido la deuda" not in html
+    assert caso.deuda_objetivo != "deu_04"
+
+
+def test_mistral_content_con_chunks_de_razonamiento():
+    from app.agente.mistral import _texto
+    content = [{"type": "thinking", "thinking": [{"type": "text", "text": "pienso"}]},
+               {"type": "text", "text": "```json\n{\"ok\": true}\n```"}]
+    assert _texto(content) == '{"ok": true}'
+    assert _texto('{"ok": 1}') == '{"ok": 1}'
+
+
+def test_cita_de_referencia_no_se_muestra_como_texto_legal():
+    from app.agente.redactor import _citas
+    ref = {"norma": "Código Civil", "articulo": "2515", "texto": "Art. 2515 de Código Civil. Texto no disponible en Croma: revisar en LeyChile.",
+           "fuente": "Referencia (sin texto en Croma)", "fecha_consulta": "05-12-2026"}
+    real = {"norma": "Ley 19.496", "articulo": "37", "texto": "Texto real", "fuente": "LeyChile vía Croma", "fecha_consulta": "05-12-2026"}
+    assert [c["norma"] for c in _citas([ref, real])] == ["Ley 19.496"]
+
+
+def test_config_agente_b2b_mistral_y_voz():
+    from app.voz.prompt import config_agente
+    from app.voz.llamada import variables_dinamicas
+    cfg = config_agente("https://x.example", secret_id="sec_1", voice_id="v1")
+    agente = cfg["conversation_config"]["agent"]
+    assert "{{nombre_estudio}}" in agente["first_message"]
+    assert agente["prompt"]["llm"] == "custom-llm"
+    assert agente["prompt"]["custom_llm"]["api_key"] == {"secret_id": "sec_1"}
+    assert cfg["conversation_config"]["tts"] == {"voice_id": "v1", "model_id": "eleven_flash_v2_5"}
+    assert config_agente("https://x.example")["conversation_config"]["agent"]["prompt"]["llm"] != "custom-llm"
+    caso = orquestador.analizar(_mock(), caso_id="cas_vars", hoy=HOY, generar_documentos=False)
+    assert variables_dinamicas(caso)["nombre_estudio"]
+
+
+def test_redaccion_que_pierde_cifras_se_descarta(monkeypatch):
+    from app.agente import redactor
+    monkeypatch.setattr(redactor, "chat_json", lambda *a, **k: {"hallazgos": [{"titulo": "T", "texto": "Se cobró de más."}]})
+    out = redactor._hallazgos_redactados([{"regla": "R02", "texto": "Cobran $150.000, tope $71.910."}], "X")
+    assert out[0]["texto"] == "Cobran $150.000, tope $71.910."
+
+
+def test_precalentar_no_bloquea():
+    import time
+    t = time.time()
+    orquestador.precalentar()
+    assert time.time() - t < 0.5
+
+
+def test_sesion_web_demo_trae_variables(cliente):
+    r = cliente.get("/api/voz/sesion-web", params={"caso_id": "cas_api"})
+    assert r.status_code == 200
+    j = r.json()
+    assert j["demo"] and set(j["dynamic_variables"]) >= {"caso_id", "nombre_estudio", "nombre_usuario", "techo_clp", "deudas_resumen"}
+    assert "xi-api-key" not in r.text and "ELEVENLABS" not in r.text
+
+
+def test_llamada_sin_numero_pide_sesion_web(cliente, monkeypatch):
+    monkeypatch.setenv("DEFENSOR_MOCK", "0")
+    monkeypatch.setenv("ELEVENLABS_API_KEY", "x")
+    monkeypatch.setenv("ELEVENLABS_PHONE_NUMBER_ID", "")
+    r = cliente.post("/api/voz/llamadas", json={"caso_id": "cas_api", "telefono": "+56900000000"})
+    assert r.status_code == 501 and "sesión web" in r.json()["detail"]

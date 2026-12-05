@@ -35,6 +35,15 @@ Si ya había datos guardados, se cargan en vez de sembrar de nuevo; `POST /api/d
 | GET | `/api/estudio/casos?dias_alerta=90` | Bandeja del estudio: prescritas, R01b, plazos por vencer, plata en juego |
 | POST | `/api/demo/sinteticos?n=100&semilla=42` | Agrega casos SIMULADOS para la bandeja (solo `MODO_DEMO=1`) |
 | POST | `/api/demo/reiniciar` | Vuelve al caso simulado (solo `MODO_DEMO=1`) |
+| POST | `/api/casos/desde-ocr` | Multipart `informe` + `capturas` (+ `nombre`, `rut`, `telefono`, `techo_clp`): OCR de Andy → caso → reglas → guardia R08 sobre las capturas |
+| POST · GET | `/api/casos/{id}/documentos` | Redactar (demanda, carta, reclamo SERNAC con citas de Croma) · listar |
+| GET | `/api/casos/{id}/documentos/{doc_id}?formato=html\|pdf` | Ver un documento (PDF solo si WeasyPrint está instalado) |
+| POST | `/api/casos/{id}/acuerdos/{acuerdo_id}/documento` | Acuerdo de pago firmado, con el último pago |
+| POST | `/api/ocr` | Solo el OCR (`ResultadoOCR`), sin crear caso |
+| POST | `/api/guardia/verificar` | R08 de Andy sobre un destino y textos |
+| GET · POST | `/api/voz/*` | Tools del agente ElevenLabs (header `X-Defensor-Secret`); leen y escriben en este mismo store (D65) |
+| POST | `/api/voz/llamadas` | Inicia una llamada (la usa el front; pide `X-Api-Key`) |
+| POST | `/api/webhooks/elevenlabs` | Post-llamada de ElevenLabs (firma HMAC) |
 
 Errores: 401 falta `X-Api-Key` (si hay `API_KEY`), 404 no existe, 400 petición inválida, 422 rechazado por una regla (trae `validacion`).
 Header opcional `X-Trace-Id` para seguir una operación en la línea de tiempo.
@@ -48,6 +57,7 @@ Header opcional `X-Trace-Id` para seguir una operación en la línea de tiempo.
 | `API_KEY` | sin definir | Exige el header `X-Api-Key`. **Fuera de `MODO_DEMO` es obligatoria: sin ella no arranca** |
 | `HONORARIOS_ESTUDIO_PCT` | `0` | Honorarios del estudio en el split, % sobre la cuota, encima de lo que recibe el acreedor |
 | `DB_PATH` | sin definir (`make api` usa `data/defensor.db`) | Archivo SQLite donde se guarda el estado; sin él, solo memoria |
-| `CORS_ORIGINS` | `http://localhost:3000` | Orígenes permitidos para el front, separados por coma |
+| `CORS_ORIGINS` | `http://localhost:3000` | Orígenes permitidos para el front, separados por coma (`make api` agrega `:3001`, el front de `diseno/`) |
+| `DEFENSOR_MOCK` | sin definir | `1`: OCR, Croma, Mistral y voz de Andy en modo demo aunque haya claves. Sin claves ya corren en demo. Ver `.env.example` |
 
 Las reglas (plazos, topes, normas, textos) se editan en `app/reglas/reglas.yaml`; la UF en `config/uf.json`, los feriados en `config/feriados.json` y la TMC de R09 en `config/tmc.json` (vacía hasta cargar los datos de la CMF).

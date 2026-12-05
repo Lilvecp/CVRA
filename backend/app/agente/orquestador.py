@@ -1,0 +1,290 @@
+"""Orquestador del caso: OCR → reglas → guardia → citas Croma → documentos → listo para la voz.
+
+El LLM nunca decide una regla: el diagnóstico sale de reglas_adapter (motor de Renato o demo),
+las citas de Croma y los textos legales de las plantillas. Mistral solo pule prosa (ver redactor).
+"""
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date
+from functools import lru_cache
+
+from app.agente import casos, redactor
+from app.agente.casos import Caso, clp
+from app.agente.reglas_adapter import diagnosticar, techo_negociacion, validar_oferta
+from app.config import BACKEND_DIR
+from app.croma import cliente as croma
+from app.guardia.guardia import detectar_inyeccion, verificar_pago
+from app.ocr.esquema import ResultadoOCR
+
+SALIDA_DIR = BACKEND_DIR / "salida"
+
+NORMAS = {
+    "R01": ("Ley 18.092", "98", "prescripción acciones pagaré"),
+    "R01b": ("Código Civil", "2518", "interrupción de la prescripción"),
+    "R06": ("Código Civil", "2515", "prescripción acción ejecutiva y ordinaria"),
+    "R02": ("Ley 19.496", "37", "gastos de cobranza extrajudicial"),
+    "R03": ("Ley 19.496", "37", "gastos de cobranza extrajudicial"),
+    "R04": ("Ley 19.496", "37", "frecuencia de comunicaciones de cobranza"),
+    "R05": ("Ley 19.496", "37", "horario de cobranza extrajudicial"),
+}
+PRESCRITAS = {"R01", "R06"}
+REVISION_PRESCRIPCION = {"R01b"}
+RECLAMABLES = {"R02", "R03", "R04", "R05"}
+
+CONDICIONES = {
+    "alzamiento_registro": "Eliminación del registro de morosidad asociado a esta deuda dentro de 7 días hábiles desde el pago.",
+    "sin_reconocimiento_de_otras": "Sin reconocimiento de otras deudas del deudor.",
+    "extincion_total": "Con el pago se extingue íntegramente la obligación individualizada.",
+}
+CONDICIONES_MINIMAS = ["alzamiento_registro", "sin_reconocimiento_de_otras", "extincion_total"]
+
+
+def _citas_para(reglas: set[str]) -> list:
+    vistas, citas = set(), []
+    for r in sorted(reglas):
+        if r in NORMAS and NORMAS[r][:2] not in vistas:
+            vistas.add(NORMAS[r][:2])
+            citas.append(citar_ley(*NORMAS[r]))
+    return citas
+
+
+# Croma responde lo mismo para la misma consulta: caché en memoria del proceso (la demo repite casos).
+# Las citas de demo no se cachean para que, al cargar la clave, salgan las reales.
+@lru_cache(maxsize=256)
+def _ley_cache(norma: str, articulo: str, tema: str):
+    return croma.citar_ley(norma, articulo, tema)
+
+
+@lru_cache(maxsize=64)
+def _fallo_cache(tema: str):
+    return croma.citar_fallo(tema)
+
+
+def citar_ley(norma: str, articulo: str, tema: str = ""):
+    c = _ley_cache(norma, articulo, tema)
+    if c.demo:
+        _ley_cache.cache_clear()
+    return c
+
+
+def citar_fallo(tema: str):
+    c = _fallo_cache(tema)
+    if c.demo:
+        _fallo_cache.cache_clear()
+    return c
+
+
+def _precargar_citas(reglas: set[str]) -> None:
+    """Pide en paralelo todas las citas y fallos que usará el caso; después se leen desde la caché."""
+    trabajos = [(citar_ley, NORMAS[r]) for r in reglas if r in NORMAS]
+    trabajos += [(citar_fallo, (tema,)) for tema, disparan in FALLOS.values() if reglas & disparan]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(lambda t: t[0](*t[1]), trabajos))
+
+
+FALLOS = {  # tema de búsqueda en PJUD según la regla que se reclama
+    "gastos": ("gastos de cobranza extrajudicial Ley 19.496 artículo 37", {"R02", "R03"}),
+    "hostigamiento": ("cobranza extrajudicial hostigamiento llamadas", {"R04", "R05"}),
+}
+
+
+def _fallos_para(reglas: set[str]) -> list:
+    """Un fallo por tipo de infracción, sin repetir el mismo rol."""
+    fallos, roles = [], set()
+    for tema, disparan in FALLOS.values():
+        if reglas & disparan:
+            f = citar_fallo(tema)
+            if f.rol not in roles or not f.rol:
+                roles.add(f.rol)
+                fallos.append(f)
+    return fallos
+
+
+def _correr_guardia(caso: Caso) -> None:
+    """Revisa capturas: instrucciones inyectadas y cuentas de destino que no son del acreedor (R08)."""
+    for c in caso.contactos:
+        if c.texto:
+            for a in detectar_inyeccion(c.texto):
+                casos.evento(caso, "guardia_bloqueo", "sistema", {"deuda_id": c.deuda_id, **a.model_dump()})
+        if c.cuenta_destino and c.deuda_id:
+            try:
+                deuda = caso.deuda(c.deuda_id)
+            except KeyError:
+                continue
+            v = verificar_pago(deuda, c.cuenta_destino, [c.texto] if c.texto else [])
+            if not v.permitido:
+                caso.hallazgos.append({"id": casos.nuevo_id("hal"), "deuda_id": c.deuda_id, "regla": "R08",
+                                       "severidad": "alta", "texto": f"Posible estafa: piden pagar a {c.cuenta_destino}, "
+                                       f"que no es el acreedor del informe CMF. No pagar.",
+                                       "requiere_revision": False})
+                casos.evento(caso, "guardia_bloqueo", "sistema",
+                             {"deuda_id": c.deuda_id, "destino": c.cuenta_destino,
+                              "alertas": [a.model_dump() for a in v.alertas]})
+
+
+def elegir_deuda_a_negociar(caso: Caso) -> str:
+    """La deuda negociable con más plata en juego (nunca una posiblemente prescrita)."""
+    candidatas = [(techo_negociacion(d, caso.hallazgos), d) for d in caso.deudas]
+    candidatas = [(t, d) for t, d in candidatas if t is not None]
+    con_hallazgos = [(t, d) for t, d in candidatas if caso.hallazgos_de(d.id)]
+    elegidas = con_hallazgos or candidatas
+    return max(elegidas, key=lambda td: td[1].monto_capital_clp + td[1].gastos_cobranza_cobrados_clp)[1].id if elegidas else ""
+
+
+def analizar(ocr: ResultadoOCR, usuario: casos.Usuario | None = None, caso_id: str | None = None,
+             hoy: date | None = None, generar_documentos: bool = True) -> Caso:
+    caso = casos.crear(ocr, usuario, caso_id)
+    for h in diagnosticar(caso.deudas, caso.contactos, hoy):
+        h.setdefault("id", casos.nuevo_id("hal"))
+        h.setdefault("requiere_revision", h["regla"] == "R01b")
+        caso.hallazgos.append(h)
+        casos.evento(caso, "regla_disparada", "sistema", {"hallazgo_id": h["id"], "deuda_id": h["deuda_id"], "regla": h["regla"]})
+    _correr_guardia(caso)
+    _precargar_citas({h["regla"] for h in caso.hallazgos})
+
+    for d in caso.deudas:
+        reglas = {h["regla"] for h in caso.hallazgos_de(d.id)}
+        if reglas & set(NORMAS):
+            caso.citas[d.id] = [c.model_dump() for c in _citas_para(reglas)]
+            casos.evento(caso, "cita_obtenida", "sistema", {"deuda_id": d.id, "normas": [f"{c['norma']} art. {c['articulo']}" for c in caso.citas[d.id]]})
+        exceso = sum(h.get("exceso_clp", 0) for h in caso.hallazgos_de(d.id))
+        if reglas & PRESCRITAS:
+            exceso = d.monto_capital_clp + d.gastos_cobranza_cobrados_clp
+        caso.plata_defendida_clp += exceso
+
+    caso.deuda_objetivo = elegir_deuda_a_negociar(caso)
+    if generar_documentos:
+        generar_documentos_caso(caso, hoy)
+    return caso
+
+
+def generar_documentos_caso(caso: Caso, hoy: date | None = None) -> list[dict]:
+    destino = SALIDA_DIR / caso.id
+    destino.mkdir(parents=True, exist_ok=True)
+    with ThreadPoolExecutor(max_workers=4) as pool:  # cada deuda puede llamar a Mistral: en paralelo
+        por_deuda = list(pool.map(lambda d: _documentos_deuda(caso, d, destino, hoy), caso.deudas))
+    orden = {d.id: i for i, d in enumerate(caso.deudas)}
+    caso.documentos.sort(key=lambda doc: (orden.get(doc["deuda_id"], 99), doc["tipo"]))
+    return [doc for docs in por_deuda for doc in docs]
+
+
+def _documentos_deuda(caso: Caso, d, destino, hoy: date | None) -> list[dict]:
+    nuevos = []
+    reglas = {h["regla"] for h in caso.hallazgos_de(d.id)}
+    citas = caso.citas.get(d.id, [])
+    if reglas & (PRESCRITAS | REVISION_PRESCRIPCION):
+        citas_presc = [c for c in citas if not c["norma"].startswith("Ley 19.496")]
+        # Para el estudio: borrador de demanda (la prescripción se alega en juicio, art. 2493 CC).
+        datos = redactor.datos_demanda_prescripcion(caso, d.id, citas_presc, hoy)
+        nuevos.append(_guardar(caso, "demanda_prescripcion", d.id, datos, destino))
+    if reglas & PRESCRITAS and not reglas & REVISION_PRESCRIPCION:
+        # Carta extrajudicial al cobrador solo si no hay reconocimiento que revisar.
+        datos = redactor.datos_carta_prescripcion(caso, d.id, [c for c in citas if not c["norma"].startswith("Ley 19.496")], hoy)
+        nuevos.append(_guardar(caso, "carta_prescripcion", d.id, datos, destino))
+    if reglas & RECLAMABLES:
+        fallos = _fallos_para(reglas)
+        datos = redactor.datos_reclamo_sernac(caso, d.id, [c for c in citas if c["norma"].startswith("Ley 19.496")], fallos, hoy)
+        nuevos.append(_guardar(caso, "reclamo_sernac", d.id, datos, destino))
+    return nuevos
+
+
+def _guardar(caso: Caso, plantilla: str, deuda_id: str, datos: dict, destino) -> dict:
+    html = redactor.render(plantilla, datos)
+    doc_id = casos.nuevo_id("doc")
+    destino.mkdir(parents=True, exist_ok=True)
+    ruta = destino / f"{plantilla}_{deuda_id}_{doc_id}.html"
+    ruta.write_text(html, encoding="utf-8")
+    pdf = redactor.a_pdf(html, ruta.with_suffix(".pdf"))
+    doc = {"id": doc_id, "tipo": plantilla, "deuda_id": deuda_id,
+           "html": str(ruta), "pdf": str(ruta.with_suffix(".pdf")) if pdf else ""}
+    caso.documentos.append(doc)
+    casos.evento(caso, "carta_generada", "agente_llm", {k: doc[k] for k in ("id", "tipo", "deuda_id")})
+    return doc
+
+
+# ---------- lo que usa la voz ----------
+
+def resumen_para_voz(caso: Caso) -> dict:
+    """Respuesta de consultar_caso: corta, en frases que el agente puede decir."""
+    if not caso.deuda_objetivo:
+        return {"caso_id": caso.id, "negociable": False, "mensaje": "No hay deudas negociables en este caso."}
+    d = caso.deuda()
+    techo = techo_negociacion(d, caso.hallazgos)
+    return {
+        "caso_id": caso.id,
+        "deuda_id": d.id,
+        "acreedor": d.acreedor,
+        "cobrador": d.cobrador,
+        "monto_cobrado_clp": d.monto_capital_clp + d.gastos_cobranza_cobrados_clp,
+        "techo_clp": techo,
+        "hallazgos": [f"{h['regla']}: {h['texto']}" for h in caso.hallazgos_de(d.id)],
+        "otras_deudas": [f"{o.acreedor}: posiblemente prescrita, no se negocia ni se reconoce"
+                         for o in caso.deudas if any(h["regla"] in PRESCRITAS for h in caso.hallazgos_de(o.id))],
+        "condiciones_minimas": [CONDICIONES[c] for c in CONDICIONES_MINIMAS],
+    }
+
+
+def deudas_resumen(caso: Caso) -> str:
+    """Texto corto para la variable dinámica deudas_resumen de ElevenLabs."""
+    if not caso.deuda_objetivo:
+        return "Sin deudas negociables."
+    d = caso.deuda()
+    partes = [f"Deuda con {d.acreedor} cobrada por {d.cobrador or d.acreedor}: {clp(d.monto_capital_clp + d.gastos_cobranza_cobrados_clp)}."]
+    partes += [h["texto"] for h in caso.hallazgos_de(d.id) if h["regla"] != "R08"]
+    return " ".join(partes)
+
+
+def validar(caso: Caso, monto_clp: int, cuotas: int = 1, deuda_id: str | None = None) -> dict:
+    d = caso.deuda(deuda_id)
+    r = validar_oferta(d, caso.hallazgos, int(monto_clp), int(cuotas))
+    casos.evento(caso, "tool_call", "agente_voz", {"tool": "validar_oferta", "deuda_id": d.id,
+                                                   "monto_clp": monto_clp, "cuotas": cuotas, "resultado": r})
+    return r
+
+
+def registrar_acuerdo(caso: Caso, monto_clp: int, cuotas: int, condiciones: list[str] | None,
+                      conversation_id: str = "", deuda_id: str | None = None) -> dict:
+    """Revalida (nunca confía en que la voz ya validó) y escribe el acuerdo + evento."""
+    d = caso.deuda(deuda_id)
+    v = validar_oferta(d, caso.hallazgos, int(monto_clp), int(cuotas))
+    if not v.get("ok"):
+        casos.evento(caso, "guardia_bloqueo", "sistema", {"tool": "registrar_acuerdo", "deuda_id": d.id,
+                                                          "monto_clp": monto_clp, "resultado": v})
+        return {"ok": False, **v}
+    codigos = list(dict.fromkeys([c for c in (condiciones or []) if c in CONDICIONES] + CONDICIONES_MINIMAS))
+    acuerdo = {"id": casos.nuevo_id("acu"), "deuda_id": d.id, "monto_clp": int(monto_clp), "cuotas": int(cuotas),
+               "condiciones": codigos, "condiciones_texto": [CONDICIONES[c] for c in codigos],
+               "conversation_id": conversation_id, "validacion": {"ok": True, "reglas": v.get("reglas", ["R07"])},
+               "rut_destino": d.rut_acreedor}
+    caso.acuerdos.append(acuerdo)
+    caso.estado = "acordado"
+    recalculado = next((h["monto_recalculado_clp"] for h in caso.hallazgos_de(d.id) if "monto_recalculado_clp" in h), None)
+    if recalculado:
+        caso.plata_defendida_clp += max(recalculado - int(monto_clp), 0)
+    casos.evento(caso, "acuerdo_registrado", "agente_voz", {k: acuerdo[k] for k in ("id", "deuda_id", "monto_clp", "cuotas", "condiciones")})
+    return {"ok": True, "acuerdo": acuerdo,
+            "leer_en_voz_alta": f"Acuerdo: {clp(monto_clp)} en {'un pago' if cuotas == 1 else f'{cuotas} cuotas'}. "
+                                + " ".join(acuerdo["condiciones_texto"])}
+
+
+def documento_acuerdo(caso: Caso, acuerdo_id: str, pago: dict | None = None) -> dict:
+    acuerdo = next(a for a in caso.acuerdos if a["id"] == acuerdo_id)
+    datos = redactor.datos_acuerdo_pago(caso, acuerdo, caso.citas.get(acuerdo["deuda_id"], []), pago)
+    return _guardar(caso, "acuerdo_pago", acuerdo["deuda_id"], datos, SALIDA_DIR / caso.id)
+
+
+def precalentar() -> None:
+    """Corre el caso demo una vez en segundo plano: abre conexiones y llena la caché de Croma.
+
+    Llamarlo al arrancar la app (lifespan/startup) para que el primer caso en vivo no tarde ~9 s.
+    """
+    import threading
+
+    from app.ocr.mistral_ocr import _mock
+
+    def _correr():
+        try:
+            analizar(_mock(), caso_id="cas_precalentado")
+        except Exception:  # noqa: BLE001 — precalentar nunca debe tumbar el arranque
+            pass
+
+    threading.Thread(target=_correr, daemon=True, name="precalentar").start()

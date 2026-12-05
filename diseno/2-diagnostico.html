@@ -79,8 +79,20 @@ mostrarConexion();
   // Documentos: los del agente si la API los trae; si no, los PDF de ejemplo de plantillas/.
   const EJEMPLO = { demanda: '../plantillas/salida/demanda_prescripcion.pdf', carta: '../plantillas/salida/carta_prescripcion.pdf', sernac: '../plantillas/salida/reclamo_sernac.pdf' };
   const docs = [];
-  if (v.documentos && v.documentos.length) {
-    v.documentos.forEach(doc => docs.push([String(doc.tipo || 'documento').replace(/_/g, ' '), v.D[doc.deuda_id]?.acreedor || '', doc.tipo?.includes('demanda') ? 'prescrita' : 'ilegal', `${API.base}/api/casos/${v.id}/documentos/${doc.id}?formato=pdf`, 'PDF']));
+  if (v.vivo && Array.isArray(v.documentos) && !v.documentos.length && v.hallazgos.length) {
+    // Primera visita: el backend redacta los documentos con las citas de Croma.
+    document.getElementById('docs').innerHTML = '<li class="flex items-center gap-2 text-suave"><span class="h-4 w-4 animate-spin rounded-full border-2 border-linea border-t-[color:var(--c-acento)]"></span>Redactando documentos con citas de Croma…</li>';
+    try { v.documentos = await API.post(`/api/casos/${v.id}/documentos`); }
+    catch (e) { console.warn('[Defensor] documentos:', e.message); v.documentos = null; }
+  }
+  if (v.vivo && v.documentos && v.documentos.length) {
+    v.documentos.forEach(doc => {
+      const [titulo, k] = TIPOS_DOC[doc.tipo] || [doc.tipo.replace(/_/g, ' '), 'neutro'];
+      const d = v.D[doc.deuda_id];
+      const quien = doc.tipo === 'reclamo_sernac' ? `contra ${d?.cobrador || ''}` : `· ${d?.acreedor || ''}`;
+      docs.push([`${titulo} ${quien}`, `${d?.norma || ''} · ${doc.tipo === 'demanda_prescripcion' ? 'para firma del abogado' : 'citas verificables de Croma'}`, k, urlDocumento(v.id, doc), doc.pdf ? 'PDF' : 'Ver']);
+    });
+    v.deudas.filter(d => d.estado === 'revision').forEach(d => docs.push([`Revisión: posible interrupción en ${d.acreedor}`, 'El abogado decide antes de demandar', 'alerta', '', '']));
   } else {
     v.deudas.filter(d => d.estado === 'prescrita').forEach(d => {
       docs.push([`Borrador de demanda de prescripción contra ${d.acreedor}`, `${d.norma} · CC art. 2493 · para firma del abogado`, 'prescrita', EJEMPLO.demanda, v.vivo ? 'Ejemplo' : 'PDF']);

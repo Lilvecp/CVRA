@@ -102,7 +102,7 @@ Las reglas necesitaban datos que el contrato original no tenía. Ya están en la
 
 | # | Decisión | Por qué |
 | --- | --- | --- |
-| D48 | **Sin autenticación de usuarios** en el demo: una sola `API_KEY` compartida (header `X-Api-Key`) para todo salvo `/api/salud` y `/api/payku/notificacion` (Payku no manda la key; el webhook solo dispara un GET a Payku, C08). **Fuera de `MODO_DEMO` es obligatoria: sin ella la API no arranca** (falla cerrado). En modo demo local puede faltar | *Endurecido el 5 dic*. La key se usa desde el servidor de Next.js, no desde el navegador. Login, dueño por caso y un rol aparte para la bandeja (`/api/estudio/*` ve todos los casos) quedan fuera del demo ⚠ |
+| D48 | **Sin autenticación de usuarios** en el demo: una sola `API_KEY` compartida (header `X-Api-Key`) para todo salvo las rutas autenticadas por ElevenLabs (D66), `/api/salud` y `/api/payku/notificacion` (Payku no manda la key; el webhook solo dispara un GET a Payku, C08). **Fuera de `MODO_DEMO` es obligatoria: sin ella la API no arranca** (falla cerrado). En modo demo local puede faltar | *Endurecido el 5 dic*. La key se usa desde el servidor de Next.js, no desde el navegador. Login, dueño por caso y un rol aparte para la bandeja (`/api/estudio/*` ve todos los casos) quedan fuera del demo ⚠ |
 | D49 | Los IDs siguen siendo correlativos (`cas_01`) | Se leen bien en el demo; con `API_KEY` puesta no se pueden recorrer desde afuera. Cambiar a IDs aleatorios si hay usuarios reales |
 | D50 | R07 **falla cerrado**: una deuda que no pasó por el diagnóstico no se puede validar ni acordar (400) | Si se cargaban deudas después del diagnóstico, no tenían hallazgos y R07 las aprobaba a ciegas, aunque estuvieran posiblemente prescritas |
 | D51 | En los eventos y mensajes de R08 el RUT de destino se muestra enmascarado: solo el dígito verificador (`***-6`) | La línea de tiempo se muestra en el panel y se exporta |
@@ -113,6 +113,12 @@ Las reglas necesitaban datos que el contrato original no tenía. Ya están en la
 | D64 | **Nunca el candado durante una llamada de red.** Crear pago, verificar y el webhook de Payku toman el candado por tramos: validar/reservar → Payku sin candado → aplicar. Espera del candado acotada a 15 s (503). SQLite se escribe fuera del candado (foto con candado, escritura en orden de versión). Webhook: no escribe si el pago no existe o ya cerró, no guarda el cuerpo crudo (trae claves de Payku), máximo 1 consulta a Payku cada 5 s por pago y no devuelve el estado. Carpeta de la base siempre `700` | Revisión de seguridad: con D63 el candado quedaba tomado hasta 20 s mientras Payku respondía, y como el webhook es público cualquiera podía congelar la API llamándolo en bucle. Test: la API responde en menos de 1 s mientras Payku tarda. **Regla para rutas nuevas que llamen servicios externos (OCR, Croma, Mistral, ElevenLabs): agregarlas a `RUTAS_CON_RED` y tocar el store con `en_candado`** |
 | D61 | `verificar` de la firma Payku exige 64 caracteres hex. Los parámetros anidados se **excluyen** de la firma, como dice la documentación oficial (D59, versión de Camilo) | La versión de Camilo reemplazó mi rechazo de anidados; verifiqué su vector oficial por fuera del código con `openssl` |
 | D52 | La confirmación de pago simulada solo existe con `MODO_DEMO=1` (D07). La real debe verificar con `GET /api/transaction/{id}` de Payku y la firma del webhook, nunca un flag del cliente | Que nadie marque un pago como pagado desde afuera |
+
+## Integración con la parte de Andy (5 dic, rama `integracion/andy`, hecha por Valentin)
+
+| # | Decisión | Por qué |
+| --- | --- | --- |
+| D65 | La parte de Andy (OCR, Croma, redacción, guardia, voz) se monta en `main.py` a través de `app/puente.py`. **Una sola fuente de verdad: este store.** `POST /api/casos/desde-ocr` crea el caso aquí; los documentos y la voz trabajan sobre una copia del caso en el formato de Andy armada desde aquí; `validar_oferta` y `registrar_acuerdo` de la voz usan `casos.validar_oferta`/`registrar_acuerdo` (R07, D29, D30). Las rutas de casos de `app/agente/router.py` **no se montan** (repetían `/api/casos`, `/api/casos/{id}` y `/timeline`). El fixture de Andy pasó a `fixtures/ocr_mock_andy.json`; `fixtures/ocr_mock.json` sigue siendo el `cas_01` de D07 | Las dos ramas tenían almacén y esquema propios. Con el puente no se reescribió el código de ninguno: Andy sigue usando sus módulos y sus tests; el puente traduce `monto_recalculado_clp` (aquí, gastos recalculados; en Andy, capital + gastos), los medios de contacto (`email` ↔ `correo`) y enmascara RUT en los eventos de la guardia (D51). Los documentos generados viven en memoria (no en SQLite): se regeneran con un POST |
 
 ### D66 · Autenticación de ElevenLabs (aprobada por Renato el 5 de diciembre de 2026)
 
@@ -131,6 +137,6 @@ Las reglas necesitaban datos que el contrato original no tenía. Ya están en la
 - Agregar el certificado de febrero de 2025 a la TMC (D41) y el de diciembre de 2026 cuando se publique (~14-dic).
 - Verificar los feriados (D40).
 - Contar la prescripción desde la **exigibilidad** (consulta a la jueza): campos `clausula_aceleracion` y `fecha_primera_cuota_impaga`, con "requiere revisión" cuando hay cláusula.
-- Integrar la rama de Andy (OCR, agente, voz) con `app.casos` y el motor: hoy trae su propio almacén y esquema.
+- ~~Integrar la rama de Andy con `app.casos` y el motor~~: hecho vía `app/puente.py` (D63). Ver D65 y D66.
 
 Si cambias una de estas decisiones, actualiza este archivo en el mismo commit.

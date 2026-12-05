@@ -101,16 +101,25 @@ const EJEMPLO_LINEA = [
     document.getElementById('split').innerHTML = '<div class="flex flex-1 items-center bg-fondo px-4 text-suave">Sin pago todavía</div>';
   }
 
-  document.getElementById('docs').innerHTML = [
+  const reales = v.vivo && v.documentos && v.documentos.length;
+  document.getElementById('docs').innerHTML = (reales ? [
+    ...v.documentos.map(doc => {
+      const [t, k] = TIPOS_DOC[doc.tipo] || [doc.tipo.replace(/_/g, ' '), 'neutro'];
+      const d = v.D[doc.deuda_id];
+      return [t, doc.tipo === 'reclamo_sernac' ? `Contra ${d?.cobrador || ''}` : (d?.acreedor || ''), k, urlDocumento(v.id, doc), doc.pdf ? 'PDF' : 'Ver'];
+    }),
+    pago ? ['Comprobante Payku', `${pago.payku_tx} · ${pago.estado === 'success' ? 'confirmado' : 'pendiente'}`, 'defendida', '', ''] : null,
+  ] : [
     acuerdo ? ['Acuerdo de pago', `${acuerdo.cuotas > 1 ? acuerdo.cuotas + ' cuotas' : 'Pago único'} ${clp(acuerdo.monto_clp)} · eliminación del registro`, 'defendida'] : null,
     pago ? ['Comprobante Payku', 'Split acreedor y estudio', 'defendida'] : null,
     ...pres.map(d => ['Borrador de demanda de prescripción', `Para firma del abogado · ${d.acreedor}`, 'prescrita']),
     ...v.deudas.filter(d => d.estado === 'ilegal').map(d => ['Reclamo SERNAC', `Contra ${d.cobrador}`, 'ilegal']),
-  ].filter(Boolean).map(([t, d, k]) => `
+  ]).filter(Boolean).map(([t, d, k, url, etiqueta = 'PDF']) => `
     <li class="flex items-center gap-3 rounded-marca border border-linea px-3 py-2.5">
       <span class="h-8 w-1.5 flex-none rounded-full bg-${k}"></span>
       <div class="min-w-0 flex-1"><div class="font-semibold">${t}</div><div class="text-xs text-suave">${d}</div></div>
-      <span class="rounded-marca border border-linea px-2 py-1 text-xs font-semibold">PDF</span>
+      ${url ? `<a href="${url}" target="_blank" rel="noopener" class="rounded-marca border border-linea px-2 py-1 text-xs font-semibold hover:border-acento">${etiqueta} ↗</a>`
+        : etiqueta ? `<span class="rounded-marca border border-linea px-2 py-1 text-xs font-semibold">${etiqueta}</span>` : ''}
     </li>`).join('');
 
   // Línea de tiempo: la real de la API (últimos eventos) o la de ejemplo.
