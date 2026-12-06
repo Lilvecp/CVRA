@@ -143,3 +143,12 @@ def test_rutas_con_red_no_toman_el_candado_global():
                  "/api/casos/{caso_id}/acuerdos/{acuerdo_id}/documento", "/api/voz/llamadas"):
         assert ruta in RUTAS_CON_RED
     assert "/api/voz/acuerdos" not in RUTAS_CON_RED  # escribe en el store: candado completo
+
+
+def test_plan_de_opciones_montado_sobre_el_caso_del_store(client):
+    """Etapa 1 (Andy, app/plan): POST /api/plan con las 3 preguntas sobre un caso del store de Renato."""
+    r = client.post("/api/plan", json={"caso_id": "cas_01", "ingreso_mensual_clp": 900_000,
+                                       "cuotas_mensuales_clp": 500_000, "lo_llaman": True})
+    assert r.status_code == 200, r.text
+    assert r.json()["opciones"]
+    assert client.post("/api/plan", json={"caso_id": "no_existe"}).status_code == 404

@@ -123,6 +123,7 @@ RUTAS_CON_RED = {
     "/api/casos/{caso_id}/pagos/{pago_id}/verificar",
     "/api/payku/notificacion",
     "/api/ocr",
+    "/api/plan",
     "/api/casos/desde-ocr",
     "/api/casos/{caso_id}/documentos",
     "/api/casos/{caso_id}/acuerdos/{acuerdo_id}/documento",
@@ -403,9 +404,10 @@ def reiniciar_demo() -> CasoCompleto:
 from app import puente  # noqa: E402
 from app.guardia.router import router as guardia_router  # noqa: E402
 from app.ocr.router import router as ocr_router  # noqa: E402
+from app.plan.router import router as plan_router  # noqa: E402
 from app.voz.router import router as voz_router  # noqa: E402
 
 app.state.en_candado = en_candado
 puente.conectar()
-for _r in (puente.router, ocr_router, guardia_router, voz_router):
+for _r in (puente.router, ocr_router, guardia_router, voz_router, plan_router):
     app.include_router(_r)
