@@ -396,7 +396,7 @@ function BarraInferior({ rol }: { rol: Rol }) {
               className={`relative flex w-[68px] flex-col items-center gap-0.5 py-2 text-[11px] font-medium tracking-[-0.01em] ${on ? "text-acento" : "text-suave"}`}
             >
               <Icono className="h-6 w-6" />
-              {!!contador && <span className="cifra absolute top-1 right-3 grid h-4 min-w-4 place-items-center rounded-full bg-ilegal px-1 text-[10px] font-semibold text-white">{contador}</span>}
+              {!!contador && <span className="cifra absolute top-1 right-3 grid h-4 min-w-4 place-items-center rounded-full bg-ilegal px-1 text-[10px] font-medium text-white">{contador}</span>}
               <span className="truncate">{corto ?? nombre}</span>
             </Link>
           </li>

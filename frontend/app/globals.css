@@ -74,7 +74,7 @@
   /* Paneles: filete fino como las tarjetas de la portada, casi sin sombra. */
   --shadow-panel: 0 0 0 1px rgb(11 16 32 / 0.07), 0 1px 2px rgb(11 16 32 / 0.03);
   --shadow-flotante: 0 24px 48px -24px rgb(11 16 32 / 0.28);
-  --shadow-senal: 0 18px 36px -22px rgb(1 72 246 / 0.4);
+  --shadow-senal: 0 1px 2px rgb(11 16 32 / 0.06), 0 14px 30px -20px rgb(11 16 32 / 0.3);
 }
 
 html {
@@ -178,15 +178,6 @@ a {
   isolation: isolate;
   border-radius: 16px;
   box-shadow: var(--shadow-senal);
-}
-.panel-senal[data-tono="tinta"] {
-  box-shadow: 0 20px 40px -20px rgb(11 16 32 / 0.45);
-}
-.panel-senal[data-tono="roja"] {
-  box-shadow: 0 20px 40px -20px color-mix(in srgb, var(--c-ilegal) 45%, transparent);
-}
-.panel-senal[data-tono="verde"] {
-  box-shadow: 0 20px 40px -20px color-mix(in srgb, var(--c-defendida) 45%, transparent);
 }
 .panel-senal::after {
   content: "";
@@ -464,6 +455,14 @@ a {
 /* ---------- Portada: titulares livianos y apretados (referencia: wafer.ai) ----------
    En @layer components para que las utilidades de Tailwind (text-[..], leading-..) los puedan ajustar. */
 @layer components {
+  /* Rótulo mono de la app (como los de las secciones de la portada); en la capa para que text-* lo ajuste. */
+  .rotulo {
+    font-family: var(--f-mono), ui-monospace, monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--c-tenue);
+  }
 .portada-h1 {
   font-family: var(--f-cuerpo), system-ui, sans-serif;
   font-weight: 500;
@@ -493,14 +492,6 @@ a {
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-}
-/* Rótulo mono de la app (como los de las secciones de la portada). */
-.rotulo {
-  font-family: var(--f-mono), ui-monospace, monospace;
-  font-size: 10.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--c-tenue);
 }
 /* Hoja de la portada: canaletas grises con trama de puntos y una columna clara entre dos filetes. */
 .portada-hoja {

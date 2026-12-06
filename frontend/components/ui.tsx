@@ -249,7 +249,10 @@ export function ContadorProtegido({ valor, prescrito = 0 }: { valor: number; pre
   }, [valor]);
   return (
     <div className="sm:text-right" aria-live="polite">
-      <div className="rotulo">Plata protegida</div>
+      <div className="rotulo flex items-center gap-2 sm:justify-end">
+        <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-defendida" />
+        Plata protegida
+      </div>
       <div className="flex items-baseline gap-3 sm:justify-end">
         <AnimatePresence>
           {subio > 0 && (
@@ -264,7 +267,7 @@ export function ContadorProtegido({ valor, prescrito = 0 }: { valor: number; pre
             </motion.span>
           )}
         </AnimatePresence>
-        <Contador valor={valor} className="mt-1 text-[34px] leading-none font-medium tracking-[-0.05em] text-defendida sm:text-[44px]" />
+        <Contador valor={valor} className="mt-1.5 text-[30px] leading-none font-medium tracking-[-0.045em] text-texto sm:text-[38px]" />
       </div>
       {prescrito > 0 && <div className="mt-1 text-sm text-suave">+ <span className="cifra">{clp(prescrito)}</span> posiblemente prescrito</div>}
     </div>

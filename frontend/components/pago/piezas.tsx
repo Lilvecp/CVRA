@@ -121,7 +121,7 @@ export function AvisoSandbox({ que = "pago", className = "" }: { que?: "pago" | 
     <p className={`flex items-start gap-1.5 text-[13px] leading-snug text-suave ${className}`}>
       <span className="mt-[5px] h-1.5 w-1.5 flex-none rounded-full bg-alerta" aria-hidden="true" />
       <span>
-        <span className="font-semibold text-texto">Payku en modo sandbox.</span> El {que} es real en Payku, pero con una tarjeta de prueba: no se mueve plata.
+        <span className="font-medium text-texto">Payku en modo sandbox.</span> El {que} es real en Payku, pero con una tarjeta de prueba: no se mueve plata.
       </span>
     </p>
   );
