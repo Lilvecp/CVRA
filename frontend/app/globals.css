@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+/* Defensor sobre el lenguaje de la app web de Revolut: fondo gris neutro, tarjetas blancas,
+   tipografía grotesca, montos grandes y una sola tinta para acciones. Los colores de estado
+   se usan en texto, puntos y avatares, nunca en píldoras de relleno. */
+:root {
+  --c-fondo: #f2f3f5;
+  --c-panel: #ffffff;
+  --c-hundido: #ebecef;
+  --c-hover: #f6f7f8;
+  --c-texto: #121826;
+  --c-suave: #5f6675;
+  --c-tenue: #8a909c;
+  --c-linea: #e6e7ea;
+  --c-acento: #121826;
+  --c-acentotexto: #ffffff;
+  --c-defendida: #0a7d55;
+  --c-defendidabg: #e3f4ec;
+  --c-ilegal: #c42b2b;
+  --c-ilegalbg: #fcebea;
+  --c-prescrita: #6a35d4;
+  --c-prescritabg: #efeafc;
+  --c-alerta: #b25a00;
+  --c-alertabg: #fdf0e1;
+  --c-neutro: #3d4a6b;
+  --c-neutrobg: #e9ecf2;
+}
+
+@theme inline {
+  --color-fondo: var(--c-fondo);
+  --color-panel: var(--c-panel);
+  --color-hundido: var(--c-hundido);
+  --color-hover: var(--c-hover);
+  --color-texto: var(--c-texto);
+  --color-suave: var(--c-suave);
+  --color-tenue: var(--c-tenue);
+  --color-linea: var(--c-linea);
+  --color-acento: var(--c-acento);
+  --color-acentotexto: var(--c-acentotexto);
+  --color-defendida: var(--c-defendida);
+  --color-defendidabg: var(--c-defendidabg);
+  --color-ilegal: var(--c-ilegal);
+  --color-ilegalbg: var(--c-ilegalbg);
+  --color-prescrita: var(--c-prescrita);
+  --color-prescritabg: var(--c-prescritabg);
+  --color-alerta: var(--c-alerta);
+  --color-alertabg: var(--c-alertabg);
+  --color-neutro: var(--c-neutro);
+  --color-neutrobg: var(--c-neutrobg);
+  --font-sans: var(--f-cuerpo), system-ui, sans-serif;
+  --font-mono: var(--f-mono), ui-monospace, monospace;
+}
+
+body {
+  background: var(--c-fondo);
+  color: var(--c-texto);
+  font-family: var(--f-cuerpo), system-ui, sans-serif;
+  font-feature-settings: "ss01";
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Montos: cifras tabulares y tracking cerrado, como los saldos de Revolut. */
+.cifra {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+}
+.num {
+  font-family: var(--f-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+:focus-visible {
+  outline: 2px solid #2f6bff;
+  outline-offset: 2px;
+}
+
+.crece {
+  animation: crece 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes crece {
+  from {
+    width: 0;
+  }
+}
+
+.sin-barra {
+  scrollbar-width: none;
+}
+.sin-barra::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

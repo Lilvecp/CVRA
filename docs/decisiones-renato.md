@@ -78,7 +78,7 @@ Las reglas necesitaban datos que el contrato original no tenía. Ya están en la
 
 | # | Decisión | Por qué |
 | --- | --- | --- |
-| D45 | `GET /api/estudio/casos?dias_alerta=90`: por caso, deudas, posiblemente prescritas, interrupciones R01b, intereses sobre la TMC (R09), plazos por vencer, plata en juego y plata defendida | Es el diferencial que salió de la entrevista al abogado |
+| D45 | `GET /api/estudio/casos?dias_alerta=90`: por caso, deudas, posiblemente prescritas, interrupciones R01b, `cobros_ilegales` (R02, R03, R04, R05), `intereses_sobre_tmc` (R09), plazos por vencer, plata en juego y plata defendida. *Conteos de cobros agregados el 5 dic por Camilo para los chips y filtros de la bandeja* | Es el diferencial que salió de la entrevista al abogado |
 | D46 | "Plazo por vencer" = fecha desde la que la deuda podría estar posiblemente prescrita (pagaré 1 año, civil 3 años por la ejecutiva) dentro de los próximos `dias_alerta` días; sin plazo si hubo demanda notificada | Le dice al estudio qué casos conviene esperar o preparar |
 | D47 | "Plata en juego" = capital + gastos cobrados de todas las deudas del caso | Lo que el cobrador pide hoy; la plata defendida es lo que se puede bajar |
 

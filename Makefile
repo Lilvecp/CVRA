@@ -1,6 +1,6 @@
 PY := backend/.venv/bin
 
-.PHONY: setup api test demo front
+.PHONY: setup api test demo front front-next
 
 setup:
 	python3 -m venv backend/.venv
@@ -20,3 +20,7 @@ demo:
 front:
 	@echo "Front en http://localhost:3001/diseno/  (API en http://localhost:8000; ?api=off para datos de ejemplo)"
 	python3 -m http.server 3001 --bind 127.0.0.1
+
+# Front Next.js de Camilo (frontend/) en http://localhost:3000
+front-next:
+	cd frontend && ([ -d node_modules ] || npm install) && npm run dev
