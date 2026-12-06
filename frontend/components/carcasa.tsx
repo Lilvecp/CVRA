@@ -398,11 +398,11 @@ function BarraInferior({ rol }: { rol: Rol }) {
       {items.map(({ href, nombre, corto, Icono, activa, contador }) => {
         const on = activa(ruta);
         return (
-          <li key={nombre}>
+          <li key={nombre} className="min-w-0 max-w-[68px] flex-1">
             <Link
               href={href}
               aria-current={on ? "page" : undefined}
-              className={`relative flex w-[68px] flex-col items-center gap-0.5 py-2 text-[11px] font-medium tracking-[-0.01em] ${on ? "text-acento" : "text-suave"}`}
+              className={`relative flex w-full flex-col items-center gap-0.5 py-2 text-[11px] font-medium tracking-[-0.01em] ${on ? "text-acento" : "text-suave"}`}
             >
               <Icono className="h-6 w-6" />
               {!!contador && <span className="cifra absolute top-1 right-3 grid h-4 min-w-4 place-items-center rounded-full bg-ilegal px-1 text-[10px] font-medium text-white">{contador}</span>}
