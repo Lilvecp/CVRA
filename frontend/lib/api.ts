@@ -339,8 +339,8 @@ export function motivoLegible(m: string): string {
   if (REGLA_LEGIBLE[solo]) return REGLA_LEGIBLE[solo];
   if (/marcada por/i.test(solo)) return "Esta deuda es posiblemente prescrita o está en revisión. No se negocia ni se reconoce.";
   const techo = solo.match(/oferta de (\$[\d.]+) supera el techo de (\$[\d.]+)/i);
-  // El techo es lo que le cabe a la persona en el sueldo (R11), no un tope legal.
-  if (techo) return `La oferta de ${techo[1]} supera lo que cabe en el sueldo (${techo[2]}).`;
+  // R07: el techo es un TOTAL (capital + gastos de cobranza permitidos, o el techo del caso), no la cuota del sueldo.
+  if (techo) return `La oferta de ${techo[1]} en total supera lo que corresponde pagar por esta deuda (${techo[2]}).`;
   const limpio = solo
     .replace(new RegExp(ID_INTERNO.source, "gi"), "")
     .replace(/\bR\d{2}b?\b:?/g, "")
