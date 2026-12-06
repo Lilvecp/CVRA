@@ -1,30 +1,51 @@
 # Demo y pitch
 
-Versión para la mesa (revisada el sáb 5 dic, 22:15): pitch de **90 segundos** con demo en vivo, como pidió el organizador (1 a 2 minutos, máximo 3). Deck: [Pitch Quita en Canva](https://www.canva.com/d/TEoI5_VeoH3jZbO), con el guion en las notas. Pantallas: [wireframes/etapa-1.html](wireframes/etapa-1.html).
+Pitch de **90 segundos** con demo. En el track Fintech y Dinero de Payku, la rúbrica pondera impacto (35%), creatividad (25%), funcionalidad (25%) y complejidad técnica (15%). Las mesas del domingo son de 13:45 a 15:45. [Deck de Quita en Canva](https://www.canva.com/d/TEoI5_VeoH3jZbO) · [Revisión del formato](revision-2026-12-05-noche.md).
 
 ## Pitch de 90 segundos
 
 | Tiempo | Lámina | Qué se dice |
 | --- | --- | --- |
-| 0:00–0:15 | 2 · Problema | "Uno de cada siete chilenos con deudas destina más de la mitad de su sueldo a pagarlas. Y del otro lado, las cobranzas ya usan IA: una sola plataforma conversa con 150.000 deudores al día. El deudor está solo." |
-| 0:15–0:25 | 3 y 4 · Caso y solución | "La Polar repactó sin permiso las deudas de casi un millón de personas y nadie del lado del deudor lo vio a tiempo. Quita llega antes: lee tu informe de deudas, aplica la ley chilena y negocia por ti." |
-| 0:25–1:15 | 5 · Demo en vivo | "Los datos de esta demo son simulados." Recorrido de abajo, sin narrar la tecnología: lo que ve la persona. |
-| 1:15–1:25 | 6 · La IA redacta, la ley decide | "Por dentro, una sola idea: la IA redacta, la ley decide. Cada monto, plazo y tope sale de reglas que citan su artículo, con tests, y las validamos con un abogado de un estudio que defiende deudores y con una jueza de cobranza laboral. La IA nunca escribe una cita: cada ley y cada fallo viene de la fuente oficial." |
-| 1:25–1:30 | 8 · Cierre | "El diagnóstico es gratis y el plan cuesta $9.990 al mes. Los cobradores ya tienen IA. Ahora los deudores también." |
+| 0:00–0:12 | 2 · Problema | «Según la CMF, uno de cada siete deudores destinaba más de la mitad de su ingreso a pagar deudas. Ahí entra Quita». |
+| 0:12–0:23 | 4 · Solución | «En el track Payku cubrimos tres problemas: entender tu plata, defenderte del fraude y las estafas, y usar agentes que negocian por ti». |
+| 0:23–1:02 | 5 · Demo en vivo | «Este caso es simulado. El semáforo muestra cuánto del sueldo se va en cuotas. Quita detectó setenta y ocho mil noventa pesos en gastos de cobranza por sobre el tope. El plan propone reclamar ese exceso y repactar otra deuda. Simulamos la aceptación y la primera cuota con Payku. Ahora probemos un aviso que promete borrar el DICOM. Quita lo marca como posible estafa». |
+| 1:02–1:12 | 6 · La IA redacta, la ley decide | «Las reglas fijan el monto y citan su artículo. Mistral redacta, Croma trae las citas e Inkling puede revisar el texto». |
+| 1:12–1:23 | Tres puertas | «Queremos ayudarte a prevenir con un simulador, alertarte a tiempo y, si el caso se complica, llegar al abogado con el caso armado». |
+| 1:23–1:30 | 8 · Cierre | «El diagnóstico es gratis. La suscripción cuesta nueve mil novecientos noventa al mes. Prueben el detector con el QR». |
 
-Reglas: no leer las láminas, no decir siglas (OCR, R07, function calling) salvo que pregunten, y si algo falla decir "esto es una grabación" y seguir con el video.
+El dato oficial corresponde a junio de 2025. Los $78.090 son un hallazgo del caso simulado. Si cambia el caso, leer el exceso que aparece en pantalla. [Informe de Endeudamiento 2025 de la CMF](https://www.cmfchile.cl/portal/prensa/625/w4-article-102984.html).
 
-## Demo en vivo: el recorrido único (50 s dentro del pitch)
+## Recorrido de la demo
 
-1. **Inicio (10 s).** Sube el informe CMF y el DICOM de ejemplo y responde las tres preguntas: gana $900.000 y paga $520.000 en cuotas.
-2. **Semáforo (10 s).** Rojo, 57,8% del sueldo en cuotas. Abajo, la plata que la ley le protege ($95.181) y, aparte, $850.000 de una deuda posiblemente prescrita que no debe pagar; más un cobro ilegal de $78.090. Las tres cifras salen del motor (`total_protegido_clp` y `total_posiblemente_prescrito_clp`): decir las que muestre la pantalla.
-3. **Plan (10 s).** Las opciones con su ley: no pagar la deuda posiblemente prescrita, reclamar el exceso y repactar antes de los 90 días.
-4. **Repactación y pago (15 s).** La propuesta sale validada por la ley; el acreedor acepta (simulado) y se paga la primera cuota con Payku.
-5. **Y si te llega esto (5 s).** Un aviso de "te borramos de DICOM por $150.000" marcado como posible estafa.
+1. Partir con los informes de ejemplo y las tres respuestas preparadas. El caso gana $900.000 y paga $520.000 en cuotas.
+2. Abrir el semáforo y señalar el cobro de más de Tienda Rubí. Usar $78.090 como único monto de impacto en la mesa.
+3. Pasar al plan y señalar la norma junto al reclamo y la propuesta de repactación para Comercial Valle Sur.
+4. Mostrar la propuesta y el pago de la primera cuota desde una pestaña preparada. Decir que la aceptación y la confirmación son simuladas si se usa el respaldo local.
+5. Probar el aviso predefinido en el [detector público](https://quita-api-7ier.onrender.com/detector). Si hay demora, mostrar la [grabación de 60 segundos](entrega/quita-demo-respaldo.mp4) y continuar con el cierre.
 
 La bandeja del abogado, la demanda de prescripción y la llamada de voz quedan para las preguntas. Si un juez quiere más, la llamada de voz es el momento memorable: el agente lo llama al celular y él hace de ejecutivo de cobranza.
 
-**Plan B.** Video de 60 s del mismo recorrido (Valentin) y modo sin internet para el caso de la demo (Andy, 01:30).
+En el cierre, dejar el [QR del detector](andy/kit-valentin/qr-detector-render.svg) visible para que el jurado lo pruebe. La [lámina de las tres puertas](entrega/tres-puertas.png) presenta la hoja de ruta. El simulador preventivo, las alertas de plazos y el contacto con abogados dependen de la implementación del equipo.
+
+## Lámina de las tres puertas
+
+| Prevenir | Alertar | Derivar a un abogado |
+| --- | --- | --- |
+| Simular una cuota antes de pedir un crédito o avance. | Avisar cuando se acerca un hito de mora o cuando una notificación abre el plazo de defensa. | Llevar el diagnóstico, el borrador y las citas verificables a un abogado. |
+
+Si preguntan por una deuda posiblemente prescrita, explicar que reconocerla o pedir repactar puede afectar la prescripción y que corresponde revisión de un abogado antes de actuar. La cuenta regresiva depende de los datos de la notificación.
+
+## Borrador para LinkedIn
+
+> En Hack Infra Futuro 2026 construimos Quita para ayudar a las personas a entender sus deudas y actuar a tiempo.
+>
+> La demo muestra cuánto del sueldo se va en cuotas, identifica un gasto de cobranza por sobre el tope y prepara una propuesta de repactación. El motor de reglas calcula los montos y enlaza las normas que respaldan cada opción. El caso, la aceptación del acreedor y la confirmación del pago en el video son simulados.
+>
+> También hicimos un detector gratuito de mensajes de cobranza. Pruébalo con el ejemplo que trae la página: https://quita-api-7ier.onrender.com/detector
+>
+> #HackInfraFuturo #Fintech #Quita
+
+Adjuntos para la publicación: [semáforo](entrega/demo-semaforo.png), [plan](entrega/demo-plan.png), [detector](entrega/demo-detector.png) y [QR del detector](andy/kit-valentin/qr-detector-render.png). El [video](entrega/quita-demo-respaldo.mp4) muestra el recorrido completo con locución sintética.
 
 ## Respuestas preparadas
 
@@ -38,7 +59,7 @@ La bandeja del abogado, la demanda de prescripción y la llamada de voz quedan p
 | ¿Qué fue lo más difícil? | Que nada reconozca una deuda prescrita (eso interrumpe la prescripción): reglas con tests, validación de cada acuerdo y frases prohibidas en la voz. |
 | ¿Por qué no usar ChatGPT o Claude directo? | Redactan, pero no revisan 100 informes, no calculan plazos ni interrupciones con tests, no citan fallos verificados ni cierran el pago. |
 | ¿Validaron con abogados? | Sí, con un abogado de un estudio que defiende deudores y con una jueza de cobranza laboral, que ve juicios de cobranza todos los días (sin nombres ni juzgado: así lo pidieron). Cambiamos el producto por eso: la prescripción se alega con demanda, así que el entregable para el abogado es el borrador de demanda; el plazo se cuenta desde que la deuda es exigible (con cláusula de aceleración, el motor pide revisión); la tasa máxima subió de prioridad porque hay que alegarla; y las citas vienen de Croma con rol y enlace, nunca del LLM. Seguimos validando con el civilista del estudio. |
-| ¿No existe ya ChaoDeudas? | ChaoDeudas (Equifax y Alprestamo) es un canal de los acreedores: muestra los descuentos que ellos ofrecen para recuperar su plata. No revisa si te cobran de más, no detecta deudas posiblemente prescritas y no negocia por ti. Quita está del lado del deudor y no le cobra nada a los acreedores. |
+| ¿No existe ya ChaoDeudas? | ChaoDeudas, de Equifax y Alprestamo, muestra ofertas de regularización de las instituciones acreedoras. Quita parte por el diagnóstico del deudor y revisa cobros, posibles prescripciones y la cuota que puede sostener antes de proponer una repactación. [Descripción de ChaoDeudas por Alprestamo](https://alprestamo.com/blog/chao-deudas-como-es-la-nueva-plataforma-para-saldar-tus-obligaciones/). |
 | ¿Y cuando la CMF abra los datos? | Desde marzo de 2026 el informe de la CMF sale del REDEC. Como asesor crediticio inscrito en la Ley Fintec, Quita podría leerlo con el consentimiento de la persona, sin que suba un PDF. Hoy lo sube ella. |
 | ¿Cómo evitan que alguien manipule al agente? | Un mensaje del cobrador puede traer instrucciones escondidas para la IA (prompt injection): la guardia las detecta y las marca. Y la plata solo va al RUT del acreedor que sale en el informe CMF: si piden pagar a otra cuenta, se bloquea como posible cuenta mula. |
 | ¿Qué pasa si se equivoca y el deudor reconoce una deuda prescrita? | El LLM no decide eso. El motor marca "posiblemente prescrita", `validar_oferta` rechaza cualquier acuerdo sobre ella y un filtro bloquea las frases de reconocimiento. Mostramos el test y el log del bloqueo. |
