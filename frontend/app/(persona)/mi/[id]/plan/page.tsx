@@ -60,7 +60,7 @@ export default function PlanPage() {
             <Antetitulo as="h2" id="en-simple" className="text-acento">
               En simple
             </Antetitulo>
-            <p className="max-w-[62ch] text-[16px] leading-relaxed text-texto">{pctConComa(plan.explicacion)}</p>
+            <EnSimple texto={pctConComa(plan.explicacion)} />
             {cerradas.length > 0 && (
               <p className="flex max-w-[62ch] items-start gap-2 text-[14px] leading-snug font-medium text-defendida">
                 <IconoCheck className="mt-0.5 h-3.5 w-3.5 flex-none" />
@@ -70,7 +70,7 @@ export default function PlanPage() {
             {plan.revisado_por?.length ? (
               <p className="max-w-[62ch] text-[13px] leading-snug text-suave">
                 {plan.explicacion_modelo !== "inkling" && plan.explicacion_modelo !== "mistral"
-                  ? "Revisado contra las reglas del motor: ninguna cifra ni norma sale de una IA."
+                  ? "Cada cifra y cada ley salen de reglas revisadas, no de una IA."
                   : plan.revisado_por.includes("inkling")
                     ? "Lo redactó una IA y lo revisó otra (Inkling) contra las reglas. Ninguna cifra ni norma sale de la IA."
                     : "Lo redactó una IA y lo revisamos contra las reglas. Ninguna cifra ni norma sale de la IA."}
@@ -135,7 +135,7 @@ export default function PlanPage() {
                 {hecho?.pagado ? (
                   <span className="font-medium text-defendida">Ya cumpliste tu primer paso. Sigue con estas, en cualquier orden.</span>
                 ) : (
-                  "Hazlas en cualquier orden, cuando quieras. Cada una tiene su botón para partir."
+                  "En cualquier orden, cuando quieras."
                 )}
               </p>
             </div>
@@ -202,6 +202,29 @@ export default function PlanPage() {
   );
 }
 
+/* ---------- En simple ---------- */
+
+/** Poco texto a la vista: la primera frase grande; el resto, plegado, para quien quiera leerlo. */
+function EnSimple({ texto }: { texto: string }) {
+  const corte = texto.search(/[.!?]\s/);
+  const primera = corte > 0 ? texto.slice(0, corte + 1) : texto;
+  const resto = corte > 0 ? texto.slice(corte + 2).trim() : "";
+  return (
+    <div className="grid gap-2">
+      <p className="max-w-[48ch] text-[19px] leading-snug font-medium tracking-[-0.015em] text-pretty text-texto">{primera}</p>
+      {resto && (
+        <details className="group/simple max-w-[62ch] [&_summary::-webkit-details-marker]:hidden">
+          <summary className="-ml-2 inline-flex h-9 cursor-pointer list-none items-center gap-1 rounded-full px-2 text-sm font-medium text-acento transition-colors duration-150 hover:bg-white/60">
+            Leer el resto
+            <IconoChevron className="h-3.5 w-3.5 transition-transform duration-150 group-open/simple:rotate-90" />
+          </summary>
+          <p className="pt-1 text-[15px] leading-relaxed text-texto">{resto}</p>
+        </details>
+      )}
+    </div>
+  );
+}
+
 /* ---------- Próximo paso ---------- */
 
 function ProximoPaso({ opcion, rotulo = "Tu próximo paso" }: { opcion: Opcion; rotulo?: string }) {
@@ -226,7 +249,8 @@ function ProximoPaso({ opcion, rotulo = "Tu próximo paso" }: { opcion: Opcion; 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1">
           {mostrarCifra && (
             <p className="text-[17px] font-medium tracking-[-0.02em]">
-              {montoARevisar(opcion) ? "Monto a revisar con un abogado:" : "Evitas hasta"} <span className="cifra">{clp(cifra)}</span>
+              {montoARevisar(opcion) ? "Monto a revisar con un abogado:" : opcion.accion === "reclamar_exceso" ? "Te cobran de más" : "Evitas hasta"}{" "}
+              <span className="cifra">{clp(cifra)}</span>
             </p>
           )}
           {opcion.normas.length > 0 && <NormasPorQue normas={conFoco(opcion.normas, opcion.reglas)} claro />}
@@ -241,10 +265,10 @@ function AccionPaso({ id, opcion, estado, precio }: { id: string; opcion: Opcion
     const { queHace } = accionDe(opcion.accion);
     const abogado = PIDE_ABOGADO.has(opcion.accion);
     const reclamo = opcion.accion === "reclamar_exceso";
-    if (!queHace && !abogado && !reclamo) return null;
+    if ((!queHace || opcion.detalle) && !abogado && !reclamo) return null;
     return (
       <div className="grid gap-4 border-t border-white/20 pt-6">
-        {queHace && <p className="max-w-[58ch] text-[15px] leading-relaxed text-white">{queHace}</p>}
+        {queHace && !opcion.detalle && <p className="max-w-[58ch] text-[15px] leading-relaxed text-white">{queHace}</p>}
         {reclamo && (
           <Boton href={urlReclamo(id, opcion.deuda_id)} direccion="adelante" variante="invertido" tamano="lg" className="w-full sm:w-fit">
             Armar mi reclamo
@@ -400,7 +424,7 @@ function FilaAccion({ opcion, id, hecha = false }: { opcion: Opcion; id: string;
         </div>
         {cifraOpcion(opcion) > 0 && (
           <p className="grid flex-none justify-items-end gap-1 text-right">
-            <span className="font-mono text-[10px] tracking-[0.1em] text-tenue uppercase">{montoARevisar(opcion) ? "A revisar con un abogado" : "Evitas hasta"}</span>
+            <span className="font-mono text-[10px] tracking-[0.1em] text-tenue uppercase">{montoARevisar(opcion) ? "A revisar con un abogado" : opcion.accion === "reclamar_exceso" ? "De más" : "Evitas hasta"}</span>
             <span className={`cifra text-[18px] leading-none font-medium tracking-[-0.035em]! ${montoARevisar(opcion) ? "text-prescrita" : "text-defendida"}`}>{clp(cifraOpcion(opcion))}</span>
           </p>
         )}

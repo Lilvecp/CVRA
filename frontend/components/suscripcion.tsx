@@ -37,7 +37,7 @@ import { celularChileno, TELEFONO_DEMO, telefonoLegible } from "@/lib/whatsapp";
 export const PRECIO_SUSCRIPCION = 9990;
 
 export const INCLUYE_SUSCRIPCION = [
-  "Plan de opciones ordenado, con la norma citada",
+  "Tu plan, con la ley que lo respalda",
   "Negociación de la repactación con tu acreedor",
   "Reclamo SERNAC si te cobran de más",
   "Alerta si alguien te pide pagar a una cuenta que no es del acreedor",

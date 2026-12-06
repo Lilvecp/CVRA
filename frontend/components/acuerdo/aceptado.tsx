@@ -106,7 +106,7 @@ export function YaAcepto({
           En esta demo, la aceptación del acreedor es simulada.
         </p>
         <p className="text-[15px] text-texto">
-          Registramos el acuerdo, lo revisamos con la ley y creamos el cobro de la 1ª cuota. El pago va directo al RUT de {nombre} que aparece en tu informe CMF.
+          Registramos el acuerdo y creamos el cobro de la 1ª cuota, solo para el RUT de {nombre} de tu informe CMF.
         </p>
         <Boton
           variante="secundario"

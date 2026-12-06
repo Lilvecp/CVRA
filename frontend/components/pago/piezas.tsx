@@ -17,7 +17,7 @@
  */
 import { motion } from "motion/react";
 import { QRCodeSVG } from "qrcode.react";
-import { IconoAlerta, IconoCandado, IconoCheck, IconoEscudo } from "@/components/iconos";
+import { IconoAlerta, IconoCandado, IconoCheck } from "@/components/iconos";
 import { clp } from "@/lib/api";
 
 export function DestinoPago({
@@ -74,10 +74,6 @@ export function DestinoPago({
             </li>
           ))}
         </ul>
-        <p className="flex items-start gap-2 border-t border-linea bg-hover px-5 py-3 text-[13.5px] leading-snug text-suave sm:px-6">
-          <IconoEscudo className="mt-px h-4 w-4 flex-none text-acento" />
-          Quita solo crea el cobro si el RUT es el del acreedor de tu informe CMF.
-        </p>
       </div>
     </section>
   );

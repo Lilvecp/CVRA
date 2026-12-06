@@ -108,7 +108,7 @@ export function EnviarPropuesta({ llamada, acreedor, texto }: { llamada: string;
           <IconoTelefono className="h-5 w-5" />
           Que Quita negocie por voz
         </Boton>
-        <p className="text-sm text-suave">Nuestro agente de voz negocia con tu cuota como tope.</p>
+        <p className="text-sm text-suave">Nuestro agente de voz negocia sin pasarse de tu cuota máxima.</p>
       </div>
       <div className="grid gap-1.5">
         {/* wa.me sin número: WhatsApp abre con el mensaje escrito y la persona elige el chat del acreedor. */}
