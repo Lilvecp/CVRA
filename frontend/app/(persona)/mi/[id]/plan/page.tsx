@@ -14,12 +14,13 @@ import { Aparecer, Escalonado } from "@/components/movimiento";
 import { Antetitulo, PantallaPersona, PersonaCargando } from "@/components/quita";
 import { PanelSenal } from "@/components/senal";
 import { PRECIO_SUSCRIPCION } from "@/components/suscripcion";
+import { ActualizarInformes } from "@/components/actualizar-informes";
 import { EscucharPlan } from "@/components/plan/escuchar";
 import { conFoco, NormasPorQue } from "@/components/plan/por-que";
 import { Boton, TONO } from "@/components/ui";
 import { api, type CasoCompleto, clp, mensajeHumano, type Pago } from "@/lib/api";
 import { useCaso } from "@/lib/caso";
-import { accionDe, cifraOpcion, montoARevisar, type Opcion, proximoPaso } from "@/lib/quita";
+import { accionDe, cifraOpcion, deudasPagadas, montoARevisar, type Opcion, proximoPaso } from "@/lib/quita";
 
 export default function PlanPage() {
   const { id } = useParams<{ id: string }>();
@@ -29,8 +30,13 @@ export default function PlanPage() {
   if (cargando) return <PersonaCargando texto="Armando tu plan…" forma="lista" paso={1} />;
   if (!plan) return <ErrorDiagnostico casoId={id} fallo={fallo} sinRespuestas={sinRespuestas} onListo={recargar} paso={1} />;
 
-  const paso = proximoPaso(plan);
-  const resto = plan.opciones.filter((o) => o !== paso);
+  // Deudas con la 1ª cuota pagada: el próximo paso salta a lo que sigue y ellas quedan abajo como hechas.
+  const hechas = caso.datos ? deudasPagadas(caso.datos) : new Set<string>();
+  const paso = proximoPaso(plan, hechas);
+  const esHecha = (o: Opcion) => !!o.deuda_id && hechas.has(o.deuda_id);
+  const cerradas = (caso.datos?.deudas ?? []).filter((d) => hechas.has(d.id)).map((d) => d.acreedor);
+  // Lo pendiente primero, lo ya pagado al final.
+  const resto = plan.opciones.filter((o) => o !== paso).sort((a, b) => Number(esHecha(a)) - Number(esHecha(b)));
   const suscripcion = caso.datos?.caso.suscripcion ?? null;
   const gratis = plan.tarifa?.gratis ?? false;
   // Quien califica para la Superir no paga: sigue directo a negociar, sin pasar por la suscripción.
@@ -55,6 +61,12 @@ export default function PlanPage() {
               En simple
             </Antetitulo>
             <p className="max-w-[62ch] text-[16px] leading-relaxed text-texto">{pctConComa(plan.explicacion)}</p>
+            {cerradas.length > 0 && (
+              <p className="flex max-w-[62ch] items-start gap-2 text-[14px] leading-snug font-medium text-defendida">
+                <IconoCheck className="mt-0.5 h-3.5 w-3.5 flex-none" />
+                Ya cerraste el acuerdo con {cerradas.join(" y ")} y pagaste la 1ª cuota. Este resumen es de tu diagnóstico inicial.
+              </p>
+            )}
             {plan.revisado_por?.length ? (
               <p className="max-w-[62ch] text-[13px] leading-snug text-suave">
                 {plan.explicacion_modelo !== "inkling" && plan.explicacion_modelo !== "mistral"
@@ -115,17 +127,26 @@ export default function PlanPage() {
       {resto.length > 0 && (
         <section aria-labelledby="ademas" className="grid gap-4">
           <div className="flex items-baseline justify-between gap-4">
-            <h2 id="ademas" className="subtitulo">
-              Además
-            </h2>
-            <span className="rotulo">
+            <div className="grid gap-1">
+              <h2 id="ademas" className="subtitulo">
+                Tus otras acciones
+              </h2>
+              <p className="text-sm text-suave">
+                {hecho?.pagado ? (
+                  <span className="font-medium text-defendida">Ya cumpliste tu primer paso. Sigue con estas, en cualquier orden.</span>
+                ) : (
+                  "Hazlas en cualquier orden, cuando quieras. Cada una tiene su botón para partir."
+                )}
+              </p>
+            </div>
+            <span className="rotulo flex-none">
               {resto.length} {resto.length === 1 ? "acción" : "acciones"}
             </span>
           </div>
           <div className="overflow-hidden rounded-xl bg-panel shadow-panel">
             <Escalonado as="ul" retrasoBase={0.12} className="divide-y divide-linea">
               {resto.map((o) => (
-                <FilaAccion key={`${o.accion}-${o.deuda_id}-${o.orden}`} opcion={o} id={id} />
+                <FilaAccion key={`${o.accion}-${o.deuda_id}-${o.orden}`} opcion={o} id={id} hecha={esHecha(o)} />
               ))}
             </Escalonado>
           </div>
@@ -157,6 +178,7 @@ export default function PlanPage() {
           {[
             { href: `/mi/${id}/alertas`, texto: "Mira tus alertas y sus fechas" },
             { href: `/mi/${id}/abogado`, texto: "¿Prefieres hablar con un abogado?" },
+            { href: `/mi/${id}/audio`, texto: "¿Te amenazaron por teléfono? Sube el audio" },
             ...(plan.prevencion ? [] : [{ href: `/mi/${id}/credito`, texto: "¿Te ofrecen un crédito? Simúlalo antes de firmar" }]),
             { href: "/revisar", texto: "¿Te llegó un mensaje raro? Revísalo" },
           ].map((l) => (
@@ -173,6 +195,9 @@ export default function PlanPage() {
           ))}
         </ul>
       </nav>
+
+      {/* En celular no hay panel lateral: "Tus informes" va al pie del plan (D98). */}
+      <ActualizarInformes caso={id} className="lg:hidden" />
     </PantallaPersona>
   );
 }
@@ -215,10 +240,17 @@ function AccionPaso({ id, opcion, estado, precio }: { id: string; opcion: Opcion
   if (opcion.accion !== "repactar" || opcion.cuota_max_clp == null) {
     const { queHace } = accionDe(opcion.accion);
     const abogado = PIDE_ABOGADO.has(opcion.accion);
-    if (!queHace && !abogado) return null;
+    const reclamo = opcion.accion === "reclamar_exceso";
+    if (!queHace && !abogado && !reclamo) return null;
     return (
       <div className="grid gap-4 border-t border-white/20 pt-6">
         {queHace && <p className="max-w-[58ch] text-[15px] leading-relaxed text-white">{queHace}</p>}
+        {reclamo && (
+          <Boton href={urlReclamo(id, opcion.deuda_id)} direccion="adelante" variante="invertido" tamano="lg" className="w-full sm:w-fit">
+            Armar mi reclamo
+            <FlechaSenal />
+          </Boton>
+        )}
         {abogado && (
           <Boton href={`/mi/${id}/abogado`} direccion="adelante" variante="invertido" tamano="lg" className="w-full sm:w-fit">
             Hablar con un abogado
@@ -340,7 +372,10 @@ function PasoHecho({ id, avance }: { id: string; avance: Avance }) {
 /** Acciones del plan que se resuelven con un abogado (prescripción, revisión): llevan a /mi/[id]/abogado (C38). */
 const PIDE_ABOGADO = new Set(["no_pagar_derivar", "revisar_abogado"]);
 
-function FilaAccion({ opcion, id }: { opcion: Opcion; id: string }) {
+/** "Armar mi reclamo" (reclamar_exceso): el texto para el SERNAC con la norma y el monto. */
+const urlReclamo = (id: string, deudaId: string) => `/mi/${id}/reclamo?deuda=${encodeURIComponent(deudaId)}`;
+
+function FilaAccion({ opcion, id, hecha = false }: { opcion: Opcion; id: string; hecha?: boolean }) {
   const { etiqueta, queHace, tono } = accionDe(opcion.accion);
   // El detalle del backend a veces ya dice lo mismo que queHace: no repetirlo.
   const inicio = queHace.split(" ").slice(0, 4).join(" ").toLowerCase();
@@ -350,10 +385,17 @@ function FilaAccion({ opcion, id }: { opcion: Opcion; id: string }) {
     <div className="grid gap-2.5 px-5 py-5 sm:px-6">
       <div className="flex items-start justify-between gap-4">
         <div className="grid min-w-0 gap-1.5">
-          <span className={`flex items-center gap-2 text-[13px] font-medium ${colorAccion(opcion.accion)}`}>
-            <span aria-hidden="true" className={`h-1.5 w-1.5 flex-none rounded-full ${punto}`} />
-            {etiqueta}
-          </span>
+          {hecha ? (
+            <span className="flex items-center gap-2 text-[13px] font-medium text-defendida">
+              <IconoCheck className="h-3.5 w-3.5 flex-none" />
+              Hecho · acuerdo registrado y 1ª cuota pagada
+            </span>
+          ) : (
+            <span className={`flex items-center gap-2 text-[13px] font-medium ${colorAccion(opcion.accion)}`}>
+              <span aria-hidden="true" className={`h-1.5 w-1.5 flex-none rounded-full ${punto}`} />
+              {etiqueta}
+            </span>
+          )}
           <h3 className="text-[16px] leading-snug font-medium tracking-[-0.015em]">{opcion.titulo}</h3>
         </div>
         {cifraOpcion(opcion) > 0 && (
@@ -375,16 +417,51 @@ function FilaAccion({ opcion, id }: { opcion: Opcion; id: string }) {
           {opcion.normas.length + (opcion.normas_ruta?.length ?? 0) > 0 && <NormasPorQue normas={[...conFoco(opcion.normas, opcion.reglas), ...(opcion.normas_ruta ?? [])]} />}
         </div>
       </details>
-      {PIDE_ABOGADO.has(opcion.accion) && (
-        <Link
-          href={`/mi/${id}/abogado`}
-          transitionTypes={["nav-forward"]}
-          className="inline-flex w-fit items-center gap-1 text-sm font-medium text-acento underline decoration-acento/30 underline-offset-4 transition-colors duration-150 hover:decoration-acento"
-        >
-          Hablar con un abogado
-          <IconoFlechaDerecha className="h-3.5 w-3.5" />
-        </Link>
-      )}
+      <AccionDeFila opcion={opcion} id={id} />
     </div>
   );
+}
+
+const SUPERIR = "https://www.superir.gob.cl";
+
+/** El botón de cada acción de "Tus otras acciones": que nadie se quede sin saber cómo seguir. */
+function AccionDeFila({ opcion, id }: { opcion: Opcion; id: string }) {
+  if (PIDE_ABOGADO.has(opcion.accion))
+    return (
+      <Boton href={`/mi/${id}/abogado`} variante="secundario" direccion="adelante" className="mt-1 w-full sm:w-fit">
+        Hablar con un abogado
+        <IconoFlechaDerecha className="h-4 w-4" />
+      </Boton>
+    );
+  if (opcion.accion === "reclamar_exceso")
+    return (
+      <Boton href={urlReclamo(id, opcion.deuda_id)} variante="secundario" direccion="adelante" className="mt-1 w-full sm:w-fit">
+        Armar mi reclamo contra {opcion.acreedor}
+        <IconoFlechaDerecha className="h-4 w-4" />
+      </Boton>
+    );
+  if (opcion.accion === "repactar")
+    return (
+      <Boton
+        href={`/mi/${id}/repactacion?deuda=${encodeURIComponent(opcion.deuda_id)}&cuota=${opcion.cuota_max_clp ?? 0}`}
+        variante="secundario"
+        direccion="adelante"
+        className="mt-1 w-full sm:w-fit"
+      >
+        Preparar la propuesta a {opcion.acreedor}
+        <IconoFlechaDerecha className="h-4 w-4" />
+      </Boton>
+    );
+  if (opcion.accion === "superir")
+    return (
+      <div className="mt-1 flex flex-col gap-2 sm:flex-row">
+        <Boton href={SUPERIR} externo variante="secundario" className="w-full sm:w-fit">
+          Ver la renegociación en la Superir
+        </Boton>
+        <Boton href={`/mi/${id}/abogado`} variante="texto" direccion="adelante" className="w-full sm:w-fit">
+          Que me oriente un abogado
+        </Boton>
+      </div>
+    );
+  return null;
 }

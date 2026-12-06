@@ -2,6 +2,7 @@
 
 // Cierre de la persona (spec 8.9): acuerdo cerrado, plata protegida y lo que sigue en su plan.
 // Solo se muestra con un pago confirmado por Payku; si no, se le devuelve al plan.
+// Con más de una cuota: el calendario (D97) y el aviso de ejemplo de la cuota 2 por el canal de alertas (D99).
 // Lenguaje de la portada: el cierre abre con el cielo en mosaico (el de la portada, el único WebGL de la
 // pantalla) y el titular sobre el azul; abajo, en blanco, lo que pagaste y lo que sigue.
 import { useParams } from "next/navigation";
@@ -9,8 +10,10 @@ import { useEffect } from "react";
 import { Aparecer } from "@/components/movimiento";
 import { desglose } from "@/components/diagnostico/piezas";
 import { CieloMosaico } from "@/components/landing/mosaico";
+import { AlertaEjemplo, fechasCuotas } from "@/components/pago/calendario";
 import { LoQueSigue, PlataProtegida } from "@/components/pago/cierre";
 import { PantallaPersona, PersonaCargando, PersonaError } from "@/components/quita";
+import { TablaDesarrollo, tablaSinInteres } from "@/components/transparencia";
 import { Boton } from "@/components/ui";
 import { clp, fecha, hora, cobrosDeMas } from "@/lib/api";
 import { useCaso, vistaDeuda } from "@/lib/caso";
@@ -53,6 +56,10 @@ export default function Listo() {
     [...datos.eventos].reverse().find((e) => e.tipo === "pago_confirmado");
   const registro = evento ? `Registrado el ${fecha(evento.ts)} a las ${hora(evento.ts).slice(0, 5)}, revisado con la ley.` : null;
 
+  // Calendario: la 1ª cuota es la del pago confirmado; las demás, el mismo día de cada mes siguiente.
+  const confirmado = [...datos.eventos].reverse().find((e) => e.tipo === "pago_confirmado" && (e.payload as { pago_id?: string }).pago_id === pago.id);
+  const fechas = fechasCuotas(confirmado?.ts ?? new Date().toISOString(), cuotas);
+
   // Lo que sigue: el resto del plan, sin la repactación que se acaba de cerrar.
   const siguientes = (plan?.opciones ?? []).filter((o) => !(o.deuda_id === deuda?.id && o.accion === "repactar")).slice(0, 4);
 
@@ -89,6 +96,35 @@ export default function Listo() {
           </p>
         </section>
       </Aparecer>
+
+      {acuerdo && cuotas > 1 && (
+        <Aparecer retraso={0.08} className="mt-4 grid gap-4">
+          {/* D97: el calendario del acuerdo, con la 1ª cuota pagada y lo que queda debiendo. */}
+          <section aria-labelledby="calendario" className="grid gap-3 rounded-xl bg-panel p-5 shadow-panel sm:p-7">
+            <h2 id="calendario" className="subtitulo">
+              Tu calendario de pagos
+            </h2>
+            <TablaDesarrollo
+              filas={tablaSinInteres(acuerdo.monto_clp, cuotas, evento?.ts ?? null)}
+              pagadas={1}
+              resumen="Ver las cuotas, con fecha y lo que te queda"
+            />
+          </section>
+          {/* D99: el aviso de la cuota 2, por el canal que eligió en la suscripción (D96). */}
+          <AlertaEjemplo
+            casoId={id}
+            nombre={datos.caso.usuario.nombre}
+            acreedor={acreedor}
+            rut={deuda?.rut_acreedor ?? ""}
+            cuota={cuota}
+            numero={2}
+            total={cuotas}
+            fecha={fechas[1]}
+            canalSuscripcion={datos.caso.suscripcion?.canal_alertas}
+            whatsapp={datos.caso.suscripcion?.whatsapp_alertas ?? null}
+          />
+        </Aparecer>
+      )}
 
       <Aparecer retraso={0.12} className="mt-4">
         {/* Con el plan, la misma cifra y desglose del semáforo; sin él, lo que calculó el motor del caso. */}

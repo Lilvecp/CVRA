@@ -17,6 +17,7 @@ from __future__ import annotations
 import re
 import time
 import uuid
+from datetime import date
 from pathlib import Path
 from typing import Annotated
 
@@ -24,7 +25,7 @@ import anyio
 import httpx
 from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app import casos as casos_r
 from app import limites
@@ -33,7 +34,7 @@ from app.agente import orquestador
 from app.config import PLANTILLAS_DIR
 from app.eventos.store import NoEncontrado, store
 from app.guardia.guardia import detectar_inyeccion, verificar_pago
-from app.modelos import AcuerdoIn, Caso, CasoCrear, DeudaIn, OfertaIn, Usuario
+from app.modelos import AcuerdoIn, Caso, CasoCrear, DeudaIn, OfertaIn, TipoDeuda, Usuario
 from app.ocr import esquema
 from app.ocr.mistral_ocr import leer_caso
 from app.reglas import motor
@@ -107,7 +108,7 @@ def deudas_desde_ocr(ocr: esquema.ResultadoOCR) -> list[DeudaIn]:
                  "fuente": "captura"}
                 for c in propios if c.fecha and c.hora
             ],
-            "fuente": d.fuente.model_dump() if d.fuente else None,
+            "fuente": {**d.fuente.model_dump(), "origen": d.origen} if d.fuente else None,
         }))
     return salida
 
@@ -176,6 +177,56 @@ def _guardar_ocr(datos: CasoCrear, ocr: esquema.ResultadoOCR, trace_id: str) -> 
     caso = casos_r.crear_caso(store, datos, trace_id, publico=True)
     _CASOS_PUBLICOS[caso.id] = ahora
     _guardia_capturas(caso, ocr, trace_id)
+    return casos_r.diagnosticar_caso(store, caso, trace_id)
+
+
+# --- Sin informe: la persona escribe sus deudas ----------------------------
+
+
+class DeudaManual(BaseModel):
+    """Lo mínimo que la persona sabe de una deuda sin el informe CMF a mano."""
+
+    acreedor: str = Field(min_length=2, max_length=80)
+    rut_acreedor: str = Field(default="", max_length=14, description="Vacío si no lo sabe: sin él no se crean cobros (R08).")
+    tipo: TipoDeuda
+    monto_capital_clp: int = Field(gt=0, le=1_000_000_000)
+    gastos_cobranza_cobrados_clp: int = Field(default=0, ge=0, le=1_000_000_000)
+    fecha_vencimiento: date
+    demanda_notificada: bool = False
+
+
+class CasoManualIn(BaseModel):
+    nombre: str = Field(default="", max_length=60)
+    deudas: list[DeudaManual] = Field(min_length=1, max_length=10)
+
+
+def deudas_manuales(datos: CasoManualIn, hoy: date) -> list[DeudaIn]:
+    salida = []
+    for i, d in enumerate(datos.deudas, 1):
+        rut = d.rut_acreedor.strip()
+        if rut and motor.parsear_rut(rut) is None:
+            raise casos_r.Invalido(f"El RUT de {d.acreedor} no es válido: revísalo o déjalo vacío.")
+        if d.fecha_vencimiento > hoy:
+            raise casos_r.Invalido(f"La fecha de {d.acreedor} es futura: escribe desde cuándo no pagas.")
+        salida.append(DeudaIn(acreedor=d.acreedor.strip(), rut_acreedor=rut, tipo=d.tipo,
+                              monto_capital_clp=d.monto_capital_clp,
+                              gastos_cobranza_cobrados_clp=d.gastos_cobranza_cobrados_clp,
+                              fecha_vencimiento=d.fecha_vencimiento, demanda_notificada=d.demanda_notificada,
+                              fuente={"archivo": "escrita_por_la_persona", "pagina": i, "confianza": None}))
+    return salida
+
+
+@router.post("/api/casos/manual", status_code=201, dependencies=[Depends(limites.MANUAL)])
+def crear_manual(datos: CasoManualIn, trace_id: Trace) -> Caso:
+    """Sin informe CMF: la persona escribe sus deudas y el caso queda igual que uno de desde-ocr (id
+    aleatorio, se borra a las 24 h, diagnosticado). Sin red: corre con el candado de la API (D63)."""
+    deudas = deudas_manuales(datos, casos_r.hoy())
+    nombre = datos.nombre.strip() or "Cliente nuevo"
+    caso_in = CasoCrear(usuario=Usuario(nombre=nombre, rut="12.345.678-5", telefono="+56900000000"), deudas=deudas)
+    ahora = time.time()
+    purgar_casos_publicos(ahora)
+    caso = casos_r.crear_caso(store, caso_in, trace_id, publico=True)
+    _CASOS_PUBLICOS[caso.id] = ahora
     return casos_r.diagnosticar_caso(store, caso, trace_id)
 
 

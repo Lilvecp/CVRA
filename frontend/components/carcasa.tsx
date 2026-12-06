@@ -8,7 +8,7 @@
  * Escritorio (lg+): barra lateral de 256 px con nombres, no solo íconos.
  *   Persona: "Tu camino" (los 5 pasos en orden, con hechos / dónde vas / pendientes; cada paso ya
  *   alcanzado es un enlace a donde lo dejaste) y "Herramientas" (alertas con contador, abogado,
- *   crédito, revisar un mensaje). Abajo, el perfil: abre un menú con una sola acción, cerrar
+ *   audio del cobrador, crédito, revisar un mensaje). Abajo, el perfil: abre un menú con una sola acción, cerrar
  *   sesión (en rojo y con un paso de confirmación).
  * Celular: barra superior (logo y menú de perfil) y barra inferior de 5.
  * Estilo de la portada: rótulos en mono, filetes finos y el azul Quita en lo que está activo.
@@ -18,7 +18,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useId, useRef, useState } from "react";
-import { IconoAlerta, IconoCasos, IconoCheck, IconoChevron, IconoInicio, IconoMensaje } from "@/components/iconos";
+import { IconoAlerta, IconoCasos, IconoCheck, IconoChevron, IconoInicio, IconoMensaje, IconoMicrofono } from "@/components/iconos";
 import { RESORTE, SUAVE } from "@/components/movimiento";
 import { LogoQuita } from "@/components/navegacion";
 import { PASOS_RUTA } from "@/components/quita";
@@ -104,6 +104,7 @@ function herramientasPersona(caso: string, alertas: number): Item[] {
   return [
     { href: `/mi/${caso}/alertas`, nombre: "Alertas", Icono: IconoAlerta, activa: en("alertas"), contador: alertas },
     { href: `/mi/${caso}/abogado`, nombre: "Hablar con un abogado", corto: "Abogado", Icono: IconoAbogado, activa: en("abogado") },
+    { href: `/mi/${caso}/audio`, nombre: "Audio del cobrador", corto: "Audio", Icono: IconoMicrofono, activa: en("audio") },
     { href: `/mi/${caso}/credito`, nombre: "Simular un crédito", corto: "Crédito", Icono: IconoCalculadora, activa: en("credito") },
     { href: "/revisar", nombre: "Revisar un mensaje", corto: "Revisar", Icono: IconoMensaje, activa: (r) => r.startsWith("/revisar") },
   ];

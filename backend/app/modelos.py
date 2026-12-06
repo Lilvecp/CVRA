@@ -45,6 +45,8 @@ TipoEvento = Literal[
     "audio_transcrito",
     "alerta_emitida",
     "caso_derivado",
+    "caso_tomado",  # D100: el estudio tomó el caso derivado
+    "informes_actualizados",  # D98: la persona subió un informe nuevo al mismo caso
     "texto_revisado",  # C-11: un texto de un LLM pasó el segundo revisor (reglas y, si respondió, Inkling)
 ]
 Actor = Literal["sistema", "agente_llm", "agente_voz", "usuario"]
@@ -70,6 +72,7 @@ class Fuente(BaseModel):
     archivo: str
     pagina: int | None = None
     confianza: float | None = None
+    origen: Literal["cmf", "dicom", "otro"] | None = None  # D98: de qué informe salió la deuda
 
 
 class DeudaIn(BaseModel):
@@ -176,6 +179,9 @@ class Derivacion(BaseModel):
     motivos: list[str]  # prescripcion | demanda | no_cabe | persona
     pedido_por_persona: bool = False
     comentario: str | None = None
+    # El estudio lo tomó (D100): la persona lo ve en /mi/{id}/abogado.
+    tomada_en: datetime | None = None
+    tomada_por: str | None = None
     # WhatsApp que la persona dejó para que el estudio la contacte (opcional, con su consentimiento).
     # Formato +569XXXXXXXX. Solo sale en la ficha del caso, nunca en la bandeja.
     telefono_contacto: str | None = None
@@ -315,3 +321,4 @@ class ResumenCaso(BaseModel):
     posiblemente_prescrito_clp: int = 0
     derivado: bool = False  # D84: derivado a un abogado
     motivos_derivacion: list[str] = []
+    tomado: bool = False

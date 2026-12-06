@@ -4,7 +4,10 @@
  * Para el estudio (C-4): la marca de caso derivado con consentimiento y la línea de tiempo del caso,
  * hecha con los `eventos` de GET /casos/{id}/completo.
  *
- *   <CasoDerivado derivacion accion? />   de dónde viene el caso y por qué (D84); `accion`, p. ej. abrir la demanda.
+ *   <CasoDerivado derivacion accion? casoId? alTomar? />
+ *                                   de dónde viene el caso y por qué (D84); `accion`, p. ej. abrir la demanda.
+ *                                   Con casoId: "Tomar el caso" (POST /casos/{id}/derivacion/tomar, D100) o
+ *                                   "Tomado por … el …"; la persona lo ve en /mi/{id}/abogado.
  *                                   Si la persona dejó su WhatsApp, "Escribirle por WhatsApp" abre el chat (wa.me).
  *   <LineaDeTiempo eventos />       lo que pasó, del más nuevo al más antiguo; las reglas, citas y
  *                                   documentos seguidos se agrupan en una sola fila
@@ -13,9 +16,9 @@ import { useState } from "react";
 import { TIPO_DOCUMENTO } from "@/components/estudio/documentos";
 import { CabeceraPanel, Mono, Punto } from "@/components/estudio/piezas";
 import { CodigoRegla } from "@/components/estudio/reglas";
-import { IconoEscudo, IconoWhatsApp } from "@/components/iconos";
-import { Boton, Tarjeta, TONO } from "@/components/ui";
-import { clp, motivoDerivacion, type Derivacion, type Evento, type Tono } from "@/lib/api";
+import { IconoCheck, IconoEscudo, IconoWhatsApp } from "@/components/iconos";
+import { Aviso, Boton, Tarjeta, TONO } from "@/components/ui";
+import { api, clp, mensajeHumano, motivoDerivacion, type Derivacion, type Evento, type Tono } from "@/lib/api";
 import { reglaHumana } from "@/lib/quita";
 import { enlaceWhatsApp, telefonoLegible } from "@/lib/whatsapp";
 
@@ -35,7 +38,56 @@ const enLista = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")
  * Los motivos llegan uno por deuda (el mismo tipo se repite): se muestra cada tipo una vez, con sus acreedores
  * si se conocen (`acreedores[tipo]`) o, si no, cuántas deudas tiene.
  */
-export function CasoDerivado({ derivacion, accion, acreedores = {} }: { derivacion: Derivacion; accion?: React.ReactNode; acreedores?: Partial<Record<string, string[]>> }) {
+/** "Tomar el caso": la persona deja de ver "esperando" y ve qué estudio lo tomó (D100). */
+function TomarCaso({ casoId, derivacion, alTomar }: { casoId: string; derivacion: Derivacion; alTomar?: () => void }) {
+  const [ocupado, setOcupado] = useState(false);
+  const [fallo, setFallo] = useState<{ titulo: string; motivos: string[] } | null>(null);
+  if (derivacion.tomada_en)
+    return (
+      <p className="flex items-center gap-2 text-[15px] font-medium text-defendida">
+        <IconoCheck className="h-4 w-4 flex-none" />
+        Tomado por {derivacion.tomada_por ?? "el estudio"} el <span className="num text-[14px]">{cuando(derivacion.tomada_en)}</span>. La persona ya lo ve.
+      </p>
+    );
+  async function tomar() {
+    setOcupado(true);
+    setFallo(null);
+    try {
+      // El proxy pone el nombre del estudio desde su sesión (y rechaza a quien no sea estudio).
+      await api(`/casos/${casoId}/derivacion/tomar`, { method: "POST" });
+      alTomar?.();
+    } catch (e) {
+      setFallo(mensajeHumano(e, "general"));
+    } finally {
+      setOcupado(false);
+    }
+  }
+  return (
+    <div className="grid gap-2">
+      <div className="flex flex-wrap items-center gap-3">
+        <Boton onClick={tomar} cargando={ocupado} className="w-full sm:w-fit">
+          Tomar el caso
+        </Boton>
+        <span className="text-sm text-suave">La persona ve que lo tomaste y quién lo lleva.</span>
+      </div>
+      {fallo && <Aviso tono="alerta" titulo={fallo.titulo} motivos={fallo.motivos} />}
+    </div>
+  );
+}
+
+export function CasoDerivado({
+  derivacion,
+  accion,
+  acreedores = {},
+  casoId,
+  alTomar,
+}: {
+  derivacion: Derivacion;
+  accion?: React.ReactNode;
+  acreedores?: Partial<Record<string, string[]>>;
+  casoId?: string;
+  alTomar?: () => void;
+}) {
   const tipos = derivacion.motivos.reduce((m, t) => m.set(t, (m.get(t) ?? 0) + 1), new Map<string, number>());
   return (
     <Tarjeta as="section" className="relative grid gap-3 overflow-hidden p-5 pl-6 sm:p-6 sm:pl-7" aria-labelledby="titulo-derivado">
@@ -75,6 +127,7 @@ export function CasoDerivado({ derivacion, accion, acreedores = {} }: { derivaci
         })}
       </ul>
       {derivacion.comentario && <blockquote className="border-l border-linea pl-4 text-[15px] leading-relaxed italic">“{derivacion.comentario}”</blockquote>}
+      {casoId && <TomarCaso casoId={casoId} derivacion={derivacion} alTomar={alTomar} />}
       {derivacion.telefono_contacto ? (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Boton variante="whatsapp" href={enlaceWhatsApp(derivacion.telefono_contacto, SALUDO_DEL_ESTUDIO)} externo>
@@ -160,6 +213,11 @@ function texto(e: Evento): Omit<Fila, "id" | "ts" | "n"> {
         tono: "defendida",
       };
     }
+    case "informes_actualizados": {
+      const n = (k: string) => (typeof p[k] === "number" ? (p[k] as number) : 0);
+      const partes = [n("agregadas") && `${n("agregadas")} deuda(s) nueva(s)`, n("actualizadas") && `${n("actualizadas")} actualizada(s)`, n("ya_no_aparecen") && `${n("ya_no_aparecen")} ya no aparece(n)`].filter(Boolean);
+      return { tipo: e.tipo, titulo: "La persona subió un informe nuevo", detalle: partes.length ? `${partes.join(", ")}. Se volvió a diagnosticar el caso.` : undefined, tono: "neutro" };
+    }
     case "pago_creado":
       return { tipo: e.tipo, titulo: "Cobro creado en Payku", tono: "neutro" };
     case "pago_confirmado":
@@ -183,6 +241,8 @@ function texto(e: Evento): Omit<Fila, "id" | "ts" | "n"> {
       const motivos = Array.isArray(p.motivos) ? (p.motivos as string[]).map(motivoDerivacion) : [];
       return { tipo: e.tipo, titulo: "Caso derivado a un abogado", chips: motivos, tono: "acento" };
     }
+    case "caso_tomado":
+      return { tipo: e.tipo, titulo: "El estudio tomó el caso", detalle: s("estudio") ?? undefined, tono: "defendida" };
     default:
       return { tipo: e.tipo, titulo: "Movimiento del caso", tono: "neutro" };
   }
