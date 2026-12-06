@@ -3,7 +3,7 @@
 import { motion } from "motion/react";
 import { useParams, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { BorradorDemanda, DocumentosCaso, useDocumentos } from "@/components/estudio/documentos";
+import { AbrirDemanda, BorradorDemanda, DocumentosCaso, useDocumentos } from "@/components/estudio/documentos";
 import { CasoDerivado, LineaDeTiempo } from "@/components/estudio/linea-tiempo";
 import { BandaMetricas } from "@/components/estudio/metricas";
 import { PruebasDemo, type Prueba } from "@/components/estudio/pruebas";
@@ -66,6 +66,8 @@ export default function CasoPage() {
   // Un caso derivado por prescripción abre en la deuda prescrita: lo primero es la demanda.
   const vista = vistas.find((v) => v.deuda.id === vistaId) ?? (caso.derivacion?.motivos.includes("prescripcion") ? vistas.find(esPrescrita) : undefined) ?? vistas[0];
   const prescritaElegida = vista && esPrescrita(vista) ? vista : undefined;
+  // C-11: desde la tarjeta del caso derivado, la demanda en un clic.
+  const derivadaPrescrita = caso.derivacion ? vistas.find(esPrescrita) : undefined;
   const seleccion = negociables.find((v) => v.deuda.id === deudaId) ?? negociables[0];
   const montoNum = Number(monto || seleccion?.despues || 0);
   const acuerdo: Acuerdo | undefined = acuerdos[acuerdos.length - 1];
@@ -170,7 +172,12 @@ export default function CasoPage() {
           paso={paso}
         />
         {caso.simulado && <Aviso tono="neutro" titulo="Caso de prueba, creado para la demo. No es un cliente real." />}
-        {caso.derivacion && <CasoDerivado derivacion={caso.derivacion} />}
+        {caso.derivacion && (
+          <CasoDerivado
+            derivacion={caso.derivacion}
+            accion={derivadaPrescrita && <AbrirDemanda casoId={id} docs={docs} deudaId={derivadaPrescrita.deuda.id} />}
+          />
+        )}
 
         <BandaMetricas
           etiqueta="Resumen del caso"

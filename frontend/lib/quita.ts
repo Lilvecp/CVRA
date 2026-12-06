@@ -35,6 +35,14 @@ export interface Opcion {
   cuota_max_clp: number | null;
 }
 
+/**
+ * C-16: lo posiblemente prescrito nunca se cuenta como ahorro (lo decide un abogado o un juez).
+ * Esa opción muestra su monto como "a revisar", no como "Evitas hasta".
+ */
+export function montoARevisar(o: Pick<Opcion, "accion">): boolean {
+  return o.accion === "no_pagar_derivar";
+}
+
 export interface Plan {
   /** carga_pct es null cuando nivel es "sin_datos". */
   semaforo: { regla: string; nivel: NivelSemaforo; carga_pct: number | null; texto: string };
@@ -246,6 +254,21 @@ export function guardarRespuestas(casoId: string, r: Respuestas) {
   sessionStorage.removeItem(clave(casoId, "plan"));
 }
 
+/**
+ * Olvida lo guardado en el navegador para un caso (plan, propuestas, camino), menos los números de la
+ * persona. Se usa cuando la API volvió a crear el caso (Render reinicia los casos en cada deploy, D71):
+ * los ids de deuda cambian y el plan guardado apuntaría a deudas que ya no existen (C-9).
+ */
+export function olvidarCasoGuardado(casoId: string): void {
+  try {
+    const prefijo = `quita:${casoId}:`;
+    for (const k of Object.keys(sessionStorage)) if (k.startsWith(prefijo) && k !== clave(casoId, "respuestas")) sessionStorage.removeItem(k);
+    localStorage.removeItem(clave(casoId, "camino"));
+  } catch {
+    // sin almacenamiento: no hay nada guardado que olvidar.
+  }
+}
+
 function leerJson<T>(k: string): T | null {
   try {
     const v = sessionStorage.getItem(k);
@@ -299,6 +322,8 @@ const enCurso = new Map<string, Promise<Plan>>();
 const explicando = new Set<string>();
 /** Evento que avisa que el plan guardado de un caso cambió (llegó la explicación). */
 const EVENTO_PLAN = "quita:plan";
+/** Evento que avisa que el plan guardado era de un caso anterior y hay que pedirlo de nuevo. */
+const EVENTO_PLAN_VIEJO = "quita:plan-viejo";
 
 /**
  * Pide la versión explicada del plan (explicar: true, la redacta el modelo y tarda varios segundos)
@@ -320,6 +345,29 @@ function explicarEnSegundoPlano(casoId: string, r: Respuestas) {
     });
 }
 
+/** Casos cuyo plan guardado ya se comparó con la API en esta pestaña. */
+const verificados = new Set<string>();
+
+/**
+ * C-9/C-13: el plan guardado puede ser de antes de un reinicio de la API (deploy en Render): el caso no
+ * existe (api() avisa EVENTO_CASO_PERDIDO) o volvió con otros ids de deuda. En ese caso se olvida y
+ * usePlan lo pide de nuevo. Una vez por caso y pestaña, en segundo plano.
+ */
+function verificarGuardado(casoId: string, plan: Plan) {
+  if (verificados.has(casoId)) return;
+  verificados.add(casoId);
+  api<{ deudas: { id: string }[] }>(`/casos/${casoId}/completo`)
+    .then((c) => {
+      const ids = new Set(c.deudas.map((d) => d.id));
+      if ([...plan.opciones, ...plan.no_hacer].every((o) => !o.deuda_id || ids.has(o.deuda_id))) return;
+      olvidarCasoGuardado(casoId);
+      window.dispatchEvent(new CustomEvent(EVENTO_PLAN_VIEJO, { detail: casoId }));
+    })
+    .catch(() => {
+      // 404: CasoVigente muestra la pantalla de caso reiniciado. Otro error: el plan guardado sigue.
+    });
+}
+
 /**
  * Devuelve el plan del caso: el guardado en la sesión o lo pide a la API y lo guarda. Falla si no hay
  * respuestas en la sesión. Primero pide el plan sin explicación (es inmediato: reglas, no modelo) para
@@ -329,6 +377,7 @@ export function precargarPlan(casoId: string): Promise<Plan> {
   const guardado = leer<Plan>(casoId, "plan");
   const r = leer<Respuestas>(casoId, "respuestas");
   if (guardado) {
+    verificarGuardado(casoId, guardado);
     if (!guardado.explicacion && r) explicarEnSegundoPlano(casoId, r);
     return Promise.resolve(guardado);
   }
@@ -393,6 +442,14 @@ export function usePlan(casoId: string) {
     window.addEventListener(EVENTO_PLAN, alCambiar);
     return () => window.removeEventListener(EVENTO_PLAN, alCambiar);
   }, [casoId]);
+
+  useEffect(() => {
+    const alQuedarViejo = (e: Event) => {
+      if ((e as CustomEvent<string>).detail === casoId) cargar();
+    };
+    window.addEventListener(EVENTO_PLAN_VIEJO, alQuedarViejo);
+    return () => window.removeEventListener(EVENTO_PLAN_VIEJO, alQuedarViejo);
+  }, [casoId, cargar]);
 
   return { plan, error, respuestas, recargar: cargar, fallo, sinRespuestas };
 }

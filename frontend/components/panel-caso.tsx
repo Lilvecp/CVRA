@@ -55,7 +55,8 @@ export function FechasQueImportan({ caso }: { caso: string }) {
         </ul>
       )}
       <Link href={`/mi/${caso}/alertas`} className="flex w-fit items-center gap-1 text-sm font-semibold text-acento hover:underline">
-        {datos.alertas.length > 0 ? `Ver las ${datos.alertas.length} alertas` : "Ver alertas"}
+        {/* Sin número (C-15): el contador del menú cuenta solo las urgentes e importantes; aquí van todas. */}
+        {datos.alertas.length > 1 ? "Ver todas las alertas" : "Ver alertas"}
         <IconoChevron className="h-4 w-4" />
       </Link>
     </TarjetaLateral>

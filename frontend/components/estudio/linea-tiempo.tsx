@@ -4,7 +4,7 @@
  * Para el estudio (C-4): la marca de caso derivado con consentimiento y la línea de tiempo del caso,
  * hecha con los `eventos` de GET /casos/{id}/completo.
  *
- *   <CasoDerivado derivacion />     de dónde viene el caso y por qué (D84)
+ *   <CasoDerivado derivacion accion? />   de dónde viene el caso y por qué (D84); `accion`, p. ej. abrir la demanda
  *   <LineaDeTiempo eventos />       lo que pasó, del más nuevo al más antiguo; las reglas, citas y
  *                                   documentos seguidos se agrupan en una sola fila
  */
@@ -22,7 +22,7 @@ const cuando = (iso: string) => {
   return Number.isNaN(d.getTime()) ? iso.slice(0, 16).replace("T", " ") : FORMATO.format(d);
 };
 
-export function CasoDerivado({ derivacion }: { derivacion: Derivacion }) {
+export function CasoDerivado({ derivacion, accion }: { derivacion: Derivacion; accion?: React.ReactNode }) {
   return (
     <Tarjeta as="section" className="grid gap-3 border-l-4 border-acento p-5 sm:p-6" aria-labelledby="titulo-derivado">
       <div className="flex flex-wrap items-center gap-2">
@@ -44,6 +44,7 @@ export function CasoDerivado({ derivacion }: { derivacion: Derivacion }) {
         ))}
       </ul>
       {derivacion.comentario && <blockquote className="rounded-2xl bg-fondo px-4 py-3 text-[15px] italic">“{derivacion.comentario}”</blockquote>}
+      {accion}
     </Tarjeta>
   );
 }
@@ -94,8 +95,27 @@ function texto(e: Evento): Omit<Fila, "id" | "ts" | "n"> {
         detalle: typeof p.monto_clp === "number" ? `${clp(p.monto_clp)}${typeof p.cuotas === "number" && p.cuotas > 1 ? ` en ${p.cuotas} cuotas` : ""}` : undefined,
         tono: "defendida",
       };
-    case "guardia_bloqueo":
-      return { tipo: e.tipo, titulo: "La guardia bloqueó una acción", detalle: s("regla") ? reglaHumana(s("regla")!) : undefined, tono: "ilegal" };
+    case "guardia_bloqueo": {
+      const regla = s("regla");
+      if (regla === "R08") {
+        const rut = s("beneficiario_rut");
+        const donde = s("fuente") === "captura" ? "Lo pedía una captura del cobrador" : "Se intentó pagar";
+        return { tipo: e.tipo, titulo: "Pago bloqueado: la cuenta no es del acreedor", detalle: `${donde}${rut ? ` a ${rut}` : ""}. Solo se paga al RUT del informe CMF.`, chips: ["R08"], tono: "ilegal" };
+      }
+      if (regla === "R07") return { tipo: e.tipo, titulo: "Acuerdo bloqueado por la ley", detalle: reglaHumana("R07"), chips: ["R07"], tono: "ilegal" };
+      return { tipo: e.tipo, titulo: "La guardia bloqueó una acción", detalle: regla ? reglaHumana(regla) : undefined, chips: regla ? [regla] : [], tono: "ilegal" };
+    }
+    case "texto_revisado": {
+      const por = Array.isArray(p.revisado_por) ? (p.revisado_por as string[]) : [];
+      const inkling = por.includes("inkling");
+      return {
+        tipo: e.tipo,
+        titulo: inkling ? "Revisado por Inkling" : "Revisado con las reglas",
+        detalle: `La explicación del plan se mostró solo después de que ${inkling ? "las reglas e Inkling confirmaran" : "las reglas confirmaran"} cada cifra y cada norma.`,
+        chips: por.map((r) => (r === "inkling" ? "Inkling" : r === "reglas" ? "Reglas del motor" : r)),
+        tono: "defendida",
+      };
+    }
     case "pago_creado":
       return { tipo: e.tipo, titulo: "Cobro creado en Payku", tono: "neutro" };
     case "pago_confirmado":

@@ -15,7 +15,7 @@ import { EscucharPlan } from "@/components/plan/escuchar";
 import { Boton, Tarjeta } from "@/components/ui";
 import { clp } from "@/lib/api";
 import { useCaso } from "@/lib/caso";
-import { accionDe, type Opcion, proximoPaso } from "@/lib/quita";
+import { accionDe, montoARevisar, type Opcion, proximoPaso } from "@/lib/quita";
 
 export default function PlanPage() {
   const { id } = useParams<{ id: string }>();
@@ -165,7 +165,7 @@ function ProximoPaso({ opcion }: { opcion: Opcion }) {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1">
           {opcion.ahorro_estimado_clp > 0 && (
             <p className="font-display text-lg font-bold">
-              Evitas hasta <span className="cifra">{clp(opcion.ahorro_estimado_clp)}</span>
+              {montoARevisar(opcion) ? "Monto a revisar con un abogado:" : "Evitas hasta"} <span className="cifra">{clp(opcion.ahorro_estimado_clp)}</span>
             </p>
           )}
           {opcion.normas.length > 0 && (
@@ -252,8 +252,10 @@ function FilaAccion({ opcion, id }: { opcion: Opcion; id: string }) {
         </div>
         {opcion.ahorro_estimado_clp > 0 && (
           <p className="grid flex-none text-right">
-            <span className="text-xs text-tenue">Evitas hasta</span>
-            <span className="cifra font-display text-[17px] font-bold text-defendida">{clp(opcion.ahorro_estimado_clp)}</span>
+            <span className="text-xs text-tenue">{montoARevisar(opcion) ? "Monto a revisar con un abogado" : "Evitas hasta"}</span>
+            <span className={`cifra font-display text-[17px] font-bold ${montoARevisar(opcion) ? "text-prescrita" : "text-defendida"}`}>
+              {clp(opcion.ahorro_estimado_clp)}
+            </span>
           </p>
         )}
       </div>

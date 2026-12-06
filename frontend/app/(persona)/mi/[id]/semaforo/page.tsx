@@ -4,13 +4,13 @@
 // Revelado en orden (5.3) solo la primera vez: veredicto, lámpara, %, plata protegida, hallazgo, próximo paso.
 import { MotionConfig } from "motion/react";
 import { useParams } from "next/navigation";
-import { CifraDiferida, desglose, ErrorDiagnostico, Etapa, FlechaSenal, FormNumeros, MorphProximoPaso, TusNumeros } from "@/components/diagnostico/piezas";
+import { desglose, ErrorDiagnostico, Etapa, FlechaSenal, FormNumeros, MorphProximoPaso, TusNumeros } from "@/components/diagnostico/piezas";
 import { pctConComa, useDiagnostico, usePrimeraVista, useTras } from "@/components/diagnostico/datos";
 import { IconoAlerta } from "@/components/iconos";
 import { FechasQueImportan } from "@/components/panel-caso";
 import { Norma, PantallaPersona, PersonaCargando } from "@/components/quita";
 import { Medidor, PanelSenal, SenalSemaforo } from "@/components/senal";
-import { Boton, TONO } from "@/components/ui";
+import { Boton, Cifra, TONO } from "@/components/ui";
 import { accionDe, proximoPaso, semaforoDe, totalProtegido } from "@/lib/quita";
 import { clp } from "@/lib/api";
 
@@ -21,7 +21,6 @@ export default function Semaforo() {
   // Tiempos del revelado (s). Sin revelado, todo en 0.
   const t = (s: number) => (revelar ? s : 0);
   const lampara = useTras(revelar ? 120 : 0);
-  const medidorListo = useTras(revelar ? 240 : 0);
 
   if (cargando) return <PersonaCargando texto="Calculando tu semáforo…" forma="semaforo" paso={0} />;
   if (!plan) return <ErrorDiagnostico casoId={id} fallo={fallo} sinRespuestas={sinRespuestas} onListo={recargar} paso={0} />;
@@ -57,11 +56,12 @@ export default function Semaforo() {
         <section aria-label="Tu carga de cuotas" className="grid gap-5">
           <Etapa revelar={revelar} retraso={t(0.24)} className="grid gap-6">
             <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <CifraDiferida valor={pct} formato="pct" retraso={revelar ? 240 : 0} className={`cifra-hero ${TONO[info.tono].texto}`} />
+              {/* C-14: las cifras y la marca llegan ya en su valor final (sin conteo): nunca se ve un 15,6% junto al texto "57,8%". */}
+              <Cifra valor={pct} formato="pct" animar={false} className={`cifra-hero ${TONO[info.tono].texto}`} />
               <span className="text-lg font-medium text-texto">de tu sueldo se va en cuotas</span>
             </p>
-            <MotionConfig reducedMotion={revelar ? "user" : "always"}>
-              <Medidor key={medidorListo ? "listo" : "espera"} pct={pct} nivel={info.luz} />
+            <MotionConfig reducedMotion="always">
+              <Medidor pct={pct} nivel={info.luz} />
             </MotionConfig>
           </Etapa>
           {plan.semaforo.texto && (
@@ -83,7 +83,7 @@ export default function Semaforo() {
           <h2 className="text-[15px] font-semibold text-texto">La ley te protege</h2>
           {total > 0 && (
             <p className="flex flex-wrap items-baseline gap-x-2.5 font-display text-defendida">
-              <CifraDiferida valor={total} retraso={revelar ? 600 : 0} className="text-[2.5rem] leading-none font-extrabold tracking-[-0.04em] sm:text-5xl" />
+              <Cifra valor={total} animar={false} className="text-[2.5rem] leading-none font-extrabold tracking-[-0.04em] sm:text-5xl" />
             </p>
           )}
           {detalle && <p className="max-w-[60ch] text-[15px] text-suave">{detalle}</p>}

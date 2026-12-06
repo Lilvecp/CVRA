@@ -104,6 +104,18 @@ export function PagoSeguro({ className = "" }: { className?: string }) {
   );
 }
 
+/** C-12: el pago real corre en el sandbox de Payku (track Payku: solo sandbox). Se dice siempre junto al QR. */
+export function AvisoSandbox({ que = "pago", className = "" }: { que?: "pago" | "inscripción"; className?: string }) {
+  return (
+    <p className={`flex items-start gap-1.5 text-[13px] leading-snug text-suave ${className}`}>
+      <span className="mt-[5px] h-1.5 w-1.5 flex-none rounded-full bg-alerta" aria-hidden="true" />
+      <span>
+        <span className="font-semibold text-texto">Payku en modo sandbox.</span> El {que} es real en Payku, pero con una tarjeta de prueba: no se mueve plata.
+      </span>
+    </p>
+  );
+}
+
 export function QrPayku({ url }: { url: string }) {
   return (
     <a

@@ -1,7 +1,7 @@
 """POST /api/plan: plan de opciones de la etapa 1 (R10 semáforo, R11 repactación, excesos, Superir, qué no hacer)."""
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel
 
 from app import limites
@@ -25,7 +25,7 @@ class SolicitudPlan(BaseModel):
 
 # Abierta a internet por el front; con explicar=true llama a Mistral. Topes en app/limites.py (D73).
 @router.post("", response_model=Plan, dependencies=[Depends(limites.PLAN)])
-def plan(s: SolicitudPlan) -> Plan:
+def plan(s: SolicitudPlan, x_trace_id: str | None = Header(default=None)) -> Plan:
     if s.caso_id:
         from app.agente import casos
         try:
@@ -52,4 +52,20 @@ def plan(s: SolicitudPlan) -> Plan:
             fijar_cuota_max(caso, rep.cuota_max_clp)
     if s.explicar:
         p.explicacion = explicar(p)
+        if p.explicacion and s.caso_id:
+            _anotar_revision(s.caso_id, p, x_trace_id)
     return p
+
+
+def _anotar_revision(caso_id: str, p: Plan, trace_id: str | None) -> None:
+    """C-11: deja en la línea de tiempo del caso quién aprobó la explicación del plan antes de mostrarla.
+    Solo en casos del store de Renato, y una vez por combinación de revisores y modelo."""
+    from app.eventos.store import store
+
+    if caso_id not in store.casos:
+        return
+    caso = store.caso(caso_id)
+    payload = {"texto": "explicacion_plan", "revisado_por": list(p.revisado_por), "modelo": p.explicacion_modelo}
+    if any(e.tipo == "texto_revisado" and e.payload == payload for e in store.timeline(caso)):
+        return
+    store.evento(caso, "texto_revisado", "agente_llm", trace_id or "plan", payload)

@@ -43,6 +43,7 @@ TipoEvento = Literal[
     "audio_transcrito",
     "alerta_emitida",
     "caso_derivado",
+    "texto_revisado",  # C-11: un texto de un LLM pasó el segundo revisor (reglas y, si respondió, Inkling)
 ]
 Actor = Literal["sistema", "agente_llm", "agente_voz", "usuario"]
 

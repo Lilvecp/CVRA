@@ -138,3 +138,23 @@ def test_tarifa_normal_sin_superir():
     p = armar_plan(deudas[:1], contactos, hallazgos, 1_000_000, 200_000, HOY)
     assert not any(o.accion == "superir" for o in p.opciones)
     assert not p.tarifa.gratis
+
+
+def test_explicacion_revisada_queda_en_la_linea_de_tiempo(monkeypatch):
+    """C-11: si la explicación pasa el revisor, el caso registra quién la aprobó, una sola vez."""
+    from app.eventos.store import store
+    from app.main import app
+    from app.plan import router as plan_router
+
+    def explicar_falso(p, presupuesto=None):
+        p.explicacion_modelo, p.revisado_por = "inkling", ["reglas", "inkling"]
+        return "Te cobran de más en una deuda."
+    monkeypatch.setattr(plan_router, "explicar", explicar_falso)
+    with TestClient(app) as c:
+        c.post("/api/demo/reiniciar")
+        cuerpo = {"caso_id": "cas_01", "ingreso_mensual_clp": 900000, "cuotas_mensuales_clp": 520000, "explicar": True}
+        assert c.post("/api/plan", json=cuerpo).json()["revisado_por"] == ["reglas", "inkling"]
+        c.post("/api/plan", json=cuerpo)
+        revisados = [e for e in store.timeline(store.caso("cas_01")) if e.tipo == "texto_revisado"]
+    assert len(revisados) == 1
+    assert revisados[0].payload == {"texto": "explicacion_plan", "revisado_por": ["reglas", "inkling"], "modelo": "inkling"}
