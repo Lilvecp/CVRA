@@ -51,6 +51,9 @@ export interface Plan {
   no_hacer: Opcion[];
   resumen: string;
   explicacion: string;
+  /** Quién redactó "En simple" ("inkling" | "mistral" | "") y quién la revisó (["reglas"] o ["reglas", "inkling"]). */
+  explicacion_modelo?: string;
+  revisado_por?: string[];
   total_protegido_clp?: number;
   /** Gratis si califica para la Superir: no se le cobra a quien ya no puede pagar (docs/leyes-que-ayudan.md). */
   tarifa?: { gratis: boolean; motivo: string };
