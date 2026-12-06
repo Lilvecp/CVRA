@@ -25,9 +25,9 @@ Proyecto para Hack Infra Futuro 2026, track Fintech y Dinero (Payku). Antes se l
 | 3. Derivar | Demandado, o deuda posiblemente prescrita | Con el consentimiento de la persona, el caso pasa a un abogado verificado con diagnóstico, borrador de demanda de prescripción y citas de Croma. El abogado lo ve en la bandeja del estudio, lo revisa, lo firma y lo presenta | R01, R01b, R06, R13 |
 
 - **La cifra grande son los cobros de más.** Lo posiblemente prescrito se muestra aparte y nunca se suma, porque solo un tribunal lo declara.
-- **El motor decide, la IA redacta.** Todo monto, plazo y norma sale del motor de reglas (Python, sin LLM, con tests). Mistral redacta e Inkling revisa: si un texto trae una cifra o una norma que el motor no calculó, no se muestra.
+- **El motor decide, la IA redacta.** Todo monto, plazo y norma sale del motor de reglas (Python, sin LLM, con tests). Mistral redacta y un chequeo determinista descarta cualquier texto con una cifra que el motor no calculó, "prescrita" sin "posiblemente" o una promesa de borrar DICOM. Inkling revisa además las explicaciones en simple (plan, contrato y simulador).
 - **Nunca dice "prescrita":** dice "posiblemente prescrita", porque solo un tribunal la declara. Nunca negocia ni reconoce una deuda posiblemente prescrita.
-- **Pago seguro:** la cuota se paga por Payku directo al acreedor que aparece en el informe de la CMF (R08). Quita no custodia plata.
+- **Pago con guardia:** Quita solo crea el cobro de la cuota si el RUT de destino es el del acreedor que aparece en el informe de la CMF (R08); cualquier otro se bloquea. Hoy el cobro se crea en la cuenta de Quita en el sandbox de Payku: el pago directo al acreedor (split de Payku) está diseñado, no construido.
 - **Sin promesas chantas:** Quita negocia "solo lo que corresponde por ley"; nunca promete borrar deudas ni DICOM.
 
 ## Modelo de negocio
@@ -38,17 +38,32 @@ Diagnóstico y detector gratis. **Suscripción de $9.990 al mes por Payku** para
 
 | Parte | Estado | Detalle |
 | --- | --- | --- |
-| Motor de reglas | Real | R01–R13 como datos (`backend/app/reglas/reglas.yaml`), 717 tests (`make test`) y evaluación con verdad conocida (`make evaluacion`), CI en cada push |
+| Motor de reglas | Real | R01–R09 como datos (`backend/app/reglas/reglas.yaml`) y R10–R13 en código (`app/plan`, `app/guardia`, `app/ocr/demanda.py`), 717 tests (`make test`) y evaluación con verdad conocida (`make evaluacion`), CI en cada push |
 | Evaluación del motor | Real, sin red | `make evaluacion`: 100 casos con verdad conocida, detección y precisión por regla, casos límite y ms por caso (`backend/config/evaluacion_motor.json`) |
 | Voz por navegador | Real, en línea | [quita-api-7ier.onrender.com/voz](https://quita-api-7ier.onrender.com/voz), sin número de teléfono |
-| Detector | Real, en línea | [quita-api-7ier.onrender.com/detector](https://quita-api-7ier.onrender.com/detector) |
+| Detector | Real, en línea | [quita-api-7ier.onrender.com/detector](https://quita-api-7ier.onrender.com/detector): texto y foto (Mistral OCR), links (Firecrawl) y notas de voz (Voxtral) |
 | Mistral OCR, Mistral Large, Croma, Inkling | Real, con API | Requieren claves en `backend/.env`; sin claves, el motor sigue funcionando y los textos quedan fijos |
 | ElevenLabs (voz) | Real, opcional | Canal secundario; en la demo, el cobrador es un integrante o un juez |
-| Payku | Sandbox | Cuota y suscripción de $9.990 en `des.payku.cl` con tarjeta de prueba |
+| Payku | Sandbox | Cuota y suscripción de $9.990 en `des.payku.cl` con tarjeta de prueba. El cobro se crea en la cuenta de Quita |
+| Confirmación del pago y de la suscripción en la demo | Simulada | "Simular el pago" y "Simular la inscripción" los marcan pagados sin mover plata; sin el atajo, se confirman consultando a Payku |
+| Pago directo al acreedor (split) | No construido | La guardia R08 sí verifica el RUT antes de crear el cobro |
+| Envío de la propuesta y llamadas al acreedor | No | La persona envía la propuesta; Quita no llama ni escribe al acreedor. En la voz, el cobrador lo hace una persona |
 | Caso de la demo | Simulado | Informes de ejemplo; se dice al empezar |
 | Bandeja del estudio | Simulado | 1 caso de la demo y 99 sintéticos generados por API |
 | Red de abogados verificados | Simulada | `config/abogados.json`; no hay alianzas firmadas |
 | Aceptación del acreedor | Simulada | La propuesta es real; la respuesta del acreedor no |
+
+## Cómo sabemos que funciona
+
+| Qué | Resultado | Cómo reproducirlo |
+| --- | --- | --- |
+| Tests del backend | 717 tests, en CI en cada push | `make test` |
+| Motor contra verdad conocida | 100 casos sintéticos, 240 deudas: 0 falsas alarmas en 24 deudas limpias y 0 de 22 pagarés a días de prescribir marcados como prescritos. R01, R01b y R02–R06 con 100% de detección y precisión; R09 detecta 23 de 25 con 100% de precisión (los otros 2 se pactaron antes del primer mes con tasa máxima cargada y el motor se abstiene) | `make evaluacion` → `backend/config/evaluacion_motor.json` |
+| Escala | 10.000 casos y 24.984 deudas en 0,84 s, sin red ni LLM: 0 falsas alarmas en 2.982 deudas limpias y precisión de 100% en todas las reglas (R09 detecta 86,7%, por la misma abstención) | `make escala` → `backend/config/evaluacion_escala.json` |
+| Casos límite | Pagaré a 12 meses ±1 día, con demanda notificada, gastos justo en el tope y $1.000 sobre él: 5 de 5 | `make evaluacion` |
+| La IA no inventa cifras | 101 casos y 1.199 textos (planes, reclamos, cartas, demandas y alertas): 0 cifras fuera del motor, 0 normas sin respaldo y 0 "prescrita" sin "posiblemente", en la corrida del 6 de diciembre con Mistral y Croma reales | `make auditoria` (usa las claves de `backend/.env`) |
+
+Son datos simulados: miden que el motor aplique bien la ley, no resultados con personas reales. La evaluación no cubre R07, R08 ni R10–R13, que tienen sus propios tests.
 
 ## Cómo correrlo
 
@@ -69,18 +84,18 @@ La carpeta `diseno/` tiene los prototipos de la primera versión (cuando el prod
 
 ```mermaid
 flowchart LR
-  U[Informe CMF, DICOM, 3 preguntas, mensajes] --> O[Mistral OCR y Firecrawl]
+  U[Informe CMF, DICOM, 3 preguntas, mensajes] --> O[Mistral OCR, Voxtral y Firecrawl]
   O --> R[Motor de reglas R01-R13]
   R --> P1[Prevenir: semáforo y plan]
   R --> P2[Alertar a tiempo]
   R --> P3[Detector: chantas, mulas, prompt injection]
   R --> P4[Derivar a un abogado]
   C[Croma: ley y fallos] -.-> P1
-  L[Mistral redacta, Inkling revisa] -.-> N
-  P1 --> N[Repactación: correo, WhatsApp o voz]
+  L[Mistral redacta; chequeo e Inkling revisan] -.-> N
+  P1 --> N[Repactación: la envía la persona, o voz en el navegador]
   N -->|validar_oferta| R
   N --> G[Guardia de pago R08]
-  G --> PK[Payku: cuota al acreedor y suscripción]
+  G --> PK[Payku sandbox: cuota y suscripción]
   P4 --> A[Abogado verificado: bandeja y borrador de demanda]
   R & N & G & PK --> E[Línea de tiempo del caso]
 ```

@@ -85,7 +85,7 @@ Recorrido completo en https://quitainfra.vercel.app contra Render, con las cuatr
 - La propuesta es de $189.900 en 12 cuotas de $15.825. El pago muestra el RUT del acreedor y "Quita bloqueó un pago a una cuenta que no es del acreedor" (R08). "Simular el pago" da "Comercial Valle Sur SpA recibió tu pago".
 - La bandeja del estudio tiene 100 casos y los filtros cuentan bien.
 
-**Puerta de la demo (decidido):** el presentador abre **https://quitainfra.vercel.app/empezar**. Esa URL pide entrar; "Entrar con la cuenta demo" vuelve a /empezar y de ahí se sigue con "Usar un ejemplo". No entrar desde la portada, porque la cuenta demo lleva al caso de Camila (cas_24), que tiene otras cifras.
+**Puerta de la demo (decidido):** el presentador abre **https://quitainfra.vercel.app/empezar**. Esa URL pide entrar; "Entrar con la cuenta demo" vuelve a /empezar y de ahí se sigue con "Usar un ejemplo". Desde la portada también sirve (6 dic, Andy): "Entrar con la cuenta demo" sin ruta de vuelta abre el ejemplo del guion y lo analiza solo ($95.181, Tienda Rubí $78.090); ya no lleva al caso de Camila.
 
 | Quién | # | Tipo | Tarea | Por qué |
 | --- | --- | --- | --- | --- |
@@ -121,7 +121,7 @@ Recorrido real en https://quitainfra.vercel.app contra Render, como lo haría un
 
 | Quién | Tarea | Por qué |
 | --- | --- | --- |
-| Valentin + Andy | Una sola puerta para la demo: entrar por **/empezar → "Usar un ejemplo" → Sí me llaman → Analizar**. Ese camino da $95.181 y Tienda Rubí $78.090, igual que el guion | "Entrar con la cuenta demo" lleva a Camila (cas_24), que muestra **$2.617.763** por tasas de 73,8%. Si el presentador entra por ahí, el número no calza con el guion. Opción: que el botón demo de persona lleve a /empezar |
+| Valentin + Andy | Una sola puerta para la demo: entrar por **/empezar → "Usar un ejemplo" → Sí me llaman → Analizar**. Ese camino da $95.181 y Tienda Rubí $78.090, igual que el guion | "Entrar con la cuenta demo" lleva a Camila (cas_24), que muestra **$2.617.763** por tasas de 73,8%. Si el presentador entra por ahí, el número no calza con el guion. **Hecho 6 dic (Andy):** el botón demo de persona abre /empezar con el ejemplo del guion y lo analiza solo; cas_24 ya tiene tasas bajo 45% (R-13) |
 | Renato | **Hecho 03:50 (Andy):** Tasas realistas en los sintéticos (tope cerca de 45%). Camila (cas_24) ahora muestra $676.899 | Un 73,8% anual en una tienda no se lo cree nadie, y la cifra de $1,6 millones parece inventada |
 | Renato | Mantener Render despierto desde las 13:15 (curl a `/api/salud` cada 10 min) y `make reiniciar-demo` 5 minutos antes de cada mesa | El plan gratis de Render se duerme y la primera carga tarda cerca de un minuto |
 | Camilo | C-9: prueba de punta a punta en la URL pública con el arreglo de Payku: suscripción, repactación, pago y cierre, en celular y escritorio | La suscripción real queda "pendiente" hasta inscribir la tarjeta en el sandbox. Hay que ensayar ese paso o usar el atajo de la demo |
