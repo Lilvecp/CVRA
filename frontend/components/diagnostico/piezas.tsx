@@ -74,6 +74,8 @@ export function CifraDiferida({
     return (
       <span className={`cifra ${className}`}>
         <span aria-hidden="true">{formato === "pct" ? "0%" : clp(0)}</span>
+        {/* C-19: el lector de pantalla oye el valor final desde el primer cuadro, nunca el "$0" de espera. */}
+        <span className="sr-only">{formato === "pct" ? `${valor.toLocaleString("es-CL", { maximumFractionDigits: 1 })}%` : clp(valor)}</span>
       </span>
     );
   return <Cifra valor={valor} formato={formato} className={className} animar={retraso > 0} />;
