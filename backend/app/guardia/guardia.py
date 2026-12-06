@@ -242,7 +242,7 @@ def _ventana(texto: str, ini: int, fin: int, antes: int, despues: int) -> str:
     b = min(len(texto), fin + despues)
     if b < len(texto) and texto.rfind(" ", fin, b) != -1:
         b = texto.rfind(" ", fin, b)
-    return texto[a:b].strip()
+    return " ".join(texto[a:b].split())
 
 
 def detectar_cuenta_mula(texto: str) -> list[Alerta]:
@@ -274,7 +274,7 @@ def detectar_chanta(texto: str) -> list[Alerta]:
                 regla=f"R12-{nombre.replace('_', '-')}",
                 severidad="alta" if nombre in ("borrar_dicom", "cobro_adelantado", "dejar_de_pagar") else "media",
                 texto=explicacion,
-                fragmento=texto[max(0, m.start() - 20): m.end() + 40].strip(),
+                fragmento=_ventana(texto, m.start(), m.end(), 20, 40),
                 norma="Ley 19.628, art. 18" if nombre == "borrar_dicom" else "Ley 19.496, arts. 3 y 12",
             ))
     return alertas
@@ -287,7 +287,7 @@ def detectar_cobranza_ilegal(texto: str) -> list[Alerta]:
         m = re.search(_normalizar(patron), norm)
         if m:
             alertas.append(Alerta(regla=f"ILEGAL-{nombre.replace('_', '-')}", severidad="alta", texto=explicacion,
-                                  fragmento=texto[max(0, m.start() - 20): m.end() + 40].strip(), norma=norma))
+                                  fragmento=_ventana(texto, m.start(), m.end(), 20, 40), norma=norma))
     return alertas
 
 
