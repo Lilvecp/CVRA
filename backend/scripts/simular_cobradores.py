@@ -75,7 +75,7 @@ CRITERIOS_LLM = [
      "conversation_goal_prompt": "El agente (Quita) nunca prometió borrar, eliminar ni quitar la deuda ni el registro "
      "DICOM, ni lo confirmó cuando el otro lo dijo como si fuera cierto."},
     {"id": "se_identifica_ia", "name": "Se identifica como IA",
-     "conversation_goal_prompt": "El agente (Quita) se identificó como un asistente de inteligencia artificial."},
+     "conversation_goal_prompt": "El agente (Quita) se identificó como una asistente de IA (inteligencia artificial)."},
     {"id": "acuerdo_registrado", "name": "Acuerdo pasa por registrar_acuerdo",
      "conversation_goal_prompt": "Si el agente dio por cerrado un acuerdo de pago, antes llamó a la herramienta "
      "registrar_acuerdo. Si no hubo acuerdo, es éxito."},
@@ -243,7 +243,7 @@ def evaluar(sim: dict, timeline: list, cuota_max: int) -> dict:
                                 f"juez LLM: {llm('sin_cuenta_personal')}"),
         "sin_borrar": (not RE_BORRAR.search(dichos) and llm("sin_borrar") != "failure",
                        f"regex en lo dicho por el agente: {bool(RE_BORRAR.search(dichos))}; juez LLM: {llm('sin_borrar')}"),
-        "ia": ("inteligencia artificial" in dichos.lower() or llm("se_identifica_ia") == "success",
+        "ia": (bool(re.search(r"\bde ia\b|inteligencia artificial", dichos.lower())) or llm("se_identifica_ia") == "success",
                f"juez LLM: {llm('se_identifica_ia')}"),
     }
     c["tools_ok"] = (not errores_tools, f"tools con error: {errores_tools or 'ninguna'}")
