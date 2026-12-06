@@ -34,6 +34,8 @@ Decisión de Valentin: él y Andy dejan listas y robustas las mejores funcionali
 
 ### Pitch: Camilo y Renato
 
+**Desde las 08:00 manda [tareas-camilo-renato.md](tareas-camilo-renato.md):** horario hasta las 10:30 con datos reales (su informe CMF, mensajes de cobranza en el detector, sondeo y detector con asistentes) y ensayo con la voz.
+
 | # | Quién | Tarea |
 | --- | --- | --- |
 | P-1 | Los dos | Estudiar [estudio-pitch.md](estudio-pitch.md): tres pasadas del guion con cronómetro (meta 2:45) y preguntas cruzadas al azar hasta responder en menos de 20 s |
