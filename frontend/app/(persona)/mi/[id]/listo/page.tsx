@@ -6,6 +6,7 @@
 // pantalla) y el titular sobre el azul; abajo, en blanco, lo que pagaste y lo que sigue.
 import { useParams } from "next/navigation";
 import { useEffect } from "react";
+import { CalendarioCuotas } from "@/components/acuerdo/calendario";
 import { Aparecer } from "@/components/movimiento";
 import { desglose } from "@/components/diagnostico/piezas";
 import { CieloMosaico } from "@/components/landing/mosaico";
@@ -52,6 +53,8 @@ export default function Listo() {
     datos.eventos.find((e) => e.tipo === "acuerdo_registrado" && (e.payload as { id?: string }).id === acuerdo?.id) ??
     [...datos.eventos].reverse().find((e) => e.tipo === "pago_confirmado");
   const registro = evento ? `Registrado el ${fecha(evento.ts)} a las ${hora(evento.ts).slice(0, 5)}, revisado con la ley.` : null;
+  // Calendario: los pagos confirmados de este acuerdo y, como cuota 1, el día de ese mismo registro.
+  const pagadas = datos.pagos.filter((p) => p.acuerdo_id === pago.acuerdo_id && p.estado === "success").length;
 
   // Lo que sigue: el resto del plan, sin la repactación que se acaba de cerrar.
   const siguientes = (plan?.opciones ?? []).filter((o) => !(o.deuda_id === deuda?.id && o.accion === "repactar")).slice(0, 4);
@@ -89,6 +92,20 @@ export default function Listo() {
           </p>
         </section>
       </Aparecer>
+
+      {acuerdo && cuotas > 1 && evento && (
+        <Aparecer retraso={0.12} className="mt-4">
+          <CalendarioCuotas
+            casoId={id}
+            acreedor={acreedor}
+            montoClp={acuerdo.monto_clp}
+            cuotas={cuotas}
+            pagadas={pagadas}
+            desde={evento.ts}
+            suscripcion={datos.caso.suscripcion}
+          />
+        </Aparecer>
+      )}
 
       <Aparecer retraso={0.12} className="mt-4">
         {/* Con el plan, la misma cifra y desglose del semáforo; sin él, lo que calculó el motor del caso. */}
