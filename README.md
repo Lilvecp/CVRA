@@ -5,6 +5,7 @@
 Proyecto para Hack Infra Futuro 2026, track Fintech y Dinero (Payku). Antes se llamaba Defensor ([marca](docs/marca.md)).
 
 - **Detector público, sin cuenta:** https://quita-api-7ier.onrender.com/detector (pega un mensaje de cobranza o un aviso de "te borramos de DICOM")
+- **Voz para probar desde el celular:** https://quita-api-7ier.onrender.com/voz (tú haces de cobrador; el agente negocia con las reglas del motor)
 - **API:** https://quita-api-7ier.onrender.com/api/salud
 
 ## Por qué
@@ -18,10 +19,11 @@ Proyecto para Hack Infra Futuro 2026, track Fintech y Dinero (Payku). Antes se l
 
 | Etapa | Situación | Qué hace Quita | Reglas |
 | --- | --- | --- | --- |
-| 1. Prevenir | Al día pero apretado, o mora de 1 a 89 días | Semáforo de carga financiera, plan de opciones con su norma y botón "¿Por qué?" con el artículo vigente, simulador antes de pedir un crédito, propuesta de repactación validada por el motor | R10, R11, R09, R07 |
-| 2. Alertar y proteger | Cobranza extrajudicial | Alertas con fecha y norma (90 días de mora, cobranza fuera de horario, "no reconozcas esta deuda"), reclamo SERNAC, detector de abogados chantas, cuentas mula y prompt injection | R02–R05, R08, R12 |
+| 1. Prevenir | Al día pero apretado, o mora de 1 a 89 días | Semáforo de carga financiera, plan de opciones con su norma y botón "¿Por qué?" con el artículo vigente, "Escuchar mi plan", simulador y revisión del contrato antes de pedir un crédito, propuesta de repactación validada por el motor | R10, R11, R09, R07 |
+| 2. Alertar y proteger | Cobranza extrajudicial | Alertas con fecha y norma (90 días de mora, cobranza fuera de horario, "no reconozcas esta deuda"), reclamo SERNAC, demandas colectivas del SERNAC contra tu acreedor, detector de abogados chantas, cuentas mula y prompt injection en texto, foto, link o nota de voz | R02–R05, R08, R12 |
 | 3. Derivar | Demandado, o deuda posiblemente prescrita | Con el consentimiento de la persona, el caso pasa a un abogado verificado con diagnóstico, borrador de demanda de prescripción y citas de Croma. El abogado lo ve en la bandeja del estudio, lo revisa, lo firma y lo presenta | R01, R01b, R06, R13 |
 
+- **La cifra grande son los cobros de más.** Lo posiblemente prescrito se muestra aparte y nunca se suma, porque solo un tribunal lo declara.
 - **El motor decide, la IA redacta.** Todo monto, plazo y norma sale del motor de reglas (Python, sin LLM, con tests). Mistral redacta e Inkling revisa: si un texto trae una cifra o una norma que el motor no calculó, no se muestra.
 - **Nunca dice "prescrita":** dice "posiblemente prescrita", porque solo un tribunal la declara. Nunca negocia ni reconoce una deuda posiblemente prescrita.
 - **Pago seguro:** la cuota se paga por Payku directo al acreedor que aparece en el informe de la CMF (R08). Quita no custodia plata.
@@ -35,7 +37,8 @@ Diagnóstico y detector gratis. **Suscripción de $9.990 al mes por Payku** para
 
 | Parte | Estado | Detalle |
 | --- | --- | --- |
-| Motor de reglas | Real | R01–R13 como datos (`backend/app/reglas/reglas.yaml`), 360 tests (`make test`), CI en cada push |
+| Motor de reglas | Real | R01–R13 como datos (`backend/app/reglas/reglas.yaml`), 656 tests (`make test`), CI en cada push |
+| Voz por navegador | Real, en línea | [quita-api-7ier.onrender.com/voz](https://quita-api-7ier.onrender.com/voz), sin número de teléfono |
 | Detector | Real, en línea | [quita-api-7ier.onrender.com/detector](https://quita-api-7ier.onrender.com/detector) |
 | Mistral OCR, Mistral Large, Croma, Inkling | Real, con API | Requieren claves en `backend/.env`; sin claves, el motor sigue funcionando y los textos quedan fijos |
 | ElevenLabs (voz) | Real, opcional | Canal secundario; en la demo, el cobrador es un integrante o un juez |
