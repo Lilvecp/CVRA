@@ -101,11 +101,14 @@ export default function Repactacion() {
 
       {errorPago && <Aviso titulo="No pudimos generar el pago" motivos={[errorPago]} />}
 
-      <Boton onClick={aceptarYPagar} disabled={pagando || !acreedor} className="h-12 text-base">
-        {pagando && <Girando />}
-        {pagando ? "Creando el cobro…" : "El acreedor aceptó · pagar 1ª cuota con Payku"}
+      <Boton href={`/mi/${id}/llamada?deuda=${deudaId}&cuota=${cuotaMax}`} className="h-12 text-base">
+        Que Quita negocie por mí
       </Boton>
-      <p className="text-center text-xs text-tenue">En la demo, la aceptación del acreedor es simulada. El pago va directo al RUT del acreedor de tu informe CMF.</p>
+      <Boton variante="secundario" onClick={aceptarYPagar} disabled={pagando || !acreedor}>
+        {pagando && <Girando />}
+        {pagando ? "Creando el cobro…" : "El acreedor ya aceptó · pagar 1ª cuota"}
+      </Boton>
+      <p className="text-center text-xs text-tenue">Quita llama al acreedor por voz con tu cuota máxima como techo. El pago va directo al RUT del acreedor de tu informe CMF.</p>
     </Movil>
   );
 }

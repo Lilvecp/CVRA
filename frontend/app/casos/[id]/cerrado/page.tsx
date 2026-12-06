@@ -3,6 +3,7 @@
 import { useParams } from "next/navigation";
 import { Aviso, Boton, CabeceraCaso, Pagina, PantallaCargando, PantallaError, Tarjeta, TONO } from "@/components/ui";
 import { clp, hora, type Evento, type Tono } from "@/lib/api";
+import { useVolver } from "@/lib/quita";
 import { useCaso, vistaDeuda } from "@/lib/caso";
 
 const TONO_EVENTO: Record<string, Tono> = {
@@ -45,6 +46,7 @@ function describir(e: Evento): string {
 export default function CerradoPage() {
   const { id } = useParams<{ id: string }>();
   const { datos, error } = useCaso(id);
+  const volver = useVolver(id, `/casos/${id}`);
 
   if (error) return <PantallaError mensaje={error} />;
   if (!datos) return <PantallaCargando texto="Cargando el caso…" />;
@@ -59,7 +61,7 @@ export default function CerradoPage() {
 
   return (
     <Pagina>
-        <CabeceraCaso nombre={caso.usuario.nombre ?? caso.id} rut={caso.usuario.rut} id={caso.id} plata={caso.plata_defendida_clp} paso={pago ? 3 : 2} />
+        <CabeceraCaso nombre={caso.usuario.nombre ?? caso.id} rut={caso.usuario.rut} id={caso.id} plata={caso.plata_defendida_clp} paso={pago ? 3 : 2} atras={volver} />
 
         {!pago && (
           <div className="grid justify-items-start gap-3">
@@ -73,10 +75,19 @@ export default function CerradoPage() {
         {pago && acuerdo && deuda && (
           <section className="grid gap-6">
             <div>
-              <p className="font-medium text-defendida">Deuda cerrada</p>
+              <p className="font-medium text-defendida">{acuerdo.cuotas > 1 ? "Repactación acordada · 1ª cuota pagada" : "Deuda pagada"}</p>
               <h2 className="mt-2 max-w-4xl text-[32px] leading-[1.1] font-semibold tracking-tight sm:text-[48px]">
                 {deuda.acreedor} cobraba <span className="cifra text-suave line-through">{clp(deuda.monto_capital_clp + deuda.gastos_cobranza_cobrados_clp)}</span>
-                . Se cerró en <span className="cifra text-defendida">{clp(acuerdo.monto_clp)}</span>.
+                .{" "}
+                {acuerdo.cuotas > 1 ? (
+                  <>
+                    Quedó en <span className="cifra text-defendida">{acuerdo.cuotas} cuotas de {clp(Math.ceil(acuerdo.monto_clp / acuerdo.cuotas))}</span>.
+                  </>
+                ) : (
+                  <>
+                    Se cerró en <span className="cifra text-defendida">{clp(acuerdo.monto_clp)}</span>.
+                  </>
+                )}
               </h2>
             </div>
             {(prescritas.length > 0 || pendientes.length > 0) && (
@@ -84,7 +95,7 @@ export default function CerradoPage() {
                 {prescritas.length > 0 && (
                   <div className="p-5 sm:p-6">
                     <p className="text-sm text-suave">Siguiente paso</p>
-                    <p className="mt-1 font-medium">Demanda de prescripción contra {prescritas.map((v) => v.deuda.acreedor).join(" y ")}</p>
+                    <p className="mt-1 font-medium">Un abogado verificado revisa {prescritas.map((v) => v.deuda.acreedor).join(" y ")}: posiblemente prescrita, no la pagues ni la reconozcas</p>
                   </div>
                 )}
                 {pendientes.length > 0 && (
@@ -99,7 +110,7 @@ export default function CerradoPage() {
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h3 className="text-lg font-semibold tracking-tight">Pago Payku</h3>
                 <span className="text-sm text-suave">
-                  <span className="num">{pago.payku_tx}</span> · verificado con GET /transaction
+                  <span className="num">{pago.payku_tx}</span> · confirmado consultando a Payku
                 </span>
               </div>
               <div className="flex h-12 overflow-hidden rounded-xl text-sm font-medium">

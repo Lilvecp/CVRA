@@ -6,10 +6,12 @@ import { usePathname } from "next/navigation";
 import { IconoCasos, IconoEscudo, IconoInicio } from "@/components/iconos";
 
 // La persona entra por "Mis deudas" (etapa 1). El estudio (etapa 3) queda como una sección más.
+const DE_LA_PERSONA = /^\/casos\/[^/]+\/(pago|cerrado|suscripcion)/;
+
 const SECCIONES = [
-  { href: "/", nombre: "Mis deudas", Icono: IconoInicio, activa: (p: string) => p === "/" || p.startsWith("/mi/") },
+  { href: "/", nombre: "Mis deudas", Icono: IconoInicio, activa: (p: string) => p === "/" || p.startsWith("/mi/") || DE_LA_PERSONA.test(p) },
   { href: "/revisar", nombre: "Revisar mensaje", Icono: IconoEscudo, activa: (p: string) => p.startsWith("/revisar") },
-  { href: "/estudio", nombre: "Estudio", Icono: IconoCasos, activa: (p: string) => p.startsWith("/estudio") || p.startsWith("/casos") },
+  { href: "/estudio", nombre: "Estudio", Icono: IconoCasos, activa: (p: string) => p.startsWith("/estudio") || (p.startsWith("/casos") && !DE_LA_PERSONA.test(p)) },
 ];
 
 const RESORTE = { type: "spring" as const, stiffness: 520, damping: 40, mass: 0.8 };

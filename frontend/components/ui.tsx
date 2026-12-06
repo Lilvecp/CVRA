@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { IconoAtras } from "@/components/iconos";
@@ -157,6 +157,42 @@ export function Contador({ valor, className = "" }: { valor: number; className?:
   );
 }
 
+/** Plata protegida del caso, en grande. Cuando sube (cobro ilegal detectado, acuerdo mejor), muestra "+$X". */
+export function ContadorProtegido({ valor }: { valor: number }) {
+  const anterior = useRef<number | null>(null);
+  const [subio, setSubio] = useState(0);
+  useEffect(() => {
+    const antes = anterior.current;
+    anterior.current = valor;
+    if (antes !== null && valor > antes) {
+      setSubio(valor - antes);
+      const t = setTimeout(() => setSubio(0), 2600);
+      return () => clearTimeout(t);
+    }
+  }, [valor]);
+  return (
+    <div className="sm:text-right" aria-live="polite">
+      <div className="text-sm text-suave">Plata protegida</div>
+      <div className="flex items-baseline gap-3 sm:justify-end">
+        <AnimatePresence>
+          {subio > 0 && (
+            <motion.span
+              key={subio}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className="cifra rounded-full bg-defendidabg px-2.5 py-0.5 text-sm font-semibold text-defendida"
+            >
+              +{clp(subio)}
+            </motion.span>
+          )}
+        </AnimatePresence>
+        <Contador valor={valor} className="text-[34px] leading-none font-semibold tracking-tight text-defendida sm:text-[44px]" />
+      </div>
+    </div>
+  );
+}
+
 /* ---------- Estructura ---------- */
 
 export function Pagina({ children, className = "" }: { children: React.ReactNode; className?: string }) {
@@ -212,12 +248,12 @@ export function Progreso({ paso }: { paso: number }) {
   );
 }
 
-export function CabeceraCaso({ nombre, rut, id, plata, paso }: { nombre: string; rut: string; id: string; plata: number; paso: number }) {
+export function CabeceraCaso({ nombre, rut, id, plata, paso, atras = "/casos" }: { nombre: string; rut: string; id: string; plata: number; paso: number; atras?: string }) {
   return (
     <div className="grid gap-6">
       <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
         <div className="flex min-w-0 items-center gap-4">
-          <Link href="/casos" aria-label="Volver a casos" className="grid h-10 w-10 flex-none place-items-center rounded-full bg-panel text-texto transition-colors duration-150 hover:bg-hover">
+          <Link href={atras} aria-label="Volver" className="grid h-10 w-10 flex-none place-items-center rounded-full bg-panel text-texto transition-colors duration-150 hover:bg-hover">
             <IconoAtras />
           </Link>
           <div className="min-w-0">
@@ -227,10 +263,7 @@ export function CabeceraCaso({ nombre, rut, id, plata, paso }: { nombre: string;
             </p>
           </div>
         </div>
-        <div className="sm:text-right">
-          <div className="text-sm text-suave">Plata defendida</div>
-          <Contador valor={plata} className="text-[28px] leading-tight font-semibold text-defendida sm:text-[34px]" />
-        </div>
+        <ContadorProtegido valor={plata} />
       </div>
       <Progreso paso={paso} />
     </div>

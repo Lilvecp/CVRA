@@ -8,10 +8,12 @@ import { Cambio } from "@/components/movimiento";
 import { Aviso, Avatar, Boton, CabeceraCaso, Girando, Pagina, PantallaCargando, PantallaError, Tarjeta } from "@/components/ui";
 import { api, clp, hora, type Pago } from "@/lib/api";
 import { useCaso } from "@/lib/caso";
+import { useVolver } from "@/lib/quita";
 
 export default function PagoPage() {
   const { id, pagoId } = useParams<{ id: string; pagoId: string }>();
   const { datos, error, recargar } = useCaso(id);
+  const volver = useVolver(id, `/casos/${id}`);
   const [errorPago, setErrorPago] = useState<string | null>(null);
   const [simulando, setSimulando] = useState(false);
   const pago = datos?.pagos.find((p) => p.id === pagoId);
@@ -57,7 +59,7 @@ export default function PagoPage() {
 
   return (
     <Pagina>
-      <CabeceraCaso nombre={caso.usuario.nombre ?? caso.id} rut={caso.usuario.rut} id={caso.id} plata={caso.plata_defendida_clp} paso={pagado ? 3 : 2} />
+      <CabeceraCaso nombre={caso.usuario.nombre ?? caso.id} rut={caso.usuario.rut} id={caso.id} plata={caso.plata_defendida_clp} paso={pagado ? 3 : 2} atras={volver} />
 
       <div className="grid items-start gap-6 lg:grid-cols-[400px_minmax(0,1fr)]">
         <Tarjeta className="grid justify-items-center gap-5 p-6 text-center">
@@ -120,10 +122,10 @@ export default function PagoPage() {
           {pagado && (
             <Tarjeta className="flex flex-wrap items-center justify-between gap-4 bg-defendidabg p-5 sm:p-6">
               <div>
-                <h2 className="text-lg font-semibold text-defendida">El acreedor recibió el pago</h2>
+                <h2 className="text-lg font-semibold text-defendida">{deuda?.acreedor ?? "El acreedor"} recibió tu pago</h2>
                 <p className="text-sm text-defendida">Confirmado consultando a Payku, no por un mensaje.</p>
               </div>
-              <Boton href={`/casos/${id}/cerrado`}>Ver caso cerrado</Boton>
+              <Boton href={`/casos/${id}/cerrado`}>Ver resumen</Boton>
             </Tarjeta>
           )}
 
