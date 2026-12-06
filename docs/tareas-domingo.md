@@ -15,13 +15,13 @@ Salen de revisar `main` completo (515 tests en verde con `andy/agente-voz` integ
 | # | Prioridad | Tarea | Detalle |
 | --- | --- | --- | --- |
 | C-1 | Alta | Publicar el front en Vercel | `BACKEND_URL=https://quita-api-7ier.onrender.com` y `BACKEND_API_KEY`. Avisar la URL en el grupo para el README y el formulario de entrega |
-| C-2 | Alta | Estudio: borrador de demanda en el caso | En `/casos/[id]`, cuando la deuda es posiblemente prescrita, cambiar "Proponer un acuerdo" por "Borrador de demanda": `POST /api/casos/{id}/documentos` (ya genera `demanda_prescripcion`, `reclamo_sernac` y `carta_prescripcion`) y abrir con `GET …/documentos/{doc_id}`. Agregar `casos/:id/documentos` a `PERMITIDAS.POST` del proxy |
+| C-2 | Hecho (`camilo/tareas-domingo`, C44) | Estudio: borrador de demanda en el caso | En `/casos/[id]`, cuando la deuda es posiblemente prescrita, cambiar "Proponer un acuerdo" por "Borrador de demanda": `POST /api/casos/{id}/documentos` (ya genera `demanda_prescripcion`, `reclamo_sernac` y `carta_prescripcion`) y abrir con `GET …/documentos/{doc_id}`. Agregar `casos/:id/documentos` a `PERMITIDAS.POST` del proxy |
 | C-3 | Hecho (01:00, `camilo/rutas-nuevas`) | Persona: botón "Conectar con un abogado" | En el plan, la opción `no_pagar_derivar` hoy solo tiene texto. Llamar `POST /api/casos/{id}/derivar` (ya permitido en el proxy) y mostrar las opciones (red simulada que pasa R12 y la Corporación de Asistencia Judicial). Después, el caso tiene que aparecer marcado en `/estudio` |
-| C-4 | Media | Estudio: casos derivados y línea de tiempo | En Resumen y Casos, un filtro "Derivados" con el motivo (`Caso.derivacion`). En el caso, la línea de tiempo con `eventos` de `/completo` (ya llega, no se muestra) |
+| C-4 | Hecho (`camilo/tareas-domingo`, C45) | Estudio: casos derivados y línea de tiempo | En Resumen y Casos, un filtro "Derivados" con el motivo (`Caso.derivacion`). En el caso, la línea de tiempo con `eventos` de `/completo` (ya llega, no se muestra) |
 | C-5 | Hecho (01:00, `camilo/rutas-nuevas`) | Alertas en el semáforo | `GET /api/casos/{id}/alertas` (ya permitido): demanda notificada, 90 días de mora, "no reconozcas esta deuda", tasa máxima. Cada una con su norma |
-| C-6 | Media | Cifras coherentes | Un solo nombre ("Plata protegida") en estudio y persona. En el semáforo, listar todos los cobros de más que suman el total (falta Retail $45.000) |
+| C-6 | Hecho (`camilo/tareas-domingo`, C46) | Cifras coherentes | Un solo nombre ("Plata protegida") en estudio y persona. En el semáforo, listar todos los cobros de más que suman el total (falta Retail $45.000) |
 | C-7 | Hecho (01:00, `camilo/rutas-nuevas`) | Simulador de crédito | Con semáforo verde, `POST /api/prevencion/simular-credito` (ya permitido) |
-| C-8 | Baja | "Pídele ayuda a un familiar" | Compartir por WhatsApp el link de pago Payku de la cuota para que un familiar la pague directo al acreedor del informe (la guardia R08 sigue aplicando) |
+| C-8 | Hecho (`camilo/tareas-domingo`, C47) | "Pídele ayuda a un familiar" | Compartir por WhatsApp el link de pago Payku de la cuota para que un familiar la pague directo al acreedor del informe (la guardia R08 sigue aplicando) |
 
 ## Renato · reglas y backend
 

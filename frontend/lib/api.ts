@@ -83,6 +83,23 @@ export interface Suscripcion {
   confirmada_en_demo?: boolean;
 }
 
+/** El caso se derivó a un abogado con el consentimiento de la persona (D84, C-4). */
+export interface Derivacion {
+  fecha: string;
+  /** prescripcion | demanda | no_cabe | persona */
+  motivos: string[];
+  pedido_por_persona: boolean;
+  comentario: string | null;
+}
+
+/** Documento generado para el caso: POST/GET /casos/{id}/documentos (C-2). */
+export interface Documento {
+  id: string;
+  tipo: string;
+  deuda_id: string;
+  pdf: boolean;
+}
+
 export interface Caso {
   id: string;
   usuario: { rut: string; telefono: string; nombre: string | null };
@@ -91,6 +108,7 @@ export interface Caso {
   plata_defendida_clp: number;
   simulado: boolean;
   suscripcion: Suscripcion | null;
+  derivacion?: Derivacion | null;
 }
 
 export interface CasoCompleto {
@@ -115,7 +133,19 @@ export interface ResumenCaso {
   plazos_por_vencer: { deuda_id: string; acreedor: string; fecha_posible_prescripcion: string; dias_restantes: number }[];
   plata_en_juego_clp: number;
   plata_defendida_clp: number;
+  /** Derivado a un abogado (D84). */
+  derivado?: boolean;
+  motivos_derivacion?: string[];
 }
+
+/** Motivos de derivación (D84) en palabras del estudio. */
+export const MOTIVO_DERIVACION: Record<string, string> = {
+  prescripcion: "Deuda posiblemente prescrita",
+  demanda: "Demanda notificada",
+  no_cabe: "La deuda no cabe en una repactación",
+  persona: "La persona pidió un abogado",
+};
+export const motivoDerivacion = (m: string) => MOTIVO_DERIVACION[m] ?? "Derivado a un abogado";
 
 export class ErrorApi extends Error {
   constructor(

@@ -1,0 +1,194 @@
+"use client";
+
+/**
+ * Para el estudio (C-4): la marca de caso derivado con consentimiento y la línea de tiempo del caso,
+ * hecha con los `eventos` de GET /casos/{id}/completo.
+ *
+ *   <CasoDerivado derivacion />     de dónde viene el caso y por qué (D84)
+ *   <LineaDeTiempo eventos />       lo que pasó, del más nuevo al más antiguo; las reglas, citas y
+ *                                   documentos seguidos se agrupan en una sola fila
+ */
+import { useState } from "react";
+import { CodigoRegla } from "@/components/estudio/reglas";
+import { TIPO_DOCUMENTO } from "@/components/estudio/documentos";
+import { IconoEscudo } from "@/components/iconos";
+import { Chip, Tarjeta, TONO } from "@/components/ui";
+import { clp, motivoDerivacion, type Derivacion, type Evento, type Tono } from "@/lib/api";
+import { reglaHumana } from "@/lib/quita";
+
+const FORMATO = new Intl.DateTimeFormat("es-CL", { timeZone: "America/Santiago", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const cuando = (iso: string) => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso.slice(0, 16).replace("T", " ") : FORMATO.format(d);
+};
+
+export function CasoDerivado({ derivacion }: { derivacion: Derivacion }) {
+  return (
+    <Tarjeta as="section" className="grid gap-3 border-l-4 border-acento p-5 sm:p-6" aria-labelledby="titulo-derivado">
+      <div className="flex flex-wrap items-center gap-2">
+        <IconoEscudo className="h-5 w-5 text-acento" />
+        <h2 id="titulo-derivado" className="subtitulo">
+          Caso derivado desde Quita
+        </h2>
+        <Chip tono="defendida">Con consentimiento</Chip>
+      </div>
+      <p className="text-[15px] text-suave">
+        {derivacion.pedido_por_persona ? "La persona pidió hablar con un abogado" : "La persona aceptó que la derivaran"} el {cuando(derivacion.fecha)}. Llega con su informe CMF leído y el diagnóstico con
+        cada norma.
+      </p>
+      <ul className="flex flex-wrap gap-1.5" aria-label="Motivos de la derivación">
+        {derivacion.motivos.map((m) => (
+          <li key={m}>
+            <Chip tono={m === "prescripcion" ? "prescrita" : m === "demanda" ? "ilegal" : "alerta"}>{motivoDerivacion(m)}</Chip>
+          </li>
+        ))}
+      </ul>
+      {derivacion.comentario && <blockquote className="rounded-2xl bg-fondo px-4 py-3 text-[15px] italic">“{derivacion.comentario}”</blockquote>}
+    </Tarjeta>
+  );
+}
+
+/* ---------- Línea de tiempo ---------- */
+
+type Fila = { id: string; ts: string; tipo: string; titulo: string; detalle?: string; chips?: string[]; tono: Tono | "acento"; n: number };
+
+const AGRUPABLES = new Set(["regla_disparada", "cita_obtenida", "carta_generada", "alerta_emitida", "tool_call"]);
+
+const ALERTA: Record<string, string> = {
+  demanda_notificada: "Demanda notificada",
+  no_reconocer: "No reconocer la deuda",
+  mora_90: "90 días de mora",
+  tasa_maxima: "Tasa máxima",
+  cobranza_abusiva: "Cobranza abusiva",
+  informe_mensual: "Revisar el informe",
+};
+
+const ACTOR: Record<string, string> = { sistema: "Quita", agente_llm: "Agente", agente_voz: "Agente de voz", usuario: "Persona" };
+
+function texto(e: Evento): Omit<Fila, "id" | "ts" | "n"> {
+  const p = e.payload as Record<string, unknown>;
+  const s = (k: string) => (typeof p[k] === "string" ? (p[k] as string) : undefined);
+  switch (e.tipo) {
+    case "caso_creado":
+      return { tipo: e.tipo, titulo: "Caso creado", detalle: p.simulado ? "Caso de prueba" : undefined, tono: "neutro" };
+    case "ocr_ok": {
+      const n = Array.isArray(p.deudas) ? p.deudas.length : 0;
+      return { tipo: e.tipo, titulo: "Informe CMF leído", detalle: n ? `${n} ${n === 1 ? "deuda encontrada" : "deudas encontradas"}` : undefined, tono: "neutro" };
+    }
+    case "regla_disparada":
+      return { tipo: e.tipo, titulo: "La ley encontró algo", chips: s("regla") ? [s("regla")!] : [], tono: "alerta" };
+    case "cita_obtenida":
+      return { tipo: e.tipo, titulo: "Normas citadas", chips: Array.isArray(p.normas) ? (p.normas as string[]) : [], tono: "neutro" };
+    case "carta_generada":
+      return { tipo: e.tipo, titulo: "Documentos preparados", chips: s("tipo") ? [TIPO_DOCUMENTO[s("tipo")!] ?? "Documento"] : [], tono: "acento" };
+    case "llamada_iniciada":
+      return { tipo: e.tipo, titulo: "Llamada al acreedor", tono: "acento" };
+    case "tool_call":
+      return { tipo: e.tipo, titulo: "El agente consultó la ley", tono: "neutro" };
+    case "oferta_validada":
+      return { tipo: e.tipo, titulo: p.ok === false ? "Oferta rechazada por la ley" : "Oferta revisada con la ley", tono: p.ok === false ? "ilegal" : "defendida" };
+    case "acuerdo_registrado":
+      return {
+        tipo: e.tipo,
+        titulo: "Acuerdo registrado",
+        detalle: typeof p.monto_clp === "number" ? `${clp(p.monto_clp)}${typeof p.cuotas === "number" && p.cuotas > 1 ? ` en ${p.cuotas} cuotas` : ""}` : undefined,
+        tono: "defendida",
+      };
+    case "guardia_bloqueo":
+      return { tipo: e.tipo, titulo: "La guardia bloqueó una acción", detalle: s("regla") ? reglaHumana(s("regla")!) : undefined, tono: "ilegal" };
+    case "pago_creado":
+      return { tipo: e.tipo, titulo: "Cobro creado en Payku", tono: "neutro" };
+    case "pago_confirmado":
+      if (p.estado === "failed") return { tipo: e.tipo, titulo: "El pago no se completó", tono: "ilegal" };
+      return { tipo: e.tipo, titulo: "Pago confirmado", detalle: p.confirmado_en_demo ? "Simulado en la demo: no se movió plata" : "Confirmado consultando a Payku", tono: "defendida" };
+    case "pago_error":
+      return { tipo: e.tipo, titulo: "El pago no se completó", tono: "ilegal" };
+    case "webhook_recibido":
+      return { tipo: e.tipo, titulo: "Aviso de Payku recibido", tono: "neutro" };
+    case "suscripcion_creada":
+      return { tipo: e.tipo, titulo: "Suscripción iniciada", tono: "neutro" };
+    case "suscripcion_confirmada":
+      return { tipo: e.tipo, titulo: "Suscripción activa", tono: "defendida" };
+    case "suscripcion_error":
+      return { tipo: e.tipo, titulo: "La suscripción no se completó", tono: "ilegal" };
+    case "audio_transcrito":
+      return { tipo: e.tipo, titulo: "Audio del cobrador transcrito", tono: "neutro" };
+    case "alerta_emitida":
+      return { tipo: e.tipo, titulo: "Alertas a la persona", chips: s("tipo") ? [ALERTA[s("tipo")!] ?? "Alerta"] : [], tono: "alerta" };
+    case "caso_derivado": {
+      const motivos = Array.isArray(p.motivos) ? (p.motivos as string[]).map(motivoDerivacion) : [];
+      return { tipo: e.tipo, titulo: "Caso derivado a un abogado", chips: motivos, tono: "acento" };
+    }
+    default:
+      return { tipo: e.tipo, titulo: "Movimiento del caso", tono: "neutro" };
+  }
+}
+
+function agrupar(eventos: Evento[]): Fila[] {
+  const filas: Fila[] = [];
+  for (const e of eventos) {
+    const t = texto(e);
+    const previa = filas[filas.length - 1];
+    if (previa && previa.tipo === t.tipo && AGRUPABLES.has(t.tipo)) {
+      previa.n += 1;
+      previa.chips = Array.from(new Set([...(previa.chips ?? []), ...(t.chips ?? [])]));
+      continue;
+    }
+    filas.push({ ...t, id: e.id, ts: e.ts, n: 1, detalle: t.detalle ?? (e.actor !== "sistema" ? ACTOR[e.actor] : undefined) });
+  }
+  return filas.reverse();
+}
+
+const VISIBLES = 6;
+
+export function LineaDeTiempo({ eventos }: { eventos: Evento[] }) {
+  const [todas, setTodas] = useState(false);
+  const filas = agrupar(eventos);
+  if (!filas.length) return null;
+  const mostradas = todas ? filas : filas.slice(0, VISIBLES);
+  return (
+    <Tarjeta as="section" className="grid gap-4 p-5 sm:p-6" aria-labelledby="titulo-linea">
+      <div className="grid gap-0.5">
+        <h2 id="titulo-linea" className="subtitulo">
+          Línea de tiempo
+        </h2>
+        <p className="text-sm text-suave">Todo lo que pasó en el caso, lo más nuevo arriba.</p>
+      </div>
+      <ol className="relative grid gap-4 pl-6 before:absolute before:top-1.5 before:bottom-1.5 before:left-[5px] before:w-px before:bg-linea">
+        {mostradas.map((f) => (
+          <li key={f.id} className="relative grid gap-1">
+            <span aria-hidden="true" className={`absolute top-1.5 -left-6 h-[11px] w-[11px] rounded-full ring-4 ring-panel ${f.tono === "acento" ? "bg-acento" : TONO[f.tono].punto}`} />
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <span className="font-medium">
+                {f.titulo}
+                {f.n > 1 && <span className="font-normal text-tenue"> · {f.n}</span>}
+              </span>
+              <time dateTime={f.ts} className="num text-[13px] text-tenue">
+                {cuando(f.ts)}
+              </time>
+            </div>
+            {f.detalle && <p className="text-sm text-suave">{f.detalle}</p>}
+            {f.chips && f.chips.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {f.chips.map((c) =>
+                  /^R\d{2}b?$/.test(c) ? (
+                    <span key={c} title={reglaHumana(c)}>
+                      <CodigoRegla codigo={c} tono="alerta" />
+                    </span>
+                  ) : (
+                    <Chip key={c}>{c}</Chip>
+                  ),
+                )}
+              </div>
+            )}
+          </li>
+        ))}
+      </ol>
+      {filas.length > VISIBLES && (
+        <button type="button" onClick={() => setTodas((v) => !v)} className="w-fit rounded-full text-sm font-medium text-acento hover:underline">
+          {todas ? "Ver menos" : `Ver los ${filas.length} movimientos`}
+        </button>
+      )}
+    </Tarjeta>
+  );
+}

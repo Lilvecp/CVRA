@@ -13,6 +13,7 @@ import { PanelSenal } from "@/components/senal";
 import { Aviso, Boton, Chip, Cifra, Girando } from "@/components/ui";
 import { api, clp, hora, mensajeHumano, type Pago } from "@/lib/api";
 import { AtajoDemo } from "@/components/pago/atajo-demo";
+import { PideAyuda } from "@/components/pago/familiar";
 import { useCaso } from "@/lib/caso";
 import { marcarCasoReciente } from "@/lib/quita";
 
@@ -142,6 +143,10 @@ export default function PagoPersona() {
               </div>
               <div className="hidden lg:block">
                 <QrPayku url={pago.url_pago} />
+              </div>
+              {/* Con R08 el link ya va al RUT del acreedor del informe: lo puede pagar otra persona (C-8). */}
+              <div className="lg:col-span-2">
+                <PideAyuda url={pago.url_pago} acreedor={acreedor} rut={deuda?.rut_acreedor ?? null} montoClp={total_clp} />
               </div>
             </div>
           ) : (

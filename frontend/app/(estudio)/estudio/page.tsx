@@ -32,16 +32,15 @@ export default function Estudio() {
   // Cada cola cuenta casos: el número coincide con lo que muestra el filtro al hacer clic.
   const contar = (id: IdFiltro) => (casos ?? []).filter(FILTROS.find((f) => f.id === id)!.f).length;
   const colas: { id: IdFiltro; n: number; tono: Tono; titulo: string; detalle: string }[] = [
+    { id: "derivados", n: contar("derivados"), tono: "defendida", titulo: "Derivados desde Quita", detalle: "Personas que aceptaron que las derivaran" },
     { id: "pronto", n: contar("pronto"), tono: "alerta", titulo: "Prescriben en 60 días", detalle: "Avisar al cliente que no repacte" },
     { id: "pres", n: contar("pres"), tono: "prescrita", titulo: "Posiblemente prescritas", detalle: casos ? `${plural(k.deudasPres, "deuda lista", "deudas listas")} para alegar la prescripción` : "Deudas listas para alegar la prescripción" },
     { id: "interr", n: contar("interr"), tono: "alerta", titulo: "Revisión del plazo", detalle: "El deudor pudo interrumpir la prescripción" },
     { id: "ileg", n: contar("ileg"), tono: "ilegal", titulo: "Cobros ilegales", detalle: "Gastos sobre el tope o cobranza abusiva" },
   ];
-  // Los casos reales primero; los de prueba después.
-  const recientes = (casos ?? [])
-    .filter((c) => !c.simulado)
-    .concat((casos ?? []).filter((c) => c.simulado))
-    .slice(0, 8);
+  // Los derivados primero, después los reales y al final los de prueba.
+  const peso = (c: ResumenCaso) => (c.derivado ? 0 : c.simulado ? 2 : 1);
+  const recientes = [...(casos ?? [])].sort((a, b) => peso(a) - peso(b)).slice(0, 8);
 
   return (
     <Transicion>
@@ -70,7 +69,7 @@ export default function Estudio() {
           etiqueta="Resumen del estudio"
           metricas={[
             {
-              etiqueta: "Plata defendida",
+              etiqueta: "Plata protegida",
               valor: casos ? <Cifra valor={k.plata} /> : <Esqueleto className="h-[34px] w-52" />,
               detalle: casos ? `de ${clp(k.enJuego)} que les cobran` : " ",
               clase: "text-defendida",

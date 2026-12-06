@@ -5,22 +5,28 @@
  *
  *   useBandeja()        { casos, error, generando, generar, haySimulados, simulados }
  *   FILTROS             filtros de /casos (id, nombre, f, vacio)
- *   <ListaCasos casos encabezado? />   filas con cliente, hallazgos, estado y plata defendida
+ *   <ListaCasos casos encabezado? />   filas con cliente, hallazgos, estado y plata protegida
  */
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { IconoChevron } from "@/components/iconos";
 import { Avatar, Chip, Senal } from "@/components/ui";
-import { api, clp, ESTADO_CASO, type ResumenCaso, type Tono } from "@/lib/api";
+import { api, clp, ESTADO_CASO, motivoDerivacion, type ResumenCaso, type Tono } from "@/lib/api";
 
 export const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
 export const pronto = (c: ResumenCaso) => c.plazos_por_vencer.some((p) => p.dias_restantes <= 60);
 
-export type IdFiltro = "todos" | "pres" | "interr" | "pronto" | "ileg" | "tmc" | "negociando" | "pagado";
+export type IdFiltro = "todos" | "derivados" | "pres" | "interr" | "pronto" | "ileg" | "tmc" | "negociando" | "pagado";
 
 export const FILTROS: { id: IdFiltro; nombre: string; f: (c: ResumenCaso) => boolean; vacio: string }[] = [
   { id: "todos", nombre: "Todos", f: () => true, vacio: "Cuando llegue un caso nuevo, aparecerá aquí." },
+  {
+    id: "derivados",
+    nombre: "Derivados",
+    f: (c) => !!c.derivado,
+    vacio: "Aquí aparecen los casos que una persona te derivó desde Quita, con su consentimiento y el motivo.",
+  },
   {
     id: "pres",
     nombre: "Prescritas",
@@ -97,6 +103,7 @@ function plazo(c: ResumenCaso): string | null {
 
 function Hallazgos({ c }: { c: ResumenCaso }) {
   const items: [Tono, string][] = [];
+  if (c.derivado) items.push(["defendida", c.motivos_derivacion?.length ? `derivado: ${motivoDerivacion(c.motivos_derivacion[0]).toLowerCase()}` : "derivado a un abogado"]);
   if (c.posiblemente_prescritas) items.push(["prescrita", plural(c.posiblemente_prescritas, "posiblemente prescrita", "posiblemente prescritas")]);
   if (c.interrupciones_r01b) items.push(["alerta", "revisión del plazo"]);
   if (c.cobros_ilegales) items.push(["ilegal", plural(c.cobros_ilegales, "cobro ilegal", "cobros ilegales")]);
@@ -172,7 +179,7 @@ export function ListaCasos({ casos, encabezado = true, compacta = false }: { cas
           <span>Cliente</span>
           <span>Hallazgos</span>
           {!compacta && <span>Estado</span>}
-          <span className="text-right">Plata defendida</span>
+          <span className="text-right">Plata protegida</span>
           <span />
         </div>
       )}

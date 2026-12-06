@@ -3,6 +3,8 @@
 import { motion } from "motion/react";
 import { useParams, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { BorradorDemanda, DocumentosCaso, useDocumentos } from "@/components/estudio/documentos";
+import { CasoDerivado, LineaDeTiempo } from "@/components/estudio/linea-tiempo";
 import { BandaMetricas } from "@/components/estudio/metricas";
 import { PruebasDemo, type Prueba } from "@/components/estudio/pruebas";
 import { CodigoRegla, ListaReglas, Regla } from "@/components/estudio/reglas";
@@ -10,7 +12,7 @@ import { IconoCheck, IconoFlechaDerecha } from "@/components/iconos";
 import { Cambio, RESORTE, Revelar, Segmentado, Transicion } from "@/components/movimiento";
 import { Aviso, Avatar, Boton, CabeceraCaso, Chip, Pagina, PantallaCargando, PantallaError, Senal, Tarjeta, TONO } from "@/components/ui";
 import { api, clp, ErrorApi, fecha, mensajeHumano, SALIDA, TIPO_DEUDA, type Acuerdo, type Pago, type Tono, type Validacion } from "@/lib/api";
-import { useCaso, vistaDeuda } from "@/lib/caso";
+import { useCaso, vistaDeuda, type VistaDeuda } from "@/lib/caso";
 
 // RUT de una persona que un "cobrador" pide usar para transferir: lo bloquea R08.
 const RUT_ESTAFA = "15.111.222-6";
@@ -19,6 +21,7 @@ const CUOTAS = ["1", "3", "6", "12"] as const;
 const CONDICIONES = ["alzamiento_registro", "sin_reconocimiento_otras_deudas"];
 
 type Origen = "accion" | "prueba";
+const esPrescrita = (v: VistaDeuda) => v.hallazgos.some((h) => h.salida === "posiblemente_prescrita");
 type Mensaje = { tono: Tono; titulo: string; motivos?: string[]; reglas?: string[]; origen: Origen };
 
 function Resultado({ mensaje, origen }: { mensaje: Mensaje | null; origen: Origen }) {
@@ -44,6 +47,7 @@ export default function CasoPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { datos, error, recargar } = useCaso(id);
+  const docs = useDocumentos(id, recargar);
 
   const vistas = useMemo(() => (datos ? datos.deudas.map((d) => vistaDeuda(d, datos.hallazgos)) : []), [datos]);
   const negociables = vistas.filter((v) => v.negociable);
@@ -59,7 +63,9 @@ export default function CasoPage() {
   if (!datos) return <PantallaCargando texto="Cargando el caso…" />;
 
   const { caso, acuerdos, pagos } = datos;
-  const vista = vistas.find((v) => v.deuda.id === vistaId) ?? vistas[0];
+  // Un caso derivado por prescripción abre en la deuda prescrita: lo primero es la demanda.
+  const vista = vistas.find((v) => v.deuda.id === vistaId) ?? (caso.derivacion?.motivos.includes("prescripcion") ? vistas.find(esPrescrita) : undefined) ?? vistas[0];
+  const prescritaElegida = vista && esPrescrita(vista) ? vista : undefined;
   const seleccion = negociables.find((v) => v.deuda.id === deudaId) ?? negociables[0];
   const montoNum = Number(monto || seleccion?.despues || 0);
   const acuerdo: Acuerdo | undefined = acuerdos[acuerdos.length - 1];
@@ -155,14 +161,30 @@ export default function CasoPage() {
   return (
     <Transicion>
       <Pagina>
-        <CabeceraCaso nombre={(caso.usuario.nombre ?? caso.id).replace(/\s*\(simulado\)\s*$/i, "")} rut={caso.usuario.rut} id={caso.id} plata={caso.plata_defendida_clp} paso={paso} />
+        <CabeceraCaso
+          nombre={(caso.usuario.nombre ?? caso.id).replace(/\s*\(simulado\)\s*$/i, "")}
+          rut={caso.usuario.rut}
+          id={caso.id}
+          plata={caso.plata_defendida_clp}
+          paso={paso}
+        />
         {caso.simulado && <Aviso tono="neutro" titulo="Caso de prueba, creado para la demo. No es un cliente real." />}
+        {caso.derivacion && <CasoDerivado derivacion={caso.derivacion} />}
 
         <BandaMetricas
           etiqueta="Resumen del caso"
           metricas={[
-            { etiqueta: "Le cobran", valor: <span className="cifra">{clp(cobrado)}</span>, detalle: `${vistas.length} ${vistas.length === 1 ? "deuda" : "deudas"} del informe CMF` },
-            { etiqueta: "Corresponde pagar", valor: <span className="cifra">{clp(corresponde)}</span>, detalle: "Sin las posiblemente prescritas ni los gastos ilegales", clase: "text-defendida" },
+            {
+              etiqueta: "Le cobran",
+              valor: <span className="cifra">{clp(cobrado)}</span>,
+              detalle: `${vistas.length} ${vistas.length === 1 ? "deuda" : "deudas"} del informe CMF`,
+            },
+            {
+              etiqueta: "Corresponde pagar",
+              valor: <span className="cifra">{clp(corresponde)}</span>,
+              detalle: "Sin las posiblemente prescritas ni los gastos ilegales",
+              clase: "text-defendida",
+            },
             {
               etiqueta: "Cobranza abusiva",
               valor: <span className="cifra">{infracciones.length}</span>,
@@ -173,86 +195,93 @@ export default function CasoPage() {
         />
 
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
-          {/* Deudas: lista seleccionable y detalle de la elegida */}
-          <Tarjeta className="overflow-hidden" aria-labelledby="titulo-deudas">
-            <h2 id="titulo-deudas" className="subtitulo px-5 pt-5 pb-3 sm:px-6">
-              Deudas del informe
-            </h2>
-            <ul className="grid gap-1 px-2 sm:px-3">
-              {vistas.map((v) => {
-                const activa = v.deuda.id === vista?.deuda.id;
-                return (
-                  <li key={v.deuda.id}>
-                    <button
-                      type="button"
-                      aria-pressed={activa}
-                      onClick={() => elegirDeuda(v.deuda.id)}
-                      className="relative grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 rounded-2xl px-3 py-3 text-left transition-colors duration-150 hover:bg-hover"
-                    >
-                      {activa && <motion.span layoutId="deuda-activa" transition={RESORTE} className="absolute inset-0 rounded-2xl bg-hundido/70" aria-hidden="true" />}
-                      <span className="relative">
-                        <Avatar texto={v.deuda.acreedor} tono={v.tono} />
-                      </span>
-                      <span className="relative min-w-0">
-                        <span className="block truncate font-medium">{v.deuda.acreedor}</span>
-                        <Senal tono={v.tono}>{v.etiqueta}</Senal>
-                      </span>
-                      <span className="relative text-right">
-                        <span className={`cifra block font-semibold ${v.antes !== v.despues ? TONO[v.tono].texto : ""}`}>{clp(v.despues)}</span>
-                        {v.antes !== v.despues && <span className="cifra block text-[13px] text-tenue line-through">{clp(v.antes)}</span>}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+          <div className="grid gap-6">
+            {/* Deudas: lista seleccionable y detalle de la elegida */}
+            <Tarjeta className="overflow-hidden" aria-labelledby="titulo-deudas">
+              <h2 id="titulo-deudas" className="subtitulo px-5 pt-5 pb-3 sm:px-6">
+                Deudas del informe
+              </h2>
+              <ul className="grid gap-1 px-2 sm:px-3">
+                {vistas.map((v) => {
+                  const activa = v.deuda.id === vista?.deuda.id;
+                  return (
+                    <li key={v.deuda.id}>
+                      <button
+                        type="button"
+                        aria-pressed={activa}
+                        onClick={() => elegirDeuda(v.deuda.id)}
+                        className="relative grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 rounded-2xl px-3 py-3 text-left transition-colors duration-150 hover:bg-hover"
+                      >
+                        {activa && <motion.span layoutId="deuda-activa" transition={RESORTE} className="absolute inset-0 rounded-2xl bg-hundido/70" aria-hidden="true" />}
+                        <span className="relative">
+                          <Avatar texto={v.deuda.acreedor} tono={v.tono} />
+                        </span>
+                        <span className="relative min-w-0">
+                          <span className="block truncate font-medium">{v.deuda.acreedor}</span>
+                          <Senal tono={v.tono}>{v.etiqueta}</Senal>
+                        </span>
+                        <span className="relative text-right">
+                          <span className={`cifra block font-semibold ${v.antes !== v.despues ? TONO[v.tono].texto : ""}`}>{clp(v.despues)}</span>
+                          {v.antes !== v.despues && <span className="cifra block text-[13px] text-tenue line-through">{clp(v.antes)}</span>}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
 
-            {vista && (
-              <div className="mt-3 border-t border-linea px-5 py-5 sm:px-6">
-                <Cambio clave={vista.deuda.id} desplazar={8} className="grid gap-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-sm text-suave">
-                      {TIPO_DEUDA[vista.deuda.tipo]}
-                      {vista.deuda.cobrador ? `, cobra ${vista.deuda.cobrador}` : ""}. Vence el {fecha(vista.deuda.fecha_vencimiento)}.
-                    </p>
-                    {vista.negociable ? <Chip tono="defendida">Se puede negociar</Chip> : <Chip tono={vista.tono}>No se negocia</Chip>}
-                  </div>
-                  {vista.hallazgos.length ? (
-                    <ol className="grid gap-2.5">
-                      {vista.hallazgos.map((h) => (
-                        <li key={h.id} className="grid gap-1.5 rounded-2xl bg-fondo p-4">
-                          <Regla codigo={h.regla} tono={SALIDA[h.salida].tono} className="text-sm font-semibold" />
-                          <p className="text-[15px] leading-relaxed">{h.texto}</p>
-                          <p className="text-xs text-tenue">
-                            {h.articulo.norma}, art. {h.articulo.art}
-                          </p>
-                        </li>
-                      ))}
-                    </ol>
-                  ) : (
-                    <p className="rounded-2xl bg-fondo p-4 text-[15px]">Vigente y con gastos dentro del tope. Se puede negociar una rebaja.</p>
-                  )}
-                  {vista.deuda.fuente && (
-                    <p className="text-xs text-tenue">
-                      Fuente: {vista.deuda.fuente.archivo}
-                      {vista.deuda.fuente.pagina ? `, página ${vista.deuda.fuente.pagina}` : ""}
-                    </p>
-                  )}
-                </Cambio>
-              </div>
-            )}
-          </Tarjeta>
+              {vista && (
+                <div className="mt-3 border-t border-linea px-5 py-5 sm:px-6">
+                  <Cambio clave={vista.deuda.id} desplazar={8} className="grid gap-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-sm text-suave">
+                        {TIPO_DEUDA[vista.deuda.tipo]}
+                        {vista.deuda.cobrador ? `, cobra ${vista.deuda.cobrador}` : ""}. Vence el {fecha(vista.deuda.fecha_vencimiento)}.
+                      </p>
+                      {vista.negociable ? <Chip tono="defendida">Se puede negociar</Chip> : <Chip tono={vista.tono}>No se negocia</Chip>}
+                    </div>
+                    {vista.hallazgos.length ? (
+                      <ol className="grid gap-2.5">
+                        {vista.hallazgos.map((h) => (
+                          <li key={h.id} className="grid gap-1.5 rounded-2xl bg-fondo p-4">
+                            <Regla codigo={h.regla} tono={SALIDA[h.salida].tono} className="text-sm font-semibold" />
+                            <p className="text-[15px] leading-relaxed">{h.texto}</p>
+                            <p className="text-xs text-tenue">
+                              {h.articulo.norma}, art. {h.articulo.art}
+                            </p>
+                          </li>
+                        ))}
+                      </ol>
+                    ) : (
+                      <p className="rounded-2xl bg-fondo p-4 text-[15px]">Vigente y con gastos dentro del tope. Se puede negociar una rebaja.</p>
+                    )}
+                    {vista.deuda.fuente && (
+                      <p className="text-xs text-tenue">
+                        Fuente: {vista.deuda.fuente.archivo}
+                        {vista.deuda.fuente.pagina ? `, página ${vista.deuda.fuente.pagina}` : ""}
+                      </p>
+                    )}
+                  </Cambio>
+                </div>
+              )}
+            </Tarjeta>
+            <DocumentosCaso casoId={id} docs={docs} deudas={datos.deudas} />
+            <LineaDeTiempo eventos={datos.eventos} />
+          </div>
 
           {/* Columna de acción, siempre a la vista */}
           <div className="grid gap-4 lg:sticky lg:top-24">
-            {!acuerdo && negociables.length === 0 && (
+            {/* Deuda posiblemente prescrita: no se negocia, se prepara la demanda (C-2) */}
+            {prescritaElegida && <BorradorDemanda casoId={id} docs={docs} deuda={prescritaElegida.deuda} />}
+
+            {!acuerdo && !prescritaElegida && negociables.length === 0 && (
               <Tarjeta className="grid gap-1 p-5 sm:p-6">
                 <h2 className="subtitulo">No hay deudas para negociar</h2>
                 <p className="text-sm text-suave">Todas son posiblemente prescritas o están en revisión del abogado. No se negocian ni se reconocen.</p>
               </Tarjeta>
             )}
 
-            {!acuerdo && seleccion && (
+            {!acuerdo && seleccion && !prescritaElegida && (
               <Tarjeta as="div" className="p-5 sm:p-6">
                 <form
                   className="grid gap-5"

@@ -12,6 +12,7 @@ import { Norma, PantallaPersona, PersonaCargando } from "@/components/quita";
 import { Medidor, PanelSenal, SenalSemaforo } from "@/components/senal";
 import { Boton, TONO } from "@/components/ui";
 import { accionDe, proximoPaso, semaforoDe, totalProtegido } from "@/lib/quita";
+import { clp } from "@/lib/api";
 
 export default function Semaforo() {
   const { id } = useParams<{ id: string }>();
@@ -30,7 +31,10 @@ export default function Semaforo() {
   const conNumeros = info.luz !== null && pct != null;
   const total = totalProtegido(plan);
   const detalle = desglose(plan);
-  const exceso = plan.opciones.find((o) => o.accion === "reclamar_exceso");
+  // Todos los cobros de más, no solo el primero: juntos suman lo que dice "La ley te protege" (C-6).
+  const excesos = plan.opciones.filter((o) => o.accion === "reclamar_exceso");
+  const sumaExcesos = excesos.reduce((s, o) => s + o.ahorro_estimado_clp, 0);
+  const normasExceso = Array.from(new Map(excesos.flatMap((o) => o.normas).map((n) => [n.norma + n.art, n])).values());
   const paso = proximoPaso(plan);
   const acciones = plan.opciones.length;
   const titular = conNumeros ? info.titular : semaforoDe("sin_datos").titular;
@@ -85,15 +89,31 @@ export default function Semaforo() {
         </Etapa>
       )}
 
-      {/* 4. Hallazgo destacado */}
-      {exceso && (
+      {/* 4. Cobros de más, uno por acreedor */}
+      {excesos.length > 0 && (
         <Etapa revelar={revelar} retraso={t(0.9)} className="flex gap-3 rounded-2xl bg-ilegalbg px-4 py-4 sm:px-5">
           <IconoAlerta className="mt-0.5 h-5 w-5 flex-none text-ilegal" />
-          <div className="grid min-w-0 gap-2">
-            <p className="text-[15px] leading-snug font-semibold text-ilegal">{exceso.titulo}</p>
-            {exceso.normas.length > 0 && (
+          <div className="grid min-w-0 flex-1 gap-3">
+            {excesos.length === 1 ? (
+              <p className="text-[15px] leading-snug font-semibold text-ilegal">{excesos[0].titulo}</p>
+            ) : (
+              <>
+                <p className="text-[15px] leading-snug font-semibold text-ilegal">
+                  Te cobran {clp(sumaExcesos)} de más en {excesos.length} deudas
+                </p>
+                <ul className="grid gap-1.5 text-[15px]">
+                  {excesos.map((o) => (
+                    <li key={o.deuda_id} className="flex items-baseline justify-between gap-4 border-t border-ilegal/15 pt-1.5 first:border-0 first:pt-0">
+                      <span className="min-w-0 truncate text-texto">{o.acreedor}</span>
+                      <span className="cifra font-semibold text-ilegal">{clp(o.ahorro_estimado_clp)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {normasExceso.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
-                {exceso.normas.map((n) => (
+                {normasExceso.map((n) => (
                   <Norma key={n.norma + n.art} {...n} />
                 ))}
               </div>
