@@ -1,101 +1,151 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 640" font-family="'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 880" width="1600" height="880" font-family="'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif">
   <defs>
     <marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M0 0 10 5 0 10Z" fill="#3A4A78"/>
+      <path d="M0 0 10 5 0 10Z" fill="#3D4766"/>
     </marker>
     <style>
-      @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&amp;family=IBM+Plex+Serif:wght@700&amp;display=swap');
-      .caja{fill:#FFFFFF;stroke:#C9CFE0;stroke-width:2}
-      .t{font-family:'IBM Plex Serif',Georgia,serif;font-size:19px;font-weight:700;fill:#0F1B3D}
-      .s{font-size:14px;fill:#5E6A8C}
-      .l{font-size:13px;fill:#3A4A78;font-weight:600}
-      .a{stroke:#3A4A78;stroke-width:2.2;fill:none;marker-end:url(#f)}
-      .ad{stroke:#3A4A78;stroke-width:2.2;fill:none;stroke-dasharray:6 5;marker-end:url(#f)}
+      .caja{fill:#FFFFFF;stroke:#CDD2E6;stroke-width:2}
+      .t{font-size:19px;font-weight:700;fill:#0B1020}
+      .s{font-size:14px;fill:#55607F}
+      .l{font-size:13px;fill:#3D5AFE;font-weight:700}
+      .a{stroke:#3D4766;stroke-width:2.2;fill:none;marker-end:url(#f)}
+      .ad{stroke:#3D4766;stroke-width:2;fill:none;stroke-dasharray:6 5;marker-end:url(#f)}
+      .w{fill:#FFFFFF}
+      .wt{font-size:20px;font-weight:700;fill:#FFFFFF}
+      .ws{font-size:14px;fill:#C9D1F2}
     </style>
   </defs>
-  <rect width="1600" height="640" fill="#F7F6F2"/>
+  <rect width="1600" height="880" fill="#F4F5FB"/>
 
-  <!-- Fila superior -->
-  <rect class="caja" x="550" y="40" width="210" height="110" rx="10"/>
-  <text class="t" x="570" y="80">Croma</text>
-  <text class="s" x="570" y="104">LeyChile y fallos de la</text>
-  <text class="s" x="570" y="124">Corte Suprema (PJUD)</text>
+  <text x="30" y="52" style="font-size:28px;font-weight:700;fill:#0B1020">Quita · arquitectura</text>
+  <text x="30" y="82" style="font-size:16px;fill:#55607F">La IA redacta, la ley decide: ningún monto, plazo ni norma sale de un modelo de lenguaje.</text>
 
-  <rect class="caja" x="1090" y="40" width="210" height="110" rx="10" style="fill:#FFF8EB;stroke:#D97706"/>
-  <text class="t" x="1110" y="80">Cobrador</text>
-  <text class="s" x="1110" y="104">En el demo, un juez</text>
-  <text class="s" x="1110" y="124">con un celular</text>
+  <!-- Banda superior: IA y citas -->
+  <rect class="caja" x="870" y="110" width="290" height="88" rx="10"/>
+  <text class="t" x="890" y="145">Croma</text>
+  <text class="s" x="890" y="169">LeyChile y fallos PJUD: el artículo</text>
+  <text class="s" x="890" y="187">vigente y el rol de cada cita</text>
 
-  <!-- Fila central: el flujo principal -->
-  <rect class="caja" x="30" y="250" width="210" height="110" rx="10"/>
-  <text class="t" x="50" y="290">Documentos</text>
-  <text class="s" x="50" y="314">Informe CMF y capturas</text>
-  <text class="s" x="50" y="334">de cobranza</text>
+  <rect class="caja" x="1220" y="110" width="350" height="88" rx="10"/>
+  <text class="t" x="1240" y="145">Mistral redacta · Inkling revisa</text>
+  <text class="s" x="1240" y="169">Toda cifra en $ debe venir del motor;</text>
+  <text class="s" x="1240" y="187">si no calza, el texto no se muestra</text>
 
-  <rect class="caja" x="290" y="250" width="210" height="110" rx="10"/>
-  <text class="t" x="310" y="290">Mistral OCR</text>
-  <text class="s" x="310" y="314">PDF e imágenes a</text>
-  <text class="s" x="310" y="334">deudas en JSON</text>
+  <!-- Columna 1: lo que trae la persona -->
+  <rect class="caja" x="30" y="230" width="250" height="240" rx="10"/>
+  <text class="t" x="50" y="268">La persona trae</text>
+  <text class="s" x="50" y="298">Informe CMF y DICOM</text>
+  <text class="s" x="50" y="318">(ambos gratis)</text>
+  <text class="s" x="50" y="348">3 preguntas: ingreso,</text>
+  <text class="s" x="50" y="368">cuotas y cobranza</text>
+  <text class="s" x="50" y="398">Mensajes, fotos y links</text>
+  <text class="s" x="50" y="418">de cobranza o avisos</text>
+  <text class="s" x="50" y="448">Notificación de demanda</text>
 
-  <rect x="550" y="232" width="210" height="146" rx="10" fill="#0F1B3D"/>
-  <text class="t" x="570" y="272" style="fill:#FFFFFF">Motor de reglas</text>
-  <text class="s" x="570" y="296" style="fill:#C9CFE0">R01 a R09 con tests</text>
-  <text class="s" x="570" y="316" style="fill:#C9CFE0">Prescripción, tope de</text>
-  <text class="s" x="570" y="336" style="fill:#C9CFE0">gastos, Ley 21.320</text>
-  <text class="s" x="570" y="362" style="fill:#5EE0A8;font-weight:700">Decide lo legal</text>
+  <!-- Columna 2: lectura -->
+  <rect class="caja" x="310" y="230" width="230" height="110" rx="10"/>
+  <text class="t" x="330" y="268">Mistral OCR</text>
+  <text class="s" x="330" y="292">PDF, fotos, WhatsApp y</text>
+  <text class="s" x="330" y="312">notificaciones a JSON</text>
 
-  <rect class="caja" x="830" y="250" width="210" height="110" rx="10"/>
-  <text class="t" x="850" y="290">Agente negociador</text>
-  <text class="s" x="850" y="314">Voz, correo o WhatsApp</text>
-  <text class="s" x="850" y="334">Se identifica como IA</text>
+  <rect class="caja" x="310" y="360" width="230" height="110" rx="10"/>
+  <text class="t" x="330" y="398">Firecrawl</text>
+  <text class="s" x="330" y="422">Lee el link de un aviso</text>
+  <text class="s" x="330" y="442">para el detector</text>
 
-  <rect class="caja" x="1090" y="250" width="210" height="110" rx="10" style="fill:#FFF4F4;stroke:#DC2626"/>
-  <text class="t" x="1110" y="290">Guardia anti-estafa</text>
-  <text class="s" x="1110" y="314">R08: solo paga al</text>
-  <text class="s" x="1110" y="334">acreedor del informe</text>
+  <!-- Columna 3: motor -->
+  <rect x="570" y="230" width="260" height="500" rx="10" fill="#0B1020"/>
+  <text class="wt" x="592" y="270">Motor de reglas</text>
+  <text class="ws" x="592" y="296">R01 a R13 en Python, sin LLM</text>
+  <text class="ws" x="592" y="316">Cada regla cita su artículo</text>
+  <rect x="592" y="336" width="216" height="34" rx="6" fill="#3D5AFE"/>
+  <text x="604" y="358" style="font-size:14px;font-weight:700;fill:#FFFFFF">Decide lo legal · 360 tests</text>
+  <text class="ws" x="592" y="408">· Prescripción y reconocimiento</text>
+  <text class="ws" x="592" y="436">· Gastos de cobranza y</text>
+  <text class="ws" x="604" y="456">Ley 21.320 (horario, frecuencia)</text>
+  <text class="ws" x="592" y="484">· Tasa máxima convencional</text>
+  <text class="ws" x="592" y="512">· Carga financiera y mora</text>
+  <text class="ws" x="592" y="540">· Acuerdos: nunca sobre una</text>
+  <text class="ws" x="604" y="560">deuda posiblemente prescrita</text>
+  <text class="ws" x="592" y="588">· Abogados chantas y pago seguro</text>
+  <text class="ws" x="592" y="616">· Reglas como datos (reglas.yaml)</text>
+  <text class="ws" x="592" y="680">CI en cada push (GitHub Actions)</text>
 
-  <rect class="caja" x="1350" y="250" width="210" height="110" rx="10"/>
-  <text class="t" x="1370" y="290">Payku</text>
-  <text class="s" x="1370" y="314">Transacción, QR</text>
-  <text class="s" x="1370" y="334">y split del pago</text>
+  <!-- Columna 4: lo que recibe la persona -->
+  <rect class="caja" x="870" y="230" width="310" height="110" rx="10"/>
+  <text class="t" x="890" y="266">Prevenir: semáforo y plan</text>
+  <text class="s" x="890" y="290">Carga financiera (R10), mora 1–89</text>
+  <text class="s" x="890" y="310">días (R11), opciones con su norma</text>
+  <text class="s" x="890" y="330">y simulador antes de un crédito</text>
 
-  <!-- Fila inferior -->
-  <rect class="caja" x="550" y="470" width="210" height="110" rx="10"/>
-  <text class="t" x="570" y="510">Mistral Large</text>
-  <text class="s" x="570" y="534">Redacta con las citas</text>
-  <text class="s" x="570" y="554">que trae Croma</text>
+  <rect class="caja" x="870" y="360" width="310" height="110" rx="10"/>
+  <text class="t" x="890" y="396">Alertar a tiempo</text>
+  <text class="s" x="890" y="420">Demanda notificada, 90 días de mora,</text>
+  <text class="s" x="890" y="440">"no reconozcas esta deuda",</text>
+  <text class="s" x="890" y="460">tasa sobre la máxima (R09)</text>
 
-  <rect class="caja" x="830" y="470" width="210" height="110" rx="10"/>
-  <text class="t" x="850" y="510">Documentos PDF</text>
-  <text class="s" x="850" y="534">Demanda, reclamo SERNAC</text>
-  <text class="s" x="850" y="554">y acuerdo</text>
+  <rect class="caja" x="870" y="490" width="310" height="110" rx="10" style="stroke:#C62828"/>
+  <text class="t" x="890" y="526">Detector público</text>
+  <text class="s" x="890" y="550">Abogados chantas (R12), cuentas</text>
+  <text class="s" x="890" y="570">mula (R08) y prompt injection.</text>
+  <text class="s" x="890" y="590">Sin cuenta, con QR</text>
 
-  <rect class="caja" x="1090" y="470" width="210" height="110" rx="10"/>
-  <text class="t" x="1110" y="510">Bandeja del estudio</text>
-  <text class="s" x="1110" y="534">100 casos, plazos y</text>
-  <text class="s" x="1110" y="554">plata defendida</text>
+  <rect class="caja" x="870" y="620" width="310" height="110" rx="10"/>
+  <text class="t" x="890" y="656">Derivar a un abogado</text>
+  <text class="s" x="890" y="680">Solo con consentimiento: deuda</text>
+  <text class="s" x="890" y="700">posiblemente prescrita o demanda,</text>
+  <text class="s" x="890" y="720">con el borrador de demanda listo</text>
 
-  <rect class="caja" x="1350" y="470" width="210" height="110" rx="10" style="fill:#ECF9F3;stroke:#0B8A5F"/>
-  <text class="t" x="1370" y="510">Acreedor y estudio</text>
-  <text class="s" x="1370" y="534">El acreedor recibe directo,</text>
-  <text class="s" x="1370" y="554">el estudio sus honorarios</text>
+  <!-- Columna 5: acción y pago -->
+  <rect class="caja" x="1220" y="230" width="350" height="110" rx="10"/>
+  <text class="t" x="1240" y="266">Repactación</text>
+  <text class="s" x="1240" y="290">Propuesta validada por el motor (R07)</text>
+  <text class="s" x="1240" y="310">por correo, WhatsApp o voz</text>
+  <text class="s" x="1240" y="330">(ElevenLabs, se identifica como IA)</text>
+
+  <rect class="caja" x="1220" y="360" width="350" height="110" rx="10" style="stroke:#C62828"/>
+  <text class="t" x="1240" y="396">Guardia de pago (R08)</text>
+  <text class="s" x="1240" y="420">Solo paga al RUT del acreedor que</text>
+  <text class="s" x="1240" y="440">aparece en el informe de la CMF</text>
+
+  <rect class="caja" x="1220" y="490" width="350" height="110" rx="10" style="stroke:#3D5AFE"/>
+  <text class="t" x="1240" y="526">Payku</text>
+  <text class="s" x="1240" y="550">Cuota directo al acreedor: Quita no</text>
+  <text class="s" x="1240" y="570">toca la plata. Suscripción de</text>
+  <text class="s" x="1240" y="590">$9.990 al mes (diagnóstico gratis)</text>
+
+  <rect class="caja" x="1220" y="620" width="350" height="110" rx="10"/>
+  <text class="t" x="1240" y="656">Abogado verificado</text>
+  <text class="s" x="1240" y="680">Bandeja del estudio: revisa, firma</text>
+  <text class="s" x="1240" y="700">y presenta. Precio fijo, sin cobro</text>
+  <text class="s" x="1240" y="720">por adelantado (pasa R12)</text>
 
   <!-- Flechas -->
-  <path class="a" d="M240 305H286"/>
-  <path class="a" d="M500 305H546"/>
-  <path class="a" d="M760 285H826"/>
-  <path class="a" d="M830 330H764"/>
-  <text class="l" x="770" y="276">techo</text>
-  <text class="l" x="766" y="352">validar</text>
-  <path class="a" d="M1040 305H1086"/>
-  <path class="a" d="M1300 305H1346"/>
-  <path class="a" d="M655 378V466"/>
-  <path class="a" d="M760 525H826"/>
-  <path class="ad" d="M760 120C820 130 880 180 900 246"/>
-  <text class="l" x="888" y="172">cita ley y fallos</text>
-  <path class="a" d="M1010 250C1030 190 1060 160 1094 135" style="marker-start:url(#f)"/>
-  <text class="l" x="1004" y="206" text-anchor="end">negocia</text>
-  <path class="a" d="M1455 360V466"/>
-  <path class="ad" d="M1380 360C1360 410 1330 440 1304 480"/>
-  <text class="l" x="1326" y="418" text-anchor="end">webhook</text>
+  <path class="a" d="M280 285 H306"/>
+  <path class="a" d="M280 415 H306"/>
+  <path class="a" d="M540 285 H566"/>
+  <path class="a" d="M540 415 H566"/>
+  <path class="a" d="M830 285 H866"/>
+  <path class="a" d="M830 415 H866"/>
+  <path class="a" d="M830 545 H866"/>
+  <path class="a" d="M830 675 H866"/>
+  <path class="a" d="M1180 285 H1216"/>
+  <path class="a" d="M1395 340 V356"/>
+  <path class="a" d="M1395 470 V486"/>
+  <path class="a" d="M1180 675 H1216"/>
+  <path class="ad" d="M1015 198 V226"/>
+  <path class="ad" d="M1395 198 V226"/>
+  <text class="l" x="1025" y="218">«¿Por qué?» y citas</text>
+  <text class="l" x="1405" y="218">textos revisados</text>
+
+  <!-- Línea de tiempo -->
+  <rect x="570" y="760" width="1000" height="56" rx="10" fill="#E6E9FF" stroke="#3D5AFE" stroke-width="1.5"/>
+  <text x="592" y="794" style="font-size:15px;fill:#0B1020"><tspan font-weight="700">Línea de tiempo del caso:</tspan> cada regla, alerta, acuerdo, bloqueo y pago queda registrado (webhook de Payku)</text>
+
+  <!-- Qué es real -->
+  <text x="30" y="776" style="font-size:13px;font-weight:700;fill:#0B1020">Real</text>
+  <text x="30" y="796" style="font-size:13px;fill:#55607F">motor y tests, detector en línea,</text>
+  <text x="30" y="814" style="font-size:13px;fill:#55607F">Payku sandbox, OCR, Croma</text>
+  <text x="30" y="840" style="font-size:13px;font-weight:700;fill:#0B1020">Simulado</text>
+  <text x="30" y="860" style="font-size:13px;fill:#55607F">caso de la demo, red de abogados, aceptación del acreedor</text>
 </svg>

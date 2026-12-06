@@ -1,55 +1,62 @@
 # Quita
 
-Marca: [docs/marca.md](docs/marca.md). Antes se llamaba Defensor.
+**La ley, de tu lado.** Quita avisa antes de que el agua llegue al cuello. La persona sube su informe "Conoce tu Deuda" de la CMF y su DICOM (ambos gratis) y responde tres preguntas. Quita le muestra un semáforo de su carga financiera, detecta cobros sobre el tope legal e intereses sobre la tasa máxima, le arma un plan de opciones con la norma de cada una y propone una repactación antes de los 90 días de mora. Si el caso ya llegó a demanda o hay una deuda posiblemente prescrita, la deriva, con su consentimiento, a un abogado verificado con el borrador de demanda listo.
 
-**La ley, de tu lado.** Quita avisa antes de que el agua llegue al cuello. La persona sube su informe "Conoce tu Deuda" de la CMF y su DICOM (ambos gratis) y responde tres preguntas: Quita le muestra un semáforo de su carga financiera, detecta intereses sobre la tasa máxima y cobros ilegales, le arma un plan de opciones y negocia una repactación antes de los 90 días de mora. Si el caso ya llegó a demanda o hay una deuda posiblemente prescrita, lo deriva a un abogado verificado con el borrador de demanda listo. Detalle en [docs/embudo.md](docs/embudo.md).
+Proyecto para Hack Infra Futuro 2026, track Fintech y Dinero (Payku). Antes se llamaba Defensor ([marca](docs/marca.md)).
 
-Proyecto para Hack Infra Futuro 2026, track Fintech y Dinero (Payku).
+- **Detector público, sin cuenta:** https://quita-api-7ier.onrender.com/detector (pega un mensaje de cobranza o un aviso de "te borramos de DICOM")
+- **API:** https://quita-api-7ier.onrender.com/api/salud
 
 ## Por qué
 
-- 4.011.868 personas morosas en Chile (25,2% de los adultos), deuda morosa promedio de $2,51 millones (USS-Equifax, T1 2026).
-- Los cobradores ya usan agentes de IA: solo Toku conversa con 150.000 deudores al día ([descubre.vc, oct 2026](https://www.descubre.vc/noticia/toku-integra-agentes-de-ia-para-alcanzar-un-mill-n-de-interacciones-diarias-2026-10-12)). El deudor sigue solo.
-- Las cortes ya están frenando cobranzas abusivas caso a caso (Corte de Santiago contra CMR Falabella, [Rol 4.882-2026](https://www.pjud.cl/prensa-y-comunicaciones/noticias-del-poder-judicial/147263)). Quita le entrega al abogado lo necesario para alegarlo a tiempo.
-- La renegociación gratuita de la Superir exige más de 80 UF; el moroso promedio debe ~63 UF.
+- 4.011.868 personas morosas en Chile (25,2% de los adultos), con deuda morosa promedio de $2,51 millones ([USS-Equifax, T1 2026](https://assets.equifax.com/marketing/chile/assets/informe_deuda_morosa_primer_trimestre_2026.pdf)).
+- 1 de cada 7 deudores destina más de la mitad de su ingreso a pagar deudas ([CMF, Informe de Endeudamiento 2025](https://www.cmfchile.cl/portal/prensa/625/w4-article-102984.html), datos a junio 2025).
+- Los cobradores ya usan agentes de IA: solo Toku conversa con 150.000 deudores al día ([descubre.vc, oct 2026](https://www.descubre.vc/noticia/toku-integra-agentes-de-ia-para-alcanzar-un-mill-n-de-interacciones-diarias-2026-10-12)). El deudor sigue solo, y cuando busca ayuda se topa con quienes prometen "borrarlo de DICOM" por adelantado.
+- La renegociación gratuita de la Superir exige más de 80 UF; el moroso promedio debe unas 63 UF.
 
 ## Qué hace
 
-1. **Bandeja del estudio:** todos los casos con sus deudas posiblemente prescritas, interrupciones por reconocimiento (un WhatsApp basta), plazos por vencer, cobros ilegales y plata en juego.
-2. **Lee el informe CMF** y las capturas de cobranza (Mistral OCR).
-3. **Aplica reglas deterministas R01–R09** (Python, sin LLM, con tests): prescripción del pagaré y de la acción civil, interrupción, tope y plazo de los gastos de cobranza, frecuencia y horario de la Ley 21.320, interés sobre la tasa máxima convencional, guardia anti-estafa del pago.
-4. **Borrador de demanda de prescripción** con la ley vigente y fallos de la Corte Suprema traídos por Croma, cada uno con su rol, fecha de consulta y enlace. El LLM no escribe citas. Lo revisa y firma el abogado. También reclamo SERNAC y carta opcional.
-5. **Acuerdo y pago** para las deudas exigibles: la oferta pasa por el motor (nunca sobre una deuda posiblemente prescrita) y se paga por Payku con split entre el acreedor y los honorarios del estudio. La negociación puede ir por correo, WhatsApp o voz (ElevenLabs, opcional).
+| Etapa | Situación | Qué hace Quita | Reglas |
+| --- | --- | --- | --- |
+| 1. Prevenir | Al día pero apretado, o mora de 1 a 89 días | Semáforo de carga financiera, plan de opciones con su norma y botón "¿Por qué?" con el artículo vigente, simulador antes de pedir un crédito, propuesta de repactación validada por el motor | R10, R11, R09, R07 |
+| 2. Alertar y proteger | Cobranza extrajudicial | Alertas con fecha y norma (90 días de mora, cobranza fuera de horario, "no reconozcas esta deuda"), reclamo SERNAC, detector de abogados chantas, cuentas mula y prompt injection | R02–R05, R08, R12 |
+| 3. Derivar | Demandado, o deuda posiblemente prescrita | Con el consentimiento de la persona, el caso pasa a un abogado verificado con diagnóstico, borrador de demanda de prescripción y citas de Croma. El abogado lo ve en la bandeja del estudio, lo revisa, lo firma y lo presenta | R01, R01b, R06, R13 |
 
-Nunca dice "prescrita": dice "posiblemente prescrita", porque solo un tribunal la declara. Nunca negocia ni reconoce una deuda posiblemente prescrita.
+- **El motor decide, la IA redacta.** Todo monto, plazo y norma sale del motor de reglas (Python, sin LLM, con tests). Mistral redacta e Inkling revisa: si un texto trae una cifra o una norma que el motor no calculó, no se muestra.
+- **Nunca dice "prescrita":** dice "posiblemente prescrita", porque solo un tribunal la declara. Nunca negocia ni reconoce una deuda posiblemente prescrita.
+- **Pago seguro:** la cuota se paga por Payku directo al acreedor que aparece en el informe de la CMF (R08). Quita no custodia plata.
+- **Sin promesas chantas:** Quita negocia "solo lo que corresponde por ley"; nunca promete borrar deudas ni DICOM.
 
-**Para quién:** personas con deudas que empiezan a complicarse y todavía no llegan a la demanda. Diagnóstico gratis; suscripción de $9.990 al mes por Payku. Los abogados verificados no pagan por recibir casos. Además, Quita marca las promesas típicas de "abogados chantas" (borrar DICOM, cobro por adelantado).
+## Modelo de negocio
 
-Antes de cada pago, una guardia anti-estafa con reglas fijas solo permite pagar al acreedor o cobrador que aparece en el informe de la CMF.
+Diagnóstico y detector gratis. **Suscripción de $9.990 al mes por Payku** para el plan, las alertas, la negociación y los reclamos. Un solo cobro ilegal detectado suele valer más que la suscripción. Canal siguiente: empleadores y cajas que la pagan por sus trabajadores. Los abogados verificados no pagan por recibir casos, así no hay incentivo a derivar mal. Antes de cobrar, Quita se inscribe en el Registro de Prestadores de Servicios Financieros de la CMF (Ley 21.521, NCG 502). Detalle en [docs/embudo.md](docs/embudo.md).
 
-## Qué es real en el demo
+## Qué es real y qué es simulado
 
 | Parte | Estado | Detalle |
 | --- | --- | --- |
-| Informe CMF | Real | PDF de un integrante |
-| Motor de reglas | Real | R01–R09 en Python, más de 50 tests (`make test`, CI en cada push) |
-| Mistral OCR y Mistral Large | Por confirmar a las 04:00 | API en vivo |
-| Croma (ley y fallos) | Por confirmar a las 04:00 | API en vivo |
-| Bandeja del estudio | Simulado | 1 caso real y 99 sintéticos generados por API, declarados como tales |
-| Payku | Sandbox | `des.payku.cl`, tarjeta de prueba |
-| Voz (ElevenLabs + Twilio) | Opcional | Canal secundario; si se muestra, el cobrador es un juez |
-| UF | Supuesto | Fija en $39.700 |
-| Respaldo | Grabado | Video por integración; se declara como grabado si se usa |
+| Motor de reglas | Real | R01–R13 como datos (`backend/app/reglas/reglas.yaml`), 360 tests (`make test`), CI en cada push |
+| Detector | Real, en línea | [quita-api-7ier.onrender.com/detector](https://quita-api-7ier.onrender.com/detector) |
+| Mistral OCR, Mistral Large, Croma, Inkling | Real, con API | Requieren claves en `backend/.env`; sin claves, el motor sigue funcionando y los textos quedan fijos |
+| ElevenLabs (voz) | Real, opcional | Canal secundario; en la demo, el cobrador es un integrante o un juez |
+| Payku | Sandbox | Cuota y suscripción de $9.990 en `des.payku.cl` con tarjeta de prueba |
+| Caso de la demo | Simulado | Informes de ejemplo; se dice al empezar |
+| Bandeja del estudio | Simulado | 1 caso de la demo y 99 sintéticos generados por API |
+| Red de abogados verificados | Simulada | `config/abogados.json`; no hay alianzas firmadas |
+| Aceptación del acreedor | Simulada | La propuesta es real; la respuesta del acreedor no |
 
 ## Cómo correrlo
 
 ```bash
-make setup   # una vez
-make api     # API en http://localhost:8000 (modo demo)
-make front   # en otra terminal: abrir http://localhost:3001/diseno/
+make setup        # una vez
+make api          # API en http://localhost:8000 (modo demo)
+make front-next   # en otra terminal: front en http://localhost:3000
+make test         # tests del backend
 ```
 
-La bandeja se llena sola con el caso de la demo y 99 casos sintéticos. Cada pantalla muestra arriba si usa la **API en vivo** o **datos de ejemplo**; con `?api=off` funciona sin backend (plan B).
+`frontend/.env.local` necesita `BACKEND_URL=http://localhost:8000`. Contra el backend desplegado: `make humo URL=https://quita-api-7ier.onrender.com KEY=<API_KEY>` prueba el recorrido completo, y `make reiniciar-demo` deja la demo limpia antes de cada mesa.
+
+La carpeta `diseno/` tiene los prototipos de la primera versión (cuando el producto se llamaba Defensor); el front actual es `frontend/`.
 
 ## Arquitectura
 
@@ -57,32 +64,32 @@ La bandeja se llena sola con el caso de la demo y 99 casos sintéticos. Cada pan
 
 ```mermaid
 flowchart LR
-  U[Informe CMF y capturas] --> O[Mistral OCR]
-  O --> R[Motor de reglas R01-R09]
-  R --> B[Bandeja del estudio]
-  C[Croma: ley y fallos] --> L
-  R --> L[Mistral Large: borrador de demanda y reclamo SERNAC]
-  R --> N[Negociación: correo, WhatsApp o voz]
-  N -->|validar_oferta / registrar_acuerdo| R
-  N --> G[Guardia anti-estafa R08]
-  G --> P[Payku: split acreedor + estudio]
-  R & N & G & P --> E[Línea de tiempo de eventos]
+  U[Informe CMF, DICOM, 3 preguntas, mensajes] --> O[Mistral OCR y Firecrawl]
+  O --> R[Motor de reglas R01-R13]
+  R --> P1[Prevenir: semáforo y plan]
+  R --> P2[Alertar a tiempo]
+  R --> P3[Detector: chantas, mulas, prompt injection]
+  R --> P4[Derivar a un abogado]
+  C[Croma: ley y fallos] -.-> P1
+  L[Mistral redacta, Inkling revisa] -.-> N
+  P1 --> N[Repactación: correo, WhatsApp o voz]
+  N -->|validar_oferta| R
+  N --> G[Guardia de pago R08]
+  G --> PK[Payku: cuota al acreedor y suscripción]
+  P4 --> A[Abogado verificado: bandeja y borrador de demanda]
+  R & N & G & PK --> E[Línea de tiempo del caso]
 ```
 
 ## Documentación
 
-- [Decisiones de Renato: API y motor de reglas](docs/decisiones-renato.md) (leer primero antes de tocar `backend/`)
-- [El embudo completo: cliente ideal, etapas, datos y precio](docs/embudo.md)
-- [Dossier: problema, crítica, mercado y negocio](docs/dossier.md)
-- [Demo y pitch](docs/demo-y-pitch.md)
-- [Arquitectura](docs/arquitectura.md)
-- [Especificación técnica: contrato, reglas, voz](docs/especificacion-tecnica.md)
-- [Validación propia durante la hackathon](docs/validacion.md)
-- [Alianzas posibles](docs/alianzas.md)
-- [Entrevista a un abogado](docs/transcripciones/abogado-2026-12-05.md) y [consulta a una jueza](docs/transcripciones/jueza-2026-12-05.md)
+- [El embudo: cliente ideal, etapas, datos y precio](docs/embudo.md)
+- [Demo y pitch](docs/demo-y-pitch.md), con las respuestas preparadas
+- [Arquitectura](docs/arquitectura.md) y [especificación técnica](docs/especificacion-tecnica.md)
+- [Decisiones de Renato: API y motor de reglas](docs/decisiones-renato.md) y [decisiones de Camilo: front](docs/decisiones-camilo.md)
+- [Validación](docs/validacion.md): entrevistas a un [abogado](docs/transcripciones/abogado-2026-12-05.md) y a una [jueza](docs/transcripciones/jueza-2026-12-05.md)
 - [Plantillas de documentos](plantillas/README.md)
-- [Prototipo navegable](diseno/index.html)
-- [Plan de acción por persona](docs/plan-de-accion.md) (versión visual: [docs/plan/index.html](docs/plan/index.html))
+- [Plan de acción por persona](docs/plan-de-accion.md)
+- Contexto anterior al giro al embudo temprano (modelo B2B para estudios, $15.000 por caso): [dossier](docs/dossier.md) y [alianzas](docs/alianzas.md)
 
 ## Equipo
 
