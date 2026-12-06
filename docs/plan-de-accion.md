@@ -42,7 +42,7 @@ Del organizador (docs/transcripciones/organizador-2026-12-05.md): evaluación el
 
 ## Tareas nuevas (evaluación del sáb 22:00)
 
-Salen de [evaluacion-2026-12-05.md](evaluacion-2026-12-05.md) y de [apis-creativas.md](apis-creativas.md) (Inkling, Voxtral y Croma). Lo más urgente sigue siendo la etapa 1 (Renato 22:00, Andy 22:00, Camilo 23:30): sin eso, la demo no calza con el pitch.
+Salen de [evaluacion-2026-12-05.md](evaluacion-2026-12-05.md) y de [apis-creativas.md](apis-creativas.md) (Inkling, Voxtral, Croma y Firecrawl). Lo más urgente sigue siendo la etapa 1 (Renato 22:00, Andy 22:00, Camilo 23:30): sin eso, la demo no calza con el pitch.
 
 | Quién | Hora | Tarea | Detalle | Necesita | Entrega |
 | --- | --- | --- | --- | --- | --- |
@@ -64,6 +64,9 @@ Salen de [evaluacion-2026-12-05.md](evaluacion-2026-12-05.md) y de [apis-creativ
 | Andy | 01:30–02:00 | Demo sin internet | Caché en disco de las citas de Croma y de la redacción de Mistral para el caso de la demo, y prueba con el wifi apagado: si la red del evento falla, la demo igual corre. |  |  |
 | Andy | 06:15–07:15 | Inkling: historial de WhatsApp con el cobrador | Inkling lee el chat exportado completo (contexto de 1M tokens) y saca cada contacto (fecha, hora, canal, quién) al formato contactos; el motor cuenta con R04 y R05 lo que pasa la Ley 21.320. Chat sintético de 3 meses en backend/fixtures. |  |  |
 | Andy | 07:30–08:00 | Respuestas técnicas y video de la llamada | Tres respuestas de 20 s para la mesa: por qué no alucina (las reglas deciden, Croma cita), qué pasa si el cobrador miente o presiona, y cómo se protege el pago. Grabar la llamada de voz como respaldo. |  | Video a Valentin |
+| Andy | 00:15–01:00 | Firecrawl: detector de links | El detector acepta un link además del texto o la foto: Firecrawl lee la página y la guardia corre R12 y R08 sobre ese texto, mostrando la frase exacta que gatilla la alerta. Pública y con límite por IP, como /api/guardia/revisar. Detalle en docs/apis-creativas.md. | Clave de Firecrawl (Valentin) | Aviso a Camilo y a Valentin (lámina 8) |
+| Andy | 01:00–01:30 | Firecrawl: tasa máxima de diciembre | Script que lee la tasa máxima convencional vigente en la web de la CMF y agrega diciembre a config/tmc.json con la URL y la fecha. Se corre una vez y se commitea; la demo no depende de la red. | Visto bueno de Renato |  |
+| Andy | 03:30–04:00 | Firecrawl: canal oficial del acreedor (opcional) | /extract sobre la web del acreedor para mostrar junto a la propuesta dónde enviarla (correo o formulario), con su fuente. |  |  |
 | Valentin | 04:30–05:00 | QR y cifras propias en el deck | Poner en la lámina 8 el QR de la página de Andy y en la lámina 2 o 3 el número propio (encuesta o contador de Renato). Sumar a la lámina 6 "Inkling revisa" cuando Andy lo integre. | URL del QR de Andy, agregado de Renato | Deck final |
 | Camilo | 23:30–01:00 | Pantallas de la etapa 1 contra la API real | 3 preguntas → `POST /api/plan` (caso_id, ingreso_mensual_clp, cuotas_mensuales_clp, lo_llaman) → semáforo y opciones; la opción repactar trae cuota_max_clp para `POST /api/casos/{id}/propuesta-repactacion`. | Wireframes de Valentin |  |
 | Todos | 04:00–04:30 | Demo con el recorrido único | Correr los 5 pasos de docs/evaluacion-2026-12-05.md en la URL desplegada, con cronómetro (75 s). |  |  |
