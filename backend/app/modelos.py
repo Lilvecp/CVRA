@@ -37,6 +37,9 @@ TipoEvento = Literal[
     "pago_confirmado",
     "pago_error",
     "webhook_recibido",
+    "suscripcion_creada",
+    "suscripcion_confirmada",
+    "suscripcion_error",
 ]
 Actor = Literal["sistema", "agente_llm", "agente_voz", "usuario"]
 
@@ -125,6 +128,24 @@ class Usuario(BaseModel):
     nombre: str | None = None
 
 
+EstadoSuscripcion = Literal["pending", "active", "cancelled"]
+
+
+class Suscripcion(BaseModel):
+    """Suscripción mensual de Quita de la persona, cobrada con Payku (docs/embudo.md, C23)."""
+
+    payku_id: str | None = None
+    payku_cliente: str | None = None
+    estado: EstadoSuscripcion = "pending"
+    monto_clp: int
+    email: str
+    url_registro: str | None = Field(default=None, description="Donde la persona inscribe su tarjeta en Payku.")
+
+
+class SuscripcionIn(BaseModel):
+    email: str = Field(max_length=50, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
 class Caso(BaseModel):
     id: str
     usuario: Usuario
@@ -137,6 +158,7 @@ class Caso(BaseModel):
     eventos: list[str] = []
     plata_defendida_clp: int = 0
     simulado: bool = Field(default=False, description="Caso sintético de la bandeja; se declara en el demo.")
+    suscripcion: Suscripcion | None = None
 
 
 # --- Acuerdo y pago ----------------------------------------------------------

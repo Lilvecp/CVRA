@@ -197,6 +197,26 @@ export default function CasoPage() {
 
         {/* Siguiente paso, siempre a la vista */}
         <div className="grid gap-4 lg:sticky lg:top-24">
+          <Tarjeta as="div" className="flex items-center justify-between gap-4 p-5">
+            <div>
+              <p className="font-medium">Suscripción Quita</p>
+              <p className="text-sm text-suave">
+                {caso.suscripcion?.estado === "active"
+                  ? `Activa · ${clp(caso.suscripcion.monto_clp)} al mes`
+                  : caso.suscripcion?.estado === "pending"
+                    ? "Falta inscribir la tarjeta"
+                    : `${clp(caso.suscripcion?.monto_clp ?? 9990)} al mes · diagnóstico gratis`}
+              </p>
+            </div>
+            {caso.suscripcion?.estado === "active" ? (
+              <Senal tono="defendida">Activa</Senal>
+            ) : (
+              <Boton variante="secundario" href={`/casos/${id}/suscripcion`}>
+                {caso.suscripcion?.estado === "pending" ? "Continuar" : "Suscribirme"}
+              </Boton>
+            )}
+          </Tarjeta>
+
           {!acuerdo && negociables.length === 0 && (
             <Tarjeta className="p-6">
               <p className="font-medium">No hay deudas negociables</p>

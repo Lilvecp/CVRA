@@ -36,10 +36,12 @@ Las marcadas con ⚠ están pendientes de confirmar.
 | C13 | Si Payku falla al crear el cobro, la API responde **502** y deja un evento `pago_error` | El front distingue "Payku caído" de un error nuestro (400/422) |
 | C14 | Monto enviado a Payku = `split.total_clp` (cuota + honorarios); medio de pago Webpay (`payment: 1`) | Probado el 5 dic: $620.000 con la VISA de prueba → `success` y caso `pagado` |
 | C15 | Variables: `PAYKU_BASE_URL`, `PAYKU_TOKEN_PUBLICO`, `PAYKU_TOKEN_PRIVADO`, `PAYKU_URL_PUBLICA`, `PAYKU_URL_RETORNO`, `PAYKU_EMAIL_PAGADOR`. `make api` carga `backend/.env` si existe | Los tokens nunca van al repo |
+| C23 | Suscripción de Quita: **$9.990 al mes** (embudo.md). El plan de monto fijo se crea **a mano en el panel de Payku** (la API solo crea planes de consumo) y su id va en `PAYKU_PLAN_ID`. Por API: `POST /api/suclient` (idempotente por email, probado el 5 dic) → `POST /api/sususcription` → la persona inscribe su tarjeta en `url` → activa solo si `GET /api/sususcription/{id}` dice `active`. Guardado en `Caso.suscripcion`. Sin `PAYKU_PLAN_ID` queda simulada y se confirma solo con `MODO_DEMO=1`. Pantalla `/casos/[id]/suscripcion` | Mismo criterio que el pago (C08, D52, D64): nunca se confía en el webhook. `SUSCRIPCION_MONTO_CLP` (9990) solo se muestra: tiene que coincidir con el plan |
 | C11 | ⚠ El split es entre el acreedor y los honorarios del estudio, con comisión de Defensor en $0 | D33 y demo-y-pitch.md. Alinear con Valentin la animación de la pantalla 5 |
 
 ## Pendiente de mi parte
 
+- Plan "Quita mensual" (`QUITA-MENSUAL`, $9.990/mes) creado el 5 dic en la cuenta sandbox nueva (Suscripciones → Planes). Probado de punta a punta con la VISA de prueba: `active`. El panel **no acepta URLs locales** (`localhost`, IP con puerto), así que las URLs de retorno y de notificación del plan son de relleno (`https://quita.example.com/...`): cambiarlas a Vercel y al backend público al desplegar. Mientras tanto el front consulta el estado cada 3 s.
 - Marketplace (split real) en sandbox, o el plan B con payout.
 - Pantalla de la llamada (voz de Andy) y subir documentos (OCR).
 - Desplegar en Vercel con `BACKEND_URL` público.

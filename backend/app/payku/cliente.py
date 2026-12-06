@@ -101,3 +101,49 @@ class Payku:
     def obtener_transaccion(self, transaccion_id: str) -> dict:
         """GET /api/transaction/{id}. Es la única fuente de verdad del estado del pago (C08)."""
         return self._llamar("GET", f"/transaction/{transaccion_id}")
+
+    # --- Suscripción (C23) ---------------------------------------------------
+
+    def crear_cliente(self, *, email: str, nombre: str, telefono: str, rut: str | None = None) -> dict:
+        """POST /api/suclient. Idempotente por email: repetirlo devuelve el mismo `cl…` (probado el 5 dic)."""
+        cuerpo = {"email": email[:50], "name": nombre[:80], "phone": telefono[:20]}
+        if rut:
+            cuerpo["rut"] = rut[:12]
+        r = self._llamar("POST", "/suclient", cuerpo, firmado=True)
+        if not r.get("id"):
+            raise PaykuError(f"Respuesta inesperada al crear el cliente: {r}")
+        return r
+
+    def crear_suscripcion(self, *, plan: str, cliente: str) -> dict:
+        """POST /api/sususcription. Devuelve {"id": "su…", "url": "...", "status": "register"}."""
+        r = self._llamar("POST", "/sususcription", {"plan": plan, "client": cliente}, firmado=True)
+        if not r.get("id") or not r.get("url"):
+            raise PaykuError(f"Respuesta inesperada al crear la suscripción: {r}")
+        return r
+
+    def obtener_suscripcion(self, suscripcion_id: str) -> dict:
+        """GET /api/sususcription/{id}. Única fuente de verdad del estado de la suscripción."""
+        return self._llamar("GET", f"/sususcription/{suscripcion_id}", firmado=True)
+
+
+EstadoSuscripcion = Literal["pending", "active", "cancelled"]
+
+# Estados de Payku: register | active | finish | delete | cancel | suspended.
+_ESTADOS_SUSCRIPCION: dict[str, EstadoSuscripcion] = {
+    "register": "pending",
+    "active": "active",
+    "finish": "cancelled",
+    "delete": "cancelled",
+    "cancel": "cancelled",
+    "suspended": "cancelled",
+}
+
+
+def estado_suscripcion(status_payku: str | None) -> EstadoSuscripcion:
+    """Desconocido → pending (nunca se da por activa)."""
+    return _ESTADOS_SUSCRIPCION.get((status_payku or "").lower(), "pending")
+
+
+def plan_suscripcion() -> str | None:
+    """Id del plan de monto fijo creado en el panel de Payku (la API no crea planes de monto fijo)."""
+    return os.getenv("PAYKU_PLAN_ID") or None

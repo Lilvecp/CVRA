@@ -70,6 +70,15 @@ export interface Evento {
   payload: Record<string, unknown>;
 }
 
+export interface Suscripcion {
+  payku_id: string | null;
+  payku_cliente: string | null;
+  estado: "pending" | "active" | "cancelled";
+  monto_clp: number;
+  email: string;
+  url_registro: string | null;
+}
+
 export interface Caso {
   id: string;
   usuario: { rut: string; telefono: string; nombre: string | null };
@@ -77,6 +86,7 @@ export interface Caso {
   techo_clp: number | null;
   plata_defendida_clp: number;
   simulado: boolean;
+  suscripcion: Suscripcion | null;
 }
 
 export interface CasoCompleto {

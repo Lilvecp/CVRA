@@ -31,6 +31,7 @@ Las reglas necesitaban datos que el contrato original no tenía. Ya están en la
 | D14 | `Hallazgo.salida` (`posiblemente_prescrita`, `requiere_revision`, `gastos_excesivos`, `gastos_improcedentes`, `infraccion_cobranza`) | El front pinta la tarjeta sin tener que interpretar el id de la regla |
 | D15 | `Caso.techo_clp`, `Caso.acuerdos[]`, `Caso.pagos[]` y estado `nuevo` | El techo es el mandato del usuario; `nuevo` es antes del diagnóstico |
 | D16 | Eventos nuevos: `caso_creado` y `oferta_validada` | Que la línea de tiempo muestre todo el recorrido |
+| D67 | *Agregado por Camilo el 5 dic*: `Caso.suscripcion` (`payku_id`, `payku_cliente`, `estado` pending/active/cancelled, `monto_clp`, `email`, `url_registro`) y eventos `suscripcion_creada`, `suscripcion_confirmada`, `suscripcion_error` | Suscripción de $9.990 al mes del pivote B2C (embudo.md). Detalle en decisiones-camilo.md (C23) |
 | D38 | `Deuda.operacion` (número de operación del informe) | Las plantillas de carta, demanda y reclamo lo usan |
 | D39 | `Deuda.tasa_interes_anual_pct`, `tasa_moratoria_anual_pct`, `fecha_pacto`, `intereses_cobrados_clp` y salida `intereses_excesivos` | R09. **Andy debe sacarlos del contrato o la liquidación si aparecen**; si faltan, R09 no se evalúa |
 

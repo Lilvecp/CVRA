@@ -23,6 +23,8 @@ from app.modelos import (
     PlazoPorVencer,
     ResumenCaso,
     Split,
+    Suscripcion,
+    SuscripcionIn,
     Validacion,
 )
 from app.payku import cliente as payku
@@ -37,6 +39,9 @@ HONORARIOS_ESTUDIO_PCT = float(os.getenv("HONORARIOS_ESTUDIO_PCT", "0"))
 PAYKU_URL_PUBLICA = os.getenv("PAYKU_URL_PUBLICA", "http://localhost:8000").rstrip("/")
 PAYKU_URL_RETORNO = os.getenv("PAYKU_URL_RETORNO", "http://localhost:3000")
 PAYKU_EMAIL_PAGADOR = os.getenv("PAYKU_EMAIL_PAGADOR", "pagos@defensor.example")
+# Suscripción mensual de Quita (docs/embudo.md). El monto real lo fija el plan en el panel de Payku;
+# este valor solo se muestra y debe coincidir con el plan (C23).
+SUSCRIPCION_MONTO_CLP = int(os.getenv("SUSCRIPCION_MONTO_CLP", "9990"))
 
 
 class Rechazado(Exception):
@@ -303,6 +308,90 @@ def verificar_pago(s: Store, caso: Caso, pago_id: str, trace_id: str) -> Pago:
     if tx_id is None:
         return s.pagos[pago_id]
     return aplicar_estado_payku(s, caso, pago_id, consultar_payku(tx_id), trace_id)
+
+
+# --- Suscripción de Quita (C23) ----------------------------------------------
+# Mismas tres fases que el pago (D64): preparar con candado → Payku sin candado → registrar con candado.
+
+
+def preparar_suscripcion(s: Store, caso: Caso, datos: SuscripcionIn) -> dict | None:
+    """Fase 1 (con candado). Devuelve los datos para Payku, o None si es simulada (sin plan o sin tokens)."""
+    if caso.suscripcion and caso.suscripcion.estado == "active":
+        raise Invalido(f"El caso {caso.id} ya tiene la suscripción activa.")
+    plan = payku.plan_suscripcion()
+    if not (payku.configurado() and plan):
+        return None
+    return dict(
+        plan=plan,
+        email=datos.email,
+        nombre=caso.usuario.nombre or "Persona Quita",
+        telefono=caso.usuario.telefono,
+        rut=caso.usuario.rut,
+    )
+
+
+def pedir_suscripcion_payku(params: dict) -> dict:
+    """Fase 2 (sin candado): cliente (idempotente por email) y suscripción en Payku."""
+    try:
+        p = payku.Payku()
+        cliente = p.crear_cliente(email=params["email"], nombre=params["nombre"], telefono=params["telefono"], rut=params["rut"])
+        sus = p.crear_suscripcion(plan=params["plan"], cliente=cliente["id"])
+    except payku.PaykuError as e:
+        raise ErrorPasarela(str(e)) from e
+    return {"cliente": cliente["id"], "id": sus["id"], "url": sus["url"]}
+
+
+def registrar_suscripcion(
+    s: Store, caso: Caso, datos: SuscripcionIn, resp: dict | None, error: str | None, trace_id: str
+) -> Suscripcion:
+    """Fase 3 (con candado). Sin Payku queda simulada y pendiente: se confirma con MODO_DEMO (D52)."""
+    if error is not None:
+        s.evento(caso, "suscripcion_error", "sistema", trace_id, {"error": error})
+        raise ErrorPasarela(error)
+    if resp:
+        sus = Suscripcion(
+            payku_id=resp["id"], payku_cliente=resp["cliente"], monto_clp=SUSCRIPCION_MONTO_CLP,
+            email=datos.email, url_registro=resp["url"],
+        )
+    else:
+        sus = Suscripcion(payku_id=f"mock_sus_{caso.id}", monto_clp=SUSCRIPCION_MONTO_CLP, email=datos.email)
+    caso.suscripcion = sus
+    s.evento(caso, "suscripcion_creada", "usuario", trace_id,
+             {"payku_id": sus.payku_id, "monto_clp": sus.monto_clp, "simulada": resp is None})
+    return sus
+
+
+def confirmar_suscripcion(s: Store, caso: Caso, estado: str, trace_id: str) -> Suscripcion:
+    if caso.suscripcion is None:
+        raise Invalido(f"El caso {caso.id} no tiene suscripción.")
+    sus = caso.suscripcion
+    if sus.estado != estado:
+        sus.estado = estado  # type: ignore[assignment]
+        s.evento(caso, "suscripcion_confirmada", "sistema", trace_id, {"payku_id": sus.payku_id, "estado": estado})
+    return sus
+
+
+def suscripcion_pendiente(caso: Caso) -> str | None:
+    """Fase 1 (con candado): id de Payku a consultar, o None si no hay, es simulada o ya cerró."""
+    sus = caso.suscripcion
+    if sus is None:
+        raise Invalido(f"El caso {caso.id} no tiene suscripción.")
+    if sus.estado == "cancelled" or not sus.payku_id or sus.payku_id.startswith("mock_"):
+        return None
+    return sus.payku_id
+
+
+def consultar_suscripcion_payku(suscripcion_id: str) -> str:
+    """Fase 2 (sin candado): estado real en Payku. Nunca se confía en el cuerpo del webhook (C08)."""
+    try:
+        r = payku.Payku().obtener_suscripcion(suscripcion_id)
+    except payku.PaykuError as e:
+        raise ErrorPasarela(str(e)) from e
+    return payku.estado_suscripcion(r.get("status"))
+
+
+def caso_de_suscripcion(s: Store, suscripcion_id: str) -> Caso | None:
+    return next((c for c in s.casos.values() if c.suscripcion and c.suscripcion.payku_id == suscripcion_id), None)
 
 
 def completo(s: Store, caso: Caso) -> CasoCompleto:
