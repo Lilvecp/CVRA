@@ -6,12 +6,13 @@
  * El azul es lo que está vivo: el núcleo mientras hay llamada, las ondas cuando Quita habla, el arco
  * cuando conecta y el rótulo de quien tiene la palabra. Sin brillos, sin halos, sin sombras de color.
  *
- *   <Orbe estado nivel acuerdo? reducir?>
+ *   <Orbe estado nivel acuerdo? reducir? compacto?>
  *     estado: "lista" | "conectando" | "escuchando" | "hablando" | "terminada" | "error"
  *     nivel:  MotionValue 0..1 con el volumen de la voz (real o simulada). Lo escribe la página
  *             con useAnimationFrame o con animate(); el orbe nunca hace setState por frame.
  *     acuerdo: al terminar, el núcleo pasa a verde si hubo acuerdo (tinta si no).
  *     reducir: sin loops ni escala por volumen; el estado se lee solo en el texto de la página.
+ *     compacto: dial más chico, para que quepa al lado de la transcripción en un notebook.
  *   Es decorativo (aria-hidden): el estado escrito con aria-live lo pone la página.
  *
  *   <LectorVolumen leer nivel>  lee el volumen de la voz real en cada frame hacia el MotionValue.
@@ -62,7 +63,19 @@ function Rotulo({ children, activo, lado }: { children: React.ReactNode; activo:
   );
 }
 
-export function Orbe({ estado, nivel, acuerdo = false, reducir = false }: { estado: EstadoOrbe; nivel: MotionValue<number>; acuerdo?: boolean; reducir?: boolean }) {
+export function Orbe({
+  estado,
+  nivel,
+  acuerdo = false,
+  reducir = false,
+  compacto = false,
+}: {
+  estado: EstadoOrbe;
+  nivel: MotionValue<number>;
+  acuerdo?: boolean;
+  reducir?: boolean;
+  compacto?: boolean;
+}) {
   const suave = useSpring(nivel, { stiffness: 280, damping: 26, mass: 0.6 });
   const escala = useTransform(suave, [0, 1], [1, 1.06]);
   const enLlamada = estado === "hablando" || estado === "escuchando";
@@ -79,7 +92,7 @@ export function Orbe({ estado, nivel, acuerdo = false, reducir = false }: { esta
     );
 
   return (
-    <div className="relative grid h-[232px] w-full max-w-[440px] place-items-center sm:h-[292px]" aria-hidden="true">
+    <div className={`relative grid w-full place-items-center ${compacto ? "h-[196px] max-w-[380px]" : "h-[232px] max-w-[440px] sm:h-[292px]"}`} aria-hidden="true">
       {/* Eje horizontal punteado de punta a punta, con quien habla en cada extremo. */}
       <span className="absolute inset-x-0 top-1/2 border-t border-dashed border-tinta/15" />
       <Rotulo lado="izq" activo={estado === "hablando"}>
@@ -89,7 +102,7 @@ export function Orbe({ estado, nivel, acuerdo = false, reducir = false }: { esta
         Cobranza
       </Rotulo>
 
-      <div className="relative grid size-[208px] place-items-center sm:size-[264px]">
+      <div className={`relative grid place-items-center ${compacto ? "size-[180px]" : "size-[208px] sm:size-[264px]"}`}>
         {/* Dial: círculo exterior, marcas, círculo punteado interior y eje vertical. */}
         <svg viewBox="-50 -50 100 100" className="absolute inset-0 h-full w-full overflow-visible">
           <circle r="49.5" fill="white" stroke="rgb(11 16 32 / 0.1)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
@@ -154,7 +167,7 @@ export function Orbe({ estado, nivel, acuerdo = false, reducir = false }: { esta
           transition={{ type: "spring", stiffness: 220, damping: 24 }}
         >
           <motion.div
-            className={`relative grid size-[104px] place-items-center overflow-hidden rounded-full sm:size-[132px] ${claro ? "text-tinta" : "text-white"}`}
+            className={`relative grid place-items-center overflow-hidden rounded-full ${compacto ? "size-[90px]" : "size-[104px] sm:size-[132px]"} ${claro ? "text-tinta" : "text-white"}`}
             style={{ scale: reducir || !enLlamada ? 1 : escala }}
           >
             {(Object.keys(NUCLEO) as TonoNucleo[]).map((t) => (

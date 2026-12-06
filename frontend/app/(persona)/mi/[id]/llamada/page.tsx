@@ -6,6 +6,9 @@
 // Con el acuerdo, se crea el pago de la 1ª cuota al RUT del acreedor y se sigue a /mi/{id}/pago/{pago}.
 // Lenguaje de la portada: la llamada es una tarjeta con cabecera de rótulos mono (estado en vivo y
 // cronómetro), un escenario claro con grilla fina donde vive el orbe y el pie con el estado y las acciones.
+// En escritorio, dos columnas a lo ancho: a la izquierda la llamada y sus límites; a la derecha el acuerdo
+// (al terminar) y la transcripción en vivo, que hace scroll adentro para que todo quepa en un notebook.
+// La simulación del caso demo tiene voz (components/llamada/voces.ts); las líneas sin audio van en silencio.
 import { ConversationProvider, useConversation } from "@elevenlabs/react";
 import { animate, motion, useMotionValue, type AnimationPlaybackControls } from "motion/react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -14,6 +17,7 @@ import { IconoCheck, IconoColgar, IconoFlechaDerecha, IconoTelefono } from "@/co
 import { guion, pausaAntes, type EventoLlamada, type Linea } from "@/components/llamada/guion";
 import { LectorVolumen, Orbe, type EstadoOrbe } from "@/components/llamada/orbe";
 import { TableroLlamada } from "@/components/llamada/tablero";
+import { precargarVoces, reproducir } from "@/components/llamada/voces";
 import { Transcripcion } from "@/components/llamada/transcripcion";
 import { useReducirMovimiento } from "@/components/landing/reducir";
 import { Revelar } from "@/components/movimiento";
@@ -110,6 +114,7 @@ function Negociacion() {
   const acuerdosAntes = useRef<Set<string>>(new Set());
   const montada = useRef(true);
   const pulso = useRef<AnimationPlaybackControls | null>(null);
+  const sonando = useRef<HTMLAudioElement | null>(null);
   const nivel = useMotionValue(0);
 
   const [acreedorVoz, setAcreedorVoz] = useState<string | null>(null);
@@ -135,6 +140,7 @@ function Negociacion() {
     return () => {
       montada.current = false;
       pulso.current?.stop();
+      sonando.current?.pause();
     };
   }, []);
 
@@ -166,7 +172,7 @@ function Negociacion() {
   // Lleva a la vista lo último que pasó: el acuerdo o la línea nueva.
   useEffect(() => {
     const destino = acuerdo ? acuerdoRef.current : lineas.length > 0 ? finRef.current : null;
-    destino?.scrollIntoView({ behavior: reducir ? "auto" : "smooth", block: acuerdo ? "center" : "nearest" });
+    destino?.scrollIntoView({ behavior: reducir ? "auto" : "smooth", block: "nearest" });
   }, [lineas.length, acuerdo, reducir]);
 
   // Voz real: el agente registra el acuerdo con sus herramientas; se consulta el caso cada 2 s.
@@ -201,15 +207,31 @@ function Negociacion() {
     setFase("en_curso");
     setInicio(Date.now());
     const lineasGuion = guion(propuesta.propuesta, deuda.acreedor, caso?.caso.usuario.nombre);
-    for (let i = 0; i < lineasGuion.length; i++) {
-      await esperar(pausaAntes(lineasGuion[i - 1]));
+    // Con voz: cada línea dura lo que su audio, con un respiro corto entre una y otra. Sin audio para esa
+    // línea (otro caso, o el sistema), el tiempo de leerla; más corto si el resto de la llamada habla.
+    const audios = precargarVoces(lineasGuion.map((l) => l.texto));
+    const conVoz = audios.size > 0;
+    await esperar(conVoz ? 150 : 900);
+    for (const l of lineasGuion) {
       if (!montada.current) return;
-      const l = lineasGuion[i];
       setLineas((ls) => [...ls, l]);
       setTurno(l.de);
-      moverOrbe(l.de, pausaAntes(l) / 1000);
+      const audio = audios.get(l.texto);
+      let hablo = false;
+      if (audio) {
+        sonando.current = audio;
+        moverOrbe(l.de, Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 3);
+        hablo = await reproducir(audio);
+        if (!montada.current) return;
+      }
+      if (hablo) await esperar(120);
+      else {
+        const ms = conVoz ? Math.min(pausaAntes(l), 800) : pausaAntes(l);
+        if (!audio) moverOrbe(l.de, ms / 1000);
+        await esperar(ms);
+      }
     }
-    await esperar(pausaAntes(lineasGuion[lineasGuion.length - 1]));
+    sonando.current = null;
     if (!montada.current) return;
     try {
       const { monto_clp, cuotas } = propuesta.propuesta;
@@ -317,139 +339,156 @@ function Negociacion() {
   const rotuloFase = fase === "lista" ? (error ? "Sin conectar" : "Sin iniciar") : fase === "conectando" || estado === "conectando" ? "Conectando" : fase === "en_curso" ? "En vivo" : "Terminada";
 
   return (
-    <PantallaPersona paso={2} atras={atras} lateral={tablero("lateral")}>
-      <header className="grid gap-2">
-        <p className="rotulo flex items-center gap-2">
-          <span className="h-1.5 w-1.5 rounded-full bg-acento" aria-hidden="true" />
-          Agente de voz
-        </p>
-        <h1 className="titular">Quita negocia por ti</h1>
-        <p className="text-[16px] leading-snug text-suave">Tú miras. Quita habla con {acreedor}.</p>
+    <PantallaPersona paso={2} atras={atras} ancho="completo" className="gap-6">
+      <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
+        <div className="grid gap-2">
+          <p className="rotulo flex items-center gap-2">
+            <span className="h-1.5 w-1.5 rounded-full bg-acento" aria-hidden="true" />
+            Agente de voz
+          </p>
+          <h1 className="titular">Quita negocia por ti</h1>
+        </div>
+        <p className="pb-1 text-[16px] leading-snug text-suave">Tú miras. Quita habla con {acreedor}.</p>
       </header>
 
-      <section aria-label="Llamada" className="mt-2 overflow-hidden rounded-xl bg-panel shadow-panel">
-        {/* Cabecera: estado en vivo y cronómetro, en mono. */}
-        <div className="flex items-center justify-between gap-3 border-b border-linea px-4 py-2.5 sm:px-5">
-          <span className={`rotulo flex min-w-0 items-center gap-2 ${enVivo ? "!text-acento" : ""}`}>
-            <PuntoVivo vivo={enVivo} reducir={reducir} />
-            <span className="truncate">
-              {rotuloFase}
-              <span className="max-sm:hidden"> · {acreedor}</span>
-            </span>
-          </span>
-          <Cronometro inicio={inicio} corriendo={fase !== "terminada" && fase !== "lista"} className={`text-[12px] ${fase === "lista" ? "text-tenue" : "text-texto"}`} />
-        </div>
+      {/* Dos columnas desde lg: la llamada y sus límites | el acuerdo y la transcripción en vivo. */}
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-6">
+        <div className="grid min-w-0 content-start gap-5">
+          <section aria-label="Llamada" className="overflow-hidden rounded-xl bg-panel shadow-panel">
+            {/* Cabecera: estado en vivo y cronómetro, en mono. */}
+            <div className="flex items-center justify-between gap-3 border-b border-linea px-4 py-2.5 sm:px-5">
+              <span className={`rotulo flex min-w-0 items-center gap-2 ${enVivo ? "!text-acento" : ""}`}>
+                <PuntoVivo vivo={enVivo} reducir={reducir} />
+                <span className="truncate">
+                  {rotuloFase}
+                  <span className="max-sm:hidden"> · {acreedor}</span>
+                </span>
+              </span>
+              <Cronometro inicio={inicio} corriendo={fase !== "terminada" && fase !== "lista"} className={`text-[12px] ${fase === "lista" ? "text-tenue" : "text-texto"}`} />
+            </div>
 
-        {/* Escenario: el orbe sobre una grilla fina que se desvanece hacia los bordes. */}
-        <div className="relative isolate grid place-items-center px-4 py-6 sm:px-8 sm:py-8">
-          <div aria-hidden="true" className={`pointer-events-none absolute inset-0 -z-10 bg-[#f8f9fc] ${GRILLA} [mask-image:radial-gradient(65%_75%_at_50%_50%,#000_30%,transparent)]`} />
-          <Orbe estado={estado} nivel={nivel} acuerdo={!!acuerdo} reducir={reducir} />
-          {vozReal && conectada && !reducir && <LectorVolumen leer={conversacion.isSpeaking ? conversacion.getOutputVolume : conversacion.getInputVolume} nivel={nivel} />}
-        </div>
+            {/* Escenario: el orbe sobre una grilla fina que se desvanece hacia los bordes. */}
+            <div className="relative isolate grid place-items-center px-4 py-5 sm:px-6">
+              <div aria-hidden="true" className={`pointer-events-none absolute inset-0 -z-10 bg-[#f8f9fc] ${GRILLA} [mask-image:radial-gradient(65%_75%_at_50%_50%,#000_30%,transparent)]`} />
+              <Orbe estado={estado} nivel={nivel} acuerdo={!!acuerdo} reducir={reducir} compacto />
+              {vozReal && conectada && !reducir && <LectorVolumen leer={conversacion.isSpeaking ? conversacion.getOutputVolume : conversacion.getInputVolume} nivel={nivel} />}
+            </div>
 
-        <div className="grid justify-items-center gap-4 border-t border-linea px-5 pt-5 pb-6 text-center sm:px-8">
-          <div className="grid gap-1">
-            <p role="status" aria-live="polite" className="text-[22px] leading-tight font-medium tracking-[-0.03em]">
-              {etiqueta[estado]}
-            </p>
-            {fase !== "lista" && (
-              <p className="text-[14px] text-suave sm:hidden">
-                Llamada con {acreedor}
-              </p>
-            )}
-          </div>
+            <div className="grid justify-items-center gap-4 border-t border-linea px-5 pt-4 pb-5 text-center sm:px-6">
+              <div className="grid gap-1">
+                <p role="status" aria-live="polite" className="text-[20px] leading-tight font-medium tracking-[-0.03em]">
+                  {etiqueta[estado]}
+                </p>
+                {fase !== "lista" && (
+                  <p className="text-[14px] text-suave sm:hidden">
+                    Llamada con {acreedor}
+                  </p>
+                )}
+              </div>
 
-          {fase === "lista" && (
-            <div className="grid w-full justify-items-center gap-3">
-              <Boton tamano="lg" onClick={iniciar} className="w-full sm:w-fit">
-                <IconoTelefono className="h-5 w-5" />
-                Iniciar la llamada
-              </Boton>
-              <p className="max-w-[44ch] text-[13px] leading-snug text-tenue">En la demo, alguien hace de ejecutivo de cobranza y habla por el micrófono de este computador.</p>
-              {!forzarSimulacion && propuesta && (
+              {fase === "lista" && (
+                <div className="grid w-full justify-items-center gap-3">
+                  <Boton tamano="lg" onClick={iniciar} className="w-full sm:w-fit">
+                    <IconoTelefono className="h-5 w-5" />
+                    Iniciar la llamada
+                  </Boton>
+                  <p className="max-w-[44ch] text-[13px] leading-snug text-tenue">En la demo, alguien hace de ejecutivo de cobranza y habla por el micrófono de este computador.</p>
+                  {!forzarSimulacion && propuesta && (
+                    <button
+                      type="button"
+                      onClick={verSimulada}
+                      className="rounded-md px-1 py-1 text-sm font-medium text-acento underline decoration-acento/30 underline-offset-4 transition-colors duration-150 hover:decoration-acento"
+                    >
+                      Ver la negociación simulada
+                    </button>
+                  )}
+                </div>
+              )}
+              {vozReal && (
+                <Boton variante="peligro" tamano="lg" onClick={() => conversacion.endSession()} className="w-full sm:w-fit">
+                  <IconoColgar className="h-5 w-5" />
+                  Colgar
+                </Boton>
+              )}
+              {fase === "terminada" && !acuerdo && !simulada && (
+                <Boton variante="secundario" onClick={iniciar} className="w-full sm:w-fit">
+                  <IconoTelefono className="h-[18px] w-[18px]" />
+                  Llamar de nuevo
+                </Boton>
+              )}
+            </div>
+          </section>
+          {error && (
+            <Aviso tono="alerta" titulo={error.titulo} motivos={error.motivos}>
+              {(fase === "lista" || (fase === "terminada" && !acuerdo)) && propuesta && (
                 <button
                   type="button"
                   onClick={verSimulada}
-                  className="rounded-md px-1 py-1 text-sm font-medium text-acento underline decoration-acento/30 underline-offset-4 transition-colors duration-150 hover:decoration-acento"
+                  className="mt-2 rounded-md text-sm font-medium underline decoration-current/40 underline-offset-4 hover:decoration-current"
                 >
                   Ver la negociación simulada
                 </button>
               )}
-            </div>
+            </Aviso>
           )}
-          {vozReal && (
-            <Boton variante="peligro" tamano="lg" onClick={() => conversacion.endSession()} className="w-full sm:w-fit">
-              <IconoColgar className="h-5 w-5" />
-              Colgar
-            </Boton>
-          )}
-          {fase === "terminada" && !acuerdo && !simulada && (
-            <Boton variante="secundario" onClick={iniciar} className="w-full sm:w-fit">
-              <IconoTelefono className="h-[18px] w-[18px]" />
-              Llamar de nuevo
-            </Boton>
-          )}
+
+          <div className="hidden lg:block">{tablero("lateral")}</div>
         </div>
-      </section>
 
-      {error && (
-        <Aviso tono="alerta" titulo={error.titulo} motivos={error.motivos}>
-          {(fase === "lista" || (fase === "terminada" && !acuerdo)) && propuesta && (
-            <button
-              type="button"
-              onClick={verSimulada}
-              className="mt-2 rounded-md text-sm font-medium underline decoration-current/40 underline-offset-4 hover:decoration-current"
-            >
-              Ver la negociación simulada
-            </button>
-          )}
-        </Aviso>
-      )}
-
-      <div className="lg:hidden">{tablero("bloque")}</div>
-
-      <Revelar visible={!!acuerdo} id={acuerdo?.id}>
-        {acuerdo && (
-          <div ref={acuerdoRef} className="grid gap-3">
-            {/* El acuerdo: tarjeta con filete y lavado azul (el panel destacado de la pantalla); el verde
-                queda en el sello de estado, el azul en la acción. */}
-            <section aria-labelledby="acuerdo-titulo" className="overflow-hidden rounded-xl bg-panel shadow-panel">
-              <div className="flex items-center justify-between gap-3 border-b border-linea px-5 py-2.5">
-                <p className="rotulo flex items-center gap-2 !text-defendida">
-                  <span className="h-1.5 w-1.5 rounded-full bg-defendida" aria-hidden="true" />
-                  Acuerdo registrado
-                </p>
-                <span className="rotulo">Con {acreedor}</span>
+        <div className="grid min-w-0 content-start gap-5">
+          <Revelar visible={!!acuerdo} id={acuerdo?.id}>
+            {acuerdo && (
+              <div ref={acuerdoRef} className="grid gap-3">
+                {/* El acuerdo: tarjeta con filete y lavado azul (el panel destacado de la pantalla); el verde
+                    queda en el sello de estado, el azul en la acción. */}
+                <section aria-labelledby="acuerdo-titulo" className="overflow-hidden rounded-xl bg-panel shadow-panel">
+                  <div className="flex items-center justify-between gap-3 border-b border-linea px-5 py-2.5">
+                    <p className="rotulo flex items-center gap-2 !text-defendida">
+                      <span className="h-1.5 w-1.5 rounded-full bg-defendida" aria-hidden="true" />
+                      Acuerdo registrado
+                    </p>
+                    <span className="rotulo">Con {acreedor}</span>
+                  </div>
+                  <div className="grid gap-4 bg-acentosuave/45 p-5 sm:p-7">
+                    <h2 id="acuerdo-titulo" className="flex items-center gap-2.5 text-[20px] leading-tight font-medium tracking-[-0.025em]">
+                      <span className="grid h-7 w-7 flex-none place-items-center rounded-full text-defendida ring-1 ring-defendida/40">
+                        <IconoCheck className="h-4 w-4" />
+                      </span>
+                      Acuerdo revisado con la ley
+                    </h2>
+                    <Cifra valor={acuerdo.monto_clp} className="cifra-hero" />
+                    <p className="text-[17px] leading-snug">
+                      {acuerdo.cuotas > 1 ? (
+                        <>
+                          <span className="cifra font-medium text-acento">{acuerdo.cuotas}</span> cuotas de <span className="cifra font-medium text-acento">{clp(cuota)}</span> con {acreedor}
+                        </>
+                      ) : (
+                        <>Pago único con {acreedor}</>
+                      )}
+                    </p>
+                    <Boton tamano="lg" onClick={pagar} cargando={pagando} className="mt-1 w-full sm:w-fit">
+                      {acuerdo.cuotas > 1 ? `Pagar la 1ª cuota: ${clp(cuota)}` : `Pagar ${clp(acuerdo.monto_clp)}`}
+                      {!pagando && <IconoFlechaDerecha className="h-[18px] w-[18px]" />}
+                    </Boton>
+                  </div>
+                </section>
+                {errorPago && <Aviso tono="alerta" titulo={errorPago.titulo} motivos={errorPago.motivos} />}
               </div>
-              <div className="grid gap-4 bg-acentosuave/45 p-5 sm:p-7">
-                <h2 id="acuerdo-titulo" className="flex items-center gap-2.5 text-[20px] leading-tight font-medium tracking-[-0.025em]">
-                  <span className="grid h-7 w-7 flex-none place-items-center rounded-full text-defendida ring-1 ring-defendida/40">
-                    <IconoCheck className="h-4 w-4" />
-                  </span>
-                  Acuerdo revisado con la ley
-                </h2>
-                <Cifra valor={acuerdo.monto_clp} className="cifra-hero" />
-                <p className="text-[17px] leading-snug">
-                  {acuerdo.cuotas > 1 ? (
-                    <>
-                      <span className="cifra font-medium text-acento">{acuerdo.cuotas}</span> cuotas de <span className="cifra font-medium text-acento">{clp(cuota)}</span> con {acreedor}
-                    </>
-                  ) : (
-                    <>Pago único con {acreedor}</>
-                  )}
-                </p>
-                <Boton tamano="lg" onClick={pagar} cargando={pagando} className="mt-1 w-full sm:w-fit">
-                  {acuerdo.cuotas > 1 ? `Pagar la 1ª cuota: ${clp(cuota)}` : `Pagar ${clp(acuerdo.monto_clp)}`}
-                  {!pagando && <IconoFlechaDerecha className="h-[18px] w-[18px]" />}
-                </Boton>
-              </div>
-            </section>
-            {errorPago && <Aviso tono="alerta" titulo={errorPago.titulo} motivos={errorPago.motivos} />}
-          </div>
-        )}
-      </Revelar>
+            )}
+          </Revelar>
 
-      {(lineas.length > 0 || fase === "en_curso") && <Transcripcion lineas={lineas} simulada={simulada} esperando={fase === "en_curso"} finRef={finRef} />}
+          <Transcripcion
+            lineas={lineas}
+            simulada={simulada}
+            esperando={fase === "en_curso"}
+            finRef={finRef}
+            alto={acuerdo ? "lg:max-h-[min(360px,calc(100dvh-560px))] lg:min-h-[180px]" : "lg:h-[min(640px,calc(100dvh-232px))] lg:min-h-[360px]"}
+          />
+        </div>
+
+        {/* En celular, los límites van al final: primero la llamada, el acuerdo y lo que se dijo. */}
+        <div className="lg:hidden">{tablero("bloque")}</div>
+      </div>
     </PantallaPersona>
   );
 }

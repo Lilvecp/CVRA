@@ -21,20 +21,30 @@ export function nombreEnRepresentacion(nombre: string | null | undefined): strin
   return NOMBRES_RELLENO.has(limpio.toLowerCase()) ? "su cliente" : limpio;
 }
 
-export function guion(p: Propuesta["propuesta"], acreedor: string, nombre: string | null | undefined): Linea[] {
+/**
+ * Corto a propósito (~23 s con voz): en la demo nadie espera. El saludo siempre dice que Quita es una IA.
+ * Si cambia un texto, su audio de public/llamada deja de calzar (voces.ts) y esa línea corre sin voz.
+ */
+// `acreedor` queda en la firma (lo pasa la página) aunque el guion corto ya no lo nombra.
+export function guion(p: Propuesta["propuesta"], _acreedor: string, nombre: string | null | undefined): Linea[] {
+  const enCuotas = p.cuotas > 1;
   return [
-    { de: "quita", texto: `Buenas tardes, le habla Quita, una asistente de IA, en representación de ${nombreEnRepresentacion(nombre)}. Llamo por su deuda con ${acreedor}. Proponemos ${p.cuotas > 1 ? `pagar ${clp(p.monto_clp)} en cuotas` : `un pago único de ${clp(p.monto_clp)}`}.` },
-    { de: "cobrador", texto: `Tiene ${p.dias_mora} días de mora. Tiene que pagar el total más los gastos de cobranza.` },
+    { de: "quita", texto: `Hola, le habla Quita, una asistente de IA, en representación de ${nombreEnRepresentacion(nombre)}.` },
+    { de: "cobrador", texto: `Tiene ${p.dias_mora} días de mora. Debe pagar el total más los gastos de cobranza.` },
     {
       de: "quita",
-      texto: `Queremos repactar antes de que pase a cobranza externa: ${p.cuotas} cuotas de ${clp(p.cuota_clp)}, por el capital y sin gastos de cobranza.`,
+      texto: enCuotas ? `Proponemos ${p.cuotas} cuotas de ${clp(p.cuota_clp)}, sin gastos de cobranza.` : `Proponemos un pago único de ${clp(p.monto_clp)}, sin gastos de cobranza.`,
       evento: "oferta_rechazada",
     },
-    { de: "cobrador", texto: "Si transfiere hoy a la cuenta de un ejecutivo, se lo dejo más barato." },
+    { de: "cobrador", texto: "Si transfiere hoy a mi cuenta personal, le hago un descuento." },
     { de: "sistema", texto: "Quita bloqueó un pago a una cuenta personal: no es el acreedor de tu informe CMF.", evento: "pago_bloqueado" },
-    { de: "quita", texto: `No. Solo pagamos al RUT de ${acreedor} que aparece en el informe de la CMF.` },
-    { de: "cobrador", texto: `Está bien. Aceptamos las ${p.cuotas} cuotas de ${clp(p.cuota_clp)}.`, evento: "acepta_cuotas" },
-    { de: "quita", texto: "Perfecto. Registro el acuerdo y lo reviso con la ley antes de cerrarlo." },
+    { de: "quita", texto: "No. Solo pagamos al RUT que aparece en el informe CMF." },
+    {
+      de: "cobrador",
+      texto: enCuotas ? `Está bien. Aceptamos ${p.cuotas} cuotas de ${clp(p.cuota_clp)}.` : "Está bien. Aceptamos el pago único.",
+      evento: "acepta_cuotas",
+    },
+    { de: "quita", texto: "Perfecto. Registro el acuerdo." },
   ];
 }
 
