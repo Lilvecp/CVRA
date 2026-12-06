@@ -119,7 +119,10 @@ def config_agente(base_url: str | None = None, secret_id: str | None = None, voi
                 "prompt": {"prompt": PROMPT_SISTEMA, "temperature": 0.2, **_llm(secret_id),
                            "tools": herramientas_elevenlabs(base_url)},
             },
-            "tts": {"voice_id": voice_id or env("ELEVENLABS_VOICE_ID", VOZ_POR_DEFECTO), "model_id": "eleven_flash_v2_5"},
+            # eleven_v3_conversational: el modelo más expresivo pensado para agentes (disponible en la cuenta, 5 dic).
+            # Si ElevenLabs lo rechaza en el agente o la latencia molesta: ELEVENLABS_TTS_MODELO=eleven_flash_v2_5.
+            "tts": {"voice_id": voice_id or env("ELEVENLABS_VOICE_ID", VOZ_POR_DEFECTO),
+                    "model_id": env("ELEVENLABS_TTS_MODELO", "eleven_v3_conversational")},
             "conversation": {"max_duration_seconds": 120},
         },
     }

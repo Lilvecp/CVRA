@@ -192,16 +192,31 @@ def texto_corto_propuesta(caso: Caso, deuda_id: str, propuesta: dict) -> str:
             f"Quedamos atentos a su respuesta en {ESTUDIO['email']}.")
 
 
+_CACHE_REDACCION: dict[str, list[dict]] = {}
+
+
 def _hallazgos_redactados(hallazgos: list[dict], deuda_acreedor: str) -> list[dict]:
     base = [{"titulo": TITULOS.get(h["regla"], h["regla"]), "texto": h["texto"]} for h in hallazgos]
+    clave = repr((deuda_acreedor, base))
+    if clave in _CACHE_REDACCION:  # mismos hechos → misma redacción (la demo no espera dos veces)
+        return _CACHE_REDACCION[clave]
+    salida = _redactar(base, deuda_acreedor)
+    if salida is not base:
+        _CACHE_REDACCION[clave] = salida
+    return salida
+
+
+def _redactar(base: list[dict], deuda_acreedor: str) -> list[dict]:
     respuesta = chat_json(
         "Eres abogado chileno de derecho del consumidor. Reescribe cada hallazgo en tono formal y breve "
         "para un reclamo ante SERNAC. Conserva TODAS las cifras, montos, fechas y horas exactamente como vienen, y no agregues hechos, cifras, normas ni fechas nuevas. "
         "Nunca escribas 'prescrita' sin 'posiblemente'. Devuelve JSON {\"hallazgos\":[{\"titulo\":..,\"texto\":..}]} "
         "con el mismo número de elementos y en el mismo orden.",
         f"Acreedor: {deuda_acreedor}\nHallazgos: {base}",
-        # Reescribir prosa no necesita razonamiento: medium tarda ~1 s; large razona y tarda ~6 s.
-        modelo=env("MISTRAL_REDACCION_MODELO", "mistral-medium-latest"),
+        # El mejor modelo de Mistral (razona, ~6 s). Corre en paralelo por deuda y se precalienta al arrancar.
+        # Para bajar latencia: MISTRAL_REDACCION_MODELO=mistral-medium-latest (~1 s).
+        modelo=env("MISTRAL_REDACCION_MODELO", "mistral-large-latest"),
+        timeout=float(env("MISTRAL_REDACCION_TIMEOUT", "15")),  # si tarda más, queda el texto determinista
     )
     if not respuesta or len(respuesta.get("hallazgos", [])) != len(base):
         return base

@@ -177,7 +177,7 @@ def test_config_agente_b2b_mistral_y_voz():
     assert "{{objetivo}}" in agente["prompt"]["prompt"] and "estudio" not in agente["first_message"].lower()
     assert agente["prompt"]["llm"] == "custom-llm"
     assert agente["prompt"]["custom_llm"]["api_key"] == {"secret_id": "sec_1"}
-    assert cfg["conversation_config"]["tts"] == {"voice_id": "v1", "model_id": "eleven_flash_v2_5"}
+    assert cfg["conversation_config"]["tts"] == {"voice_id": "v1", "model_id": "eleven_v3_conversational"}
     assert config_agente("https://x.example")["conversation_config"]["agent"]["prompt"]["llm"] != "custom-llm"
     caso = orquestador.analizar(_mock(), caso_id="cas_vars", hoy=HOY, generar_documentos=False)
     assert variables_dinamicas(caso)["nombre_estudio"]
