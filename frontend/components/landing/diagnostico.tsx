@@ -1,8 +1,7 @@
 "use client";
 
 /**
- * "Cómo funciona" (id como-funciona), con el lenguaje de hoja técnica de la portada (referencia: la
- * sección "Dedicated" de wafer.ai): encabezado a la izquierda, una nube de puntos grises arriba a la
+ * "Cómo funciona" (id como-funciona), con el lenguaje de hoja técnica de la portada: encabezado a la izquierda, una nube de puntos grises arriba a la
  * derecha, y un bloque de bordes compartidos con tres celdas de dibujo de líneas y una fila ancha.
  *   Lee tu informe       barras (una por deuda) sobre un plato; un cursor las lee y una queda roja
  *   Cruza con la ley     una elipse con tres normas en chips que orbitan y una deuda que la atraviesa

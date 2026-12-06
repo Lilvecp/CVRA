@@ -2,7 +2,7 @@
 
 /**
  * Login demo que separa las dos vistas (persona / estudio de abogados), con el lenguaje de la portada
- * (referencia: wafer.ai). Dos partes, como el héroe:
+ *. Dos partes, como el héroe:
  *   cielo  el mosaico de la portada (CieloMosaico "color", el único canvas de la pantalla) con el logo blanco,
  *          un rótulo de vidrio, un titular liviano y los mensajes de valor del rol (Carrusel). En móvil queda
  *          como una franja corta arriba, solo con el logo y el rótulo.

@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Quita: un solo tema claro, el de la portada (referencia: wafer.ai). Fondo gris frío con trama de
+/* Quita: un solo tema claro, el de la portada. Fondo gris frío con trama de
    puntos, paneles blancos con filete fino, titulares livianos (Onest 500) y rótulos en mono. Un solo
    azul (el del logo) para acciones, foco, lo activo y paneles de señal. Los colores de estado van en
    texto, punto o lámpara; sus fondos solo en avisos y sellos. */
@@ -452,7 +452,7 @@ a {
   }
 }
 
-/* ---------- Portada: titulares livianos y apretados (referencia: wafer.ai) ----------
+/* ---------- Portada: titulares livianos y apretados ----------
    En @layer components para que las utilidades de Tailwind (text-[..], leading-..) los puedan ajustar. */
 @layer components {
   /* Rótulo mono de la app (como los de las secciones de la portada); en la capa para que text-* lo ajuste. */

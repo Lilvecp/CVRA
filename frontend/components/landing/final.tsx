@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Llamado final (referencia: el CTA de wafer.ai). Hoja sin rótulo: kicker mono, titular centrado, bajada
+ * Llamado final. Hoja sin rótulo: kicker mono, titular centrado, bajada
  * y un solo botón (vuelve a la prueba con tus números). Detrás, las nubes de la portada hechas de puntos
  * grises (CieloMosaico "puntos") que se funden arriba y abajo, y un velo claro para leer el texto.
  */

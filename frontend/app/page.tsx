@@ -1,6 +1,6 @@
 // Portada de Quita. Server Component: compone las islas cliente de components/landing.
 // Orden: anuncio → héroe sobre el cielo de mosaico → cinta de sponsors → hoja técnica (canaletas grises
-// y una columna clara entre filetes, referencia wafer.ai) con cómo funciona, planes, la ley, el agente,
+// y una columna clara entre filetes) con cómo funciona, planes, la ley, el agente,
 // la prueba con tus números y el llamado final → pie con "quita" de puntos.
 import { Agente } from "@/components/landing/agente";
 import { Anuncio, BarraPortada } from "@/components/landing/barra";

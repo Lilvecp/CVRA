@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Ficha técnica de métricas (lenguaje de la portada, referencia wafer.ai): un panel blanco con filete,
+ * Ficha técnica de métricas (lenguaje de la portada): un panel blanco con filete,
  * un rótulo mono pegado a la esquina y las cifras en celdas separadas por filetes. Cada celda lleva su
  * número de orden y su etiqueta en mono, la cifra en Onest 500 tabular, el detalle y, si hay, filas
  * de dato (clave mono, valor tabular). Una sola celda destacada por pantalla: lavado acentosuave, una

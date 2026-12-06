@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Piezas del estudio con el lenguaje de la portada (hoja técnica, referencia wafer.ai): rótulos mono,
+ * Piezas del estudio con el lenguaje de la portada (hoja técnica): rótulos mono,
  * filetes finos en vez de cajas, cifras tabulares y el azul Quita en lo activo. El color de estado va
  * solo en el punto o en el texto.
  *

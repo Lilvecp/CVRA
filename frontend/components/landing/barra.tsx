@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Cabecera de la portada (referencia: wafer.ai). Dos estados:
+ * Cabecera de la portada. Dos estados:
  *   Arriba      franja transparente sobre el héroe: anclas en una píldora de vidrio a la izquierda,
  *               logo blanco al centro y la entrada a la derecha.
  *   Al bajar    una sola píldora de vidrio gris claro, centrada y flotando, con logo, anclas y entrada.

@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * La curva del héroe (referencia visual: wafer.ai): una línea blanca fina a todo el ancho que ondula
+ * La curva del héroe: una línea blanca fina a todo el ancho que ondula
  * y sube, = cuánto de tu sueldo te queda libre en un caso simulado. Primero baja (la deuda aprieta),
  * y desde que Quita lee el informe sube. Tres hitos con una marca punteada, una etiqueta y su valor en
  * mono; el punto lleva el color del semáforo de ese momento.

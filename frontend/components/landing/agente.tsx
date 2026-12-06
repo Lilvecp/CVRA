@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * "Un agente que negocia en tu nombre" (hoja técnica; referencia: "An agent reasoning across interacting layers" de wafer.ai).
+ * "Un agente que negocia en tu nombre" (hoja técnica).
  * Tarjeta partida con borde fino: a la izquierda el cielo de la portada en mosaico "pizarra" (monocromo gris azulado)
  * con el titular arriba y la frase abajo; a la derecha, capa por capa, qué hace Quita y con qué (chips mono).
  * Las capas entran una tras otra al aparecer; el hover de fila es sutil (fondo y bordes de los chips).
@@ -15,7 +15,7 @@ import { useReducirMovimiento } from "@/components/landing/reducir";
 const CAPAS = [
   { titulo: "Lee tu informe de la CMF", texto: "Del PDF o la foto a una lista de deudas con acreedor, RUT, tasa y mora.", chips: ["OCR", "Informe CMF", "Mistral"] },
   { titulo: "Revisa cada deuda con la ley", texto: "Reglas deterministas, no opiniones: cada hallazgo trae su artículo y su fuente.", chips: ["Ley 19.496", "Ley 18.010", "Código Civil"] },
-  { titulo: "Negocia por voz", texto: "Un agente llama al acreedor con tu propuesta y tu tope. Tú escuchas en vivo.", chips: ["ElevenLabs", "Twilio", "Tope de cuota"] },
+  { titulo: "Negocia por voz", texto: "Tu agente negocia en voz con la cobranza, en vivo en tu navegador, con tu propuesta y sin pasar nunca tu tope.", chips: ["ElevenLabs", "En el navegador", "Tope de cuota"] },
   { titulo: "Paga directo al acreedor", texto: "Solo al RUT de tu informe. El pago se confirma consultando a Payku, no por un aviso.", chips: ["Payku", "Webpay", "RUT verificado"] },
   { titulo: "Te cuida de las estafas", texto: "¿Te prometen borrarte de DICOM? Quita revisa el mensaje antes de que pagues.", chips: ["Guardia", "Fotos", "Reglas"] },
 ];

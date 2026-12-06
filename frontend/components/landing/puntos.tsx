@@ -5,7 +5,9 @@
  * a su padre y dibuja una grilla de cuadraditos cuyo tamaño sale de una función:
  *   modo "nubes"   nubes de ruido que se mueven lento; más densas abajo. El mouse las "aparta".
  *   modo "banda"   una franja ondulada a lo ancho (el llamado final).
- *   modo "texto"   el texto que se le pase, hecho de puntos, con un brillo que lo recorre (el pie).
+ *   modo "texto"   el texto que se le pase, hecho de puntos, con un brillo que lo recorre.
+ *   modo "imagen"  una imagen con transparencia (el logo, en el pie) hecha de puntos, con el mismo brillo;
+ *                  lo azul de la imagen sale en `colorAcento` y el resto en `color`.
  * Solo anima cuando está en pantalla (IntersectionObserver), a ~30 fps; con reduced motion dibuja un cuadro.
  * Es decorativo: aria-hidden.
  */
@@ -13,7 +15,7 @@
 import { useEffect, useRef } from "react";
 import { useReducirMovimiento } from "@/components/landing/reducir";
 
-type Modo = "nubes" | "banda" | "texto";
+type Modo = "nubes" | "banda" | "texto" | "imagen";
 
 /* Ruido de valor 2D (rápido, sin dependencias). */
 function hash(x: number, y: number) {
@@ -43,6 +45,8 @@ export function CampoPuntos({
   color = "255,255,255",
   paso = 7,
   texto,
+  src,
+  colorAcento,
   alfa = 1,
   className = "",
 }: {
@@ -52,6 +56,10 @@ export function CampoPuntos({
   /** Distancia entre puntos, en px. */
   paso?: number;
   texto?: string;
+  /** Modo "imagen": la imagen (PNG con transparencia) que dibujan los puntos. */
+  src?: string;
+  /** Modo "imagen": "r,g,b" para los puntos donde la imagen es azul (por defecto, `color`). */
+  colorAcento?: string;
   alfa?: number;
   className?: string;
 }) {
@@ -67,6 +75,8 @@ export function CampoPuntos({
     let w = 0;
     let h = 0;
     let mascara: Uint8ClampedArray | null = null;
+    let imagen: HTMLImageElement | null = null;
+    let vivo = true;
     let raton = { x: -9999, y: -9999 };
     let visible = false;
     let cuadro = 0;
@@ -100,6 +110,18 @@ export function CampoPuntos({
         o.fillText(texto, w / 2, h * 0.74);
         mascara = o.getImageData(0, 0, off.width, off.height).data;
       }
+      if (modo === "imagen" && imagen?.complete && imagen.naturalWidth) {
+        // La imagen, centrada y contenida, se dibuja una vez en un canvas aparte (como el texto).
+        const off = document.createElement("canvas");
+        off.width = Math.max(1, Math.round(w));
+        off.height = Math.max(1, Math.round(h));
+        const o = off.getContext("2d")!;
+        const k = Math.min((w * 0.94) / imagen.naturalWidth, (h * 0.9) / imagen.naturalHeight);
+        const iw = imagen.naturalWidth * k;
+        const ih = imagen.naturalHeight * k;
+        o.drawImage(imagen, (w - iw) / 2, (h - ih) / 2, iw, ih);
+        mascara = o.getImageData(0, 0, off.width, off.height).data;
+      }
       dibujar(performance.now());
     }
 
@@ -120,7 +142,7 @@ export function CampoPuntos({
         const n = fbm(x * 0.01 + t * 0.05, y * 0.02);
         return recorte((1 - dist) * 1.2 - 0.25 + (n - 0.5) * 0.6);
       }
-      // texto
+      // texto / imagen
       if (!mascara) return 0;
       const i = (Math.round(y) * Math.round(w) + Math.round(x)) * 4 + 3;
       const m = (mascara[i] ?? 0) / 255;
@@ -129,18 +151,31 @@ export function CampoPuntos({
       return recorte(m * (0.55 + 0.45 * brillo + (fbm(x * 0.03, y * 0.03 + t * 0.2) - 0.5) * 0.4));
     }
 
+    /** Modo "imagen": ¿el píxel de la imagen bajo el punto es azul? */
+    function esAzul(x: number, y: number) {
+      if (!mascara) return false;
+      const i = (Math.round(y) * Math.round(w) + Math.round(x)) * 4;
+      const [r, g, b] = [mascara[i] ?? 0, mascara[i + 1] ?? 0, mascara[i + 2] ?? 0];
+      return b > r + 60 && b > g + 30;
+    }
+
     function dibujar(ahora: number) {
       const t = (ahora - inicio) / 1000;
       ctx!.clearRect(0, 0, w, h);
-      ctx!.fillStyle = `rgba(${color},${alfa})`;
       const lado = paso * 0.78;
-      for (let y = paso / 2; y < h; y += paso) {
-        for (let x = paso / 2; x < w; x += paso) {
-          const v = valor(x, y, t);
-          if (v < 0.06) continue;
-          const s = lado * (0.25 + 0.75 * v);
-          ctx!.globalAlpha = 0.25 + 0.75 * v;
-          ctx!.fillRect(x - s / 2, y - s / 2, s, s);
+      // Dos pasadas en modo imagen: primero lo gris, después lo azul (un solo fillStyle por pasada).
+      const pasadas = modo === "imagen" && colorAcento ? [false, true] : [null];
+      for (const azul of pasadas) {
+        ctx!.fillStyle = `rgba(${azul ? colorAcento : color},${alfa})`;
+        for (let y = paso / 2; y < h; y += paso) {
+          for (let x = paso / 2; x < w; x += paso) {
+            if (azul !== null && esAzul(x, y) !== azul) continue;
+            const v = valor(x, y, t);
+            if (v < 0.06) continue;
+            const s = lado * (0.25 + 0.75 * v);
+            ctx!.globalAlpha = 0.25 + 0.75 * v;
+            ctx!.fillRect(x - s / 2, y - s / 2, s, s);
+          }
         }
       }
       ctx!.globalAlpha = 1;
@@ -166,19 +201,27 @@ export function CampoPuntos({
       padre.addEventListener("pointermove", mover);
       padre.addEventListener("pointerleave", salir);
     }
+    if (modo === "imagen" && src) {
+      imagen = new Image();
+      imagen.decoding = "async";
+      imagen.onload = () => vivo && medir();
+      imagen.src = src;
+    }
     medir();
     // La fuente puede llegar después del primer cuadro: se vuelve a medir cuando esté.
     document.fonts?.ready.then(medir).catch(() => {});
     if (!reducir) cuadro = requestAnimationFrame(bucle);
 
     return () => {
+      vivo = false;
+      if (imagen) imagen.onload = null;
       cancelAnimationFrame(cuadro);
       ro.disconnect();
       io.disconnect();
       padre.removeEventListener("pointermove", mover);
       padre.removeEventListener("pointerleave", salir);
     };
-  }, [modo, color, paso, texto, alfa, reducir]);
+  }, [modo, color, paso, texto, src, colorAcento, alfa, reducir]);
 
   return <canvas ref={lienzo} aria-hidden="true" className={`pointer-events-none absolute inset-0 ${className}`} />;
 }

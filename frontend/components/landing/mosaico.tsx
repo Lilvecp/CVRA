@@ -162,7 +162,7 @@ export function CieloMosaico({
   zoomMovil?: number;
   /**
    * px CSS (desde arriba del lienzo) donde empiezan las nubes. Con esto la foto se
-   * ajusta al ancho en vez de "cover": se ve la franja de nubes entera de lado a lado (como en wafer.ai),
+   * ajusta al ancho en vez de "cover": se ve la franja de nubes entera de lado a lado,
    * el cielo sigue hacia arriba y las nubes se repiten en espejo hacia abajo. Bajo 640 px usa `zoomMovil`.
    */
   horizonte?: number;

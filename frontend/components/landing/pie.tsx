@@ -1,4 +1,4 @@
-// Pie de la portada (referencia: el pie de wafer.ai). Va fuera de .portada-hoja en page.tsx, así que trae su
+// Pie de la portada. Va fuera de .portada-hoja en page.tsx, así que trae su
 // propia hoja: canaletas con trama y la columna clara entre filetes. Columnas de enlaces, una tarjeta con
 // el aviso de datos simulados (obligatorio), el "quita" gigante hecho de puntos grises (un brillo lo
 // recorre) y, a sangre completa, una franja del cielo de mosaico como horizonte.
@@ -93,9 +93,9 @@ export function Pie() {
           <p className="mt-14 text-[12px] leading-relaxed text-tenue lg:mt-16">© 2026 Quita · Santiago, Chile. Quita no vende créditos ni cobra a los acreedores.</p>
         </div>
 
-        {/* "quita" de puntos grises, dentro de la columna */}
+        {/* El logo de Quita hecho de puntos (gris, con su azul), dentro de la columna */}
         <div aria-hidden="true" className="relative mt-6 h-[clamp(150px,34vw,470px)]">
-          <CampoPuntos modo="texto" texto="quita" paso={4} color="146,164,214" />
+          <CampoPuntos modo="imagen" src="/quita-logo.png" paso={4} color="146,164,214" colorAcento="1,72,246" />
         </div>
       </div>
 

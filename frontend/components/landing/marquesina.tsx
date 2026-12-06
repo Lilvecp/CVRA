@@ -3,7 +3,7 @@
 /**
  * Cinta de quienes apoyan Hack Infra Futuro 2026 (la credencial del evento). No son clientes de Quita:
  * el rótulo lo dice. Nombres como logotipos tipográficos (sin imágenes de marca), en loop infinito
- * por CSS (referencia: la cinta de logos de wafer.ai). Se detiene al pasar el mouse y con el botón de
+ * por CSS. Se detiene al pasar el mouse y con el botón de
  * pausa de la derecha (animation-play-state); con reduced motion queda quieta y el botón no se muestra.
  */
 import { useState } from "react";
@@ -25,7 +25,7 @@ const SPONSORS: { nombre: string; estilo: string }[] = [
   { nombre: "wallbit", estilo: "font-sans font-semibold lowercase tracking-[-0.03em] text-[1.6rem]" },
 ];
 
-const ROTULO = "Hack Infra Futuro 2026 · con el apoyo de";
+const ROTULO = "Sponsors de Hack Infra Futuro 2026";
 
 function Fila({ oculta = false }: { oculta?: boolean }) {
   return (
@@ -60,14 +60,14 @@ export function Marquesina() {
   const [pausada, setPausada] = useState(false);
 
   return (
-    <section aria-label="Con el apoyo de: sponsors de Hack Infra Futuro 2026 (no son clientes de Quita)" className="relative border-y border-linea bg-white">
+    <section aria-label="Sponsors de Hack Infra Futuro 2026 (el evento; no son clientes ni aliados de Quita)" className="relative border-y border-linea bg-white">
       {/* Móvil: el rótulo va arriba, en su propia línea */}
       <p className="portada-mono border-b border-linea px-5 py-2.5 text-center text-[10px] text-tenue md:hidden">{ROTULO}</p>
       <div className="flex items-stretch">
         <p className="hidden flex-none items-center border-r border-linea px-6 font-mono whitespace-nowrap text-[10px] leading-[1.5] tracking-[0.1em] text-tenue uppercase md:flex">
-          Hack Infra Futuro 2026
+          Sponsors de
           <br />
-          con el apoyo de
+          Hack Infra Futuro 2026
         </p>
         <div className="group relative flex min-w-0 flex-1 overflow-hidden py-7 [mask-image:linear-gradient(90deg,transparent,#000_6%,#000_90%,transparent)] sm:py-8">
           <div className="marquesina-pista flex group-hover:[animation-play-state:paused]" style={pausada ? { animationPlayState: "paused" } : undefined}>

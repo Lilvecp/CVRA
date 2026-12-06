@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Héroe de la portada (referencia visual: wafer.ai). El cielo es un mosaico WebGL de
+ * Héroe de la portada. El cielo es un mosaico WebGL de
  * public/portada/cielo.jpg (components/landing/mosaico.tsx) que se mece y responde al mouse.
  * Encima: rótulo mono, titular liviano, bajada y dos píldoras. Más abajo la curva fina con tres hitos
  * (components/landing/curva.tsx) y un carrusel de vidrio con hallazgos de casos simulados, con las
@@ -21,7 +21,7 @@ import { useReducirMovimiento } from "@/components/landing/reducir";
 
 const HALLAZGOS = [
   {
-    cita: "Caja Los Lagos te cobraba intereses sobre la tasa máxima convencional. Pide que te los devuelvan.",
+    cita: "Caja Ejemplo te cobraba intereses sobre la tasa máxima convencional. Pide que te los devuelvan.",
     cifra: "$127.887",
     bajo: "cobrados de más",
     norma: "Ley 18.010 art. 6",

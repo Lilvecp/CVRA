@@ -5,7 +5,7 @@
  * se recalcula con nivelLocal en cada tecla. Al enviar guarda el borrador (nunca en la URL) y sigue a /empezar.
  *   ancla ID_HERO ("prueba"); primer campo ID_PRIMER_CAMPO (los llamados de la portada vienen aquí)
  *
- * Lenguaje de hoja técnica (wafer.ai): una tarjeta blanca partida en dos. Izquierda, las placas y los
+ * Lenguaje de hoja técnica: una tarjeta blanca partida en dos. Izquierda, las placas y los
  * botones; derecha, sobre gris tenue con grilla fina, el semáforo (el único objeto oscuro, como la lámpara
  * de una calle) con sus umbrales en chips mono, y la lectura del % en Onest 500 tabular.
  * El semáforo se puede tocar: cada luz (y su chip) carga números de ejemplo de ese nivel, para que se

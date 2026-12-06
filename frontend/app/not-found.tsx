@@ -1,4 +1,4 @@
-// Página no encontrada con el lenguaje de la portada (referencia: wafer.ai): canaletas grises con trama,
+// Página no encontrada con el lenguaje de la portada: canaletas grises con trama,
 // la columna clara entre filetes con su rótulo mono, el titular liviano y una sola acción azul de vuelta al
 // inicio. Abajo, como en el pie de la portada, un "404" hecho de puntos y el horizonte del cielo de mosaico.
 import { IconoFlechaDerecha } from "@/components/iconos";

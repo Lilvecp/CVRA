@@ -1,8 +1,7 @@
 "use client";
 
 /**
- * "Cuatro formas de usar Quita" (id formas), con el lenguaje de la portada (referencia: "Four ways"
- * de wafer.ai): cuatro tarjetas blancas con borde y radio chico; arriba de cada una un render isométrico
+ * "Cuatro formas de usar Quita" (id formas), con el lenguaje de la portada: cuatro tarjetas blancas con borde y radio chico; arriba de cada una un render isométrico
  * en grises (caras blancas y grises, trazo tinta fino, sombra gris suave debajo) hecho aquí en SVG.
  *   Diagnóstico    un semáforo: sus tres luces se encienden por turno (más rápido al pasar el mouse)
  *   Quita negocia  un teléfono en su base, pantalla azul tenue, la voz del agente y ondas que salen
@@ -310,7 +309,7 @@ const FORMAS = [
   {
     nombre: "Quita negocia",
     precio: `${clp(PRECIO_SUSCRIPCION)} al mes`,
-    texto: "Propuesta revisada con la ley, una llamada de nuestro agente de voz y el pago directo al acreedor con Payku.",
+    texto: "Propuesta revisada con la ley, una negociación por voz con nuestro agente y el pago directo al acreedor con Payku.",
     cta: { href: "/entrar?rol=persona", texto: "Empezar" },
     Dibujo: IsoTelefono,
   },

@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * "Por qué la ley va primero" (hoja técnica; referencia: "Why across-the-stack optimization matters" de wafer.ai).
+ * "Por qué la ley va primero" (hoja técnica).
  * A la izquierda el titular y, abajo, tres pasos en acordeón con filetes. Avanzan solos con una barra fina en tinta;
  * la barra se detiene (sin perder lo avanzado) al pasar el mouse, al enfocar con teclado o si la sección no se ve.
  * A la derecha, una tarjeta blanca cuadrada con un dibujo de líneas que cambia con cada paso:

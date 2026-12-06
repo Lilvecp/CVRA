@@ -1,4 +1,4 @@
-// Piezas de las secciones de la portada, con el lenguaje de "hoja técnica" (referencia: wafer.ai):
+// Piezas de las secciones de la portada, con el lenguaje de "hoja técnica":
 // canaletas grises con trama de puntos (.portada-hoja, en el contenedor de page.tsx), una columna clara
 // de 1280 px entre dos filetes verticales, y un rótulo mono pegado a la esquina de cada sección.
 
