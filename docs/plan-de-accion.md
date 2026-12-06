@@ -2,6 +2,43 @@
 
 Horas de Chile. Demo de punta a punta a las 04:00 del domingo; entrega domingo 13:00. Valentin y Camilo parten por lo visual y toman además Payku y los documentos; Renato y Andy llevan el núcleo del sistema.
 
+## Estado (revisado el sáb 5 dic, 21:40, al integrar en main)
+
+Lo actualiza quien integra las ramas en `main`. Las tareas que no aparecen todavía no empiezan. En [plan/index.html](plan/index.html) las marcadas como hechas ya vienen tickeadas.
+
+Del organizador (docs/transcripciones/organizador-2026-12-05.md): evaluación el domingo a las 13:30, mesa por mesa; pitch de 1 a 2 minutos; llevar PPT, diagrama técnico y demo en vivo.
+
+| Quién | Hora | Tarea | Estado | Nota |
+| --- | --- | --- | --- | --- |
+| Todos | 18:00 | Kickoff y contrato de datos | Hecho | Contrato en docs/especificacion-tecnica.md. |
+| Valentin | 18:30 | Mesas de Payku, Croma y organización | Hecho | Pitch: 1 a 2 min por mesa, máximo 3 (organizador, docs/transcripciones/organizador-2026-12-05.md). Payku probado por Camilo. |
+| Valentin | 19:15 | Documentos reales del caso | En curso | Falta confirmar quién sube su informe CMF real en la demo. |
+| Valentin | 19:45 | Identidad y pantallas 1 y 2 | Hecho | Nombre Quita, logo y paleta en docs/marca.md. |
+| Valentin | 21:00 | Pantallas del embudo | Falta | Semáforo, plan de opciones, repactación y aviso R12. Diseño para Camilo. |
+| Valentin | 22:30 | Plantillas PDF: demanda de prescripción, reclamo SERNAC y acuerdo | Hecho | Plantillas en backend/app/agente/plantillas. Falta el bloque de fallos de la Corte Suprema en la demanda. |
+| Valentin | 00:00 | Deck del pitch y diagrama | En curso | Deck de 7 láminas hecho, pero con el nombre y el precio viejos. Falta la lámina del diagrama técnico (lo pidió el organizador). |
+| Valentin | 01:30 | Guion, QA visual y prueba de punta a punta | En curso | Guion de 3 min en docs/demo-y-pitch.md. Falta la versión de 90 s para las mesas. |
+| Valentin | 06:00 | Deck final, sondeo y video de respaldo | Falta | La lámina "Quién recibe valor" ya no es B2B: el pivote es B2C. |
+| Camilo | 18:30 | Base del front | En curso | Next.js hecho. Falta desplegar en Vercel con BACKEND_URL público. |
+| Camilo | 19:45 | Pantallas 1 y 2 contra el mock | En curso | Bandeja y caso hechos. Falta la pantalla de subir documentos (OCR). |
+| Camilo | 22:00 | Payku sandbox: suscripción y pago | En curso | Pago de la cuota probado en sandbox ($620.000, success). Falta la suscripción de $4.990/mes. |
+| Camilo | 23:30 | Semáforo, plan y repactación | Falta | No hay pantallas de semáforo, plan ni repactación todavía. |
+| Camilo | 01:30 | Pantalla 5 y animación del split | Hecho | Pantalla de cierre hecha. Alinear el split con el modelo B2C. |
+| Camilo | 02:00 | Conectar a la API real | Hecho | frontend/lib/api.ts contra la API real. |
+| Camilo | 04:00 | Pulido y respaldo | En curso | Bandeja con casos simulados hecha. Falta modo sin conexión y la pantalla de la llamada. |
+| Renato | 18:30 | Esqueleto de la API y mock | Hecho | FastAPI con contrato y mock. |
+| Renato | 19:30 | Motor de reglas con tests | Hecho | R01 a R09 como datos con tests (143 tests en verde). |
+| Renato | 22:00 | Diagnóstico temprano | Falta | R12 ya lo hizo Andy en la guardia y R11 está en su adaptador. Faltan R10 (carga financiera) y los endpoints de semáforo y plan de opciones. |
+| Renato | 23:30 | Validación de acuerdos y estado del caso | Hecho | validar_acuerdo, estado en SQLite y webhook de Payku por tramos (D64). |
+| Renato | 06:00 | Casos borde y README técnico | Hecho | 100 casos sintéticos, GitHub Actions, make demo y timeline. |
+| Andy | 18:30 | OCR del informe y capturas | Hecho | OCR del informe CMF, capturas y DICOM. |
+| Andy | 20:00 | Agente con function calling | Hecho | Agente con citas de Croma y documentos. |
+| Andy | 22:00 | Plan de opciones y repactación | En curso | Repactación de etapa 1 hecha (techo, de 1 a 36 cuotas). Falta el plan de opciones. |
+| Andy | 00:30 | Transcripción al panel | Hecho | Webhook de ElevenLabs y /probar-voz con la timeline en vivo. |
+| Andy | 06:00 | Guardrails y plan B de voz | Hecho | Filtro de salida de la voz y voz por navegador (WebRTC). |
+| Andy | 07:00 | Guardia de pagos anti-estafa | Hecho | R08 y R12 antes de cada pago. |
+| Todos | 08:00 | Tres ensayos con juez falso | Falta | El pitch es de 1 a 2 min por mesa, no 3. Ensayar la demo en vivo. |
+
 ## Hitos
 
 | Hora | Hito |
@@ -20,7 +57,7 @@ Horas de Chile. Demo de punta a punta a las 04:00 del domingo; entrega domingo 1
 | Hora | Tarea | Detalle |
 | --- | --- | --- |
 | 18:00–18:30 | Kickoff y contrato de datos | Acordar el contrato de docs/especificacion-tecnica.md (caso, deuda, hallazgo, acuerdo, pago, evento). Repo, ramas y tokens: Payku sandbox, Mistral, Croma, ElevenLabs, Twilio. |
-| 08:00–11:00 | Tres ensayos con juez falso | 3 min de pitch + 2 min de preguntas, cronometrados. Uno hace de juez cobrador. Corregir lo que falle. |
+| 08:00–11:00 | Tres ensayos con juez falso | Pitch de 1 a 2 min (máximo 3) + preguntas, cronometrados, y la demo en vivo. Uno hace de juez cobrador. Corregir lo que falle. |
 | 11:00–12:30 | Congelar y respaldar | Código congelado, video de respaldo grabado, README y diagrama en el repo. |
 | 12:30–13:00 | Entrega | Formulario, link del repo, link de la demo desplegada. |
 
@@ -31,7 +68,7 @@ Horas de Chile. Demo de punta a punta a las 04:00 del domingo; entrega domingo 1
 | 18:30–19:15 | Mesas de Payku, Croma y organización | Payku: ¿marketplace activo en sandbox? ¿pago real de $1.000 en producción? Croma: endpoints de LeyChile y fallos PJUD. Organización: duración exacta del pitch. Lanzar la encuesta con QR en mesas (docs/validacion.md). Preguntar a mentores por 2 o 3 abogados que defiendan deudores y validar precio ($15.000 al mes por caso) y proceso real de cobranza. |  | Respuestas a Renato y Andy |
 | 19:15–19:45 | Documentos reales del caso | Alguien del equipo descarga su "Conoce tu Deuda" de la CMF con Clave Única. Conseguir capturas de cobranza reales (con permiso) o armarlas y anotarlo. |  | PDF y capturas a Andy |
 | 19:45–21:00 | Identidad y pantallas 1 y 2 | Nombre, logo, colores, tipografía. Pantalla 1: subir caso. Pantalla 2: diagnóstico con una tarjeta por deuda (prescrita, ilegal, recalculada, a negociar). |  | Diseño a Camilo 21:00 |
-| 21:00–22:30 | Pantallas del embudo | Pivote 20:26 (docs/embudo.md). 3: semáforo de carga financiera y alertas. 4: plan de opciones con plata ahorrada y norma citada. 5: repactación y pago Payku (cuota + suscripción $9.990). Aviso "abogado chanta" marcado. |  | Diseño a Camilo 22:30 |
+| 21:00–22:30 | Pantallas del embudo | Pivote 20:26 (docs/embudo.md). 3: semáforo de carga financiera y alertas. 4: plan de opciones con plata ahorrada y norma citada. 5: repactación y pago Payku (cuota + suscripción $4.990). Aviso "abogado chanta" marcado. |  | Diseño a Camilo 22:30 |
 | 22:30–00:00 | Plantillas PDF: demanda de prescripción, reclamo SERNAC y acuerdo | Diseño de los 3 documentos que genera el agente (la demanda es el entregable principal para el estudio), con espacios para la norma y el fallo citados. Andy los llena. |  | Plantillas a Andy 00:00 |
 | 00:00–01:30 | Deck del pitch y diagrama | 5 a 6 slides: gancho, problema, demo, negocio, cierre. Diagrama de arquitectura limpio para la slide y el README. |  |  |
 | 01:30–04:00 | Guion, QA visual y prueba de punta a punta | Guion de 3 minutos con tiempos. Revisar cada pantalla en el proyector. Estar en la prueba de las 04:00. | Demo integrada de Camilo |  |
@@ -44,7 +81,7 @@ Horas de Chile. Demo de punta a punta a las 04:00 del domingo; entrega domingo 1
 | --- | --- | --- | --- | --- |
 | 18:30–19:45 | Base del front | Next.js + Tailwind, layout, despliegue en Vercel, estados globales del caso. |  |  |
 | 19:45–22:00 | Pantallas 1 y 2 contra el mock | Subida con arrastrar y soltar, tabla de deudas y tarjetas de diagnóstico usando el JSON de ejemplo de Renato. | Contrato JSON de Renato 19:30 |  |
-| 22:00–23:30 | Payku sandbox: suscripción y pago | Suscripción de $9.990/mes y pago de la primera cuota del acuerdo al acreedor del informe CMF. Firma HMAC, confirmar con GET /api/transaction/{id}. Preguntar a Payku si hay split (ya no es crítico). | Respuesta de la mesa de Payku | QR funcionando 23:30 |
+| 22:00–23:30 | Payku sandbox: suscripción y pago | Suscripción de $4.990/mes y pago de la primera cuota del acuerdo al acreedor del informe CMF. Firma HMAC, confirmar con GET /api/transaction/{id}. Preguntar a Payku si hay split (ya no es crítico). | Respuesta de la mesa de Payku | QR funcionando 23:30 |
 | 23:30–01:30 | Semáforo, plan y repactación | Pantalla de 3 preguntas (ingreso, cuotas, si lo llaman), semáforo, plan de opciones ordenado y estado de la repactación. La bandeja y la demanda quedan como etapa 3 (ya hechas). | Diseños de Valentin 22:30 |  |
 | 01:30–02:00 | Pantalla 5 y animación del split | Caso cerrado: barra que se divide entre acreedor y Defensor, descarga del PDF del acuerdo. |  |  |
 | 02:00–04:00 | Conectar a la API real | Reemplazar mocks por endpoints reales y probar el flujo completo. | API de Renato y stream de Andy | Demo integrada 04:00 |
