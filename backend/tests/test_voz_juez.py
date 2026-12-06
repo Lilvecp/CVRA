@@ -76,7 +76,8 @@ def test_sesion_crea_una_copia_del_caso_demo_con_cuota_fija(client, eleven):
     assert s["conversation_token"] == "tok_falso" and s["signed_url"].startswith("wss://")
     v = s["dynamic_variables"]
     assert v["caso_id"] == s["caso_id"] and v["cuota_max_clp"] == str(juez.CUOTA_MAX_DEMO) == "40000"
-    assert v["nombre_usuario"] == "Andrés V." and v["acreedor"] == "Comercial Valle Sur SpA"
+    # nombre_en_representacion (C-17) quita el punto final: el primer mensaje ya pone "... de {{nombre_usuario}}."
+    assert v["nombre_usuario"] == "Andrés V" and v["acreedor"] == "Comercial Valle Sur SpA"
     assert "$189.900" in v["deudas_resumen"]  # lo mismo que dice la página
     # La clave de ElevenLabs se usa en el backend y nunca sale.
     assert {p["params"]["agent_id"] for p in eleven} == {"agent_demo"}

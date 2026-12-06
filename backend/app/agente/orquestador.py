@@ -294,7 +294,7 @@ def _validar_con_cuota(caso: Caso, d, monto_clp: int, cuotas: int) -> dict:
             minimas = cuotas_sugeridas(int(monto_clp), caso.cuota_max_clp)
             return {"ok": False, "regla": "R11", "tipo": "repactacion", "cuota_clp": cuota,
                     "cuota_max_clp": caso.cuota_max_clp, "cuotas_minimas": minimas,
-                    "motivo": f"La cuota de {clp(cuota)} supera lo que {caso.usuario.nombre.rstrip('.')} puede pagar al mes "
+                    "motivo": f"La cuota de {clp(cuota)} supera lo que {redactor.nombre_en_representacion(caso.usuario.nombre)} puede pagar al mes "
                               f"({clp(caso.cuota_max_clp)}). Con {minimas} cuotas sí alcanza."}
     return r
 

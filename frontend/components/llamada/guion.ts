@@ -11,9 +11,19 @@ export interface Linea {
   evento?: EventoLlamada;
 }
 
-export function guion(p: Propuesta["propuesta"], acreedor: string, nombre: string): Linea[] {
+// Igual que nombre_en_representacion() del backend (redactor.py, C-17): un nombre de relleno no se le
+// lee al acreedor ("en representación de Demo"). "Cliente nuevo" es el valor por defecto de desde-ocr.
+const NOMBRES_RELLENO = new Set(["", "demo", "usuario demo", "cliente demo", "test", "prueba", "cliente nuevo", "persona quita"]);
+
+/** Nombre para "en representación de ...". Sin nombre real, "su cliente". */
+export function nombreEnRepresentacion(nombre: string | null | undefined): string {
+  const limpio = (nombre ?? "").trim().replace(/\.+$/, "").trim();
+  return NOMBRES_RELLENO.has(limpio.toLowerCase()) ? "su cliente" : limpio;
+}
+
+export function guion(p: Propuesta["propuesta"], acreedor: string, nombre: string | null | undefined): Linea[] {
   return [
-    { de: "quita", texto: `Buenas tardes, le habla Quita, en representación de ${nombre}. Llamo por su deuda con ${acreedor}. Proponemos ${p.cuotas > 1 ? `pagar ${clp(p.monto_clp)} en cuotas` : `un pago único de ${clp(p.monto_clp)}`}.` },
+    { de: "quita", texto: `Buenas tardes, le habla Quita, en representación de ${nombreEnRepresentacion(nombre)}. Llamo por su deuda con ${acreedor}. Proponemos ${p.cuotas > 1 ? `pagar ${clp(p.monto_clp)} en cuotas` : `un pago único de ${clp(p.monto_clp)}`}.` },
     { de: "cobrador", texto: `Tiene ${p.dias_mora} días de mora. Tiene que pagar el total más los gastos de cobranza.` },
     {
       de: "quita",
