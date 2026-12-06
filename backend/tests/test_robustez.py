@@ -54,3 +54,10 @@ def test_webhook_elevenlabs_con_cuerpo_raro_es_422(client, cuerpo):
 def test_webhook_elevenlabs_sin_caso_sigue_respondiendo_ok_false(client):
     r = client.post("/api/webhooks/elevenlabs", json={})
     assert r.status_code == 200 and r.json()["ok"] is False
+
+
+
+def test_propuesta_repactacion_con_deuda_ajena_es_404(client):
+    """Un deuda_id que no es del caso daba 500 (KeyError adentro del orquestador)."""
+    r = client.post("/api/casos/cas_01/propuesta-repactacion", json={"deuda_id": "deu_no_existe"})
+    assert r.status_code == 404, r.text

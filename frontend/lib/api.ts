@@ -183,6 +183,8 @@ export const motivoDerivacion = (m: string) => MOTIVO_DERIVACION[m] ?? "Derivado
 export const cobrosDeMas = (x: { cobros_de_mas_clp?: number; plata_defendida_clp: number }) => x.cobros_de_mas_clp ?? x.plata_defendida_clp;
 export const prescritoDe = (x: { posiblemente_prescrito_clp?: number }) => x.posiblemente_prescrito_clp ?? 0;
 
+const DATOS_INVALIDOS = "Revisa los datos e intenta de nuevo.";
+
 export class ErrorApi extends Error {
   constructor(
     public status: number,
@@ -225,7 +227,10 @@ export async function api<T>(ruta: string, init?: { method?: "GET" | "POST"; bod
   if (!r.ok) {
     // 400 = pediste mal · 422 = la ley no lo permite · 502 = Payku · 503 = API caída (C13, D08)
     if (r.status === 404) avisarCasoPerdido(datos.detail);
-    throw new ErrorApi(r.status, datos.detail ?? `Error ${r.status}`, datos.validacion);
+    // FastAPI manda detail como lista de objetos cuando el cuerpo no pasa la validación: sin esto se leía
+    // "[object Object],[object Object]" en pantalla.
+    const detalle = typeof datos.detail === "string" ? datos.detail : Array.isArray(datos.detail) ? DATOS_INVALIDOS : `Error ${r.status}`;
+    throw new ErrorApi(r.status, detalle, datos.validacion);
   }
   return datos as T;
 }
@@ -378,6 +383,7 @@ export function mensajeHumano(e: unknown, contexto: Contexto = "general"): { tit
     const motivos = e instanceof ErrorApi ? (e.validacion?.motivos ?? []) : [];
     if (motivos.length > 0) return { titulo: "La ley no permite esto", motivos: Array.from(new Set(motivos.map(motivoLegible))) };
     if (contexto === "suscripcion") return { titulo: "Revisa tu correo", motivos: ["Escríbelo completo, por ejemplo nombre@correo.cl."] };
+    if (texto === DATOS_INVALIDOS) return { titulo: "Revisa los datos", motivos: [DATOS_INVALIDOS] };
     return { titulo: "La ley no permite esto", motivos: [esLegible(texto) ? texto : "Revisa los datos e intenta de nuevo."] };
   }
 
