@@ -1,6 +1,6 @@
 PY := backend/.venv/bin
 
-.PHONY: setup api test demo humo reiniciar-demo despertar auditoria evaluacion contador front front-next api-sin-red front-build front-sin-red
+.PHONY: setup api test demo humo reiniciar-demo despertar auditoria evaluacion fallos contador front front-next api-sin-red front-build front-sin-red
 
 setup:
 	python3 -m venv backend/.venv
@@ -23,6 +23,10 @@ auditoria:
 # Evaluación del motor con verdad conocida: detección y precisión por regla, casos límite y ms por caso. Sin red.
 evaluacion:
 	cd backend && .venv/bin/python scripts/evaluacion_motor.py --n $(or $(N),100) --semilla $(or $(SEMILLA),42)
+
+# El motor contra el juez: fallos reales de prescripción de pagarés (Croma + Mistral). Necesita red y claves.
+fallos:
+	cd backend && .venv/bin/python scripts/fallos_vs_motor.py -n $(or $(N),40)
 
 # Contador con informes CMF reales (D80): solo el agregado, nada por persona. Necesita MISTRAL_API_KEY.
 contador:
