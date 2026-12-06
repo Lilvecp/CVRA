@@ -1,12 +1,35 @@
 """POST /api/guardia/verificar: corre R08 y R12 antes de crear el pago Payku.
-POST /api/guardia/revisar: revisa un aviso o propuesta (R12, sin pago)."""
-from fastapi import APIRouter
-from pydantic import BaseModel
+POST /api/guardia/revisar: revisa un aviso o mensaje (R12, R08, cobranza ilegal), sin pago.
+GET  /detector: página móvil del detector (QR para el juez). Pensada para ser pública:
+     /api/guardia/revisar no guarda el texto, lo corta a 3.000 caracteres y limita peticiones por IP.
+"""
+import time
+from collections import defaultdict, deque
+from pathlib import Path
 
-from app.guardia.guardia import Revision, Veredicto, revisar_propuesta, verificar_pago
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
+
+from app.guardia.guardia import MAX_TEXTO, Revision, Veredicto, revisar_propuesta, verificar_pago
 from app.ocr.esquema import Deuda
 
-router = APIRouter(prefix="/api/guardia", tags=["guardia"])
+router = APIRouter(tags=["guardia"])
+
+LIMITE_POR_MINUTO = 20
+_pedidos: dict[str, deque] = defaultdict(deque)
+
+
+def _limitar(ip: str) -> None:
+    ahora = time.monotonic()
+    q = _pedidos[ip]
+    while q and ahora - q[0] > 60:
+        q.popleft()
+    if len(q) >= LIMITE_POR_MINUTO:
+        raise HTTPException(429, "Demasiadas revisiones seguidas. Espera un minuto.")
+    q.append(ahora)
+    if len(_pedidos) > 5000:  # no crecer sin fin
+        _pedidos.clear()
 
 
 class SolicitudVerificacion(BaseModel):
@@ -15,15 +38,22 @@ class SolicitudVerificacion(BaseModel):
     textos: list[str] = []
 
 
-@router.post("/verificar", response_model=Veredicto)
+@router.post("/api/guardia/verificar", response_model=Veredicto)
 def verificar(s: SolicitudVerificacion) -> Veredicto:
     return verificar_pago(s.deuda, s.rut_destino, s.textos)
 
 
 class SolicitudRevision(BaseModel):
-    texto: str
+    texto: str = Field(max_length=MAX_TEXTO * 2)
 
 
-@router.post("/revisar", response_model=Revision)
-def revisar(s: SolicitudRevision) -> Revision:
+@router.post("/api/guardia/revisar", response_model=Revision)
+def revisar(s: SolicitudRevision, request: Request) -> Revision:
+    ip = request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (request.client.host if request.client else "?")
+    _limitar(ip)
     return revisar_propuesta(s.texto)
+
+
+@router.get("/detector", include_in_schema=False)
+def detector():
+    return FileResponse(Path(__file__).parent / "detector.html")

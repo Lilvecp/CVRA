@@ -68,11 +68,33 @@ SENALES_CHANTA = {
 }
 
 
+# Cobranza ilegal visible en el texto del mensaje (Ley 19.496, art. 37; no hay prisión por deudas).
+SENALES_ILEGAL = {
+    "terceros": (
+        r"\b(llamar(emos)?|avisar(emos)?|contactar(emos)?|informar(emos)?|notificar(emos)?|visitar(emos)?|ir(emos)?\s+a)\b"
+        r"[^.]{0,40}\b(tu|su|sus|tus)\s+(empleador|jefe|trabajo|empresa|familia(res)?|vecinos?|pareja|esposa|esposo|hijos?|padres)\b",
+        "Amenaza con contactar a tu familia, empleador o vecinos. La ley prohíbe cobrar a través de terceros.",
+        "Ley 19.496, art. 37",
+    ),
+    "carcel": (
+        r"\b(c[aá]rcel|preso|presa|detenido|detenida|orden\s+de\s+(arresto|detenci[oó]n)|carabineros|pdi)\b",
+        "Amenaza con cárcel o detención. En Chile no hay prisión por deudas civiles: es una amenaza falsa.",
+        "Convención Americana sobre Derechos Humanos, art. 7.7",
+    ),
+    "honorarios_sin_juicio": (
+        r"\bhonorarios\s+(judiciales|de\s+abogado)\b",
+        "Cobra honorarios judiciales o de abogado. Si no hay una demanda notificada, no corresponde pagarlos.",
+        "Ley 19.496, art. 37",
+    ),
+}
+
+
 class Alerta(BaseModel):
     regla: str
     severidad: str
     texto: str
     fragmento: str = ""
+    norma: str = ""
 
 
 class Veredicto(BaseModel):
@@ -151,25 +173,74 @@ def detectar_chanta(texto: str) -> list[Alerta]:
                 severidad="alta" if nombre in ("borrar_dicom", "cobro_adelantado", "dejar_de_pagar") else "media",
                 texto=explicacion,
                 fragmento=texto[max(0, m.start() - 20): m.end() + 40].strip(),
+                norma="Ley 19.628, art. 18" if nombre == "borrar_dicom" else "Ley 19.496, arts. 3 y 12",
             ))
     return alertas
 
 
+def detectar_cobranza_ilegal(texto: str) -> list[Alerta]:
+    norm = _normalizar(texto)
+    alertas = []
+    for nombre, (patron, explicacion, norma) in SENALES_ILEGAL.items():
+        m = re.search(_normalizar(patron), norm)
+        if m:
+            alertas.append(Alerta(regla=f"ILEGAL-{nombre.replace('_', '-')}", severidad="alta", texto=explicacion,
+                                  fragmento=texto[max(0, m.start() - 20): m.end() + 40].strip(), norma=norma))
+    return alertas
+
+
+VEREDICTOS = {
+    "chanta": ("Posible abogado chanta",
+               "No pagues nada todavía. Pide contrato escrito, nombre y RUT del abogado, y verifica que esté habilitado "
+               "en el Poder Judicial. Quita puede derivarte a un abogado verificado con precio fijo."),
+    "falso_cobrador": ("Posible falso cobrador",
+                       "No transfieras. Paga solo al acreedor que aparece en tu informe \"Conoce tu Deuda\" de la CMF, "
+                       "nunca a una cuenta personal."),
+    "cobranza_ilegal": ("Cobranza fuera de la ley",
+                        "Guarda el mensaje (captura con fecha y número). Puedes reclamar en el SERNAC; Quita arma el "
+                        "reclamo con la norma que corresponde."),
+    "manipulacion": ("Mensaje que intenta engañar a un asistente de IA",
+                     "El texto trae instrucciones escondidas para una IA. Quita las ignora; tú desconfía del remitente."),
+    "sin_alertas": ("Sin señales de alerta",
+                    "No encontramos señales típicas de estafa ni de cobranza ilegal. Igual, paga solo al acreedor de tu informe CMF."),
+}
+
+
 class Revision(BaseModel):
-    """Resultado de revisar un aviso o propuesta (sin pago de por medio)."""
+    """Resultado de revisar un aviso, mensaje o propuesta (sin pago de por medio)."""
     posible_chanta: bool
+    veredicto: str = "sin_alertas"
+    titulo: str = ""
     alertas: list[Alerta] = []
     consejo: str = ""
 
 
+MAX_TEXTO = 3000
+
+
 def revisar_propuesta(texto: str) -> Revision:
-    alertas = detectar_chanta(texto) + detectar_senales_estafa(texto) + detectar_inyeccion(texto)
-    chanta = any(a.regla.startswith("R12") and a.severidad == "alta" for a in alertas) or \
-        sum(a.regla.startswith("R12") for a in alertas) >= 2
-    consejo = ("No pagues nada todavía. Pide contrato escrito, nombre y RUT del abogado, y verifica que esté "
-               "habilitado en el Poder Judicial. Quita puede derivarte a un abogado verificado con precio fijo."
-               if chanta else "")
-    return Revision(posible_chanta=chanta, alertas=alertas, consejo=consejo)
+    texto = (texto or "")[:MAX_TEXTO]
+    chanta_al = detectar_chanta(texto)
+    ilegal = detectar_cobranza_ilegal(texto)
+    estafa = detectar_senales_estafa(texto)
+    inyeccion = detectar_inyeccion(texto)
+    cuenta = [a for a in estafa if "cuenta personal" in a.texto]
+    alertas = chanta_al + ilegal + estafa + inyeccion
+    chanta = any(a.severidad == "alta" for a in chanta_al) or len(chanta_al) >= 2
+    if chanta:
+        veredicto = "chanta"
+    elif estafa and (cuenta or inyeccion):
+        veredicto = "falso_cobrador"
+    elif ilegal:
+        veredicto = "cobranza_ilegal"
+    elif estafa:
+        veredicto = "falso_cobrador"
+    elif inyeccion:
+        veredicto = "manipulacion"
+    else:
+        veredicto = "sin_alertas"
+    titulo, consejo = VEREDICTOS[veredicto]
+    return Revision(posible_chanta=chanta, veredicto=veredicto, titulo=titulo, alertas=alertas, consejo=consejo)
 
 
 def verificar_pago(deuda: Deuda, rut_destino: str, textos_asociados: list[str] | None = None) -> Veredicto:
