@@ -43,4 +43,3 @@ Los colores de estado del producto (posiblemente prescrita, cobro ilegal, defend
 
 Nombre del logo en **Fraunces 600** (Google Fonts), con `letter-spacing: -0.03em`. El resto de la interfaz puede seguir en IBM Plex Sans o Inter.
 
-Probador con todas las opciones: https://claude.ai/artifact/GJy3ocARvzAJQbTjNRZwYp

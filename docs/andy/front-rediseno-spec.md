@@ -21,7 +21,6 @@ Cómo leerla: la sección 0 tiene decisiones que cambian todo lo demás. Las sec
 | D9 | Flujo de la persona | Pago y cierre de la persona pasan a **`/mi/[id]/pago/[pagoId]`** y **`/mi/[id]/listo`**. Las versiones `/casos/...` quedan para el estudio. `/casos/[id]/suscripcion` redirige a `/mi/[id]/suscripcion`. | La persona nunca debe caer en pantallas del estudio (problema 10 del mapa). Mismos endpoints, cero cambios de allowlist. |
 | D10 | Riesgo de demo detectado | `POST /casos/desde-ocr` con el "informe de ejemplo" (PDF falso) **responde 500** hoy, porque la API en :8010 tiene `MISTRAL_API_KEY` en su `.env` e intenta un OCR real del PDF falso (`puente.py: crear_desde_ocr` → `leer_caso`). El backend no se toca. | Comprobado con curl por el proxy. **Avisar al usuario**: para la demo, correr la API sin la clave de Mistral, o subir un informe CMF real. El front debe manejar ese error con copy humano y "Reintentar" (8.2). |
 
-Sustituciones de proceso (para el reporte): las skills piden preguntar al usuario; este agente no tiene canal de preguntas, así que todo se infirió del brief y los docs. `PRODUCT.md` quedó en `/private/tmp/claude-501/s/724575393444/scratchpad/PRODUCT.md` (marcado como inferido). Se corrió `impeccable concept-seed --scope direction --mode persuade` (`seed:f722579a0c269087`); no se sirvió la página de decisión porque nadie puede responderla: se construye la dirección asignada.
 
 ---
 
@@ -697,7 +696,7 @@ Para preguntas: la llamada (desde la propuesta, "Que Quita llame por mí") y el 
 
 ## 12. Pre-flight (cada paquete, antes de entregar)
 
-1. Leer `/Users/andyvillarroel/.claude/skills/impeccable/reference/craft-floor.md` antes de editar UI.
+1. Revisar la guía de terminación visual antes de editar UI.
 2. Cero "—" y cero "–" en textos visibles: `grep -n "—\|–" <tus archivos>` sin resultados en strings de UI.
 3. Cero códigos R, "mock", "sandbox", "API", "OCR" en pantallas de la persona.
 4. Un CTA principal azul por pantalla; ningún CTA en dos líneas a 1440 px.
