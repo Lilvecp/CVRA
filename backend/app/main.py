@@ -143,7 +143,10 @@ RUTAS_CON_RED = {
     "/api/voz/llamadas",
     "/api/voz/sesion-web",
     "/api/casos/{caso_id}/audio-cobrador",
+    "/api/plan/por-que",
 }
+# Los GET de RUTAS_CON_RED que tampoco toman el candado global (solo leen, o no tocan el store).
+GETS_CON_RED = {"/api/voz/sesion-web", "/api/plan/por-que"}
 ESPERA_MAXIMA_CANDADO_S = 15
 
 
@@ -173,7 +176,7 @@ async def serializar(request: Request):
     Candado de asyncio: quien espera no ocupa un hilo del pool (sin deadlock), con espera acotada
     (503). Las rutas que hablan con Payku lo toman por tramos, nunca durante la llamada de red."""
     ruta = request.scope.get("route")
-    if getattr(ruta, "path", None) in RUTAS_CON_RED and (request.method == "POST" or ruta.path == "/api/voz/sesion-web"):
+    if getattr(ruta, "path", None) in RUTAS_CON_RED and (request.method == "POST" or ruta.path in GETS_CON_RED):
         yield
         return
     await _tomar_candado(request.app)
@@ -508,6 +511,7 @@ def reiniciar_demo() -> CasoCompleto:
 
 from app import puente  # noqa: E402
 from app.audio import router as audio_router  # noqa: E402
+from app.plan.por_que import router as por_que_router  # noqa: E402
 from app.guardia.router import router as guardia_router  # noqa: E402
 from app.ocr.router import router as ocr_router  # noqa: E402
 from app.plan.router import router as plan_router  # noqa: E402
@@ -515,5 +519,5 @@ from app.voz.router import router as voz_router  # noqa: E402
 
 app.state.en_candado = en_candado
 puente.conectar()
-for _r in (puente.router, ocr_router, guardia_router, voz_router, plan_router, audio_router):
+for _r in (puente.router, ocr_router, guardia_router, voz_router, plan_router, audio_router, por_que_router):
     app.include_router(_r)

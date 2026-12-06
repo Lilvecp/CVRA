@@ -49,6 +49,7 @@ Las marcadas con ⚠ están pendientes de confirmar.
 | C33 | "Revisar mensaje" acepta foto (`POST /api/guardia/revisar-imagen`, multipart por el proxy, C27). Sin clave de Mistral el backend responde 503 y la pantalla pide pegar el texto | D69 |
 | C34 | *Agregada por Valentin el 5 dic, 22:50*: la barra usa el logo oficial (`LogoQuita`, `public/quita-logo.png`, copia de docs/marca/quita-logo.png) en vez del ícono Respiro más la palabra "Quita". El componente `Logo` (Respiro) queda solo como ícono provisorio | Logo elegido por Valentin (docs/marca.md) |
 | C35 | *Agregada por Renato el 5 dic*: el proxy `app/api/backend` manda `X-Cliente-IP` con la IP de quien abrió el front (`x-real-ip` o el primer `x-forwarded-for`, que pone Vercel) | Los topes por IP del backend (D73): sin esto, todos los visitantes del front se verían como la IP de Vercel y se bloquearían juntos. El backend solo cree ese header si viene con la `API_KEY` |
+| C36 | *Agregada por Renato el 5 dic*: `GET plan/por-que` entra a la lista del proxy (C29), lista para el botón "¿Por qué?" de cada norma del plan: `GET /api/backend/plan/por-que?norma=<o.normas[i].norma>&art=<o.normas[i].art>` devuelve `texto`, `fuente`, `url` y `disponible` (D76) | Camilo solo tiene que poner el botón. Si `disponible` es `false`, mostrar `texto` igual: es la referencia sin texto, nunca inventado |
 | C11 | ⚠ El split es entre el acreedor y los honorarios del estudio, con comisión de Defensor en $0 | D33 y demo-y-pitch.md. Alinear con Valentin la animación de la pantalla 5 |
 
 ## Pendiente de mi parte
