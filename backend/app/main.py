@@ -1,4 +1,4 @@
-"""API de Defensor de Deudas.
+"""API de Quita.
 
 Correr: cd backend && .venv/bin/uvicorn app.main:app --reload
 Docs interactivas: http://localhost:8000/docs
@@ -224,7 +224,7 @@ def solo_demo() -> None:
 
 
 app = FastAPI(
-    title="Defensor de Deudas API",
+    title="Quita API",
     version="0.2.0",
     lifespan=lifespan,
     dependencies=[Depends(requiere_api_key), Depends(serializar)],
@@ -494,6 +494,7 @@ def bandeja_estudio(dias_alerta: int = 90) -> list[ResumenCaso]:
             # La bandeja es pública por el front (D73): sin nombre, montos ni fechas; el estudio abre la ficha.
             f.nombre = "Persona derivada desde la web"
             f.plazos_por_vencer, f.plata_en_juego_clp, f.plata_defendida_clp = [], 0, 0
+            f.cobros_de_mas_clp = f.posiblemente_prescrito_clp = 0
     return filas
 
 

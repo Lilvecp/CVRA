@@ -211,3 +211,13 @@ def test_salud_responde_a_head_para_los_monitores():
     from app.main import app
     with TestClient(app) as c:
         assert c.head("/api/salud").status_code == 200
+
+
+def test_plata_defendida_desglosada_en_caso_y_bandeja(client):
+    """D89: el front muestra las dos partes sin sumarlas; el total sigue siendo la suma."""
+    caso = client.get("/api/casos/cas_01/completo").json()["caso"]
+    assert caso["cobros_de_mas_clp"] == 78_090 + 45_000
+    assert caso["posiblemente_prescrito_clp"] == 850_000
+    assert caso["plata_defendida_clp"] == caso["cobros_de_mas_clp"] + caso["posiblemente_prescrito_clp"]
+    fila = next(f for f in client.get("/api/estudio/casos").json() if f["caso_id"] == "cas_01")
+    assert (fila["cobros_de_mas_clp"], fila["posiblemente_prescrito_clp"]) == (123_090, 850_000)

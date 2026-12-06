@@ -106,6 +106,9 @@ export interface Caso {
   estado: EstadoCaso;
   techo_clp: number | null;
   plata_defendida_clp: number;
+  /** D89: las dos partes de plata_defendida_clp; mostrarlas por separado, sin sumar. */
+  cobros_de_mas_clp?: number;
+  posiblemente_prescrito_clp?: number;
   simulado: boolean;
   suscripcion: Suscripcion | null;
   derivacion?: Derivacion | null;
@@ -136,6 +139,9 @@ export interface ResumenCaso {
   /** Derivado a un abogado (D84). */
   derivado?: boolean;
   motivos_derivacion?: string[];
+  /** D89: las dos partes de plata_defendida_clp; mostrarlas por separado, sin sumar. */
+  cobros_de_mas_clp?: number;
+  posiblemente_prescrito_clp?: number;
 }
 
 /** Motivos de derivación (D84) en palabras del estudio. */

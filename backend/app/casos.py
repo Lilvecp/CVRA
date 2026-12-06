@@ -114,7 +114,8 @@ def diagnosticar_caso(s: Store, caso: Caso, trace_id: str, fecha: date | None = 
             {"hallazgo_id": h.id, "deuda_id": h.deuda_id, "regla": h.regla, "articulo": h.articulo.model_dump()},
         )
     s.diagnosticadas.update(d.id for d in deudas)
-    caso.plata_defendida_clp = motor.plata_defendida(deudas, hallazgos)
+    caso.cobros_de_mas_clp, caso.posiblemente_prescrito_clp = motor.desglose_plata(deudas, hallazgos)
+    caso.plata_defendida_clp = caso.cobros_de_mas_clp + caso.posiblemente_prescrito_clp
     if caso.estado == "nuevo":
         caso.estado = "analizado"
     return caso
@@ -473,6 +474,8 @@ def bandeja(s: Store, dias_alerta: int = 90, fecha: date | None = None,
                 plazos_por_vencer=sorted(plazos, key=lambda x: x.dias_restantes),
                 plata_en_juego_clp=sum(d.monto_capital_clp + d.gastos_cobranza_cobrados_clp for d in deudas),
                 plata_defendida_clp=caso.plata_defendida_clp,
+                cobros_de_mas_clp=caso.cobros_de_mas_clp,
+                posiblemente_prescrito_clp=caso.posiblemente_prescrito_clp,
                 derivado=caso.derivacion is not None,
                 motivos_derivacion=caso.derivacion.motivos if caso.derivacion else [],
             )

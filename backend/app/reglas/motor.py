@@ -505,20 +505,23 @@ def verificar_beneficiario(deuda: Deuda, rut_destino: str) -> Validacion:
     )
 
 
-def plata_defendida(deudas: Iterable[Deuda], hallazgos: Iterable[Hallazgo]) -> int:
-    """Exceso de gastos detectado + capital de deudas posiblemente prescritas.
+def desglose_plata(deudas: Iterable[Deuda], hallazgos: Iterable[Hallazgo]) -> tuple[int, int]:
+    """(cobros de más, posiblemente prescrito), las dos partes de la plata defendida (D89).
 
-    Solo cuenta las prescritas de severidad alta y sin revisión pendiente: una R06 media
-    (ejecutiva prescrita, ordinaria vigente) todavía se puede cobrar.
+    Cobros de más: exceso detectado por las reglas (gastos sobre el tope o improcedentes, R02 y R03).
+    Posiblemente prescrito: capital de las deudas posiblemente prescritas de severidad alta y sin
+    revisión pendiente; una R06 media (ejecutiva prescrita, ordinaria vigente) todavía se puede cobrar.
     """
     por_id = {d.id: d for d in deudas}
-    total, prescritas = 0, set()
+    cobros, prescritas = 0, set()
     for h in hallazgos:
         if h.exceso_clp:
-            total += h.exceso_clp
+            cobros += h.exceso_clp
         if h.salida == "posiblemente_prescrita" and h.severidad == "alta" and not h.requiere_revision:
             prescritas.add(h.deuda_id)
-    for deuda_id in prescritas:
-        d = por_id[deuda_id]
-        total += d.monto_capital_clp
-    return total
+    return cobros, sum(por_id[i].monto_capital_clp for i in prescritas)
+
+
+def plata_defendida(deudas: Iterable[Deuda], hallazgos: Iterable[Hallazgo]) -> int:
+    """Cobros de más + capital posiblemente prescrito (D36, D89)."""
+    return sum(desglose_plata(deudas, hallazgos))

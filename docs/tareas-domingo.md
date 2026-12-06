@@ -28,9 +28,9 @@ Salen de revisar `main` completo (515 tests en verde con `andy/agente-voz` integ
 | # | Prioridad | Tarea | Detalle |
 | --- | --- | --- | --- |
 | R-1 | Alta | Render después de los merges | `main` se redesplegó con el README nuevo y `andy/agente-voz`. Correr `make humo URL=https://quita-api-7ier.onrender.com KEY=…` y revisar que las dependencias nuevas de Andy instalan en Python 3.14 |
-| R-2 | Alta | Una sola definición de "plata protegida" | Hoy la bandeja y el caso suman lo posiblemente prescrito y el pitch habla de $78.090. Decidir con Valentin qué cifra va grande y exponer campos separados (`cobros_de_mas_clp`, `posiblemente_prescrito_clp`, total) para que Camilo no sume en el front |
-| R-3 | Media | Apoyo a C-2 | Confirmar que `POST /documentos` sirve la demanda en HTML o PDF en Render (hoy `pdf: false` sin WeasyPrint) y que no necesita claves para el caso de la demo |
-| R-4 | Media | Nombre viejo en la API | `main.py` todavía dice "API de Defensor de Deudas" (se ve en /docs). El split `honorarios_estudio_clp` (D33) queda en 0: anotar en decisiones que el modelo es B2C |
+| R-2 | Hecho (backend, D89; falta que Valentin elija la cifra grande) | Una sola definición de "plata protegida" | Hoy la bandeja y el caso suman lo posiblemente prescrito y el pitch habla de $78.090. Decidir con Valentin qué cifra va grande y exponer campos separados (`cobros_de_mas_clp`, `posiblemente_prescrito_clp`, total) para que Camilo no sume en el front. **Listo en `Caso` y en `/api/estudio/casos`**: $123.090 + $850.000 = $973.090 en cas_01 |
+| R-3 | Hecho (probado sin claves: 4 documentos en HTML, `pdf: false`; con `?formato=pdf` devuelve el HTML) | Apoyo a C-2 | Confirmar que `POST /documentos` sirve la demanda en HTML o PDF en Render (hoy `pdf: false` sin WeasyPrint) y que no necesita claves para el caso de la demo |
+| R-4 | Hecho ("Quita API"; D33 anotado como B2C) | Nombre viejo en la API | `main.py` todavía dice "API de Defensor de Deudas" (se ve en /docs). El split `honorarios_estudio_clp` (D33) queda en 0: anotar en decisiones que el modelo es B2C |
 | R-5 | Baja | `make reiniciar-demo` antes de cada mesa | Dejarlo anotado con la hora en el grupo; cada push a `main` reinicia los casos en memoria |
 
 ## Andy · agente y demo
