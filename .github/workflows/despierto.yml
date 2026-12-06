@@ -1,0 +1,18 @@
+# Mantiene despierto el backend en el plan free de Render (D70): Render lo duerme tras 15 min sin tráfico.
+# La URL sale de la variable del repo QUITA_API_URL; si no está, usa la del blueprint.
+name: Backend despierto
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping a /api/salud
+        env:
+          URL: ${{ vars.QUITA_API_URL || 'https://quita-api.onrender.com' }}
+        run: curl -fsS --retry 3 --retry-delay 20 --max-time 90 "$URL/api/salud"

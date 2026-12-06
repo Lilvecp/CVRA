@@ -1,0 +1,46 @@
+# Despliegue del backend en Render (D70). Blueprint: Render > New > Blueprint > este repo.
+# Las claves van con sync: false: Render las pide al crear el servicio y no quedan en el repo.
+services:
+  - type: web
+    name: quita-api
+    runtime: python
+    # free: sin disco persistente (Render no lo permite en free). Se duerme a los 15 min sin tráfico;
+    # el workflow .github/workflows/despierto.yml le hace ping a /api/salud cada 10 min.
+    plan: free
+    region: virginia
+    branch: main
+    # Deploy a mano: cada deploy reinicia el proceso y borra los casos en memoria (vuelve a sembrar cas_01).
+    autoDeployTrigger: "off"
+    buildCommand: pip install -r backend/requirements.txt
+    # Un solo proceso: el estado vive en memoria con un candado asyncio (D63). No agregar --workers.
+    startCommand: cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'
+    healthCheckPath: /api/salud
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.14"
+      - key: MODO_DEMO
+        value: "1"
+      - key: API_KEY
+        generateValue: true
+      # URL del front de Camilo en Vercel, separada por comas (la API se llama desde el servidor de Next.js).
+      - key: CORS_ORIGINS
+        sync: false
+      # A dónde vuelve el pagador después de Payku: la URL del front.
+      - key: PAYKU_URL_RETORNO
+        sync: false
+      - key: PAYKU_TOKEN_PUBLICO
+        sync: false
+      - key: PAYKU_TOKEN_PRIVADO
+        sync: false
+      - key: MISTRAL_API_KEY
+        sync: false
+      - key: CROMA_API_KEY
+        sync: false
+      - key: ELEVENLABS_API_KEY
+        sync: false
+      - key: ELEVENLABS_AGENT_ID
+        sync: false
+      - key: VOZ_WEBHOOK_SECRET
+        sync: false
+      - key: ELEVENLABS_WEBHOOK_SECRET
+        sync: false
