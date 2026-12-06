@@ -164,6 +164,14 @@ def elegir_deuda_a_negociar(caso: Caso, hoy: date | None = None) -> str:
     return max(elegidas, key=lambda td: td[1].monto_capital_clp + td[1].gastos_cobranza_cobrados_clp)[1].id if elegidas else ""
 
 
+def _norma_de(h: dict) -> str:
+    """" (Ley 19.496, art. 37)" desde el hallazgo del motor; vacío si no trae artículo."""
+    a = h.get("articulo") or {}
+    if isinstance(a, dict) and a.get("norma") and a.get("art"):
+        return f" ({a['norma']}, art. {a['art']})"
+    return ""
+
+
 def analizar(ocr: ResultadoOCR, usuario: casos.Usuario | None = None, caso_id: str | None = None,
              hoy: date | None = None, generar_documentos: bool = True) -> Caso:
     caso = casos.crear(ocr, usuario, caso_id)
@@ -256,7 +264,8 @@ def resumen_para_voz(caso: Caso) -> dict:
         "monto_cobrado_clp": d.monto_capital_clp + d.gastos_cobranza_cobrados_clp,
         "techo_clp": techo,
         "cuota_max_clp": caso.cuota_max_clp,
-        "hallazgos": [f"{h['regla']}: {h['texto']}" for h in caso.hallazgos_de(d.id)],
+        # Con su norma: sin ella el agente de voz adivinaba el artículo con citar_ley (citó el 17 y el 3 bis).
+        "hallazgos": [f"{h['regla']}{_norma_de(h)}: {h['texto']}" for h in caso.hallazgos_de(d.id)],
         "otras_deudas": [f"{o.acreedor}: posiblemente prescrita, no se negocia ni se reconoce"
                          for o in caso.deudas if any(h["regla"] in PRESCRITAS for h in caso.hallazgos_de(o.id))],
         "condiciones_minimas": [CONDICIONES[c] for c in CONDICIONES_MINIMAS + (CONDICIONES_REPACTACION if e == 1 else [])],

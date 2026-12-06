@@ -328,3 +328,10 @@ def test_cache_redaccion_persiste_en_disco(monkeypatch, tmp_path):
     monkeypatch.setattr(redactor, "chat_json", lambda *a, **k: None)
     redactor._cargar_cache()
     assert redactor._hallazgos_redactados(h, "Tienda X") == primera and len(llamadas) == 1
+
+
+def test_consultar_caso_trae_la_norma_de_cada_hallazgo(caso):
+    """Sin la norma, el agente adivinaba el artículo con citar_ley (citó el 17 y el 3 bis por los gastos de cobranza)."""
+    hallazgos = orquestador.resumen_para_voz(caso)["hallazgos"]
+    r02 = next(h for h in hallazgos if h.startswith("R02"))
+    assert r02.startswith("R02 (Ley 19.496, art. 37):"), r02
