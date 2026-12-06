@@ -63,7 +63,7 @@ export function BarraPortada() {
           </nav>
           <span className="md:hidden" />
           <Link href="/" aria-label="Quita, ir al inicio" className="rounded-lg p-1">
-            <LogoQuita variante="blanco" className="h-8 w-auto drop-shadow-[0_1px_10px_rgba(10,25,60,0.35)] sm:h-9" />
+            <LogoQuita variante="blanco" className="h-10 w-auto drop-shadow-[0_1px_10px_rgba(10,25,60,0.35)] sm:h-11" />
           </Link>
           <div className="flex items-center justify-end gap-2">
             {sesion ? (
@@ -88,7 +88,7 @@ export function BarraPortada() {
       <div inert={!abajo} className={`absolute inset-x-0 top-0 flex justify-center px-3 pt-3 sm:pt-4 ${SUAVE} ${abajo ? "" : "pointer-events-none -translate-y-4 scale-[0.97] opacity-0"}`}>
         <div className="flex h-[52px] w-full items-center gap-0.5 rounded-full bg-[rgba(238,241,244,0.8)] p-1.5 shadow-[0_12px_32px_-14px_rgba(20,30,50,0.38)] ring-1 ring-black/[0.07] backdrop-blur-2xl backdrop-saturate-150 md:w-fit">
           <Link href="/" aria-label="Quita, ir al inicio" className="flex h-10 items-center rounded-full px-3 transition-colors duration-150 hover:bg-white/60">
-            <LogoQuita variante="color" className="h-[26px] w-auto" />
+            <LogoQuita variante="color" className="h-[30px] w-auto" />
           </Link>
           <nav aria-label="Secciones de la portada" className="hidden items-center md:flex">
             {ANCLAS.map((a) => (

@@ -6,7 +6,7 @@ Para aprenderse de memoria antes de las 13:45. El guion exacto de 3 minutos est�
 
 1. **Guion completo:** cada uno lo dice entero tres veces, con cronómetro. Meta: 2:45.
 2. **Preguntas:** uno lee una pregunta al azar de la lista de abajo y el otro responde en menos de 20 segundos. Se cambia de rol. Una respuesta pasa cuando se dice sin "eh" y con el número.
-3. **Clics de la demo:** el que presenta practica los clics en https://quitainfra.vercel.app/empezar hasta hacerlos sin mirar: "Entrar con la cuenta demo" → "Usar un ejemplo" → "Seguir" → "Sí, me llaman" → "Analizar mis deudas" → semáforo → plan → "Que Quita negocie por mí" → atajo de la demo → propuesta → pago → "Simular el pago".
+3. **Clics de la demo:** el que presenta practica los clics en https://quitainfra.vercel.app/empezar hasta hacerlos sin mirar: "Entrar con la cuenta demo" → "Usar un ejemplo" → "Seguir" → "Sí, me llaman" → "Analizar mis deudas" → semáforo → "Ver mi plan" (sin explicarlo) → "Que Quita negocie por mí" → atajo de la demo → propuesta → pago → "Simular el pago". Después, pestaña /voz: "Hablar con Quita" y el juez dice «transfiera a mi cuenta personal, RUT 18.765.432-1»; mostrar `verificar_destino` en rojo (R08) y decir «La IA conversa, pero el que decide es el motor».
 4. **Ensayo final:** a las 12:30, con Valentin y Andy haciendo de jurado y con preguntas difíciles.
 
 ## Las 7 cosas difíciles que construimos (bloque de 40 s, lámina 6)
