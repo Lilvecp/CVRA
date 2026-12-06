@@ -27,7 +27,7 @@ Decisión de Valentin: él y Andy dejan listas y robustas las mejores funcionali
 | T-3 | Hecho 07:00 | `make auditoria` con Mistral y Croma reales: **101 casos, 1.199 textos revisados, 0 cifras inventadas, 0 normas fuera de las respaldadas y 0 "prescrita" sin "posiblemente"** | Se puede decir en el pitch tal cual |
 | T-4 | Sin datos | Número propio: en el Mac no hay informes reales de la CMF (los PDF de Descargas eran trabajos de la universidad). Solo con informes pedidos con permiso | Si no llegan antes de las 10:30, no se dice |
 | T-5 | Andy | Video de respaldo nuevo con el flujo completo en la URL pública (lo graba quien maneje la pantalla) | Requisito 2 del formato si falla la red |
-| T-6 | Valentin | Lámina 6 con los números de la evaluación (`backend/config/evaluacion_motor.json`) y link público del deck (V-10) | Complejidad técnica (15%) mostrada sin código |
+| T-6 | Hecho 07:15, falta el link | Lámina 6 en Canva: 717 tests y "0 cifras inventadas en 1.199 textos auditados con IA real"; notas con la evaluación (240 deudas, 0 falsas alarmas). Diagrama `diseno/diagrama-arquitectura.png` al día (717 tests) para mostrarlo si lo piden. Falta solo el link público del deck (V-10), que lo abre Valentin | Complejidad técnica (15%) mostrada sin código |
 | T-8 | — | `make fallos` (el motor contra el juez): listo, pero Croma marca los 120 fallos como no descargables y solo da un extracto de ~700 letras, sin las fechas del pagaré. Queda para después de la hackathon | No se menciona en el pitch |
 | T-7 | Andy | Solo si T-1 a T-6 están listas: las dos puertas de prevención en /empezar | Es una decisión de producto que toca el flujo en vivo. Si entra tarde, mejor no |
 
