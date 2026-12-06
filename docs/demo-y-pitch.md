@@ -1,19 +1,32 @@
 # Demo y pitch
 
-Pitch de **2 minutos** con demo (el organizador confirmó 1 a 2 minutos; se ensaya en 1:50). En el track Fintech y Dinero de Payku, la rúbrica pondera impacto (35%), creatividad (25%), funcionalidad (25%) y complejidad técnica (15%). Las mesas del domingo son de 13:45 a 15:45. [Deck de Quita en Canva](https://www.canva.com/d/TEoI5_VeoH3jZbO) (las notas de cada lámina tienen el texto exacto) · [Revisión del formato](revision-2026-12-05-noche.md).
+Formato oficial de la **Fase 1**: un juez pasa por la mesa y tenemos **3 minutos** (se ensaya en 2:45). Los 3 mejores de cada track presentan exactamente lo mismo en el escenario. En esos 3 minutos hay que mostrar tres cosas, y el guion está armado para que cada una tenga su bloque:
 
-## Pitch de 2 minutos
+1. **Pitch con presentación de apoyo, con link público.** [Deck en Canva, link de solo ver](https://www.canva.com/d/SF7uyFLmKwyqZTC). Antes de entregar: en Canva, Compartir → acceso "Cualquier persona con el enlace" y probarlo en una ventana de incógnito.
+2. **El flujo principal de principio a fin.** Si cabe en menos de 1 minuto se corre en vivo; si no, se muestra un caso real donde ya funcionó. Nuestro flujo es: ejemplo de informe CMF → semáforo → plan con la norma → repactación validada → primera cuota pagada con Payku. Hoy el análisis tarda unos 15 s (C-14), así que cabe si no hay pausas: **se corre en vivo**, y en otra pestaña queda un caso ya pagado como respaldo.
+3. **Por qué es técnicamente complejo.** Bloque propio de 40 s con la lámina 6, sin código.
 
-| Tiempo | Lámina | Qué se dice |
-| --- | --- | --- |
-| 0:00 | 1 · Portada | Nada: pasar de inmediato a la historia. |
-| 0:00–0:20 | 2 · Gabriel Osorio | «Gabriel Osorio es abogado. Un día se enteró por un SMS de cobranza de que el Banco de Chile le cobraba seis millones y medio de pesos por una cuenta que no usaba desde 2010: el banco le cargó la mantención a su línea de crédito hasta agotarla. Su respuesta: no voy a pagar ni un peso». |
-| 0:20–0:32 | 3 · Cifras | «Y él es abogado: pudo pelear. Como él hay cuatro millones de chilenos morosos que no lo son, y uno de cada siete deudores destina más de la mitad del sueldo a pagar deudas. Y los cobradores ya tienen IA: una sola plataforma conversa con 150.000 deudores al día. El deudor sigue solo». |
-| 0:32–0:40 | 4 · Quita llega antes | «Quita es tu defensa: lee tu informe de la CMF, te dice cuánto te cobran de más y negocia por ti, con la ley de tu lado». |
-| 0:40–1:25 | 5 · Demo en vivo | «Los datos de esta demo son simulados». Semáforo: 57,8% del sueldo en cuotas y la cifra verde, $95.181, con el cobro de más de Tienda Rubí ($78.090); los $850.000 posiblemente prescritos van aparte y no se suman. Plan: cada opción con su artículo, reclamo del exceso y repactación antes de los 90 días. Primera cuota pagada con Payku (no saltarlo: es el track). Detector: un aviso de "te borramos de DICOM" marcado como posible estafa. |
-| 1:25–1:47 | 6 · La IA redacta, la ley decide | «Por dentro, una sola idea: la IA redacta, la ley decide. Cada monto, plazo y tope sale de reglas de la ley chilena que citan su artículo, con más de 650 tests. La IA nunca escribe una cita: cada ley y cada fallo viene de la fuente oficial. Lo validamos con una jueza de cobranza laboral y con un abogado que defiende deudores, y cambiamos el producto por eso». |
-| 1:47–1:51 | 7 · Modelo | «El diagnóstico es gratis. La suscripción cuesta nueve mil novecientos noventa al mes, por Payku». |
-| 1:51–1:55 | 8 · Cierre | «Los cobradores ya tienen IA. Ahora los deudores también. Prueben el detector con el QR». Dejar esta lámina durante las preguntas. |
+En el track Fintech y Dinero de Payku, la rúbrica pondera impacto (35%), creatividad (25%), funcionalidad (25%) y complejidad técnica (15%). Las mesas del domingo son de 13:45 a 15:45. Las notas de cada lámina tienen el texto exacto. [Revisión del formato](revision-2026-12-05-noche.md).
+
+## Pitch de 3 minutos
+
+| Tiempo | Parte | Lámina | Qué se dice o se hace |
+| --- | --- | --- | --- |
+| 0:00–0:20 | Pitch | 2 · Gabriela | «Gabriela tiene 32 años y es profesora diferencial en Santiago. Cuando quedó con media jornada, empezó a pagar lo básico con las tarjetas de Ripley y Falabella. Hoy debe más de un millón, está en DICOM y los cobradores la llaman de lunes a viernes. Hay meses en que deja de pagar los gastos comunes para pagar la tarjeta. Ella lo resume así: es como sacar un crédito para pagar otro». |
+| 0:20–0:35 | Pitch | 3 · Cifras | «Como Gabriela hay cuatro millones de chilenos morosos, y uno de cada siete deudores destina más de la mitad del sueldo a pagar deudas. Los cobradores ya tienen IA: una sola plataforma conversa con 150.000 deudores al día. Gabriela sigue sola». |
+| 0:35–0:45 | Pitch | 4 · Quita llega antes | «Quita lee tu informe de la CMF, te dice cuánto te cobran de más y negocia por ti, con la ley de tu lado. Te lo muestro de principio a fin». |
+| 0:45–1:55 | **Flujo en vivo** | 5 · Demo, luego el front | «Los datos son simulados». En https://quitainfra.vercel.app/empezar: "Usar un ejemplo" → "Sí me llaman" → Analizar. Semáforo: 57,8% del sueldo en cuotas y la cifra verde, $95.181, con el cobro de más de Tienda Rubí ($78.090); lo posiblemente prescrito va aparte y no se suma. Plan: cada opción con su artículo. Repactación validada por el motor. **Primera cuota pagada con Payku** y el pago confirmado en la línea de tiempo (no saltarlo: es el track). |
+| 1:55–2:35 | **Complejidad** | 6 · La IA redacta, la ley decide | «¿Por qué no es trivial? Uno: convertimos la ley en código. Trece reglas: tramos del tope de gastos de cobranza, la tasa máxima vigente a la fecha de cada crédito, cuántas llamadas por semana y en qué horario, con 659 tests. Dos: leemos documentos reales, el informe de la CMF y el DICOM, con OCR. Tres: la IA tiene barandas: Mistral redacta, otro modelo revisa, y si un texto trae una cifra o una ley que el motor no calculó, no se muestra; las citas vienen de LeyChile y del Poder Judicial. Cuatro: ninguna oferta se acepta ni ningún pago sale sin que el motor lo valide; el pago solo va al acreedor que aparece en la CMF». |
+| 2:35–2:45 | Pitch | 7 · Modelo | «El diagnóstico es gratis. La suscripción cuesta nueve mil novecientos noventa al mes, por Payku. Lo validamos con una jueza de cobranza laboral y con un abogado que defiende deudores». |
+| 2:45–2:55 | Pitch | 8 · Cierre | «Los cobradores ya tienen IA. Ahora los deudores también. Prueben el detector con el QR». Dejar esta lámina durante las preguntas. |
+
+**Si el flujo en vivo se cae o tarda:** pasar a la pestaña con el caso ya pagado ("un caso real donde ya funcionó", como permite el formato) y recorrer semáforo, plan y pago confirmado. El detector, la bandeja del abogado, la demanda y la voz quedan para las preguntas.
+
+**Historia de la lámina 2: Gabriela (elegida por el equipo el 6 dic, 03:30).** Las otras quedan de respaldo para las preguntas:
+- **Gabriela** (la del pitch, la que más calza con la demo): profesora diferencial de 32 años en Santiago. Con media jornada empezó a pagar lo básico con las tarjetas de Ripley y Falabella; debe más de un millón, está en DICOM y la cobranza la llama de lunes a viernes. Hay meses en que deja de pagar los gastos comunes para pagar la tarjeta. Fuente: [Interferencia, 2020](https://interferencia.cl/articulos/endeudados-historias-del-chile-actual). Solo nombre de pila. No decir que esas llamadas eran ilegales entonces: el límite semanal es de 2021.
+- **Cecilia G.:** 55 años, pensión de invalidez de $130 mil, tarjeta Cencosud para remedios y comida. Una mora de $150 mil subió a más de $304 mil por intereses; paga $50 mil al mes y la deuda no baja. Misma fuente. No afirmar que la tasa era ilegal.
+- **Gloria Jaramillo:** asesora del hogar de San Bernardo. Pidió $450 mil en Abcdin, le pasaron un súper avance de $700 mil con un seguro de $104 mil que nadie le explicó. Fuente: [CIPER, 2019](https://www.ciperchile.cl/2019/10/28/maldita-tarjeta-creditos-y-deudas-en-el-ojo-del-estallido-social-que-remece-a-chile/).
+- **Gabriel Osorio:** abogado al que el Banco de Chile le cobra $6,5 millones por una cuenta que no usaba desde 2010 ([The Clinic, 22 jul 2026](https://www.theclinic.cl/2026/07/22/no-voy-a-pagar-ni-un-peso-gabriel-osorio-denuncia-que-banco-de-chile-le-esta-cobrando-65-millones-por-cuenta-que-no-usa-hace-15-anos/)). Respaldo en las preguntas: "hasta un abogado tuvo que pelear contra su banco".
 
 **Gabriel Osorio, confirmado** en [The Clinic, 22 jul 2026](https://www.theclinic.cl/2026/07/22/no-voy-a-pagar-ni-un-peso-gabriel-osorio-denuncia-que-banco-de-chile-le-esta-cobrando-65-millones-por-cuenta-que-no-usa-hace-15-anos/): es el abogado, no el cineasta del Oscar. Reclamó al banco por cobro abusivo de comisiones en una cuenta inactiva, creación unilateral de crédito y reporte indebido de la deuda. No mencionar su partido, no decir que la deuda estaba prescrita ni que Quita se la habría borrado. Si preguntan qué habría hecho Quita: el informe CMF mensual habría mostrado la línea de crédito creciendo, y el reclamo que él armó es el que Quita genera.
 
@@ -41,7 +54,7 @@ Si preguntan por una deuda posiblemente prescrita, explicar que reconocerla o pe
 
 ## Borrador para LinkedIn
 
-> Gabriel Osorio es abogado, y aun así se enteró por un SMS de que su banco le cobraba $6,5 millones por una cuenta que no usaba desde 2010. En Chile hay más de 4 millones de personas morosas que no son abogados, y los cobradores ya usan IA para conversar con miles de deudores al día.
+> Gabriela es profesora y paga lo básico con las tarjetas de Ripley y Falabella; hay meses en que deja de pagar los gastos comunes para pagar la tarjeta. En Chile hay más de 4 millones de personas morosas, uno de cada siete deudores destina más de la mitad del sueldo a deudas, y los cobradores ya usan IA para conversar con miles de deudores al día.
 >
 > En Hack Infra Futuro 2026 (track Fintech y Dinero, con Payku) construimos Quita: la persona sube su informe "Conoce tu Deuda" de la CMF y Quita le muestra cuánto de su sueldo se va en cuotas, qué le cobran por sobre lo que permite la ley y un plan con la norma de cada opción. Propone una repactación antes de los 90 días de mora y la primera cuota se paga por Payku directo al acreedor.
 >

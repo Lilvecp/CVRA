@@ -2,6 +2,22 @@
 
 Revisión completa de `main` (34655dc) contra la rúbrica oficial: 659 tests en verde, front compila, recorrido de persona y estudio con la API local, y `/detector` y `/voz` respondiendo en Render. **Corte de la demo: 10:30. Congelar: 11:00. Entrega: 13:00.** Cada uno marca su tarea como hecha en este archivo cuando la suba a `main`.
 
+## Formato oficial de la Fase 1 (llegó a las 03:20): manda sobre todo lo demás
+
+Un juez pasa por la mesa y tenemos **3 minutos** (no 2). Los 3 mejores del track presentan **exactamente lo mismo** en el escenario. Hay que mostrar tres cosas:
+
+| Requisito | Cómo lo cumplimos | Quién | Estado |
+| --- | --- | --- | --- |
+| 1. Pitch con presentación de apoyo y **link público** | Deck de Canva con link de solo ver. En Canva: Compartir → "Cualquier persona con el enlace" y probarlo en incógnito | Valentin | Falta abrir el acceso |
+| 2. **Flujo principal de principio a fin**: en vivo si dura menos de 1 minuto; si no, un caso real donde ya funcionó | En vivo en /empezar: ejemplo → semáforo → plan → repactación → primera cuota pagada con Payku. Respaldo: una pestaña con un caso ya pagado | Camilo (C-14, C-9), Renato (Render despierto) | El análisis tarda ~15 s: **C-14 pasa a ser lo más importante** |
+| 3. **Por qué es técnicamente complejo**, sin código | Bloque de 40 s con la lámina 6: ley convertida en 13 reglas con 659 tests, OCR de documentos reales, IA con barandas y citas oficiales, ofertas y pagos validados por el motor | Valentin | Guion listo |
+
+Guion de 3 minutos (se ensaya en 2:45) en `docs/demo-y-pitch.md` y en las notas del deck. Historia elegida: **Gabriela**. Lo nuevo para cada uno:
+- **Camilo:** medir con cronómetro el recorrido completo en la URL pública, desde "Usar un ejemplo" hasta "pago confirmado". Meta: menos de 60 s. Dejar listo un caso ya pagado para el respaldo.
+- **Renato:** `make reiniciar-demo` 5 minutos antes de cada mesa y Render despierto desde las 13:15. El juez no puede ver la carga de un minuto.
+- **Andy:** el detector pasa a las preguntas y al QR del cierre; ya no entra en la demo en vivo.
+- **Valentin:** abrir el link público del deck, ensayar los 3 minutos con cronómetro y regrabar el video de respaldo con el flujo completo.
+
 ## Revisión de las 03:00 en la URL pública: 8,25 / 10
 
 Recorrido real en https://quitainfra.vercel.app contra Render, como lo haría un juez.
