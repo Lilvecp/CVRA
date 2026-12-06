@@ -1,111 +1,163 @@
 "use client";
 
-import Link from "next/link";
-import { useMemo } from "react";
-import { ListaCasos, plural, pronto, useBandeja, type IdFiltro } from "@/components/casos";
-import { IconoCaso, IconoChevron, IconoLista, IconoMas } from "@/components/iconos";
-import { AccionRedonda, Contador, Esqueleto, Girando, Pagina, PantallaError, Tarjeta, TituloSeccion, TONO } from "@/components/ui";
-import { clp, type ResumenCaso, type Tono } from "@/lib/api";
+// Etapa 1 · paso 1 (wireframe "Inicio"): informes + 3 preguntas → caso diagnosticado → semáforo.
+import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
+import { IconoCheck, IconoMas } from "@/components/iconos";
+import { Segmentado } from "@/components/movimiento";
+import { Movil } from "@/components/quita";
+import { Aviso, Boton, Girando, Tarjeta } from "@/components/ui";
+import type { Caso } from "@/lib/api";
+import { guardarRespuestas } from "@/lib/quita";
+
+// En la demo se suben "informes de ejemplo": sin clave de Mistral el OCR devuelve el caso simulado
+// (Comercial Valle Sur, que se puede repactar). Con clave, hay que subir los PDF reales.
+const PDF_EJEMPLO = () => new Blob(["%PDF-1.4\n% ejemplo Quita\n"], { type: "application/pdf" });
+
+function Archivo({
+  titulo,
+  opcional,
+  archivo,
+  ejemplo,
+  onElegir,
+  multiple,
+  acepta,
+}: {
+  titulo: string;
+  opcional?: boolean;
+  archivo: string | null;
+  ejemplo?: boolean;
+  onElegir: (f: FileList) => void;
+  multiple?: boolean;
+  acepta: string;
+}) {
+  const ref = useRef<HTMLInputElement>(null);
+  const listo = !!archivo || ejemplo;
+  return (
+    <li className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+      <span className={`grid h-8 w-8 flex-none place-items-center rounded-full ${listo ? "bg-defendidabg text-defendida" : "bg-hundido text-suave"}`} aria-hidden="true">
+        {listo ? <IconoCheck className="h-4 w-4" /> : <IconoMas className="h-4 w-4" />}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-[15px] font-medium">
+          {titulo} {opcional && <span className="text-sm font-normal text-tenue">opcional</span>}
+        </p>
+        <p className="truncate text-sm text-suave">{archivo ?? (ejemplo ? "Informe de ejemplo (simulado)" : "Sin archivo")}</p>
+      </div>
+      <input ref={ref} type="file" accept={acepta} multiple={multiple} className="sr-only" onChange={(e) => e.target.files?.length && onElegir(e.target.files)} />
+      <Boton variante="texto" className="text-sm" onClick={() => ref.current?.click()}>
+        {archivo ? "Cambiar" : "Subir"}
+      </Boton>
+    </li>
+  );
+}
+
+function Pesos({ etiqueta, valor, onCambio }: { etiqueta: string; valor: number; onCambio: (n: number) => void }) {
+  return (
+    <label className="grid gap-0.5 rounded-2xl bg-hundido px-4 py-2.5 ring-texto transition-shadow duration-150 focus-within:ring-2">
+      <span className="text-sm text-suave">{etiqueta}</span>
+      <span className="flex items-baseline gap-1">
+        <span className="text-xl font-semibold text-tenue">$</span>
+        <input
+          inputMode="numeric"
+          autoComplete="off"
+          value={valor ? valor.toLocaleString("es-CL") : ""}
+          placeholder="0"
+          onChange={(e) => onCambio(Number(e.target.value.replace(/\D/g, "") || 0))}
+          className="cifra w-full bg-transparent text-xl font-semibold outline-none"
+        />
+      </span>
+    </label>
+  );
+}
 
 export default function Inicio() {
-  const { casos, error, generando, generar, haySimulados } = useBandeja();
+  const router = useRouter();
+  const [informe, setInforme] = useState<File | null>(null);
+  const [dicom, setDicom] = useState<File | null>(null);
+  const [capturas, setCapturas] = useState<File[]>([]);
+  const [ingreso, setIngreso] = useState(900_000);
+  const [cuotas, setCuotas] = useState(520_000);
+  const [loLlaman, setLoLlaman] = useState<"si" | "no">("si");
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const ejemplo = !informe;
 
-  const k = useMemo(() => {
-    const c = casos ?? [];
-    const sum = (f: (x: ResumenCaso) => number) => c.reduce((s, x) => s + f(x), 0);
-    return {
-      total: c.length,
-      plata: sum((x) => x.plata_defendida_clp),
-      enJuego: sum((x) => x.plata_en_juego_clp),
-      pres: sum((x) => (x.interrupciones_r01b ? 0 : x.posiblemente_prescritas)),
-      interr: c.filter((x) => x.interrupciones_r01b > 0).length,
-      ileg: sum((x) => x.cobros_ilegales + x.intereses_sobre_tmc),
-      casosIleg: c.filter((x) => x.cobros_ilegales || x.intereses_sobre_tmc).length,
-      pronto: c.filter(pronto).length,
-    };
-  }, [casos]);
-
-  if (error && !casos) return <PantallaError mensaje={error} />;
-
-  const pendientes: { id: IdFiltro; n: number; tono: Tono; titulo: string; detalle: string }[] = [
-    { id: "pres", n: k.pres, tono: "prescrita", titulo: "Deudas posiblemente prescritas", detalle: "Listas para alegar la prescripción" },
-    { id: "ileg", n: k.ileg, tono: "ilegal", titulo: "Cobros ilegales", detalle: `En ${plural(k.casosIleg, "caso", "casos")}` },
-    { id: "interr", n: k.interr, tono: "alerta", titulo: "Casos para revisar", detalle: "El deudor pudo interrumpir el plazo" },
-    { id: "pronto", n: k.pronto, tono: "neutro", titulo: "Prescriben en 60 días", detalle: "Avisar al cliente que no repacte" },
-  ];
-  const recientes = (casos ?? []).filter((c) => !c.simulado).concat((casos ?? []).filter((c) => c.simulado)).slice(0, 6);
+  async function enviar(e: React.FormEvent) {
+    e.preventDefault();
+    if (!ingreso) return setError("Cuéntanos cuánto ganas al mes.");
+    setOcupado(true);
+    setError(null);
+    try {
+      const datos = new FormData();
+      datos.append("informe", informe ?? PDF_EJEMPLO(), informe?.name ?? "informe_cmf.pdf");
+      if (dicom || ejemplo) datos.append("dicom", dicom ?? PDF_EJEMPLO(), dicom?.name ?? "dicom.pdf");
+      capturas.forEach((c) => datos.append("capturas", c, c.name));
+      datos.append("nombre", "Demo");
+      const r = await fetch("/api/backend/casos/desde-ocr", { method: "POST", body: datos });
+      const cuerpo = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(cuerpo.detail ?? `Error ${r.status}`);
+      const caso = cuerpo as Caso;
+      guardarRespuestas(caso.id, { ingreso_mensual_clp: ingreso, cuotas_mensuales_clp: cuotas, lo_llaman: loLlaman === "si" });
+      router.push(`/mi/${caso.id}/semaforo`);
+    } catch (e) {
+      setError((e as Error).message);
+      setOcupado(false);
+    }
+  }
 
   return (
-    <Pagina>
-      <section className="grid justify-items-center gap-6 pt-4 text-center sm:pt-8">
-        <div className="grid justify-items-center gap-1">
-          <p className="text-[15px] text-suave">{casos ? `Plata defendida · ${plural(k.total, "caso", "casos")}` : "Plata defendida"}</p>
-          {casos ? (
-            <Contador valor={k.plata} className="text-[44px] leading-none font-semibold sm:text-[64px]" />
-          ) : (
-            <Esqueleto className="h-12 w-72 sm:h-16 sm:w-96" />
-          )}
-          {casos && k.enJuego > 0 && (
-            <p className="mt-2 text-sm text-suave">
-              de <span className="cifra font-medium text-texto">{clp(k.enJuego)}</span> que les cobran
-            </p>
-          )}
-        </div>
-        <div className="flex flex-wrap justify-center gap-2 sm:gap-4">
-          <AccionRedonda principal href="/casos/cas_01" icono={<IconoCaso />} etiqueta="Caso demo" />
-          <AccionRedonda href="/casos" icono={<IconoLista />} etiqueta="Ver casos" />
-          {casos && !haySimulados && (
-            <AccionRedonda onClick={generar} disabled={generando} icono={generando ? <Girando className="h-5 w-5" /> : <IconoMas />} etiqueta={generando ? "Generando…" : "99 simulados"} />
-          )}
-        </div>
-      </section>
+    <Movil>
+      <div className="mt-2">
+        <h1 className="text-[28px] leading-tight font-semibold tracking-tight">¿Cuánto de tu sueldo se va en deudas?</h1>
+        <p className="mt-1 text-suave">Diagnóstico gratis en 1 minuto. La ley, de tu lado.</p>
+      </div>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <Tarjeta className="overflow-hidden" aria-labelledby="titulo-recientes">
-          <div className="px-4 pt-5 pb-2 sm:px-6">
-            <TituloSeccion
-              id="titulo-recientes"
-              accion={
-                <Link href="/casos" className="rounded-full text-sm font-medium text-suave hover:text-texto">
-                  Ver todos
-                </Link>
-              }
-            >
-              Casos
-            </TituloSeccion>
-          </div>
-          {casos ? (
-            <ListaCasos casos={recientes} />
-          ) : (
-            <div className="grid gap-2 p-4 sm:px-6">
-              {[0, 1, 2, 3].map((i) => (
-                <Esqueleto key={i} className="h-14" />
-              ))}
-            </div>
-          )}
-        </Tarjeta>
-
-        <Tarjeta className="overflow-hidden" aria-labelledby="titulo-pendientes">
-          <div className="px-5 pt-5 pb-2">
-            <TituloSeccion id="titulo-pendientes">Para atender</TituloSeccion>
-          </div>
+      <form onSubmit={enviar} className="grid gap-4">
+        <Tarjeta className="p-4">
           <ul className="divide-y divide-linea">
-            {pendientes.map((p) => (
-              <li key={p.id}>
-                <Link href={`/casos?filtro=${p.id}`} className="flex items-center gap-4 px-5 py-4 transition-colors duration-150 hover:bg-hover">
-                  <span className={`cifra w-12 flex-none text-[26px] leading-none font-semibold ${TONO[p.tono].texto}`}>{casos ? p.n : "–"}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-medium">{p.titulo}</span>
-                    <span className="block text-sm text-suave">{p.detalle}</span>
-                  </span>
-                  <IconoChevron className="h-4 w-4 flex-none text-tenue" />
-                </Link>
-              </li>
-            ))}
+            <Archivo titulo='Informe "Conoce tu deuda" de la CMF' archivo={informe?.name ?? null} ejemplo={ejemplo} acepta="application/pdf" onElegir={(f) => setInforme(f[0])} />
+            <Archivo titulo="Informe DICOM" opcional archivo={dicom?.name ?? null} ejemplo={ejemplo} acepta="application/pdf" onElegir={(f) => setDicom(f[0])} />
+            <Archivo
+              titulo="Capturas de cobranza"
+              opcional
+              multiple
+              acepta="image/*"
+              archivo={capturas.length ? `${capturas.length} captura${capturas.length > 1 ? "s" : ""}` : null}
+              onElegir={(f) => setCapturas(Array.from(f))}
+            />
           </ul>
         </Tarjeta>
-      </div>
-      {haySimulados && <p className="text-center text-sm text-tenue">99 de los casos son simulados: los genera la API para mostrar la vista del estudio.</p>}
-    </Pagina>
+
+        <Tarjeta className="grid gap-3 p-4">
+          <Pesos etiqueta="¿Cuánto ganas al mes?" valor={ingreso} onCambio={setIngreso} />
+          <Pesos etiqueta="¿Cuánto pagas en cuotas al mes?" valor={cuotas} onCambio={setCuotas} />
+          <div className="grid gap-2">
+            <span className="text-sm text-suave">¿Te están llamando cobradores?</span>
+            <Segmentado
+              ancho
+              etiqueta="¿Te están llamando cobradores?"
+              grupo="lo-llaman"
+              valor={loLlaman}
+              onCambio={setLoLlaman}
+              opciones={[
+                { id: "si", nombre: "Sí" },
+                { id: "no", nombre: "No" },
+              ]}
+            />
+          </div>
+        </Tarjeta>
+
+        {error && <Aviso titulo="No pudimos leer tus informes" motivos={[error]} />}
+
+        <Boton type="submit" disabled={ocupado} className="h-12 text-base">
+          {ocupado && <Girando />}
+          {ocupado ? "Leyendo tus informes…" : "Ver mi semáforo"}
+        </Boton>
+        <p className="text-center text-xs text-tenue">
+          Usamos tus informes solo para este diagnóstico. Quita no consulta DICOM por su cuenta.
+        </p>
+      </form>
+    </Movil>
   );
 }

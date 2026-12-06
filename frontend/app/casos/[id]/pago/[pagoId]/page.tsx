@@ -148,7 +148,7 @@ export default function PagoPage() {
                 </li>
               )}
             </ul>
-            <p className="border-t border-linea px-5 py-3 text-sm text-suave sm:px-6">Defensor no toca la plata: el pago va directo al acreedor.</p>
+            <p className="border-t border-linea px-5 py-3 text-sm text-suave sm:px-6">Quita no toca la plata: el pago va directo al acreedor.</p>
           </Tarjeta>
 
           <Tarjeta className="grid gap-3 p-5 sm:p-6">

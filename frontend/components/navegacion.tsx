@@ -3,26 +3,33 @@
 import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconoCaso, IconoCasos, IconoInicio } from "@/components/iconos";
+import { IconoCasos, IconoEscudo, IconoInicio } from "@/components/iconos";
 
-const DEMO = "/casos/cas_01";
-
+// La persona entra por "Mis deudas" (etapa 1). El estudio (etapa 3) queda como una sección más.
 const SECCIONES = [
-  { href: "/", nombre: "Inicio", Icono: IconoInicio, activa: (p: string) => p === "/" },
-  { href: "/casos", nombre: "Casos", Icono: IconoCasos, activa: (p: string) => p.startsWith("/casos") && !p.startsWith(DEMO) },
-  { href: DEMO, nombre: "Caso demo", Icono: IconoCaso, activa: (p: string) => p.startsWith(DEMO) },
+  { href: "/", nombre: "Mis deudas", Icono: IconoInicio, activa: (p: string) => p === "/" || p.startsWith("/mi/") },
+  { href: "/revisar", nombre: "Revisar mensaje", Icono: IconoEscudo, activa: (p: string) => p.startsWith("/revisar") },
+  { href: "/estudio", nombre: "Estudio", Icono: IconoCasos, activa: (p: string) => p.startsWith("/estudio") || p.startsWith("/casos") },
 ];
 
 const RESORTE = { type: "spring" as const, stiffness: 520, damping: 40, mass: 0.8 };
 
+/** Logo Respiro de Quita (docs/marca/quita-icono.svg). */
 export function Logo({ className = "h-8 w-8" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" className={`flex-none ${className}`} aria-hidden="true">
-      <rect width="32" height="32" rx="9" fill="var(--c-texto)" />
-      <path d="M16 6.5 9 9v5.2c0 4.4 3 8.1 7 9.3 4-1.2 7-4.9 7-9.3V9l-7-2.5Z" fill="#fff" />
-      <path d="m12.6 15.2 2.4 2.4 4.6-4.8" fill="none" stroke="var(--c-defendida)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+    <svg viewBox="0 0 64 64" className={`flex-none ${className}`} aria-hidden="true">
+      <rect width="64" height="64" rx="16" fill="#3D5AFE" />
+      <g transform="translate(13 13) scale(0.6)" fill="none" strokeWidth="6" strokeLinecap="round">
+        <path d="M6 22 H38 a8 8 0 1 0 -8 -8" stroke="#FFFFFF" />
+        <path d="M6 34 H48 a8 8 0 1 1 -8 8" stroke="#0B1020" />
+        <path d="M6 48 H26" stroke="#FFFFFF" />
+      </g>
     </svg>
   );
+}
+
+export function DatosSimulados() {
+  return <span className="rounded-md bg-alertabg px-2 py-0.5 text-xs font-medium text-alerta">Datos simulados</span>;
 }
 
 export function Navegacion() {
@@ -31,9 +38,9 @@ export function Navegacion() {
     <>
       <header className="sticky top-0 z-30 border-b border-linea bg-panel/90 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-[1280px] items-center gap-6 px-4 sm:px-8">
-          <Link href="/" className="flex items-center gap-2.5 rounded-lg" aria-label="Defensor, ir al inicio">
+          <Link href="/" className="flex items-center gap-2.5 rounded-lg" aria-label="Quita, ir al inicio">
             <Logo />
-            <span className="text-[17px] font-semibold tracking-tight">Defensor</span>
+            <span className="text-[17px] font-semibold tracking-tight">Quita</span>
           </Link>
 
           <nav aria-label="Secciones" className="mx-auto hidden md:block">
@@ -59,10 +66,7 @@ export function Navegacion() {
           </nav>
 
           <div className="ml-auto flex items-center gap-3 md:ml-0">
-            <span className="hidden text-sm font-medium lg:block">Estudio demo</span>
-            <span className="grid h-9 w-9 place-items-center rounded-full bg-neutrobg text-sm font-semibold text-neutro" aria-label="Estudio demo">
-              ED
-            </span>
+            <DatosSimulados />
           </div>
         </div>
       </header>

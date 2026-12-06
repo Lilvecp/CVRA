@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Defensor sobre el lenguaje de la app web de Revolut: fondo gris neutro, tarjetas blancas,
+/* Quita sobre el lenguaje de la app web de Revolut: fondo gris neutro, tarjetas blancas,
    tipografía grotesca, montos grandes y una sola tinta para acciones. Los colores de estado
    se usan en texto, puntos y avatares, nunca en píldoras de relleno. */
 :root {
@@ -12,7 +12,7 @@
   --c-suave: #5f6675;
   --c-tenue: #8a909c;
   --c-linea: #e6e7ea;
-  --c-acento: #121826;
+  --c-acento: #3d5afe; /* azul Quita (docs/marca.md) */
   --c-acentotexto: #ffffff;
   --c-defendida: #0a7d55;
   --c-defendidabg: #e3f4ec;
