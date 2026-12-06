@@ -9,7 +9,8 @@ Contrato de datos, motor de reglas y agente de voz. Es la fuente única para bac
 { "id":"cas_01", "usuario":{"rut":"12.345.678-5","telefono":"+569..."},
   "estado":"nuevo|analizado|negociando|acordado|pagado", "techo_clp": 900000,
   "deudas":["deu_01"], "hallazgos":["hal_01"], "acuerdos":["acu_01"], "pagos":["pag_01"], "eventos":["evt_01"],
-  "plata_defendida_clp": 412000,
+  "plata_defendida_clp": 412000,  // = cobros_de_mas_clp + posiblemente_prescrito_clp (D86)
+  "cobros_de_mas_clp": 62000, "posiblemente_prescrito_clp": 350000,
   "suscripcion": null | { "payku_id":"su…", "payku_cliente":"cl…", "estado":"pending|active|cancelled",
                           "monto_clp": 9990, "email":"…", "url_registro":"https://…" } }
 

@@ -89,6 +89,9 @@ export interface Caso {
   estado: EstadoCaso;
   techo_clp: number | null;
   plata_defendida_clp: number;
+  /** D86: las dos partes de plata_defendida_clp; mostrarlas por separado, sin sumar. */
+  cobros_de_mas_clp?: number;
+  posiblemente_prescrito_clp?: number;
   simulado: boolean;
   suscripcion: Suscripcion | null;
 }
@@ -115,6 +118,9 @@ export interface ResumenCaso {
   plazos_por_vencer: { deuda_id: string; acreedor: string; fecha_posible_prescripcion: string; dias_restantes: number }[];
   plata_en_juego_clp: number;
   plata_defendida_clp: number;
+  /** D86: las dos partes de plata_defendida_clp; mostrarlas por separado, sin sumar. */
+  cobros_de_mas_clp?: number;
+  posiblemente_prescrito_clp?: number;
 }
 
 export class ErrorApi extends Error {

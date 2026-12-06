@@ -169,7 +169,9 @@ class Caso(BaseModel):
     acuerdos: list[str] = []
     pagos: list[str] = []
     eventos: list[str] = []
-    plata_defendida_clp: int = 0
+    plata_defendida_clp: int = 0  # total = cobros_de_mas_clp + posiblemente_prescrito_clp (D86)
+    cobros_de_mas_clp: int = 0  # exceso cobrado sobre lo que permite la ley (R02, R03)
+    posiblemente_prescrito_clp: int = 0  # capital que depende de que un tribunal declare la prescripción
     simulado: bool = Field(default=False, description="Caso sintético de la bandeja; se declara en el demo.")
     suscripcion: Suscripcion | None = None
     derivacion: Derivacion | None = None
@@ -287,5 +289,7 @@ class ResumenCaso(BaseModel):
     plazos_por_vencer: list[PlazoPorVencer]
     plata_en_juego_clp: int
     plata_defendida_clp: int
+    cobros_de_mas_clp: int = 0  # D86: las dos partes de plata_defendida_clp, para no sumar en el front
+    posiblemente_prescrito_clp: int = 0
     derivado: bool = False  # D84: derivado a un abogado
     motivos_derivacion: list[str] = []
