@@ -176,10 +176,6 @@ def test_cache_del_repo_sin_anuncio_ni_descargo_y_sin_cifras_inventadas():
         assert r and not chequeo_reglas(r["explicacion"], hechos_plan(p)), (ingreso, cuotas)
 
 
-# PENDIENTE (6 dic, noche): los textos saneados aún no tienen mp3; en este árbol no hay ELEVENLABS_API_KEY para
-# regenerarlos. Quien tenga la clave: correr el comando de abajo, commitear los mp3 nuevos y BORRAR este xfail.
-@pytest.mark.xfail(reason="falta regenerar backend/cache/tts con ElevenLabs (python -m app.plan.escuchar)",
-                   strict=False)
 def test_explicaciones_revisadas_del_repo_tienen_su_audio():
     """"Escuchar mi plan" suena sin red solo si backend/cache/tts trae el mp3 del texto que se sirve (el saneado).
     Si cambia una explicación en caché: cd backend && .venv/bin/python -m app.plan.escuchar (con
