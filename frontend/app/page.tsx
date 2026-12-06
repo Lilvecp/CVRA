@@ -8,22 +8,26 @@ import { Pie } from "@/components/landing/pie";
 import { Precio } from "@/components/landing/precio";
 import { Ruta } from "@/components/landing/ruta";
 import { Transicion } from "@/components/movimiento";
+import { BarraPublica } from "@/components/navegacion";
 
 export default function Portada() {
   return (
-    <Transicion>
-      <div>
-        <main>
-          <HeroPortada />
-          <BandaCifras />
-          <Ruta />
-          <LeyDecide />
-          <BandaSoloParaTi />
-          <Guardia />
-          <Precio />
-        </main>
-        <Pie />
-      </div>
-    </Transicion>
+    <>
+      <BarraPublica />
+      <Transicion>
+        <div>
+          <main>
+            <HeroPortada />
+            <BandaCifras />
+            <Ruta />
+            <LeyDecide />
+            <BandaSoloParaTi />
+            <Guardia />
+            <Precio />
+          </main>
+          <Pie />
+        </div>
+      </Transicion>
+    </>
   );
 }

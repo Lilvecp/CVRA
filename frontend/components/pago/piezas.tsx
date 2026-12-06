@@ -73,8 +73,8 @@ export function DestinoPago({
 export function ResumenAcuerdo({ acreedor, montoClp, cuotas }: { acreedor: string; montoClp: number; cuotas: number }) {
   const cuota = Math.ceil(montoClp / Math.max(cuotas, 1));
   return (
-    <div className="grid gap-3 border-t border-linea pt-6 text-sm">
-      <p className="font-semibold">Tu acuerdo</p>
+    <div className="grid gap-4 rounded-[20px] bg-panel p-6 text-[15px] shadow-panel">
+      <p className="text-[12px] font-semibold tracking-[0.08em] text-tenue uppercase">Tu acuerdo</p>
       <dl className="grid gap-2.5">
         <div>
           <dt className="text-tenue">Con</dt>

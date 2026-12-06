@@ -57,6 +57,25 @@ export default function PlanPage() {
         </section>
       )}
 
+      {plan.prevencion && (
+        <section aria-labelledby="margen" className="grid gap-3 rounded-[20px] bg-defendidabg p-5 sm:p-6">
+          <h2 id="margen" className="text-[15px] font-semibold text-defendida">
+            Tu margen para no salir del verde
+          </h2>
+          <p className="font-display text-defendida">
+            <span className="text-sm font-semibold">Hasta </span>
+            <span className="cifra text-[2rem] leading-none font-extrabold tracking-[-0.03em]">{clp(plan.prevencion.margen_cuota_clp)}</span>
+            <span className="text-sm font-semibold"> al mes en cuotas nuevas</span>
+          </p>
+          <p className="max-w-[60ch] text-[15px] text-texto">{plan.prevencion.texto}</p>
+          <p className="max-w-[60ch] text-sm text-suave">{plan.prevencion.si_te_atrasas}</p>
+          <Boton href={`/mi/${id}/credito`} variante="secundario" direccion="adelante" className="w-full sm:w-fit">
+            Simular un crédito
+            <IconoFlechaDerecha className="h-4 w-4" />
+          </Boton>
+        </section>
+      )}
+
       {resto.length > 0 && (
         <section aria-labelledby="ademas" className="grid gap-3">
           <h2 id="ademas" className="subtitulo">
@@ -65,7 +84,7 @@ export default function PlanPage() {
           <Tarjeta as="div" className="px-1 sm:px-2">
             <Escalonado as="ul" retrasoBase={0.12} className="divide-y divide-linea">
               {resto.map((o) => (
-                <FilaAccion key={`${o.accion}-${o.deuda_id}-${o.orden}`} opcion={o} />
+                <FilaAccion key={`${o.accion}-${o.deuda_id}-${o.orden}`} opcion={o} id={id} />
               ))}
             </Escalonado>
           </Tarjeta>
@@ -94,14 +113,24 @@ export default function PlanPage() {
         </details>
       )}
 
-      <Link
-        href="/revisar"
-        transitionTypes={["nav-forward"]}
-        className="inline-flex w-fit items-center gap-1.5 text-[15px] font-medium text-texto underline decoration-linea underline-offset-4 transition-colors duration-150 hover:decoration-texto"
-      >
-        ¿Te llegó un mensaje raro? Revísalo
-        <IconoFlechaDerecha className="h-4 w-4" />
-      </Link>
+      <div className="grid gap-3 lg:hidden">
+        {[
+          { href: `/mi/${id}/alertas`, texto: "Mira tus alertas y sus fechas" },
+          { href: `/mi/${id}/abogado`, texto: "¿Prefieres hablar con un abogado?" },
+          ...(plan.prevencion ? [] : [{ href: `/mi/${id}/credito`, texto: "¿Te ofrecen un crédito? Simúlalo antes de firmar" }]),
+          { href: "/revisar", texto: "¿Te llegó un mensaje raro? Revísalo" },
+        ].map((l) => (
+          <Link
+            key={l.href}
+            href={l.href}
+            transitionTypes={["nav-forward"]}
+            className="inline-flex w-fit items-center gap-1.5 text-[15px] font-medium text-texto underline decoration-linea underline-offset-4 transition-colors duration-150 hover:decoration-texto"
+          >
+            {l.texto}
+            <IconoFlechaDerecha className="h-4 w-4" />
+          </Link>
+        ))}
+      </div>
     </PantallaPersona>
   );
 }
@@ -142,7 +171,19 @@ function ProximoPaso({ opcion }: { opcion: Opcion }) {
 function AccionPaso({ id, opcion, estado, precio }: { id: string; opcion: Opcion; estado: "activa" | "inactiva" | "cargando"; precio: number }) {
   if (opcion.accion !== "repactar" || opcion.cuota_max_clp == null) {
     const { queHace } = accionDe(opcion.accion);
-    return queHace ? <p className="max-w-[58ch] border-t border-white/25 pt-5 text-[15px] leading-relaxed text-white">{queHace}</p> : null;
+    const abogado = PIDE_ABOGADO.has(opcion.accion);
+    if (!queHace && !abogado) return null;
+    return (
+      <div className="grid gap-4 border-t border-white/25 pt-5">
+        {queHace && <p className="max-w-[58ch] text-[15px] leading-relaxed text-white">{queHace}</p>}
+        {abogado && (
+          <Boton href={`/mi/${id}/abogado`} direccion="adelante" variante="invertido" tamano="lg" className="w-full sm:w-fit">
+            Hablar con un abogado
+            <FlechaSenal />
+          </Boton>
+        )}
+      </div>
+    );
   }
 
   const repactacion = `/mi/${id}/repactacion?deuda=${encodeURIComponent(opcion.deuda_id)}&cuota=${opcion.cuota_max_clp}`;
@@ -181,7 +222,10 @@ function AccionPaso({ id, opcion, estado, precio }: { id: string; opcion: Opcion
 
 /* ---------- Además ---------- */
 
-function FilaAccion({ opcion }: { opcion: Opcion }) {
+/** Acciones del plan que se resuelven con un abogado (prescripción, revisión): llevan a /mi/[id]/abogado (C38). */
+const PIDE_ABOGADO = new Set(["no_pagar_derivar", "revisar_abogado"]);
+
+function FilaAccion({ opcion, id }: { opcion: Opcion; id: string }) {
   const { etiqueta, queHace } = accionDe(opcion.accion);
   // El detalle del backend a veces ya dice lo mismo que queHace: no repetirlo.
   const inicio = queHace.split(" ").slice(0, 4).join(" ").toLowerCase();
@@ -217,6 +261,16 @@ function FilaAccion({ opcion }: { opcion: Opcion }) {
           )}
         </div>
       </details>
+      {PIDE_ABOGADO.has(opcion.accion) && (
+        <Link
+          href={`/mi/${id}/abogado`}
+          transitionTypes={["nav-forward"]}
+          className="inline-flex w-fit items-center gap-1 text-sm font-semibold text-acento hover:underline"
+        >
+          Hablar con un abogado
+          <IconoFlechaDerecha className="h-3.5 w-3.5" />
+        </Link>
+      )}
     </div>
   );
 }

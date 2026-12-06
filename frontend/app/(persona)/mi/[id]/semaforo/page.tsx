@@ -7,6 +7,7 @@ import { useParams } from "next/navigation";
 import { CifraDiferida, desglose, ErrorDiagnostico, Etapa, FlechaSenal, FormNumeros, MorphProximoPaso, TusNumeros } from "@/components/diagnostico/piezas";
 import { pctConComa, useDiagnostico, usePrimeraVista, useTras } from "@/components/diagnostico/datos";
 import { IconoAlerta } from "@/components/iconos";
+import { FechasQueImportan } from "@/components/panel-caso";
 import { Norma, PantallaPersona, PersonaCargando } from "@/components/quita";
 import { Medidor, PanelSenal, SenalSemaforo } from "@/components/senal";
 import { Boton, TONO } from "@/components/ui";
@@ -35,7 +36,12 @@ export default function Semaforo() {
   const titular = conNumeros ? info.titular : semaforoDe("sin_datos").titular;
 
   return (
-    <PantallaPersona paso={0} lateral={<TusNumeros casoId={id} respuestas={respuestas} onCambio={recargar} />} className="gap-10">
+    <PantallaPersona paso={0} lateral={
+        <>
+          <TusNumeros casoId={id} respuestas={respuestas} onCambio={recargar} />
+          <FechasQueImportan caso={id} />
+        </>
+      } className="gap-10">
       {/* 1. Veredicto en palabras */}
       <Etapa revelar={revelar} className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
         <SenalSemaforo nivel={lampara && conNumeros ? info.luz : null} orientacion="horizontal" tamano="md" />

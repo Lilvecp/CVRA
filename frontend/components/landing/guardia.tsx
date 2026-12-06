@@ -26,8 +26,8 @@ export function Guardia() {
             ¿Te prometen borrarte de DICOM por un pago?
           </h2>
           <p className="max-w-[44ch] text-lg text-pretty text-suave">Eso no existe. Revisa el mensaje con Quita antes de pagar nada.</p>
-          <Boton variante="secundario" href="/revisar" direccion="adelante" className="mt-2">
-            Revisar un mensaje
+          <Boton variante="secundario" href="/entrar?rol=persona" direccion="adelante" className="mt-2">
+            Crear mi cuenta gratis
           </Boton>
         </div>
       </div>

@@ -12,6 +12,7 @@ import { PantallaPersona, PersonaCargando, PersonaError } from "@/components/qui
 import { PanelSenal } from "@/components/senal";
 import { Aviso, Boton, Chip, Cifra, Girando } from "@/components/ui";
 import { api, clp, hora, mensajeHumano, type Pago } from "@/lib/api";
+import { AtajoDemo } from "@/components/pago/atajo-demo";
 import { useCaso } from "@/lib/caso";
 import { marcarCasoReciente } from "@/lib/quita";
 
@@ -87,7 +88,7 @@ export default function PagoPersona() {
                 <p className="text-white/85">
                   <span className="cifra font-semibold text-white">{clp(total_clp)}</span>
                   {cuotas > 1 ? `, cuota 1 de ${cuotas}. ` : ". "}
-                  Confirmado consultando a Payku.
+                  {pago.confirmado_en_demo || simulado ? "Pago simulado en la demo: no se movió plata." : "Confirmado consultando a Payku."}
                 </p>
               </div>
               <Boton variante="invertido" tamano="lg" href={`/mi/${id}/listo`} direccion="adelante" className="w-full sm:w-fit">
@@ -137,6 +138,7 @@ export default function PagoPersona() {
                   <Girando className="h-3.5 w-3.5" />
                   Esperando la confirmación de Payku…
                 </p>
+                <AtajoDemo ruta={`/casos/${id}/pagos/${pagoId}/simular-confirmacion`} texto="Simular el pago" onListo={recargar} />
               </div>
               <div className="hidden lg:block">
                 <QrPayku url={pago.url_pago} />

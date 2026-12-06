@@ -20,6 +20,19 @@ import { Carrusel } from "@/components/entrar/carrusel";
 import { Fluido } from "@/components/entrar/fluido";
 import { IconoOjo, IconoOjoCerrado, IconoSobre } from "@/components/entrar/iconos";
 import { guardarRespuestas } from "@/lib/quita";
+
+/**
+ * El caso de ejemplo (CASO_EJEMPLO) sale de los casos sintéticos, que el backend no siembra al arrancar.
+ * Si un reinicio lo borró, se generan aquí para que la cuenta demo no caiga en "no encontramos".
+ */
+async function asegurarCasoEjemplo() {
+  try {
+    const r = await fetch(`/api/backend/casos/${CASO_EJEMPLO}/completo`, { cache: "no-store" });
+    if (r.status === 404) await fetch("/api/backend/demo/sinteticos?n=99", { method: "POST" });
+  } catch {
+    /* sin backend: el semáforo muestra su propio error */
+  }
+}
 import { CASO_EJEMPLO, destinoSeguro, EJEMPLO_RESPUESTAS, entrar, INICIO, NOMBRE_ROL, urlEntrar, type Rol, type Sesion } from "@/lib/sesion";
 
 const COPY: Record<Rol, { kicker: string; titulo: string; bajada: string; boton: string }> = {
@@ -91,7 +104,8 @@ export function Entrar({ rolInicial, next, sesion }: { rolInicial: Rol; next: st
         /* sin sessionStorage: el semáforo pedirá los números */
       }
     }
-    iniciar(() => {
+    iniciar(async () => {
+      if (destino.startsWith(`/mi/${CASO_EJEMPLO}/`)) await asegurarCasoEjemplo();
       router.push(destino, { transitionTypes: ["nav-forward"] });
     });
   }

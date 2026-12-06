@@ -41,6 +41,77 @@ export interface Plan {
   explicacion: string;
   total_protegido_clp?: number;
   total_posiblemente_prescrito_clp?: number;
+  /** Solo con semáforo verde (D85, C39): cuánto margen queda para una cuota nueva. */
+  prevencion?: Prevencion | null;
+}
+
+export interface NormaRef {
+  norma: string;
+  art: string;
+}
+
+export interface Prevencion {
+  margen_cuota_clp: number;
+  texto: string;
+  si_te_atrasas: string;
+  fuente: string;
+  normas: NormaRef[];
+}
+
+/* ---------- Alertas (GET /casos/:id/alertas, D83, C37) ---------- */
+
+export type NivelAlerta = "urgente" | "importante" | "aviso";
+
+export interface Alerta {
+  id: string;
+  tipo: "demanda_notificada" | "no_reconocer" | "mora_90" | "tasa_maxima" | "cobranza_abusiva" | "informe_mensual";
+  nivel: NivelAlerta;
+  deuda_id: string | null;
+  acreedor: string | null;
+  titulo: string;
+  texto: string;
+  /** Fecha límite o del recordatorio (AAAA-MM-DD). */
+  fecha: string | null;
+  norma: { norma: string; art: string; cita: string | null; fuente: string | null; disponible: boolean } | null;
+}
+
+export interface AlertasCaso {
+  caso_id: string;
+  hoy: string;
+  alertas: Alerta[];
+}
+
+/* ---------- Derivar a un abogado (POST /casos/:id/derivar, D84, C38) ---------- */
+
+export interface Derivacion {
+  caso_id: string;
+  /** Hace falta un abogado (hay motivos o la persona lo pidió). */
+  derivado: boolean;
+  /** La persona aceptó o pidió: el caso quedó derivado y aparece en /estudio. */
+  registrado: boolean;
+  motivos: { tipo: string; deuda_id: string | null; acreedor: string | null; texto: string; norma: string | null }[];
+  resumen: string;
+  opciones: {
+    red_quita: { id: string; nombre: string; region: string; servicio: string; precio_fijo_clp: number; cobro: string; incluye: string; simulado: boolean }[];
+    red_quita_nota: string;
+    asistencia_judicial: { nombre: string; zona: string; url: string }[];
+    asistencia_judicial_nota: string;
+  } | null;
+}
+
+/* ---------- Simulador de crédito (POST /prevencion/simular-credito, D85, C39) ---------- */
+
+export interface SimulacionCredito {
+  valor_cuota_clp: number;
+  costo_total_clp: number;
+  intereses_y_costos_clp: number;
+  tasa_anual_pct: number;
+  tasa_maxima: { tmc_anual_pct: number; corriente_anual_pct: number; certificado: string | null; tramo: string | null } | null;
+  supera_tmc: boolean | null;
+  semaforo_antes: Plan["semaforo"] | null;
+  semaforo_despues: Plan["semaforo"] | null;
+  texto: string;
+  normas: NormaRef[];
 }
 
 export interface Respuestas {
@@ -180,6 +251,11 @@ function leerJson<T>(k: string): T | null {
 
 function leer<T>(casoId: string, que: string): T | null {
   return leerJson<T>(clave(casoId, que));
+}
+
+/** Respuestas de la persona para este caso (ingreso, cuotas), si las dio en esta sesión. */
+export function leerRespuestas(casoId: string): Respuestas | null {
+  return leer<Respuestas>(casoId, "respuestas");
 }
 
 export function guardarBorrador(b: Borrador): void {
