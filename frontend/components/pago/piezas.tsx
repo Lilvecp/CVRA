@@ -4,7 +4,7 @@
  * Piezas del pago de la persona (spec 8.8). Solo las usa app/mi/[id]/pago/[pagoId].
  *
  *   <DestinoPago acreedor rut acreedorClp otrosCargosClp bloqueos>
- *       "A dónde va tu plata": filas dentro de una sola tarjeta. El RUT del acreedor con check verde,
+ *       "Destino del pago": filas dentro de una sola tarjeta. El RUT del acreedor con check verde,
  *       "Otros cargos" solo si es mayor que 0 y, si hubo intentos bloqueados, una fila roja con la hora.
  *   <ResumenAcuerdo acreedor montoClp cuotas>   lateral de escritorio: el acuerdo que se está pagando
  *   <PagoSeguro>                               candado + "Pago seguro con Payku"
@@ -35,7 +35,7 @@ export function DestinoPago({
   return (
     <section aria-labelledby="destino-titulo" className="grid gap-3">
       <h2 id="destino-titulo" className="subtitulo">
-        A dónde va tu plata
+        Destino del pago
       </h2>
       <div className="overflow-hidden rounded-xl bg-panel shadow-panel">
         <ul className="divide-y divide-linea">

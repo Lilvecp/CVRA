@@ -100,7 +100,7 @@ export default function PagoPersona() {
                 <SelloCheck />
                 <div className="grid gap-2">
                   <h1 id="pago-titulo" className="titular">
-                    {deuda?.acreedor ?? "El acreedor"} recibió tu pago
+                    {pago.confirmado_en_demo || simulado ? "Pago registrado en la demo" : "Payku confirmó tu pago"}
                   </h1>
                   <p className="max-w-[52ch] text-[15px] leading-relaxed text-suave">
                     <span className="cifra font-medium text-texto">{clp(total_clp)}</span>
