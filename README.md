@@ -1,6 +1,8 @@
-# Defensor
+# Quita
 
-**La ley, de tu lado.** Defensor avisa antes de que el agua llegue al cuello. La persona sube su informe "Conoce tu Deuda" de la CMF y su DICOM (ambos gratis) y responde tres preguntas: Defensor le muestra un semáforo de su carga financiera, detecta intereses sobre la tasa máxima y cobros ilegales, le arma un plan de opciones y negocia una repactación antes de los 90 días de mora. Si el caso ya llegó a demanda o hay una deuda posiblemente prescrita, lo deriva a un abogado verificado con el borrador de demanda listo. Detalle en [docs/embudo.md](docs/embudo.md).
+Marca: [docs/marca.md](docs/marca.md). Antes se llamaba Defensor.
+
+**La ley, de tu lado.** Quita avisa antes de que el agua llegue al cuello. La persona sube su informe "Conoce tu Deuda" de la CMF y su DICOM (ambos gratis) y responde tres preguntas: Quita le muestra un semáforo de su carga financiera, detecta intereses sobre la tasa máxima y cobros ilegales, le arma un plan de opciones y negocia una repactación antes de los 90 días de mora. Si el caso ya llegó a demanda o hay una deuda posiblemente prescrita, lo deriva a un abogado verificado con el borrador de demanda listo. Detalle en [docs/embudo.md](docs/embudo.md).
 
 Proyecto para Hack Infra Futuro 2026, track Fintech y Dinero (Payku).
 
@@ -8,7 +10,7 @@ Proyecto para Hack Infra Futuro 2026, track Fintech y Dinero (Payku).
 
 - 4.011.868 personas morosas en Chile (25,2% de los adultos), deuda morosa promedio de $2,51 millones (USS-Equifax, T1 2026).
 - Los cobradores ya usan agentes de IA: solo Toku conversa con 150.000 deudores al día ([descubre.vc, oct 2026](https://www.descubre.vc/noticia/toku-integra-agentes-de-ia-para-alcanzar-un-mill-n-de-interacciones-diarias-2026-10-12)). El deudor sigue solo.
-- Las cortes ya están frenando cobranzas abusivas caso a caso (Corte de Santiago contra CMR Falabella, [Rol 4.882-2026](https://www.pjud.cl/prensa-y-comunicaciones/noticias-del-poder-judicial/147263)). Defensor le entrega al abogado lo necesario para alegarlo a tiempo.
+- Las cortes ya están frenando cobranzas abusivas caso a caso (Corte de Santiago contra CMR Falabella, [Rol 4.882-2026](https://www.pjud.cl/prensa-y-comunicaciones/noticias-del-poder-judicial/147263)). Quita le entrega al abogado lo necesario para alegarlo a tiempo.
 - La renegociación gratuita de la Superir exige más de 80 UF; el moroso promedio debe ~63 UF.
 
 ## Qué hace
@@ -21,7 +23,7 @@ Proyecto para Hack Infra Futuro 2026, track Fintech y Dinero (Payku).
 
 Nunca dice "prescrita": dice "posiblemente prescrita", porque solo un tribunal la declara. Nunca negocia ni reconoce una deuda posiblemente prescrita.
 
-**Para quién:** personas con deudas que empiezan a complicarse y todavía no llegan a la demanda. Diagnóstico gratis; suscripción de $9.990 al mes por Payku. Los abogados verificados no pagan por recibir casos. Además, Defensor marca las promesas típicas de "abogados chantas" (borrar DICOM, cobro por adelantado).
+**Para quién:** personas con deudas que empiezan a complicarse y todavía no llegan a la demanda. Diagnóstico gratis; suscripción de $9.990 al mes por Payku. Los abogados verificados no pagan por recibir casos. Además, Quita marca las promesas típicas de "abogados chantas" (borrar DICOM, cobro por adelantado).
 
 Antes de cada pago, una guardia anti-estafa con reglas fijas solo permite pagar al acreedor o cobrador que aparece en el informe de la CMF.
 
@@ -51,7 +53,7 @@ La bandeja se llena sola con el caso de la demo y 99 casos sintéticos. Cada pan
 
 ## Arquitectura
 
-![Arquitectura de Defensor](diseno/diagrama-arquitectura.png)
+![Arquitectura de Quita](diseno/diagrama-arquitectura.png)
 
 ```mermaid
 flowchart LR

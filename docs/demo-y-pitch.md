@@ -18,12 +18,12 @@ El centro es llegar antes: una persona que todavía no está demandada ve su rie
 
 ## Pitch (3 minutos)
 
-Deck: [Slides de Defensor](https://claude.ai/artifact/1eK8fdqhuLDm46YbjbWc2n) (privado; se comparte desde el menú Compartir). El guion de cada lámina está en sus notas.
+Deck: [Slides de Quita](https://claude.ai/artifact/1eK8fdqhuLDm46YbjbWc2n) (privado; se comparte desde el menú Compartir). El guion de cada lámina está en sus notas.
 
-1. **Gancho (0:00–0:20).** "Uno de cada siete deudores en Chile destina más de la mitad de su sueldo a pagar deudas. Cuando llega la demanda, ya es tarde. Defensor avisa antes de que el agua llegue al cuello."
+1. **Gancho (0:00–0:20).** "Uno de cada siete deudores en Chile destina más de la mitad de su sueldo a pagar deudas. Cuando llega la demanda, ya es tarde. Quita avisa antes de que el agua llegue al cuello."
 2. **Problema (0:20–0:45).** "Los cobradores ya tienen IA: una plataforma conversa con 150.000 deudores al día. El deudor tiene la ley a su favor (tasa máxima, tope de gastos, prescripción), pero no la conoce, y cuando busca ayuda se topa con abogados que prometen borrarlo de DICOM por adelantado."
 3. **Demo (0:45–2:15).** "Esta es una persona real del equipo, con su informe real. Lo simulado es el pago en sandbox y, si hay llamada, el ejecutivo es un juez."
-4. **Negocio (2:15–2:45).** "El diagnóstico es gratis. La suscripción cuesta $9.990 al mes por Payku: más que el monitoreo de DICOM, que cobra $40.990 por seis meses, porque DICOM solo te muestra el problema y Defensor además te lo resuelve: plan, negociación, reclamos y protección contra estafas. Después vienen los empleadores y las cajas, que la pagan por sus trabajadores. No vendemos créditos ni cobramos a acreedores: estamos solo del lado del deudor." No decir que hay alianzas firmadas.
+4. **Negocio (2:15–2:45).** "El diagnóstico es gratis. La suscripción cuesta $9.990 al mes por Payku: más que el monitoreo de DICOM, que cobra $40.990 por seis meses, porque DICOM solo te muestra el problema y Quita además te lo resuelve: plan, negociación, reclamos y protección contra estafas. Después vienen los empleadores y las cajas, que la pagan por sus trabajadores. No vendemos créditos ni cobramos a acreedores: estamos solo del lado del deudor." No decir que hay alianzas firmadas.
 5. **Cierre (2:45–3:00).** "Los cobradores ya tienen IA. Ahora los deudores también, y antes de que sea tarde. El código está en el repo y cada regla cita su artículo."
 
 ## Respuestas preparadas
@@ -32,7 +32,7 @@ Deck: [Slides de Defensor](https://claude.ai/artifact/1eK8fdqhuLDm46YbjbWc2n) (p
 | --- | --- |
 | ¿Qué es real y qué es mock? | Real: el informe CMF de un integrante, el motor de reglas con tests y las citas de Croma. Simulado: 99 de los 100 casos de la bandeja y el pago en sandbox. Si hay voz, el cobrador es un juez. Lo decimos antes (lámina anexo). |
 | ¿Qué pasa si se equivoca con la prescripción? | Las reglas son código determinista con tests. Ante la duda dice "posiblemente prescrita", no negocia y deriva a un abogado. |
-| ¿Es ejercicio ilegal de la abogacía? | No: Defensor es software que usa el abogado. La Ley 18.120 reserva a abogados la comparecencia en tribunales, y es el abogado del estudio quien revisa, firma y presenta la demanda. |
+| ¿Es ejercicio ilegal de la abogacía? | No: Quita es software que usa el abogado. La Ley 18.120 reserva a abogados la comparecencia en tribunales, y es el abogado del estudio quien revisa, firma y presenta la demanda. |
 | ¿Por qué no la Superir gratis? | Exige más de 80 UF; el moroso promedio debe ~63 UF. Sobre 80 UF, armamos la solicitud gratis. |
 | ¿Qué modelos usan? | Mistral OCR, Mistral Large con function calling. Menos de US$ 0,50 por caso. |
 | ¿Qué fue lo más difícil? | Que nada reconozca una deuda prescrita (eso interrumpe la prescripción): reglas con tests, validación de cada acuerdo y frases prohibidas en la voz. |
@@ -48,5 +48,5 @@ Deck: [Slides de Defensor](https://claude.ai/artifact/1eK8fdqhuLDm46YbjbWc2n) (p
 | ¿No es asesoría crediticia de la Ley Fintec? | Sí, la etapa temprana lo es. Antes de cobrar nos inscribimos en el Registro de Prestadores de Servicios Financieros de la CMF (NCG 502). |
 | ¿Con quién se aliarían? | Estamos validando con Payku, la Clínica Jurídica UDD y gremios de deudores. Nada firmado. Evitamos aliados que también cobran deudas, o declaramos el conflicto. |
 | ¿Cómo sé que los fallos no son inventados? | El LLM no escribe citas. Cada norma y cada fallo viene de Croma (LeyChile y PJUD) con su rol, fecha de consulta y enlace, y el borrador trae un recuadro para que el abogado los verifique antes de firmar. Ya hay abogados sancionados por citar jurisprudencia inventada por IA: eso es lo que evitamos. |
-| ¿Por qué pagaría un estudio si ya paga una IA genérica? | La IA genérica redacta, pero no revisa 100 informes, no calcula plazos ni interrupciones con tests y puede inventar fallos. Defensor encuentra qué prescribe y cuándo, y cita solo jurisprudencia verificable. El precio lo estamos validando con estudios. |
+| ¿Por qué pagaría un estudio si ya paga una IA genérica? | La IA genérica redacta, pero no revisa 100 informes, no calcula plazos ni interrupciones con tests y puede inventar fallos. Quita encuentra qué prescribe y cuándo, y cita solo jurisprudencia verificable. El precio lo estamos validando con estudios. |
 | ¿Y si el juez ya lo ve de oficio? | Algunos plazos del título ejecutivo sí se declaran de oficio, pero la prescripción de la acción y los intereses sobre la tasa máxima hay que alegarlos. Además, el plazo para defenderse es corto: llegar a tiempo es la mitad del valor. |

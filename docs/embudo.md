@@ -1,6 +1,6 @@
-# Defensor: el embudo completo
+# Quita: el embudo completo
 
-Decisión del 5 dic (20:26): Defensor entra **antes** de que la persona llegue a la demanda. Es el documento de referencia del pivote. Lo ya construido (motor de reglas, prescripción, R09, anti-estafa, bandeja, borrador de demanda, Payku) se conserva y pasa a ser la última etapa del embudo.
+Decisión del 5 dic (20:26): Quita entra **antes** de que la persona llegue a la demanda. Es el documento de referencia del pivote. Lo ya construido (motor de reglas, prescripción, R09, anti-estafa, bandeja, borrador de demanda, Payku) se conserva y pasa a ser la última etapa del embudo.
 
 ## Cliente ideal
 
@@ -11,7 +11,7 @@ Persona de 25 a 55 años, con sueldo, al día o con mora temprana (1 a 89 días)
 
 ## Las tres etapas
 
-| Etapa | Situación | Qué hace Defensor | Reglas |
+| Etapa | Situación | Qué hace Quita | Reglas |
 | --- | --- | --- | --- |
 | 1. Alerta temprana | Al día pero apretado, o mora de 1 a 89 días | Semáforo de carga financiera, alertas y plan de opciones ordenado. Negocia una repactación antes de los 90 días, cuando aún no hay cobranza externa ni gastos de cobranza grandes. | R10, R11, R09 |
 | 2. Cobranza | Cobranza extrajudicial | Detecta cobranza ilegal y genera el reclamo SERNAC. Bloquea falsos cobradores y "abogados chantas". | R02–R05, R08, R12 |
@@ -26,13 +26,13 @@ Persona de 25 a 55 años, con sueldo, al día o con mora temprana (1 a 89 días)
 | Ingreso y cuotas | La persona responde 3 preguntas o sube su liquidación | Carga financiera |
 | Mensajes de cobranza | Capturas | Cobranza ilegal, falsos cobradores |
 
-Defensor no consulta DICOM por su cuenta ni guarda datos más allá del caso. Más adelante: Registro de Deuda Consolidada (Ley 21.680, en implementación por la CMF) y finanzas abiertas (julio 2027, [Chócale](https://chocale.cl/2026/06/finanzas-abiertas-en-chile-que-paso-con-los-plazos-y-que-viene-para-los-clientes/)) permitirán detectar automáticamente.
+Quita no consulta DICOM por su cuenta ni guarda datos más allá del caso. Más adelante: Registro de Deuda Consolidada (Ley 21.680, en implementación por la CMF) y finanzas abiertas (julio 2027, [Chócale](https://chocale.cl/2026/06/finanzas-abiertas-en-chile-que-paso-con-los-plazos-y-que-viene-para-los-clientes/)) permitirán detectar automáticamente.
 
 ## Modelo de precio (uno solo)
 
 **Suscripción de $9.990 al mes, cobrada con Payku.** El diagnóstico y el semáforo son gratis siempre.
 
-- Comparación: Equifax cobra $17.990 por un informe DICOM y $40.990 por 6 meses de monitoreo. Defensor cobra más (≈$6.800 al mes de Equifax contra $9.990) porque no solo muestra el problema: entrega un plan, negocia, reclama y protege contra estafas. Un solo interés sobre la tasa máxima o gasto de cobranza ilegal detectado vale más que la suscripción.
+- Comparación: Equifax cobra $17.990 por un informe DICOM y $40.990 por 6 meses de monitoreo. Quita cobra más (≈$6.800 al mes de Equifax contra $9.990) porque no solo muestra el problema: entrega un plan, negocia, reclama y protege contra estafas. Un solo interés sobre la tasa máxima o gasto de cobranza ilegal detectado vale más que la suscripción.
 - Canal siguiente: empleadores, plataformas de RRHH y cajas pagan la misma suscripción por sus trabajadores (beneficio de salud financiera).
 - Los abogados verificados **no pagan por recibir casos**: así no hay incentivo a derivar mal. Publican precios fijos y no cobran por adelantado por "limpiar DICOM".
 
@@ -48,5 +48,5 @@ Marca como señal de alerta, en mensajes, avisos o propuestas que la persona sub
 
 - **Ley Fintec:** evaluar capacidad de pago para renegociar es "asesoría crediticia" (art. 3 Ley 21.521). Plan: inscripción en el Registro de Prestadores de Servicios Financieros de la CMF (NCG 502) antes de cobrar. Lo decimos en el pitch.
 - **Que la persona no pague:** por eso el diagnóstico es gratis y el canal empleador es el siguiente paso.
-- **Competidores en la etapa temprana:** Destácame, ChaoDeudas (Equifax) y Chile al Día ganan con ofertas de acreedores. Defensor es el único que está solo del lado del deudor: no vende créditos ni cobra a acreedores.
+- **Competidores en la etapa temprana:** Destácame, ChaoDeudas (Equifax) y Chile al Día ganan con ofertas de acreedores. Quita es el único que está solo del lado del deudor: no vende créditos ni cobra a acreedores.
 - **Datos manuales:** la persona tiene que subir su informe. Lo resolvemos con un recordatorio mensual (el informe CMF se actualiza cada mes).

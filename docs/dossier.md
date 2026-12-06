@@ -35,23 +35,23 @@ No conseguimos cifras de SERNAC sobre reclamos de cobranza específicamente (el 
 - No se puede informar en DICOM una deuda exigible hace más de 5 años, ni una pagada o extinguida por otro modo legal (art. 18 Ley 19.628). La CMF no informa deudas prescritas.
 - Ley 21.320: máximo 1 llamada o visita por semana y 2 gestiones por otros medios (con al menos 2 días entre ellas), nunca en días u horas inhábiles (la [cartilla oficial](https://pac.economia.gob.cl/wp-content/uploads/2025/09/Cartilla-Cobranza-VF.pdf) lo concreta en lunes a sábado de 8 a 20 h, sin feriados); prohibido avisar a terceros o usar documentos que parezcan judiciales. Llamadas y cartas de cobranza no interrumpen la prescripción.
 - Gastos de cobranza: 9% hasta 10 UF, 6% de 10 a 50 UF, 3% sobre 50 UF, solo después de 20 días corridos de atraso ([art. 37 Ley 19.496](https://iura.cl/19496/37); la página de CMF Educa aún dice 15 días, texto anterior a la reforma).
-- El reglamento de cobranza extrajudicial sigue **pendiente** (consulta pública sep 2025). Defensor ya cumple lo que propone el borrador.
+- El reglamento de cobranza extrajudicial sigue **pendiente** (consulta pública sep 2025). Quita ya cumple lo que propone el borrador.
 
 ## Crítica dura (red-team)
 
-Defensor sobrevive con cinco ajustes obligatorios.
+Quita sobrevive con cinco ajustes obligatorios.
 
 | Arista | Veredicto | Ajuste |
 | --- | --- | --- |
 | Ejercicio ilegal de la abogacía | Riesgo manejable | La [Ley 18.120](https://firmavirtual.legal/wp-content/uploads/2024/08/LEY-18120_18-MAY-1982.pdf) reserva a abogados la comparecencia en tribunales. Nunca escritos judiciales; mandato expreso y revocable; abogado aliado revisa plantillas; no decir "abogado IA" (caso [DoNotPay ante la FTC](https://www.ftc.gov/node/87474)). |
 | Prescripción | Rompía el modelo | Pagar o repactar una deuda prescrita es renuncia (art. 2494). Si una deuda está posiblemente prescrita, el agente no negocia, no la reconoce y cobra $0. |
-| Superir gratis | Rompía el posicionamiento | Foco en el moroso bajo 80 UF. Sobre 80 UF, Defensor arma gratis la solicitud a la Superir. |
+| Superir gratis | Rompía el posicionamiento | Foco en el moroso bajo 80 UF. Sobre 80 UF, Quita arma gratis la solicitud a la Superir. |
 | Cobranza ilegal | OK | El detector cita la ley vigente, no el borrador del reglamento de cobranza (no publicado). |
 | DICOM y datos | OK | Consentimiento expreso y borrado al cerrar. La Ley 21.719 se postergó al 15 oct 2027 ([Ley 21.855](https://www.diariooficial.interior.gob.cl/publicaciones/2026/11/23/44606/01/2907953.pdf)). |
 | Voz IA a nombre de alguien | Riesgo manejable | Se identifica como asistente de IA mandatado y avisa que graba. Todo acuerdo queda por escrito. |
 | Payku y custodia de fondos | OK con split | [Marketplace con split](https://docs.payku.com/en/cl/api/marketplace/): el acreedor recibe directo, no custodiamos fondos. |
 | Croma | Sirve distinto | [usecroma.com](https://usecroma.com/en): LeyChile, CMF, SII y fallos del PJUD. No busca causas por RUT ni tiene DICOM. Se usa para citar ley y jurisprudencia. |
-| "Ya existe" | Parcial | Gratis: REDEC de la CMF, Chile al Día, SERNAC. Del lado acreedor ya cobran con IA [Toku](https://www.df.cl/df-lab/innovacion-y-startups/toku-lanza-agente-de-inteligencia-artificial-para-automatizar-la-cobranza) y [Bulk](https://www.startupresearcher.com/news/chilean-ai-debt-collection-startup-bulk-expands-to-mexico). Defensor responde solo al deudor. |
+| "Ya existe" | Parcial | Gratis: REDEC de la CMF, Chile al Día, SERNAC. Del lado acreedor ya cobran con IA [Toku](https://www.df.cl/df-lab/innovacion-y-startups/toku-lanza-agente-de-inteligencia-artificial-para-automatizar-la-cobranza) y [Bulk](https://www.startupresearcher.com/news/chilean-ai-debt-collection-startup-bulk-expands-to-mexico). Quita responde solo al deudor. |
 
 ## Competidores
 
@@ -87,12 +87,12 @@ Detalle en [transcripciones/jueza-2026-12-05.md](transcripciones/jueza-2026-12-0
 - Muchos deudores no se defienden: el plazo para oponer excepciones es corto y, si no tienen domicilio conocido, se los notifica por avisos que nadie ve.
 - La prescripción corre desde que la deuda es exigible. Con cláusula de aceleración, basta una cuota impaga para que se haga exigible el total.
 - Los intereses sobre la tasa máxima convencional los tiene que alegar la parte: el juez no los ve de oficio. Sube la prioridad de R09.
-- Para confiar en una defensa hecha con IA: normativa actualizada y jurisprudencia real. Ya hay abogados sancionados por citar fallos inventados por IA. Por eso en Defensor las citas vienen de Croma, no del LLM.
+- Para confiar en una defensa hecha con IA: normativa actualizada y jurisprudencia real. Ya hay abogados sancionados por citar fallos inventados por IA. Por eso en Quita las citas vienen de Croma, no del LLM.
 - Las municipalidades cobran patentes con buena parte de la deuda ya prescrita: posible expansión.
 
 ## Proceso real de cobranza
 
-| Etapa | Qué pasa | Dónde entra Defensor |
+| Etapa | Qué pasa | Dónde entra Quita |
 | --- | --- | --- |
 | 1. Mora temprana | El acreedor (banco, retail, caja) cobra por canales propios. Gastos de cobranza solo desde 20 días de atraso. | R03: gastos cobrados antes de tiempo |
 | 2. Cobranza extrajudicial | Una empresa de cobranza llama, escribe y visita. Hoy con IA del lado acreedor (Toku, Bulk). Límites de la Ley 21.320. | R02, R04, R05: tope de gastos, frecuencia y horario; reclamo SERNAC; negociación por voz |
@@ -114,7 +114,7 @@ Detalle en [transcripciones/jueza-2026-12-05.md](transcripciones/jueza-2026-12-0
 ## Regulación que nos aplica
 
 - **Mandato:** para negociar en nombre de alguien basta un mandato (art. 2116 CC). La Ley 18.120 solo reserva a abogados la comparecencia judicial.
-- **Ley Fintec (21.521):** regula la **asesoría crediticia**, definida como evaluaciones o recomendaciones a terceros sobre capacidad de pago para obtener, modificar o renegociar créditos ([art. 3](https://www.diariooficial.interior.gob.cl/publicaciones/2023/01/04/43442/01/2246446.pdf), [CMF Educa](https://www.cmfchile.cl/educa/621/w3-propertyvalue-48145.html)). **No hay exención para abogados**, y prestarla sin registro es infracción grave. Por eso Defensor se posiciona como software de defensa legal (prescripción, cobros ilegales, reclamos) que usa el abogado, y no evalúa capacidad de pago del deudor. Plan: opinión legal y consulta a la CMF antes de lanzar; si vamos directo al deudor, inscripción en el registro (NCG 502).
+- **Ley Fintec (21.521):** regula la **asesoría crediticia**, definida como evaluaciones o recomendaciones a terceros sobre capacidad de pago para obtener, modificar o renegociar créditos ([art. 3](https://www.diariooficial.interior.gob.cl/publicaciones/2023/01/04/43442/01/2246446.pdf), [CMF Educa](https://www.cmfchile.cl/educa/621/w3-propertyvalue-48145.html)). **No hay exención para abogados**, y prestarla sin registro es infracción grave. Por eso Quita se posiciona como software de defensa legal (prescripción, cobros ilegales, reclamos) que usa el abogado, y no evalúa capacidad de pago del deudor. Plan: opinión legal y consulta a la CMF antes de lanzar; si vamos directo al deudor, inscripción en el registro (NCG 502).
 - **Datos personales:** Ley 19.628 vigente (consentimiento, finalidad). La Ley 21.719 entra en vigor en oct 2027: diseñamos desde ya con consentimiento expreso y borrado al cerrar.
 - **Consumidor:** art. 37 Ley 19.496 y Ley 21.320 (cobranza).
 
@@ -136,11 +136,11 @@ Detalle en [transcripciones/jueza-2026-12-05.md](transcripciones/jueza-2026-12-0
 
 **SaaS por caso activo para estudios que defienden deudores: $15.000 al mes por caso** *(inferido, a validar con 2 o 3 estudios)*.
 
-- Un estudio con 100 clientes paga $1,5 millones al mes. Hoy cobra $250–540 mil por caso, así que Defensor es menos del 6% de su ingreso por caso.
-- El deudor no le paga nada a Defensor. Le paga al estudio como hoy, y el acuerdo se paga por Payku con split: acreedor y honorarios del estudio en una sola transacción.
+- Un estudio con 100 clientes paga $1,5 millones al mes. Hoy cobra $250–540 mil por caso, así que Quita es menos del 6% de su ingreso por caso.
+- El deudor no le paga nada a Quita. Le paga al estudio como hoy, y el acuerdo se paga por Payku con split: acreedor y honorarios del estudio en una sola transacción.
 - Costo por caso: Mistral < US$ 0,50, voz ~US$ 3 por llamada. Margen > 80% *(inferido)*.
 
-**Superir:** gratuita, sin abogado; exige al menos 2 deudas vencidas hace más de 90 días que sumen más de 80 UF ([Meganoticias, jul 2026](https://www.meganoticias.cl/dato-util/528353-ley-quiebras-personales-requisitos-renegociar-deudas-superir-31-07-2026.html)). Defensor prepara la carpeta, no cobra por el trámite.
+**Superir:** gratuita, sin abogado; exige al menos 2 deudas vencidas hace más de 90 días que sumen más de 80 UF ([Meganoticias, jul 2026](https://www.meganoticias.cl/dato-util/528353-ley-quiebras-personales-requisitos-renegociar-deudas-superir-31-07-2026.html)). Quita prepara la carpeta, no cobra por el trámite.
 
 **Alianzas:** ver [alianzas.md](alianzas.md). Ninguna está cerrada.
 
