@@ -207,3 +207,12 @@ def test_detector_publico_sin_api_key(monkeypatch):
         r = c.post("/api/guardia/revisar", json={"texto": "Te borramos de DICOM en 48 horas por $150.000"})
         assert r.status_code == 200 and r.json()["posible_chanta"] is True
         assert c.get("/api/casos").status_code == 401
+
+
+def test_webhook_elevenlabs_sin_firma_se_rechaza_en_render(client, monkeypatch):
+    """En Render (RENDER=true) el webhook nunca acepta eventos sin firma, aunque falten las claves (D71)."""
+    monkeypatch.setenv("MODO_DEMO", "1")
+    monkeypatch.delenv("ELEVENLABS_WEBHOOK_SECRET", raising=False)
+    monkeypatch.delenv("ELEVENLABS_API_KEY", raising=False)
+    monkeypatch.setenv("RENDER", "true")
+    assert client.post("/api/webhooks/elevenlabs", json={}).status_code == 401

@@ -173,7 +173,8 @@ def _firma_valida(cuerpo: bytes, cabecera: str) -> bool:
     """Header ElevenLabs-Signature: t=<ts>,v0=<hmac_sha256(secret, f'{t}.{body}')>."""
     secreto = env("ELEVENLABS_WEBHOOK_SECRET")
     if not secreto:
-        return env("MODO_DEMO") == "1" and modo_demo("ELEVENLABS_API_KEY")
+        # Sin firma solo en local: en Render (RENDER=true) la ruta es pública en internet (D71).
+        return env("MODO_DEMO") == "1" and modo_demo("ELEVENLABS_API_KEY") and not env("RENDER")
     try:
         partes = dict(p.split("=", 1) for p in cabecera.split(","))
         t, v0 = partes["t"], partes["v0"]

@@ -166,3 +166,13 @@ def test_la_api_sigue_respondiendo_mientras_payku_tarda(client):
         liberar.set()
         hilo.join(5)
         PaykuFalso.obtener_transaccion = original
+
+
+def test_webhook_con_pagos_inventados_no_acumula_estado(client):
+    """El webhook es público: un `pago` que no existe no deja nada guardado en memoria."""
+    import app.main as m
+
+    m._ultima_consulta_webhook.clear()
+    for i in range(50):
+        assert client.post(f"/api/payku/notificacion?caso=cas_01&pago=inventado_{i}").status_code == 400
+    assert m._ultima_consulta_webhook == {}
