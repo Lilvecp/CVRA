@@ -8,6 +8,7 @@
  *                                   de dónde viene el caso y por qué (D84); `accion`, p. ej. abrir la demanda.
  *                                   Con casoId: "Tomar el caso" (POST /casos/{id}/derivacion/tomar, D100) o
  *                                   "Tomado por … el …"; la persona lo ve en /mi/{id}/abogado.
+ *                                   Si la persona dejó su WhatsApp, "Escribirle por WhatsApp" abre el chat (wa.me).
  *   <LineaDeTiempo eventos />       lo que pasó, del más nuevo al más antiguo; las reglas, citas y
  *                                   documentos seguidos se agrupan en una sola fila
  */
@@ -15,11 +16,13 @@ import { useState } from "react";
 import { TIPO_DOCUMENTO } from "@/components/estudio/documentos";
 import { CabeceraPanel, Mono, Punto } from "@/components/estudio/piezas";
 import { CodigoRegla } from "@/components/estudio/reglas";
-import { IconoCheck, IconoEscudo } from "@/components/iconos";
+import { IconoCheck, IconoEscudo, IconoWhatsApp } from "@/components/iconos";
 import { Aviso, Boton, Tarjeta, TONO } from "@/components/ui";
 import { api, clp, mensajeHumano, motivoDerivacion, type Derivacion, type Evento, type Tono } from "@/lib/api";
-import { leerSesionCliente } from "@/lib/sesion";
 import { reglaHumana } from "@/lib/quita";
+import { enlaceWhatsApp, telefonoLegible } from "@/lib/whatsapp";
+
+const SALUDO_DEL_ESTUDIO = "Hola, te escribimos del estudio de abogados que recibió tu caso desde Quita. ¿Podemos conversar sobre tu deuda?";
 
 // 24 horas: con "a. m." el punto final de la abreviatura chocaba con el de la frase ("04:06 a. m..").
 const FORMATO = new Intl.DateTimeFormat("es-CL", { timeZone: "America/Santiago", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
@@ -50,7 +53,8 @@ function TomarCaso({ casoId, derivacion, alTomar }: { casoId: string; derivacion
     setOcupado(true);
     setFallo(null);
     try {
-      await api(`/casos/${casoId}/derivacion/tomar`, { method: "POST", body: { estudio: leerSesionCliente()?.nombre?.trim() ?? "" } });
+      // El proxy pone el nombre del estudio desde su sesión (y rechaza a quien no sea estudio).
+      await api(`/casos/${casoId}/derivacion/tomar`, { method: "POST" });
       alTomar?.();
     } catch (e) {
       setFallo(mensajeHumano(e, "general"));
@@ -124,6 +128,19 @@ export function CasoDerivado({
       </ul>
       {derivacion.comentario && <blockquote className="border-l border-linea pl-4 text-[15px] leading-relaxed italic">“{derivacion.comentario}”</blockquote>}
       {casoId && <TomarCaso casoId={casoId} derivacion={derivacion} alTomar={alTomar} />}
+      {derivacion.telefono_contacto ? (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <Boton variante="whatsapp" href={enlaceWhatsApp(derivacion.telefono_contacto, SALUDO_DEL_ESTUDIO)} externo>
+            <IconoWhatsApp className="h-4 w-4" />
+            Escribirle por WhatsApp
+          </Boton>
+          <span className="text-sm text-suave">
+            Dejó su WhatsApp para que la contacten: <span className="num">{telefonoLegible(derivacion.telefono_contacto)}</span>
+          </span>
+        </div>
+      ) : (
+        <p className="text-sm text-suave">No dejó un WhatsApp: puede escribirle ella al estudio.</p>
+      )}
       {accion}
     </Tarjeta>
   );
@@ -195,6 +212,11 @@ function texto(e: Evento): Omit<Fila, "id" | "ts" | "n"> {
         chips: por.map((r) => (r === "inkling" ? "Inkling" : r === "reglas" ? "Reglas del motor" : r)),
         tono: "defendida",
       };
+    }
+    case "informes_actualizados": {
+      const n = (k: string) => (typeof p[k] === "number" ? (p[k] as number) : 0);
+      const partes = [n("agregadas") && `${n("agregadas")} deuda(s) nueva(s)`, n("actualizadas") && `${n("actualizadas")} actualizada(s)`, n("ya_no_aparecen") && `${n("ya_no_aparecen")} ya no aparece(n)`].filter(Boolean);
+      return { tipo: e.tipo, titulo: "La persona subió un informe nuevo", detalle: partes.length ? `${partes.join(", ")}. Se volvió a diagnosticar el caso.` : undefined, tono: "neutro" };
     }
     case "pago_creado":
       return { tipo: e.tipo, titulo: "Cobro creado en Payku", tono: "neutro" };

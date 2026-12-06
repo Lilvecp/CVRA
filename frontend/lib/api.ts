@@ -94,6 +94,9 @@ export interface Suscripcion {
   url_registro: string | null;
   /** Activada con el atajo de la demo (D81), no por Payku. */
   confirmada_en_demo?: boolean;
+  /** Por dónde quiere las alertas (D96); todavía no se envía nada. */
+  canal_alertas?: "correo" | "whatsapp";
+  whatsapp_alertas?: string | null;
 }
 
 /** El caso se derivó a un abogado con el consentimiento de la persona (D84, C-4). */
@@ -106,6 +109,8 @@ export interface Derivacion {
   /** D100: cuándo y quién del estudio tomó el caso (null mientras espera). */
   tomada_en?: string | null;
   tomada_por?: string | null;
+  /** WhatsApp que dejó la persona para que el estudio la contacte (+569…). */
+  telefono_contacto?: string | null;
 }
 
 /** Documento generado para el caso: POST/GET /casos/{id}/documentos (C-2). */

@@ -4,7 +4,7 @@ import { esRutaEstudio, leerSesion, urlEntrar } from "@/lib/sesion";
 /**
  * Proxy (el antiguo middleware en Next 16): separa las dos vistas con la sesión demo.
  *   /estudio, /casos/*   piden rol "estudio" (una persona va a /entrar?rol=estudio)
- *   /mi/*, /empezar, /revisar   piden rol "persona" (el estudio va a /entrar?rol=persona): las vistas no se mezclan
+ *   /mi/*, /empezar, /revisar, /credito   piden rol "persona" (el estudio va a /entrar?rol=persona): las vistas no se mezclan
  * Todo lo demás es público y ni siquiera pasa por aquí (ver matcher): /, /entrar, /salir,
  * /api/* (incluido /api/backend, del que depende la demo), _next y archivos estáticos.
  */
@@ -24,5 +24,5 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   // Solo rutas protegidas: así el proxy nunca toca /api, _next, imágenes ni la portada.
-  matcher: ["/estudio/:path*", "/casos/:path*", "/mi/:path*", "/empezar", "/revisar"],
+  matcher: ["/estudio/:path*", "/casos/:path*", "/mi/:path*", "/empezar", "/revisar", "/credito"],
 };

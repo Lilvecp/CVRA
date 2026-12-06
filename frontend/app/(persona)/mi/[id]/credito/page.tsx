@@ -3,14 +3,17 @@
 // Simulador de crédito (C39, D85): POST /prevencion/simular-credito. Para quien está al día:
 // "¿me conviene este crédito?". Cuota, costo total, tasa anual implícita contra la tasa máxima
 // convencional del día (art. 6 Ley 18.010) y el semáforo antes y después con su ingreso y cuotas.
+// También en /credito, sin caso (puerta de prevención de /empezar): usa los números que escribió ahí.
 import { useParams } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { IconoAlerta, IconoCheck } from "@/components/iconos";
 import { Cambio } from "@/components/movimiento";
 import { Antetitulo, Norma, PantallaPersona } from "@/components/quita";
+import { TablaDesarrollo, CampoCifra } from "@/components/transparencia";
 import { Aviso, Boton, Tarjeta, TONO } from "@/components/ui";
 import { api, clp, mensajeHumano } from "@/lib/api";
 import {
+  leerBorrador,
   leerRespuestas,
   type Respuestas,
   semaforoDe,
@@ -22,45 +25,8 @@ const miles = (n: number) => (n ? n.toLocaleString("es-CL") : "");
 const pct = (n: number) =>
   `${n.toLocaleString("es-CL", { maximumFractionDigits: 1 })}%`;
 
-function Campo({
-  etiqueta,
-  valor,
-  onCambio,
-  prefijo,
-  sufijo,
-  ayuda,
-}: {
-  etiqueta: string;
-  valor: string;
-  onCambio: (v: string) => void;
-  prefijo?: string;
-  sufijo?: string;
-  ayuda?: string;
-}) {
-  const id = useId();
-  return (
-    <div className="grid gap-1.5">
-      <label htmlFor={id} className="text-[13px] text-suave">
-        {etiqueta}
-      </label>
-      <div className="flex h-14 items-center gap-1.5 rounded-[10px] bg-panel px-4 shadow-panel transition-shadow duration-150 focus-within:shadow-[inset_0_0_0_2px_var(--c-acento)]">
-        {prefijo && <span className="text-[18px] text-tenue">{prefijo}</span>}
-        <input
-          id={id}
-          inputMode="decimal"
-          value={valor}
-          onChange={(e) => onCambio(e.target.value)}
-          className="cifra w-full min-w-0 bg-transparent text-[20px] font-medium tracking-[-0.03em] outline-none focus-visible:outline-none"
-        />
-        {sufijo && <span className="text-[18px] text-tenue">{sufijo}</span>}
-      </div>
-      {ayuda && <p className="text-xs text-tenue">{ayuda}</p>}
-    </div>
-  );
-}
-
 export default function CreditoPage() {
-  const { id } = useParams<{ id: string }>();
+  const { id } = useParams<{ id?: string }>();
   const [respuestas, setRespuestas] = useState<Respuestas | null>(null);
   const [monto, setMonto] = useState("1.000.000");
   const [cuotas, setCuotas] = useState("24");
@@ -74,8 +40,13 @@ export default function CreditoPage() {
   } | null>(null);
   const [ocupado, setOcupado] = useState(false);
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- las respuestas viven en sessionStorage
-  useEffect(() => setRespuestas(leerRespuestas(id)), [id]);
+  useEffect(() => {
+    // /credito (sin caso): los números que escribió en /empezar, si los escribió.
+    const b = id ? null : leerBorrador();
+    const sinCaso = b && b.ingreso_mensual_clp > 0 ? { ingreso_mensual_clp: b.ingreso_mensual_clp, cuotas_mensuales_clp: b.cuotas_mensuales_clp, lo_llaman: false } : null;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- las respuestas viven en sessionStorage
+    setRespuestas(id ? leerRespuestas(id) : sinCaso);
+  }, [id]);
 
   async function simular(e: React.FormEvent) {
     e.preventDefault();
@@ -124,13 +95,13 @@ export default function CreditoPage() {
         <Tarjeta as="div" className="bg-hover p-5 shadow-panel sm:p-7 lg:sticky lg:top-10">
           <form onSubmit={simular} className="grid gap-5">
             <div className="grid gap-4 sm:grid-cols-2">
-              <Campo
+              <CampoCifra
                 etiqueta="Monto que te prestan"
                 prefijo="$"
                 valor={monto}
                 onCambio={(v) => setMonto(miles(solo(v)))}
               />
-              <Campo
+              <CampoCifra
                 etiqueta="Número de cuotas"
                 valor={cuotas}
                 onCambio={(v) =>
@@ -157,14 +128,14 @@ export default function CreditoPage() {
               ))}
             </div>
             {modo === "cuota" ? (
-              <Campo
+              <CampoCifra
                 etiqueta="Valor de cada cuota"
                 prefijo="$"
                 valor={cuota}
                 onCambio={(v) => setCuota(miles(solo(v)))}
               />
             ) : (
-              <Campo
+              <CampoCifra
                 etiqueta="CAE anual que te informan"
                 sufijo="%"
                 valor={cae}
@@ -254,7 +225,7 @@ function Resultado({ r }: { r: SimulacionCredito }) {
         )}
         <p className="text-[15px] font-medium">
           {ilegal
-            ? "Este crédito cobra sobre la tasa máxima que permite la ley."
+            ? "La CAE pasa la tasa máxima legal: pide el desglose de intereses, seguros y comisiones."
             : "La tasa está dentro del máximo legal."}
         </p>
       </div>
@@ -267,7 +238,7 @@ function Resultado({ r }: { r: SimulacionCredito }) {
           valor={clp(r.intereses_y_costos_clp)}
         />
         <Dato
-          titulo="Tasa anual"
+          titulo="CAE (con todo)"
           valor={pct(r.tasa_anual_pct)}
           tono={ilegal ? "text-ilegal" : undefined}
         />
@@ -299,6 +270,7 @@ function Resultado({ r }: { r: SimulacionCredito }) {
         )}
 
       <p className="max-w-[62ch] text-[15px] leading-relaxed">{r.texto}</p>
+      {r.tabla && r.tabla.length > 0 && <TablaDesarrollo filas={r.tabla} />}
       {r.normas.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {r.normas.map((n) => (

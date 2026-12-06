@@ -375,12 +375,15 @@ def registrar_suscripcion(
         sus = Suscripcion(
             payku_id=resp["id"], payku_cliente=resp["cliente"], monto_clp=SUSCRIPCION_MONTO_CLP,
             email=datos.email, url_registro=resp["url"],
+            canal_alertas=datos.canal_alertas, whatsapp_alertas=datos.whatsapp,
         )
     else:
-        sus = Suscripcion(payku_id=f"mock_sus_{caso.id}", monto_clp=SUSCRIPCION_MONTO_CLP, email=datos.email)
+        sus = Suscripcion(payku_id=f"mock_sus_{caso.id}", monto_clp=SUSCRIPCION_MONTO_CLP, email=datos.email,
+                          canal_alertas=datos.canal_alertas, whatsapp_alertas=datos.whatsapp)
     caso.suscripcion = sus
     s.evento(caso, "suscripcion_creada", "usuario", trace_id,
-             {"payku_id": sus.payku_id, "monto_clp": sus.monto_clp, "simulada": resp is None})
+             {"payku_id": sus.payku_id, "monto_clp": sus.monto_clp, "simulada": resp is None,
+              "canal_alertas": sus.canal_alertas})
     return sus
 
 

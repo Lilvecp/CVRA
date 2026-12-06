@@ -36,7 +36,7 @@ export const TONO: Record<Tono, { texto: string; suave: string; punto: string; b
 
 /* ---------- Acciones ---------- */
 
-type Variante = "principal" | "secundario" | "texto" | "peligro" | "invertido";
+type Variante = "principal" | "secundario" | "texto" | "peligro" | "invertido" | "whatsapp";
 
 const VARIANTE: Record<Variante, string> = {
   principal: "bg-acento text-acentotexto hover:bg-acentohondo",
@@ -44,6 +44,8 @@ const VARIANTE: Record<Variante, string> = {
   texto: "text-texto hover:underline !h-auto !px-0 py-1 text-left !justify-start !whitespace-normal",
   peligro: "bg-ilegalbg text-ilegal hover:bg-ilegal hover:text-white",
   invertido: "foco-claro bg-panel text-acento hover:bg-acentosuave",
+  // Verde de WhatsApp con texto oscuro (el blanco sobre #25D366 no da contraste AA).
+  whatsapp: "bg-[#25D366] text-[#0B1020] hover:bg-[#1FB859]",
 };
 
 const TAMANO = {

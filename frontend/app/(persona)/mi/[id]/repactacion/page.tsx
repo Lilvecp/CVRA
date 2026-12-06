@@ -1,13 +1,13 @@
 "use client";
 
 // Etapa 1 (spec 8.6): la propuesta de repactación revisada con la ley, el mensaje listo para enviar y
-// un solo camino siguiente: que Quita llame. Si el acreedor ya aceptó, acuerdo + cobro de la 1ª cuota;
-// si contestó con otra oferta, Quita la revisa con la ley y el sueldo ("Te conviene" / "No la firmes").
+// un solo camino siguiente: que Quita llame. Si el acreedor ya aceptó, acuerdo + cobro de la 1ª cuota.
+// D97: lo que se paga de verdad (costo total, CAE, tabla de desarrollo) y la contraoferta del acreedor revisada.
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { YaAcepto } from "@/components/acuerdo/aceptado";
-import { MeOfrecieron } from "@/components/acuerdo/contraoferta";
 import { EnviarPropuesta, MensajePropuesta, MontoPropuesta } from "@/components/acuerdo/propuesta";
+import { Contraoferta, FichaPropuesta } from "@/components/transparencia";
 import { Antetitulo, PantallaPersona, PersonaCargando, PersonaError } from "@/components/quita";
 import { api, ErrorApi, mensajeHumano, type CasoCompleto } from "@/lib/api";
 import type { Propuesta } from "@/lib/quita";
@@ -75,14 +75,15 @@ export default function Repactacion() {
         <MontoPropuesta monto={monto_clp} cuotas={cuotas} cuota={cuota_clp} cuotaMax={cuotaMax || undefined} />
       </div>
 
+      <FichaPropuesta monto={monto_clp} cuotas={cuotas} />
+
       <MensajePropuesta texto={propuesta.texto_corto} documento={`/api/backend/casos/${id}/documentos/${propuesta.id}`} />
 
       <EnviarPropuesta llamada={llamada} acreedor={nombre} texto={propuesta.texto_corto} />
 
-      <div className="grid gap-3">
-        <YaAcepto casoId={id} deudaId={deudaId} acreedor={acreedor} propuesta={{ monto_clp, cuotas }} />
-        <MeOfrecieron casoId={id} deudaId={deudaId} acreedor={acreedor} cuotaMax={cuotaMax} propia={{ monto_clp, cuotas }} />
-      </div>
+      <Contraoferta casoId={id} deudaId={deudaId} acreedor={nombre} propuesta={{ cuotas, cuota_clp: cuota_clp }} />
+
+      <YaAcepto casoId={id} deudaId={deudaId} acreedor={acreedor} propuesta={{ monto_clp, cuotas }} />
     </PantallaPersona>
   );
 }

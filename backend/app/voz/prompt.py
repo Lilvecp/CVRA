@@ -95,9 +95,9 @@ def herramientas_elevenlabs(base_url: str | None = None, secreto: str | None = N
     return tools
 
 
-# Voz chilena conversacional sin live moderation ("Nico Seguel - Conversational").
-# Las voces con live moderation dan 400 voice_live_moderated_not_allowed en agentes.
-VOZ_POR_DEFECTO = "r9d3KR9dTkQ1T819wsmJ"
+# Voz elegida por Camilo el 6 dic (la anterior, "Nico Seguel - Conversational" r9d3KR9dTkQ1T819wsmJ, sonaba
+# argentina). Las voces con live moderation dan 400 voice_live_moderated_not_allowed en agentes.
+VOZ_POR_DEFECTO = "6Gr4AVmTax1pMJO0lHRK"
 # mistral-large-latest razona y en streaming manda chunks "thinking" (listas) que ElevenLabs no espera;
 # mistral-medium-latest manda texto plano y respondió en ~0,4 s (medido el 5 dic).
 LLM_VOZ_MISTRAL = "mistral-medium-latest"

@@ -14,6 +14,7 @@ import { Aparecer, Escalonado } from "@/components/movimiento";
 import { Antetitulo, PantallaPersona, PersonaCargando } from "@/components/quita";
 import { PanelSenal } from "@/components/senal";
 import { PRECIO_SUSCRIPCION } from "@/components/suscripcion";
+import { ActualizarInformes } from "@/components/actualizar-informes";
 import { EscucharPlan } from "@/components/plan/escuchar";
 import { conFoco, NormasPorQue } from "@/components/plan/por-que";
 import { Boton, TONO } from "@/components/ui";
@@ -126,10 +127,19 @@ export default function PlanPage() {
       {resto.length > 0 && (
         <section aria-labelledby="ademas" className="grid gap-4">
           <div className="flex items-baseline justify-between gap-4">
-            <h2 id="ademas" className="subtitulo">
-              Además
-            </h2>
-            <span className="rotulo">
+            <div className="grid gap-1">
+              <h2 id="ademas" className="subtitulo">
+                Tus otras acciones
+              </h2>
+              <p className="text-sm text-suave">
+                {hecho?.pagado ? (
+                  <span className="font-medium text-defendida">Ya cumpliste tu primer paso. Sigue con estas, en cualquier orden.</span>
+                ) : (
+                  "Hazlas en cualquier orden, cuando quieras. Cada una tiene su botón para partir."
+                )}
+              </p>
+            </div>
+            <span className="rotulo flex-none">
               {resto.length} {resto.length === 1 ? "acción" : "acciones"}
             </span>
           </div>
@@ -185,6 +195,9 @@ export default function PlanPage() {
           ))}
         </ul>
       </nav>
+
+      {/* En celular no hay panel lateral: "Tus informes" va al pie del plan (D98). */}
+      <ActualizarInformes caso={id} className="lg:hidden" />
     </PantallaPersona>
   );
 }
@@ -404,26 +417,51 @@ function FilaAccion({ opcion, id, hecha = false }: { opcion: Opcion; id: string;
           {opcion.normas.length + (opcion.normas_ruta?.length ?? 0) > 0 && <NormasPorQue normas={[...conFoco(opcion.normas, opcion.reglas), ...(opcion.normas_ruta ?? [])]} />}
         </div>
       </details>
-      {opcion.accion === "reclamar_exceso" && !hecha && (
-        <Link
-          href={urlReclamo(id, opcion.deuda_id)}
-          transitionTypes={["nav-forward"]}
-          className="inline-flex w-fit items-center gap-1 text-sm font-medium text-acento underline decoration-acento/30 underline-offset-4 transition-colors duration-150 hover:decoration-acento"
-        >
-          Armar mi reclamo
-          <IconoFlechaDerecha className="h-3.5 w-3.5" />
-        </Link>
-      )}
-      {PIDE_ABOGADO.has(opcion.accion) && (
-        <Link
-          href={`/mi/${id}/abogado`}
-          transitionTypes={["nav-forward"]}
-          className="inline-flex w-fit items-center gap-1 text-sm font-medium text-acento underline decoration-acento/30 underline-offset-4 transition-colors duration-150 hover:decoration-acento"
-        >
-          Hablar con un abogado
-          <IconoFlechaDerecha className="h-3.5 w-3.5" />
-        </Link>
-      )}
+      <AccionDeFila opcion={opcion} id={id} />
     </div>
   );
+}
+
+const SUPERIR = "https://www.superir.gob.cl";
+
+/** El botón de cada acción de "Tus otras acciones": que nadie se quede sin saber cómo seguir. */
+function AccionDeFila({ opcion, id }: { opcion: Opcion; id: string }) {
+  if (PIDE_ABOGADO.has(opcion.accion))
+    return (
+      <Boton href={`/mi/${id}/abogado`} variante="secundario" direccion="adelante" className="mt-1 w-full sm:w-fit">
+        Hablar con un abogado
+        <IconoFlechaDerecha className="h-4 w-4" />
+      </Boton>
+    );
+  if (opcion.accion === "reclamar_exceso")
+    return (
+      <Boton href={urlReclamo(id, opcion.deuda_id)} variante="secundario" direccion="adelante" className="mt-1 w-full sm:w-fit">
+        Armar mi reclamo contra {opcion.acreedor}
+        <IconoFlechaDerecha className="h-4 w-4" />
+      </Boton>
+    );
+  if (opcion.accion === "repactar")
+    return (
+      <Boton
+        href={`/mi/${id}/repactacion?deuda=${encodeURIComponent(opcion.deuda_id)}&cuota=${opcion.cuota_max_clp ?? 0}`}
+        variante="secundario"
+        direccion="adelante"
+        className="mt-1 w-full sm:w-fit"
+      >
+        Preparar la propuesta a {opcion.acreedor}
+        <IconoFlechaDerecha className="h-4 w-4" />
+      </Boton>
+    );
+  if (opcion.accion === "superir")
+    return (
+      <div className="mt-1 flex flex-col gap-2 sm:flex-row">
+        <Boton href={SUPERIR} externo variante="secundario" className="w-full sm:w-fit">
+          Ver la renegociación en la Superir
+        </Boton>
+        <Boton href={`/mi/${id}/abogado`} variante="texto" direccion="adelante" className="w-full sm:w-fit">
+          Que me oriente un abogado
+        </Boton>
+      </div>
+    );
+  return null;
 }

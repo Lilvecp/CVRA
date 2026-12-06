@@ -109,10 +109,12 @@ export interface Derivacion {
   derivado: boolean;
   /** La persona aceptó o pidió: el caso quedó derivado y aparece en /estudio. */
   registrado: boolean;
+  /** El WhatsApp que dejó la persona al derivarse (+569…), si dejó uno. */
+  telefono_contacto: string | null;
   motivos: { tipo: string; deuda_id: string | null; acreedor: string | null; texto: string; norma: string | null }[];
   resumen: string;
   opciones: {
-    red_quita: { id: string; nombre: string; region: string; servicio: string; precio_fijo_clp: number; cobro: string; incluye: string; simulado: boolean }[];
+    red_quita: { id: string; nombre: string; region: string; servicio: string; precio_fijo_clp: number; cobro: string; incluye: string; whatsapp: string | null; simulado: boolean }[];
     red_quita_nota: string;
     asistencia_judicial: { nombre: string; zona: string; url: string }[];
     asistencia_judicial_nota: string;
@@ -132,6 +134,50 @@ export interface SimulacionCredito {
   semaforo_despues: Plan["semaforo"] | null;
   texto: string;
   normas: NormaRef[];
+  /** Tabla de desarrollo (D97): cuota por cuota. */
+  tabla?: FilaTabla[];
+}
+
+/* ---------- Transparencia del crédito (D97): tabla de desarrollo, CAE y contraoferta ---------- */
+
+export interface FilaTabla {
+  numero: number;
+  /** ISO (aaaa-mm-dd), o null si no hay fecha de inicio. */
+  fecha: string | null;
+  saldo_inicial_clp: number;
+  interes_clp: number;
+  capital_clp: number;
+  costos_clp: number;
+  cuota_clp: number;
+  saldo_final_clp: number;
+}
+
+export interface FichaCredito {
+  capital_clp: number;
+  cuotas: number;
+  valor_cuota_clp: number;
+  costos_mensuales_clp: number;
+  costo_total_clp: number;
+  sobre_capital_clp: number;
+  intereses_clp: number;
+  costos_clp: number;
+  tasa_mensual_pct: number;
+  tasa_anual_pct: number;
+  cae_pct: number;
+  tasa_maxima: SimulacionCredito["tasa_maxima"];
+  supera_tmc: boolean | null;
+  tabla: FilaTabla[];
+}
+
+/** POST /casos/{id}/ofertas/comparar: la contraoferta del acreedor contra lo que se debe y la propuesta de Quita. */
+export interface Comparacion {
+  veredicto: "no_negocies" | "no_firmes" | "revisa" | "conviene";
+  titulo: string;
+  motivos: string[];
+  debes_clp: number;
+  oferta: FichaCredito;
+  propuesta: FichaCredito | null;
+  pagas_de_mas_vs_propuesta_clp: number | null;
 }
 
 export interface Respuestas {
@@ -274,6 +320,16 @@ const CLAVE_ULTIMO = "quita:ultimo";
 export function guardarRespuestas(casoId: string, r: Respuestas) {
   sessionStorage.setItem(clave(casoId, "respuestas"), JSON.stringify(r));
   sessionStorage.removeItem(clave(casoId, "plan"));
+}
+
+/** D98: después de subir un informe nuevo, el plan y las propuestas guardados ya no sirven (otros montos). */
+export function olvidarPlanGuardado(casoId: string): void {
+  try {
+    for (const k of Object.keys(sessionStorage))
+      if (k === clave(casoId, "plan") || k.startsWith(clave(casoId, "propuesta"))) sessionStorage.removeItem(k);
+  } catch {
+    // sin almacenamiento: no hay nada guardado que olvidar.
+  }
 }
 
 /**

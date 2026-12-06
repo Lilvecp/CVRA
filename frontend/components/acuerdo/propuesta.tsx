@@ -15,11 +15,12 @@
 import { useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import { useCopiar } from "@/components/acuerdo/copiar";
-import { IconoCheck, IconoCopiar, IconoDocumento, IconoTelefono } from "@/components/iconos";
-import { Aparecer, Revelar } from "@/components/movimiento";
+import { IconoCheck, IconoCopiar, IconoDocumento, IconoTelefono, IconoWhatsApp } from "@/components/iconos";
+import { Aparecer } from "@/components/movimiento";
 import { Sello } from "@/components/senal";
 import { Boton, Cifra } from "@/components/ui";
 import { clp } from "@/lib/api";
+import { enlaceWhatsApp } from "@/lib/whatsapp";
 
 /** El sello espera a que la cifra termine de contar (0,9 s): primero el monto, después la firma. */
 const RETRASO_SELLO_MS = 820;
@@ -97,8 +98,6 @@ export function MensajePropuesta({ texto, documento, titulo = "El mensaje" }: { 
 }
 
 export function EnviarPropuesta({ llamada, acreedor, texto }: { llamada: string; acreedor: string; texto: string }) {
-  const { copiado, fallo, copiar } = useCopiar(6000);
-  const avisado = copiado === "whatsapp";
   return (
     <section aria-labelledby="como-enviar" className="grid gap-4">
       <h2 id="como-enviar" className="subtitulo">
@@ -111,19 +110,13 @@ export function EnviarPropuesta({ llamada, acreedor, texto }: { llamada: string;
         </Boton>
         <p className="text-sm text-suave">Nuestro agente de voz negocia con tu cuota como tope.</p>
       </div>
-      <div className="grid gap-1">
-        <Boton variante="texto" onClick={() => copiar(texto, "whatsapp")} className="w-fit font-medium underline decoration-texto/30 underline-offset-4 hover:decoration-texto">
+      <div className="grid gap-1.5">
+        {/* wa.me sin número: WhatsApp abre con el mensaje escrito y la persona elige el chat del acreedor. */}
+        <Boton variante="whatsapp" href={enlaceWhatsApp(null, texto)} externo className="w-full sm:w-fit">
+          <IconoWhatsApp className="h-4 w-4" />
           La envío yo por WhatsApp
         </Boton>
-        <div aria-live="polite">
-          <Revelar visible={avisado} id="copiado-whatsapp">
-            <p className="flex items-center gap-2 text-sm text-defendida">
-              <IconoCheck className="h-4 w-4 flex-none" />
-              Copiado. Pégalo en el chat con {acreedor}.
-            </p>
-          </Revelar>
-          {fallo && <p className="text-sm text-alerta">No pudimos copiar. Copia el mensaje de arriba a mano.</p>}
-        </div>
+        <p className="text-sm text-suave">Se abre WhatsApp con el mensaje listo: elige el chat con {acreedor} y envíalo tú.</p>
       </div>
     </section>
   );

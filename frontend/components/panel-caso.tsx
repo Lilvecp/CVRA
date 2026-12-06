@@ -4,10 +4,12 @@
  * Columna derecha por defecto de las pantallas de la persona (escritorio):
  *   "Fechas que importan": las alertas urgentes e importantes más cercanas, con su fecha.
  *   "¿Dudas?": abogado y revisar un mensaje, a un clic.
+ *   "Tus informes": subir el informe del mes, el DICOM o capturas al mismo caso (D98).
  * El caso sale del navegador (lo guarda la carcasa al abrir /mi/[id]).
  */
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
+import { ActualizarInformes } from "@/components/actualizar-informes";
 import { IconoChevron, IconoMensaje } from "@/components/iconos";
 import { useAlertas } from "@/lib/alertas";
 import { fecha } from "@/lib/api";
@@ -100,6 +102,7 @@ export function PanelCaso() {
     <>
       <FechasQueImportan caso={caso} />
       <AyudaRapida caso={caso} />
+      <ActualizarInformes caso={caso} />
       <p className="px-1 text-[12.5px] leading-relaxed text-tenue">Quita no vende créditos y solo crea un cobro si el RUT es el del acreedor de tu informe CMF.</p>
     </>
   );

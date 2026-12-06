@@ -112,6 +112,10 @@ TODOS = TODOS + (AUDIO_DETECTOR,)
 MANUAL = Limite("casos/manual", por_ip=10, global_por_hora=300)
 TODOS = TODOS + (MANUAL,)
 
+# D100: "Tomar el caso" desde la ficha del estudio. El proxy de Next solo lo deja pasar con rol estudio.
+TOMAR = Limite("derivacion/tomar", por_ip=20, global_por_hora=600)
+TODOS = TODOS + (TOMAR,)
+
 VOZ_JUEZ = Limite("voz/demo", por_ip=3, global_por_hora=30)
 # Lo que hizo el motor en esa llamada: /voz lo consulta cada 2 s y solo lee memoria.
 VOZ_JUEZ_EVENTOS = Limite("voz/demo/eventos", por_ip=120, global_por_hora=20_000)

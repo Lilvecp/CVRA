@@ -111,3 +111,11 @@ def test_tomar_caso_derivado(client):
 def test_tomar_sin_derivacion_es_409(client):
     assert client.post("/api/casos/cas_01/derivacion/tomar").status_code == 409
     assert client.post("/api/casos/cas_99/derivacion/tomar").status_code == 404
+
+
+def test_volver_a_derivarse_no_borra_la_toma(client):
+    client.post("/api/casos/cas_01/derivar", json={"acepta": True})
+    client.post("/api/casos/cas_01/derivacion/tomar", json={"estudio": "Estudio Pérez"})
+    client.post("/api/casos/cas_01/derivar", json={"pide": True, "telefono": "+56912345678"})
+    d = client.get("/api/casos/cas_01/completo").json()["caso"]["derivacion"]
+    assert d["tomada_por"] == "Estudio Pérez" and d["telefono_contacto"] == "+56912345678"

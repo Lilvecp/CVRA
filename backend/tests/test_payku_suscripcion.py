@@ -195,3 +195,28 @@ def test_rut_simulado_no_se_manda_a_payku(client):
     PaykuFalso.llamadas.clear()
     _suscribir(client)  # cas_01 tiene un RUT válido: se manda
     assert PaykuFalso.llamadas[0][1]["rut"] == client.get("/api/casos/cas_01").json()["usuario"]["rut"]
+
+
+def test_por_defecto_las_alertas_van_por_correo(client):
+    sus = client.post("/api/casos/cas_01/suscripcion", json={"email": "persona@example.com"}).json()
+    assert sus["canal_alertas"] == "correo" and sus["whatsapp_alertas"] is None
+
+
+def test_alertas_por_whatsapp_guardan_el_celular_y_no_van_a_payku(client):
+    PaykuFalso.llamadas.clear()
+    sus = client.post("/api/casos/cas_01/suscripcion",
+                      json={"email": "persona@example.com", "canal_alertas": "whatsapp", "whatsapp": "+56 9 5015 5569"}).json()
+    assert sus["canal_alertas"] == "whatsapp" and sus["whatsapp_alertas"] == "+56950155569"
+    assert "50155569" not in str(PaykuFalso.llamadas)
+    evento = next(e for e in client.get("/api/casos/cas_01/timeline").json() if e["tipo"] == "suscripcion_creada")
+    assert evento["payload"]["canal_alertas"] == "whatsapp" and "50155569" not in str(evento)
+
+
+@pytest.mark.parametrize("cuerpo", [
+    {"canal_alertas": "whatsapp"},
+    {"canal_alertas": "whatsapp", "whatsapp": "22345678"},
+    {"canal_alertas": "sms", "whatsapp": "950155569"},
+])
+def test_whatsapp_sin_celular_valido_responde_422(client, cuerpo):
+    r = client.post("/api/casos/cas_01/suscripcion", json={"email": "persona@example.com", **cuerpo})
+    assert r.status_code == 422

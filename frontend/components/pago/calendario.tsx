@@ -5,17 +5,15 @@
  *
  *   fechasCuotas(primera, cuotas)   fechas ISO de cada cuota: la 1ª es la del pago confirmado y las demás,
  *                                   el mismo día de cada mes siguiente (el último día si el mes es más corto).
- *   <CalendarioCuotas fechas cuota acreedor>
- *       Filas con filete: la cuota 1 hecha y las que vienen. Con más de 5, muestra las 3 próximas y la
- *       última; "Ver las N cuotas" despliega el resto.
- *   <AlertaEjemplo casoId nombre acreedor rut cuota numero total fecha>
- *       La persona elige el canal (WhatsApp, SMS o correo; queda en localStorage) y ve el aviso que le
- *       llega 3 días antes, con el RUT del acreedor del informe para que no le paguen a otro (R08).
- *       "Probarlo" abre el canal con el texto (wa.me, sms:, mailto:), sin API. Con
- *       NEXT_PUBLIC_WHATSAPP_PRUEBA (solo dígitos), el wa.me va a ese número de prueba.
+ *   <AlertaEjemplo casoId nombre acreedor rut cuota numero total fecha canalSuscripcion? whatsapp?>
+ *       El aviso que le llega 3 días antes, con el RUT del acreedor del informe para que no le paguen a
+ *       otro (R08). Parte del canal que eligió en la suscripción (D96: correo o WhatsApp, con su número);
+ *       puede cambiarlo aquí (WhatsApp, SMS o correo; queda en localStorage). "Probarlo" abre el canal con
+ *       el texto (wa.me, sms:, mailto:), sin API. El wa.me va al WhatsApp de la suscripción o, si no hay,
+ *       a NEXT_PUBLIC_WHATSAPP_PRUEBA (solo dígitos).
  */
 import { useEffect, useState } from "react";
-import { IconoCheck, IconoMensaje, IconoReloj } from "@/components/iconos";
+import { IconoMensaje } from "@/components/iconos";
 import { Boton } from "@/components/ui";
 import { clp } from "@/lib/api";
 
@@ -32,66 +30,8 @@ export function fechasCuotas(primera: string, cuotas: number): string[] {
 }
 
 const formato = new Intl.DateTimeFormat("es-CL", { day: "numeric", month: "long", timeZone: "UTC" });
-const formatoAnio = new Intl.DateTimeFormat("es-CL", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-const legible = (iso: string, anio = false) => (anio ? formatoAnio : formato).format(new Date(`${iso}T12:00:00Z`));
+const legible = (iso: string) => formato.format(new Date(`${iso}T12:00:00Z`));
 const menosDias = (iso: string, n: number) => new Date(Date.parse(`${iso}T12:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
-
-function Fila({ n, total, fecha, cuota, hecha }: { n: number; total: number; fecha: string; cuota: number; hecha?: boolean }) {
-  return (
-    <li className="flex items-center justify-between gap-4 border-t border-linea px-6 py-3 first:border-t-0 sm:px-7">
-      <span className="flex items-center gap-2.5 text-[15px]">
-        {hecha ? (
-          <IconoCheck className="h-4 w-4 flex-none text-defendida" />
-        ) : (
-          <span aria-hidden="true" className="ml-[5px] h-1.5 w-1.5 flex-none rounded-full bg-acento" />
-        )}
-        <span className={hecha ? "text-suave" : "font-medium text-texto"}>
-          Cuota {n} de {total}
-        </span>
-        <span className="text-suave">· {hecha ? "pagada" : legible(fecha, n === total)}</span>
-      </span>
-      <span className={`cifra text-[15px] ${hecha ? "text-suave" : "font-medium text-texto"}`}>{clp(cuota)}</span>
-    </li>
-  );
-}
-
-export function CalendarioCuotas({ fechas, cuota }: { fechas: string[]; cuota: number }) {
-  const [todas, setTodas] = useState(false);
-  const total = fechas.length;
-  const resto = fechas.slice(1).map((f, i) => ({ n: i + 2, fecha: f }));
-  const corto = resto.length > 4 && !todas;
-  const visibles = corto ? [...resto.slice(0, 3), resto[resto.length - 1]] : resto;
-
-  return (
-    <section aria-labelledby="cuotas-titulo" className="overflow-hidden rounded-xl bg-panel shadow-panel">
-      <div className="grid gap-1 px-6 pt-6 pb-4 sm:px-7">
-        <h2 id="cuotas-titulo" className="rotulo flex items-center gap-2">
-          <IconoReloj className="h-3.5 w-3.5" />
-          Tus cuotas
-        </h2>
-        <p className="text-[15px] text-suave">Quita te avisa {DIAS_ANTES} días antes de cada una.</p>
-      </div>
-      <ol className="border-t border-linea">
-        <Fila n={1} total={total} fecha={fechas[0]} cuota={cuota} hecha />
-        {visibles.flatMap((c, i) => [
-          corto && i === 3 ? (
-            <li key="salto" aria-hidden="true" className="border-t border-linea px-6 py-1 text-center text-suave sm:px-7">
-              ⋯
-            </li>
-          ) : null,
-          <Fila key={c.n} n={c.n} total={total} fecha={c.fecha} cuota={cuota} />,
-        ])}
-      </ol>
-      {resto.length > 4 && (
-        <div className="border-t border-linea px-4 py-2 sm:px-5">
-          <Boton variante="texto" onClick={() => setTodas((v) => !v)} aria-expanded={todas} className="text-sm">
-            {todas ? "Ver menos" : `Ver las ${total} cuotas`}
-          </Boton>
-        </div>
-      )}
-    </section>
-  );
-}
 
 type Canal = "whatsapp" | "sms" | "correo";
 const CANALES: { id: Canal; texto: string }[] = [
@@ -109,6 +49,8 @@ export function AlertaEjemplo({
   numero,
   total,
   fecha,
+  canalSuscripcion,
+  whatsapp = null,
 }: {
   casoId: string;
   nombre: string | null;
@@ -118,9 +60,11 @@ export function AlertaEjemplo({
   numero: number;
   total: number;
   fecha: string;
+  canalSuscripcion?: "correo" | "whatsapp";
+  whatsapp?: string | null;
 }) {
   const clave = `quita:${casoId}:canal`;
-  const [canal, setCanal] = useState<Canal>("whatsapp");
+  const [canal, setCanal] = useState<Canal>(canalSuscripcion === "correo" ? "correo" : "whatsapp");
 
   useEffect(() => {
     const guardado = localStorage.getItem(clave) as Canal | null;
@@ -137,7 +81,7 @@ export function AlertaEjemplo({
   const texto =
     `${saludo}, soy Quita. En ${DIAS_ANTES} días, el ${legible(fecha)}, vence tu cuota ${numero} de ${total} con ${acreedor}: ${clp(cuota)}. ` +
     `Págala solo al RUT ${rut}, el del acreedor en tu informe CMF. Si alguien te pide pagar a otra cuenta, avísanos antes.`;
-  const prueba = (process.env.NEXT_PUBLIC_WHATSAPP_PRUEBA ?? "").replace(/\D/g, "");
+  const prueba = (whatsapp ?? process.env.NEXT_PUBLIC_WHATSAPP_PRUEBA ?? "").replace(/\D/g, "");
   const enlace =
     canal === "whatsapp"
       ? `https://wa.me/${prueba}?text=${encodeURIComponent(texto)}`
