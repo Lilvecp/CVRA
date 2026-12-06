@@ -48,10 +48,15 @@ function TomarCaso({ casoId, derivacion, alTomar }: { casoId: string; derivacion
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (derivacion.tomado_en) {
+    // Un solo bloque de texto junto al ícono: con el texto suelto en un flex, a 390 px se partía en columnas.
+    // "Un estudio de la red Quita" (el nombre por defecto de la API) va en minúscula a media frase.
+    const quien = (derivacion.tomado_por ?? "un estudio").replace(/^Un /, "un ");
     return (
-      <p className="inline-flex items-center gap-2 text-sm font-medium text-defendida" role="status">
-        <IconoCheck className="h-4 w-4" />
-        Tomado por {derivacion.tomado_por ?? "un estudio"} · <span className="num text-[13px]">{horaChile(derivacion.tomado_en)}</span>. La persona ya lo ve en su cuenta.
+      <p className="flex items-start gap-2 text-sm leading-relaxed font-medium text-defendida" role="status">
+        <IconoCheck className="mt-[3px] h-4 w-4 flex-none" />
+        <span className="min-w-0">
+          Tomado por {quien} · <span className="num text-[13px] whitespace-nowrap">{horaChile(derivacion.tomado_en)}</span>. La persona ya lo ve en su cuenta.
+        </span>
       </p>
     );
   }
@@ -70,7 +75,7 @@ function TomarCaso({ casoId, derivacion, alTomar }: { casoId: string; derivacion
   };
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <Boton variante="principal" onClick={tomar} cargando={enviando}>
+      <Boton variante="secundario" onClick={tomar} cargando={enviando}>
         Tomar el caso
       </Boton>
       <span className="text-sm text-suave" aria-live="polite">
@@ -230,7 +235,8 @@ function texto(e: Evento): Omit<Fila, "id" | "ts" | "n"> {
       return { tipo: e.tipo, titulo: "Caso derivado a un abogado", chips: motivos, tono: "acento" };
     }
     case "caso_tomado":
-      return { tipo: e.tipo, titulo: "Un estudio tomó el caso", chips: s("estudio") ? [s("estudio")!] : [], tono: "defendida" };
+      // El evento llega con actor "usuario" (se mostraba "Persona"): quien lo toma es el estudio.
+      return { tipo: e.tipo, titulo: "Un estudio tomó el caso", detalle: "Estudio", chips: s("estudio") ? [s("estudio")!] : [], tono: "defendida" };
     default:
       return { tipo: e.tipo, titulo: "Movimiento del caso", tono: "neutro" };
   }

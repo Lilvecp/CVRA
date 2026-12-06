@@ -43,6 +43,12 @@ interface ResultadoAudio {
 
 type Elegido = { archivo: File; ejemplo: boolean };
 
+/** "Ley 19496" (como viene en el hallazgo) → "Ley 19.496" (como en las alertas y el plan). */
+const conPunto = (t: string) => t.replace(/\bLey (\d{2})(\d{3})\b/g, "Ley $1.$2");
+
+/** El fragmento de la guardia es una ventana de la transcripción: si corta a media frase, lo dice con "…". */
+const citaCortada = (t: string) => (/[.!?…"”»]$/.test(t) ? t : `${t}…`);
+
 const ROJOS = new Set(["chanta", "falso_cobrador", "cobranza_ilegal", "manipulacion"]);
 const PUNTO_SEVERIDAD = { alta: "bg-ilegal", media: "bg-alerta", baja: "bg-tenue" } as const;
 
@@ -420,11 +426,11 @@ function Resultado({ r, acreedor, refFoco, onOtra }: { r: ResultadoAudio; acreed
                 {a.texto}
               </p>
               {a.fragmento?.trim() && (
-                <blockquote className="ml-4 border-l-2 border-linea py-1 pl-3 text-[14px] leading-relaxed text-suave italic">“{a.fragmento.trim()}”</blockquote>
+                <blockquote className="ml-4 border-l-2 border-linea py-1 pl-3 text-[14px] leading-relaxed text-suave italic">“{citaCortada(a.fragmento.trim())}”</blockquote>
               )}
               {a.norma?.trim() && (
                 <span className="ml-4 inline-flex w-fit items-center rounded-[4px] bg-panel px-2 py-[5px] font-mono text-[11px] leading-none text-tinta/80 ring-1 ring-linea ring-inset">
-                  {a.norma.trim()}
+                  {conPunto(a.norma.trim())}
                 </span>
               )}
             </li>
@@ -440,9 +446,10 @@ function Resultado({ r, acreedor, refFoco, onOtra }: { r: ResultadoAudio; acreed
           </p>
           <ul className="grid gap-2.5">
             {r.hallazgos_nuevos.map((h) => (
-              <li key={h.id} className="grid gap-1.5">
+              <li key={h.id} className="grid justify-items-start gap-1.5">
                 <p className="text-[15px] leading-relaxed text-texto">{h.texto}</p>
-                <Norma norma={h.articulo.norma} art={h.articulo.art} />
+                {/* justify-items-start: el chip de la norma no se estira a todo el ancho (en grid se estiraba). */}
+                <Norma norma={conPunto(h.articulo.norma)} art={conPunto(h.articulo.art)} />
               </li>
             ))}
           </ul>

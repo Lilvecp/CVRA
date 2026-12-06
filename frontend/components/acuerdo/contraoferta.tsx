@@ -209,12 +209,14 @@ export function Contraoferta({
   const conviene = revisada ? revisada.ley.ok && cabe !== false : false;
   const motivos: string[] = [];
   if (revisada && !conviene) {
-    if (cabe === false) motivos.push(`La cuota de ${clp(revisada.cuota)} al mes no cabe en tu sueldo.`);
+    // La cuota y su tope van juntos; después, lo que dijo el motor.
+    if (cabe === false) motivos.push(`La cuota de ${clp(revisada.cuota)} al mes no cabe en tu sueldo.`, `Lo máximo que cabe en tu sueldo es ${clp(cuotaMax)} al mes.`);
     for (const m of revisada.ley.motivos.map(motivoSimple)) if (!motivos.includes(m)) motivos.push(m);
-    if (cabe === false) motivos.push(`Lo máximo que cabe en tu sueldo es ${clp(cuotaMax)} al mes.`);
     // Solo si el total es lo que pasa el máximo: una deuda posiblemente prescrita también trae techo_clp.
-    if (!revisada.ley.ok && revisada.ley.techo_clp != null && revisada.total > revisada.ley.techo_clp)
-      motivos.push(`Quita acepta como máximo ${clp(revisada.ley.techo_clp)} en total por esta deuda.`);
+    // Si el motor ya nombró ese techo ("supera el techo de $189.900"), no se repite.
+    const techo = revisada.ley.techo_clp;
+    if (!revisada.ley.ok && techo != null && revisada.total > techo && !motivos.some((m) => m.includes(clp(techo))))
+      motivos.push(`Quita acepta como máximo ${clp(techo)} en total por esta deuda.`);
   }
   const tono = TONO[conviene ? "defendida" : "ilegal"];
 
