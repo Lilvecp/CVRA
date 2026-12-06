@@ -28,7 +28,9 @@ export default function PlanPage() {
   const paso = proximoPaso(plan);
   const resto = plan.opciones.filter((o) => o !== paso);
   const suscripcion = caso.datos?.caso.suscripcion ?? null;
-  const estadoSuscripcion = caso.datos ? (suscripcion?.estado === "active" ? "activa" : "inactiva") : caso.error ? "inactiva" : "cargando";
+  const gratis = plan.tarifa?.gratis ?? false;
+  // Quien califica para la Superir no paga: sigue directo a negociar, sin pasar por la suscripción.
+  const estadoSuscripcion = gratis ? "activa" : caso.datos ? (suscripcion?.estado === "active" ? "activa" : "inactiva") : caso.error ? "inactiva" : "cargando";
   const precio = suscripcion?.monto_clp || PRECIO_SUSCRIPCION;
 
   return (
@@ -42,6 +44,15 @@ export default function PlanPage() {
           </h2>
           <p className="max-w-[62ch] text-base leading-relaxed">{pctConComa(plan.explicacion)}</p>
           <EscucharPlan key={plan.explicacion} casoId={id} />
+        </section>
+      )}
+
+      {gratis && (
+        <section aria-labelledby="sin-costo" className="grid gap-1 rounded-[20px] bg-defendidabg p-5 sm:p-6">
+          <h2 id="sin-costo" className="text-[15px] font-semibold text-defendida">
+            Para ti, Quita es gratis
+          </h2>
+          <p className="max-w-[60ch] text-[15px] text-texto">{plan.tarifa?.motivo}</p>
         </section>
       )}
 
@@ -254,9 +265,10 @@ function FilaAccion({ opcion, id }: { opcion: Opcion; id: string }) {
         <div className="grid gap-2.5 pt-1 pb-1 text-sm leading-relaxed">
           {opcion.detalle && <p className="max-w-[60ch] text-suave">{opcion.detalle}</p>}
           {explica && <p className="max-w-[60ch] text-texto">{explica}</p>}
-          {opcion.normas.length > 0 && (
+          {opcion.ruta && <p className="max-w-[60ch] text-texto">{opcion.ruta}</p>}
+          {opcion.normas.length + (opcion.normas_ruta?.length ?? 0) > 0 && (
             <div className="flex flex-wrap gap-1.5">
-              {opcion.normas.map((n) => (
+              {[...opcion.normas, ...(opcion.normas_ruta ?? [])].map((n) => (
                 <Norma key={n.norma + n.art} {...n} />
               ))}
             </div>

@@ -14,7 +14,7 @@ Proyecto para Hack Infra Futuro 2026, track Fintech y Dinero (Payku). Antes se l
 - 4.011.868 personas morosas en Chile (25,2% de los adultos), con deuda morosa promedio de $2,51 millones ([USS-Equifax, T1 2026](https://assets.equifax.com/marketing/chile/assets/informe_deuda_morosa_primer_trimestre_2026.pdf)).
 - 1 de cada 7 deudores destina más de la mitad de su ingreso a pagar deudas ([CMF, Informe de Endeudamiento 2025](https://www.cmfchile.cl/portal/prensa/625/w4-article-102984.html), datos a junio 2025).
 - Los cobradores ya usan agentes de IA: solo Toku conversa con 150.000 deudores al día ([descubre.vc, oct 2026](https://www.descubre.vc/noticia/toku-integra-agentes-de-ia-para-alcanzar-un-mill-n-de-interacciones-diarias-2026-10-12)). El deudor sigue solo, y cuando busca ayuda se topa con quienes prometen "borrarlo de DICOM" por adelantado.
-- La renegociación gratuita de la Superir exige más de 80 UF; el moroso promedio debe unas 63 UF.
+- La renegociación gratuita de la Superir exige más de 80 UF; el moroso promedio debe unas 63 UF. A quien sí califica, Quita le arma esa ruta y no le cobra ([leyes que ayudan](docs/leyes-que-ayudan.md)).
 
 ## Qué hace
 
@@ -38,7 +38,7 @@ Diagnóstico y detector gratis. **Suscripción de $9.990 al mes por Payku** para
 
 | Parte | Estado | Detalle |
 | --- | --- | --- |
-| Motor de reglas | Real | R01–R13 como datos (`backend/app/reglas/reglas.yaml`), 656 tests (`make test`), CI en cada push |
+| Motor de reglas | Real | R01–R13 como datos (`backend/app/reglas/reglas.yaml`), 658 tests (`make test`), CI en cada push |
 | Voz por navegador | Real, en línea | [quita-api-7ier.onrender.com/voz](https://quita-api-7ier.onrender.com/voz), sin número de teléfono |
 | Detector | Real, en línea | [quita-api-7ier.onrender.com/detector](https://quita-api-7ier.onrender.com/detector) |
 | Mistral OCR, Mistral Large, Croma, Inkling | Real, con API | Requieren claves en `backend/.env`; sin claves, el motor sigue funcionando y los textos quedan fijos |

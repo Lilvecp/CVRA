@@ -51,3 +51,7 @@ Marca como señal de alerta, en mensajes, avisos o propuestas que la persona sub
 - **Que la persona no pague:** por eso el diagnóstico es gratis y el canal empleador es el siguiente paso.
 - **Competidores en la etapa temprana:** Destácame, ChaoDeudas (Equifax) y Chile al Día ganan con ofertas de acreedores. Quita es el único que está solo del lado del deudor: no vende créditos ni cobra a acreedores.
 - **Datos manuales:** la persona tiene que subir su informe. Lo resolvemos con un recordatorio mensual (el informe CMF se actualiza cada mes).
+
+## Ruta de insolvencia (6 dic)
+
+Si el plan detecta que la persona califica para la Superir (dos o más deudas con más de 90 días de mora, sobre 80 UF), le muestra la renegociación gratis y, si no hay acuerdo, la liquidación simplificada con los saldos extinguidos al final. A esa persona Quita no le cobra (`plan.tarifa.gratis`). El detalle legal y las fuentes están en [leyes-que-ayudan.md](leyes-que-ayudan.md).

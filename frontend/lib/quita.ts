@@ -29,6 +29,9 @@ export interface Opcion {
   ahorro_estimado_clp: number;
   reglas: string[];
   normas: { norma: string; art: string }[];
+  /** Solo superir: qué pasa si no hay acuerdo (liquidación) y qué protege la ley. */
+  ruta?: string;
+  normas_ruta?: { norma: string; art: string }[];
   cuota_max_clp: number | null;
 }
 
@@ -40,6 +43,8 @@ export interface Plan {
   resumen: string;
   explicacion: string;
   total_protegido_clp?: number;
+  /** Gratis si califica para la Superir: no se le cobra a quien ya no puede pagar (docs/leyes-que-ayudan.md). */
+  tarifa?: { gratis: boolean; motivo: string };
   total_posiblemente_prescrito_clp?: number;
   /** Solo con semáforo verde (D85, C39): cuánto margen queda para una cuota nueva. */
   prevencion?: Prevencion | null;
@@ -157,7 +162,7 @@ export const ACCION: Record<Accion, InfoAccion> = {
   superir: {
     etiqueta: "Renegociación en la Superir",
     tono: "neutro",
-    queHace: "La Superintendencia de Insolvencia puede citar a todos tus acreedores a un acuerdo conjunto, gratis.",
+    queHace: "La Superintendencia de Insolvencia cita a todos tus acreedores a un acuerdo conjunto. Es gratis, en línea con ClaveÚnica y sin abogado. Y mientras califiques, Quita tampoco te cobra.",
   },
   pagar_al_dia: { etiqueta: "Sigue al día", tono: "defendida", queHace: "Mantén tus pagos y revisa tu informe cada mes." },
   no_hacer: { etiqueta: "No hagas esto", tono: "neutro", queHace: "" },

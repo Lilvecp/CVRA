@@ -53,11 +53,30 @@ class Opcion(BaseModel):
     ahorro_estimado_clp: int = 0
     reglas: list[str] = []
     normas: list[Norma] = []
+    # Solo superir: qué pasa si no hay acuerdo y qué protege la ley (docs/leyes-que-ayudan.md). Fuera de la clave
+    # de caché y de los hechos que revisa Inkling: la explicación cacheada del plan no cambia.
+    ruta: str = ""
+    normas_ruta: list[Norma] = []
     cuota_max_clp: int | None = None  # solo repactar: pásala a POST /api/agente/casos/{id}/propuesta-repactacion
+
+
+RUTA_SUPERIR = ("Se pide en línea con ClaveÚnica y no necesitas abogado. Si no hay acuerdo, sigue la liquidación "
+                "simplificada: con abogado (la Corporación de Asistencia Judicial patrocina gratis), se venden los bienes "
+                "embargables y, al terminar, los saldos que quedan se extinguen. Tu sueldo sigue protegido hasta 56 UF. "
+                "Antes de declarar una deuda posiblemente prescrita en la solicitud, revísalo con un abogado.")
+NORMAS_RUTA_SUPERIR = [Norma(norma="Ley 20.720", art="255"), Norma(norma="Código del Trabajo", art="57")]
+
+
+class Tarifa(BaseModel):
+    """Si Quita le cobra la suscripción a esta persona. Gratis cuando califica para la Superir: no se le cobra
+    a quien ya no puede pagar sus deudas (docs/leyes-que-ayudan.md)."""
+    gratis: bool = False
+    motivo: str = ""
 
 
 class Plan(BaseModel):
     semaforo: Semaforo
+    tarifa: Tarifa = Tarifa()
     total_protegido_clp: int = 0  # contador del front: excesos reclamables + gastos evitables (sin lo posiblemente prescrito)
     total_posiblemente_prescrito_clp: int = 0  # aparte: depende de que un tribunal declare la prescripción
     opciones: list[Opcion]
@@ -212,7 +231,8 @@ def _superir(deudas: list[Deuda], prescritas: set[str], hoy: date) -> Opcion | N
                       titulo="Evalúa la renegociación ante la Superintendencia de Insolvencia (Superir)",
                       detalle=(f"Tienes {len(vencidas)} deudas con más de 90 días de mora por {_clp(total)} (sobre 80 UF). "
                                "La Superir puede convocar a todos tus acreedores a un acuerdo de pago conjunto, gratis."),
-                      reglas=["R10"], normas=[Norma(norma="Ley 20.720", art="260")])
+                      reglas=["R10"], normas=[Norma(norma="Ley 20.720", art="260")],
+                      ruta=RUTA_SUPERIR, normas_ruta=NORMAS_RUTA_SUPERIR)
     return None
 
 
@@ -249,7 +269,10 @@ def armar_plan(deudas: list[Deuda], contactos: list[Contacto], hallazgos: list[d
                f"sobre lo que permite la ley y gastos de cobranza que puedes evitar. Empieza por: {opciones[0].titulo}."
                if opciones else
                "No encontramos cobros fuera de la ley ni deudas por repactar. Sigue al día y revisa tu informe cada mes.")
-    return Plan(semaforo=sem, opciones=opciones, no_hacer=no_hacer, resumen=resumen,
+    tarifa = (Tarifa(gratis=True, motivo="Calificas para renegociar en la Superir: mientras tengas deudas que no "
+                                         "puedes pagar, Quita no te cobra.")
+              if any(o.accion == "superir" for o in opciones) else Tarifa())
+    return Plan(semaforo=sem, tarifa=tarifa, opciones=opciones, no_hacer=no_hacer, resumen=resumen,
                 prevencion=prevencion(ingreso_mensual_clp, cuotas_mensuales_clp, sem),
                 total_protegido_clp=total - prescrito, total_posiblemente_prescrito_clp=prescrito,
                 colectivas=colectivas_para_plan([d.acreedor for d in deudas]))
