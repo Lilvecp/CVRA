@@ -66,3 +66,10 @@ def test_repactar_trae_cuota_que_cabe():
     deudas, contactos, hallazgos = _caso()
     p = armar_plan(deudas, contactos, hallazgos, 900_000, 400_000, HOY)
     assert next(o for o in p.opciones if o.accion == "repactar").cuota_max_clp == 50_000
+
+
+def test_total_protegido_no_cuenta_lo_prescrito():
+    deudas, contactos, hallazgos = _caso()
+    p = armar_plan(deudas, contactos, hallazgos, 900_000, 520_000, HOY)
+    assert p.total_posiblemente_prescrito_clp == 850_000          # Banco Austral
+    assert p.total_protegido_clp == 78_090 + 17_091                # exceso Tienda Rubí + gastos evitados Valle Sur
