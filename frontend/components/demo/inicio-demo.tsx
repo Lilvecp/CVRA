@@ -6,7 +6,7 @@
  */
 import { useEffect, useState } from "react";
 import { empezarDemoGuiada } from "@/components/demo/piloto";
-import { TRAMOS, VOZ_URL } from "@/components/demo/tramos";
+import { TRAMOS } from "@/components/demo/tramos";
 import { LogoQuita } from "@/components/navegacion";
 
 type Servidor = { estado: "despertando" } | { estado: "listo"; ms: number } | { estado: "caido" };
@@ -24,8 +24,6 @@ export function InicioDemo() {
       .then((r) => vivo && setServidor(r.ok ? { estado: "listo", ms: performance.now() - t0 } : { estado: "caido" }))
       .catch(() => vivo && setServidor({ estado: "caido" }))
       .finally(() => clearTimeout(corte));
-    // /voz vive en el mismo backend: con esto su página también queda en caché.
-    fetch(VOZ_URL, { mode: "no-cors", cache: "no-store" }).catch(() => {});
     return () => {
       vivo = false;
       clearTimeout(corte);
@@ -91,13 +89,11 @@ export function InicioDemo() {
           <li><Tecla>→</Tecla> o <Tecla>PageDown</Tecla> siguiente paso (sirve el control remoto)</li>
           <li><Tecla>←</Tecla> vuelve a mostrar lo que está marcado</li>
           <li><Tecla>H</Tecla> quita o pone lo oscuro</li>
-          <li><Tecla>V</Tecla> abre la voz (solo en las preguntas)</li>
           <li><Tecla>Esc</Tecla> sale de la demo guiada</li>
         </ul>
         <p className="text-[13.5px] leading-snug text-tenue">
-          Si un botón no aparece, la demo se detiene y lo dice: haz ese clic a mano y aprieta →. En la voz, después de hablar haz clic fuera de la
-          llamada (o en «Seguir →») para que las flechas vuelvan a funcionar. Antes de la mesa, prueba la voz una vez aquí para dar permiso al
-          micrófono.
+          Si un botón no aparece, la demo se detiene y lo dice: haz ese clic a mano y aprieta →. En →8 suena Quita negociando por voz
+          (ElevenLabs, ~9 s): sube el volumen del notebook y no hablen encima; la → siguiente se activa cuando termina.
         </p>
       </section>
 

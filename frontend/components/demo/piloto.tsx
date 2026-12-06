@@ -5,8 +5,7 @@
  *
  * Cada → (o PageDown, el control remoto) corre el siguiente tramo de components/demo/tramos.ts: la página hace
  * sola los clics reales del flujo (los mismos botones, contra el backend real, con un cursor que se ve) y
- * termina oscureciendo todo menos lo que el juez tiene que mirar. En la voz se detiene: abre /voz dentro de la
- * página con un timer, y la siguiente → sigue. Nada se graba ni se simula aparte: es la app de siempre.
+ * termina oscureciendo todo menos lo que el juez tiene que mirar. Nada se graba ni se simula aparte: es la app de siempre.
  *
  *   → / PageDown   siguiente tramo          ← / PageUp   vuelve a enfocar lo de ahora
  *   H              muestra u oculta lo oscuro   Esc       sale de la demo guiada
@@ -15,7 +14,7 @@
  * El estado vive en sessionStorage ("quita:piloto"), así una recarga retoma el tramo.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { META_DEMO_S, META_VOZ_S, TRAMOS, VOZ_URL, type Accion } from "@/components/demo/tramos";
+import { META_DEMO_S, TRAMOS, VOZ_DEMO, type Accion, type LineaVoz } from "@/components/demo/tramos";
 import { salirCliente } from "@/lib/sesion";
 
 const CLAVE = "quita:piloto";
@@ -95,13 +94,51 @@ function buscarBloque(textos: string[]): HTMLElement | null {
 
 const pausa = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** Reproduce un audio y espera a que termine (o falle): nunca queda colgado, hay un tope de 9 s. */
+function sonar(audio: HTMLAudioElement, ref: { current: HTMLAudioElement | null }) {
+  return new Promise<void>((listo) => {
+    let hecho = false;
+    const fin = () => {
+      if (hecho) return;
+      hecho = true;
+      clearTimeout(tope);
+      audio.removeEventListener("ended", fin);
+      audio.removeEventListener("error", fin);
+      listo();
+    };
+    const tope = setTimeout(fin, 9_000);
+    audio.addEventListener("ended", fin);
+    audio.addEventListener("error", fin);
+    ref.current = audio;
+    audio.currentTime = 0;
+    audio.play().catch(() => setTimeout(fin, 2_400));
+  });
+}
+
+function Ondas({ activa }: { activa: boolean }) {
+  return (
+    <span aria-hidden="true" className="flex h-6 items-center gap-[3px]">
+      {[0.5, 0.9, 0.65, 1, 0.55, 0.8, 0.45].map((h, i) => (
+        <span
+          key={i}
+          className={`w-[3px] rounded-full bg-acento ${activa ? "piloto-ecualiza" : ""}`}
+          style={{ height: `${Math.round(h * 22)}px`, animationDelay: `${i * 90}ms`, opacity: activa ? 1 : 0.35 }}
+        />
+      ))}
+    </span>
+  );
+}
+
 export function PilotoDemo() {
   const [estado, setEstado] = useState<Estado | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [etiqueta, setEtiqueta] = useState<string | null>(null);
-  const [voz, setVoz] = useState<number | null>(null);
   const [oscuro, setOscuro] = useState(true);
+  /** La llamada pregrabada de →8: sus líneas y cuál suena (lineas.length = terminó). */
+  const [escucha, setEscucha] = useState<{ lineas: LineaVoz[]; actual: number } | null>(null);
+  const audios = useRef<Map<string, HTMLAudioElement>>(new Map());
+  const sonando = useRef<HTMLAudioElement | null>(null);
   /** Hora del último tic del reloj (cada 500 ms mientras hay demo guiada): render puro, sin Date.now(). */
   const [ahora, setAhora] = useState(0);
 
@@ -165,10 +202,25 @@ export function PilotoDemo() {
     [traerAVista],
   );
 
+  const callar = useCallback(() => {
+    sonando.current?.pause();
+    sonando.current = null;
+    setEscucha(null);
+  }, []);
+
   const ejecutar = useCallback(
     async (a: Accion): Promise<string | null> => {
-      if ("voz" in a) {
-        setVoz(Date.now());
+      if ("escuchar" in a) {
+        enfocar(null, null);
+        if (cursor.current) cursor.current.style.opacity = "0";
+        const gen = generacion.current;
+        for (let i = 0; i < a.escuchar.length; i++) {
+          if (gen !== generacion.current) return null;
+          setEscucha({ lineas: a.escuchar, actual: i });
+          await sonar(audios.current.get(a.escuchar[i].src) ?? new Audio(a.escuchar[i].src), sonando);
+          await pausa(140);
+        }
+        if (gen === generacion.current) setEscucha({ lineas: a.escuchar, actual: a.escuchar.length });
         return null;
       }
       if (a.ruta) {
@@ -205,7 +257,7 @@ export function PilotoDemo() {
       const gen = generacion.current;
       setOcupado(true);
       setError(null);
-      setVoz(null);
+      callar();
       enfocar(null, null);
       const tramo = TRAMOS[inicial.tramo];
       for (let i = inicial.accion; i < tramo.acciones.length; i++) {
@@ -227,18 +279,18 @@ export function PilotoDemo() {
       corriendo.current = false;
       setOcupado(false);
     },
-    [ejecutar, enfocar, fijar],
+    [callar, ejecutar, enfocar, fijar],
   );
 
   const salir = useCallback(() => {
     generacion.current++;
     corriendo.current = false;
+    callar();
     enfocar(null, null);
-    setVoz(null);
     setError(null);
     setOcupado(false);
     fijar(null);
-  }, [enfocar, fijar]);
+  }, [callar, enfocar, fijar]);
 
   const siguiente = useCallback(() => {
     const e = estadoRef.current;
@@ -289,16 +341,25 @@ export function PilotoDemo() {
         salir();
       } else if (ev.key === "h" || ev.key === "H") {
         setOscuro((o) => !o);
-      } else if (ev.key === "v" || ev.key === "V") {
-        // La voz no va en el pitch (guion v6): se abre a mano en las preguntas.
-        setVoz((v) => (v ? null : Date.now()));
       }
     }
     window.addEventListener("keydown", tecla, true);
     return () => window.removeEventListener("keydown", tecla, true);
   }, [estado, siguiente, reenfocar, salir]);
 
-  // Reloj del pitch y de la voz.
+  // Precarga las voces de →8 apenas hay demo guiada: que suenen al tiro.
+  useEffect(() => {
+    if (!estado) return;
+    for (const l of VOZ_DEMO) {
+      if (audios.current.has(l.src)) continue;
+      const a = new Audio(l.src);
+      a.preload = "auto";
+      a.load();
+      audios.current.set(l.src, a);
+    }
+  }, [estado]);
+
+  // Reloj del pitch.
   useEffect(() => {
     if (!estado) return;
     const id = setInterval(() => setAhora(Date.now()), 500);
@@ -362,7 +423,6 @@ export function PilotoDemo() {
     const s = Math.max(0, Math.floor(ms / 1000));
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   };
-  const vozS = voz ? Math.max(0, ahora - voz) / 1000 : 0;
   // Guion v6: cada tramo tiene su segundo meta; se pone ámbar si van más de 2 s atrasados.
   const transcurrido = ahora - estado.inicio;
   const metaS = TRAMOS[Math.max(0, hecho - 1)]?.meta ?? META_DEMO_S;
@@ -383,7 +443,9 @@ export function PilotoDemo() {
         [data-piloto] .piloto-cursor::before{content:"";position:absolute;left:-14px;top:-14px;width:28px;height:28px;border-radius:999px;background:rgb(1 72 246 / .35);transform:scale(0);opacity:0;}
         [data-piloto] .piloto-cursor[data-clic]::before{animation:piloto-onda .38s ease-out;}
         @keyframes piloto-onda{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.8);opacity:0}}
-        @media (prefers-reduced-motion: reduce){[data-piloto] .piloto-hueco,[data-piloto] .piloto-rotulo,[data-piloto] .piloto-cursor{transition:none}[data-piloto] .piloto-hueco::after{animation:none}}
+        [data-piloto] .piloto-ecualiza{animation:piloto-ecualiza .6s ease-in-out infinite alternate;transform-origin:center}
+        @keyframes piloto-ecualiza{0%{transform:scaleY(.35)}100%{transform:scaleY(1)}}
+        @media (prefers-reduced-motion: reduce){[data-piloto] .piloto-hueco,[data-piloto] .piloto-rotulo,[data-piloto] .piloto-cursor{transition:none}[data-piloto] .piloto-hueco::after,[data-piloto] .piloto-ecualiza{animation:none}}
       `}</style>
 
       <div ref={hueco} aria-hidden="true" className="piloto-hueco" style={{ ["--piloto-oscuro" as string]: oscuro ? "0.62" : "0" }} />
@@ -399,33 +461,27 @@ export function PilotoDemo() {
         </svg>
       </div>
 
-      {voz !== null && (
-        <div className="fixed inset-0 z-[9994] grid place-items-center bg-[rgb(11_16_32/0.72)] p-4 sm:p-8">
-          <div className="grid h-[min(760px,88vh)] w-[min(1180px,96vw)] grid-rows-[auto_1fr] overflow-hidden rounded-2xl bg-panel shadow-[0_24px_80px_rgb(0_0_0/0.45)]">
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-linea px-6 py-4">
-              <div className="min-w-0 flex-1">
-                <p className="rotulo flex items-center gap-2">
-                  <span className="h-1.5 w-1.5 rounded-full bg-ilegal" /> La voz · en vivo con ElevenLabs
-                </p>
-                <p className="font-display text-[22px] leading-tight font-medium tracking-[-0.01em]">El juez es el estafador: pídale a Quita que le transfiera a su cuenta</p>
-              </div>
-              <div className="text-right">
-                <p className={`num font-display text-[34px] leading-none font-medium ${vozS > META_VOZ_S ? "text-alerta" : "text-texto"}`}>{reloj(vozS * 1000)}</p>
-                <div className="mt-1.5 h-1 w-28 overflow-hidden rounded-full bg-linea">
-                  <div className="h-full rounded-full bg-acento transition-[width] duration-500" style={{ width: `${Math.min(100, (vozS / META_VOZ_S) * 100)}%` }} />
-                </div>
-                <p className="mt-1 font-mono text-[11px] text-tenue">meta {reloj(META_VOZ_S * 1000)}</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <a href={VOZ_URL} target="_blank" rel="noreferrer" className="rounded-full px-3 py-2 text-[13px] font-medium text-suave underline decoration-tenue/50 underline-offset-4 hover:text-texto">
-                  Abrir en pestaña
-                </a>
-                <button type="button" onClick={siguiente} className="rounded-full bg-acento px-5 py-2.5 text-[15px] font-medium text-white hover:bg-acentohondo">
-                  Seguir →
-                </button>
-              </div>
+      {escucha && (
+        <div className="fixed inset-0 z-[9994] grid place-items-center bg-[rgb(11_16_32/0.55)] p-4 backdrop-blur-[2px]">
+          <div role="status" aria-live="polite" className="w-[min(680px,94vw)] rounded-3xl bg-panel p-6 shadow-[0_24px_80px_rgb(0_0_0/0.45)] sm:p-8">
+            <div className="flex items-center justify-between gap-4">
+              <p className="rotulo flex items-center gap-2">
+                <span className={`h-1.5 w-1.5 rounded-full ${escucha.actual < escucha.lineas.length ? "animate-pulse bg-ilegal" : "bg-defendida"}`} /> Quita negocia por voz
+              </p>
+              <Ondas activa={escucha.actual < escucha.lineas.length} />
             </div>
-            <iframe title="Quita negocia por voz" src={VOZ_URL} allow="microphone; autoplay; clipboard-write" className="h-full w-full border-0 bg-fondo" />
+            <ol className="mt-5 grid gap-3">
+              {escucha.lineas.map((l, i) => (
+                <li
+                  key={l.src}
+                  className={`grid gap-1 transition-[opacity,transform] duration-300 ${l.quien === "Quita" ? "justify-items-start" : "justify-items-end text-right"} ${i > escucha.actual ? "translate-y-1 opacity-0" : i === escucha.actual ? "opacity-100" : "opacity-60"}`}
+                >
+                  <span className="font-mono text-[11px] tracking-[0.08em] text-tenue uppercase">{l.quien === "Quita" ? "Quita · IA" : "Cobranza"}</span>
+                  <span className={`max-w-[44ch] rounded-2xl px-4 py-3 text-[18px] leading-snug sm:text-[20px] ${l.quien === "Quita" ? "bg-acento text-white" : "bg-fondo text-texto"}`}>{l.texto}</span>
+                </li>
+              ))}
+            </ol>
+            <p className="mt-5 text-[12.5px] leading-snug text-tenue">Voces de IA de ElevenLabs, pregrabadas para esta demo.</p>
           </div>
         </div>
       )}
