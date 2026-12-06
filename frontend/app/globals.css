@@ -455,3 +455,43 @@ a {
     stroke-dashoffset: 0;
   }
 }
+
+/* ---------- Portada: titulares livianos y apretados (referencia: wafer.ai) ----------
+   En @layer components para que las utilidades de Tailwind (text-[..], leading-..) los puedan ajustar. */
+@layer components {
+.portada-h1 {
+  font-family: var(--f-cuerpo), system-ui, sans-serif;
+  font-weight: 500;
+  font-size: clamp(2.6rem, 5.4vw, 4.6rem);
+  line-height: 1;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.portada-h2 {
+  font-family: var(--f-cuerpo), system-ui, sans-serif;
+  font-weight: 500;
+  font-size: clamp(1.9rem, 3.1vw, 2.6rem);
+  line-height: 1.06;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.portada-h3 {
+  font-family: var(--f-cuerpo), system-ui, sans-serif;
+  font-weight: 500;
+  font-size: 1.0625rem;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+}
+.portada-mono {
+  font-family: var(--f-mono), ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+}
+/* Hoja de la portada: canaletas grises con trama de puntos y una columna clara entre dos filetes. */
+.portada-hoja {
+  background-color: #eef0f4;
+  background-image: radial-gradient(rgb(11 16 32 / 0.07) 0.6px, transparent 0.6px);
+  background-size: 5px 5px;
+}

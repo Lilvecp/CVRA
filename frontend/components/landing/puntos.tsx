@@ -9,8 +9,9 @@
  * Solo anima cuando está en pantalla (IntersectionObserver), a ~30 fps; con reduced motion dibuja un cuadro.
  * Es decorativo: aria-hidden.
  */
-import { useReducedMotion } from "motion/react";
+
 import { useEffect, useRef } from "react";
+import { useReducirMovimiento } from "@/components/landing/reducir";
 
 type Modo = "nubes" | "banda" | "texto";
 
@@ -55,7 +56,7 @@ export function CampoPuntos({
   className?: string;
 }) {
   const lienzo = useRef<HTMLCanvasElement>(null);
-  const reducir = useReducedMotion();
+  const reducir = useReducirMovimiento();
 
   useEffect(() => {
     const canvas = lienzo.current;
@@ -87,12 +88,12 @@ export function CampoPuntos({
         off.height = Math.max(1, Math.round(h));
         const o = off.getContext("2d")!;
         // next/font le pone un nombre propio a la familia: se lee de la variable CSS.
-        const familia = getComputedStyle(document.documentElement).getPropertyValue("--f-display").trim() || "system-ui";
+        const familia = getComputedStyle(document.documentElement).getPropertyValue("--f-cuerpo").trim() || "system-ui";
         let tam = h * 0.92;
-        o.font = `800 ${tam}px ${familia}, system-ui, sans-serif`;
+        o.font = `500 ${tam}px ${familia}, system-ui, sans-serif`;
         const ancho = o.measureText(texto).width;
         if (ancho > w * 0.96) tam *= (w * 0.96) / ancho;
-        o.font = `800 ${tam}px ${familia}, system-ui, sans-serif`;
+        o.font = `500 ${tam}px ${familia}, system-ui, sans-serif`;
         o.textAlign = "center";
         o.textBaseline = "alphabetic";
         o.fillStyle = "#fff";
