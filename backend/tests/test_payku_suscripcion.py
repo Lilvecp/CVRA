@@ -136,3 +136,13 @@ def test_atajo_de_demo_con_payku_real_activa_y_la_verificacion_no_lo_deshace(cli
     assert client.get("/api/casos/cas_01").json()["suscripcion"]["estado"] == "active"
     ev = [e for e in client.get("/api/casos/cas_01/timeline").json() if e["tipo"] == "suscripcion_confirmada"]
     assert len(ev) == 1 and ev[0]["payload"]["confirmado_en_demo"] is True and ev[0]["payload"]["payku_real"] is True
+
+
+def test_atajo_de_demo_no_reactiva_una_cancelada_ni_corre_en_produccion(client, monkeypatch):
+    _suscribir(client)
+    monkeypatch.setenv("PAYKU_BASE_URL", "https://app.payku.cl/api")
+    assert client.post("/api/casos/cas_01/suscripcion/simular-confirmacion").status_code == 400
+    monkeypatch.delenv("PAYKU_BASE_URL")
+    PaykuFalso.estado = "cancel"
+    assert client.post("/api/casos/cas_01/suscripcion/verificar").json()["estado"] == "cancelled"
+    assert client.post("/api/casos/cas_01/suscripcion/simular-confirmacion").status_code == 400

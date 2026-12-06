@@ -199,3 +199,10 @@ def test_atajo_de_demo_con_payku_real_marca_el_pago_y_la_verificacion_no_lo_desh
     ev = [e for e in client.get("/api/casos/cas_01/timeline").json() if e["tipo"] == "pago_confirmado"][-1]
     assert ev["payload"]["confirmado_en_demo"] is True and ev["payload"]["payku_real"] is True
 
+
+
+def test_atajo_de_demo_no_corre_con_payku_de_produccion(client, monkeypatch):
+    pago = _crear_pago(client)
+    monkeypatch.setenv("PAYKU_BASE_URL", "https://app.payku.cl/api")
+    assert client.post(f"/api/casos/cas_01/pagos/{pago['id']}/simular-confirmacion").status_code == 400
+    assert _estado_pago(client, pago["id"]) == "pending"
