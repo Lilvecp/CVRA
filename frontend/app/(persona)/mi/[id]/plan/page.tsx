@@ -56,7 +56,7 @@ export default function PlanPage() {
   const hecho = opcion && caso.datos ? avanceDeuda(caso.datos, opcion.deuda_id) : null;
 
   return (
-    <PantallaPersona paso={1} atras={`/mi/${id}/semaforo`} className="gap-8">
+    <PantallaPersona paso={1} atras={`/mi/${id}/semaforo`} ancho="completo" className="gap-8">
       <Aparecer className="grid gap-3">
         <Antetitulo>
           {plan.opciones.length} {plan.opciones.length === 1 ? "acción" : "acciones"} con la ley de tu lado

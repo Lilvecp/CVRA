@@ -57,7 +57,7 @@ export default function Semaforo() {
   const protege = total > 0 || !!detalle;
 
   return (
-    <PantallaPersona paso={0} lateral={false} className="gap-8 sm:gap-10">
+    <PantallaPersona paso={0} lateral={false} ancho="completo" className="gap-8 sm:gap-10">
       {/* 1. Veredicto en palabras */}
       <Etapa revelar={revelar} className="grid gap-3">
         <Antetitulo punto={info.luz ? PUNTO_NIVEL[info.luz] : "tinta"}>Tu semáforo</Antetitulo>
