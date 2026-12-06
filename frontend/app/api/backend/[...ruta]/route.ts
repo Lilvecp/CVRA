@@ -8,7 +8,7 @@ const API_KEY = process.env.BACKEND_API_KEY;
 // que no esté aquí no llega a la API: sin esta lista, cualquiera con la URL del front podía llamar
 // /api/demo/reiniciar y borrar la demo, o cualquier otra ruta con la key. `:id` es un segmento.
 const PERMITIDAS: Record<"GET" | "POST", string[]> = {
-  GET: ["casos/:id/completo", "casos/:id/documentos/:id", "estudio/casos", "voz/sesion-web", "plan/por-que"],
+  GET: ["casos/:id/completo", "casos/:id/documentos/:id", "estudio/casos", "voz/sesion-web", "plan/por-que", "casos/:id/alertas"],
   POST: [
     "casos/desde-ocr",
     "plan",

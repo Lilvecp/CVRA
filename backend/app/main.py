@@ -147,9 +147,10 @@ RUTAS_CON_RED = {
     "/api/voz/sesion-web",
     "/api/casos/{caso_id}/audio-cobrador",
     "/api/plan/por-que",
+    "/api/casos/{caso_id}/alertas",
 }
 # Los GET de RUTAS_CON_RED que tampoco toman el candado global (solo leen, o no tocan el store).
-GETS_CON_RED = {"/api/voz/sesion-web", "/api/plan/por-que"}
+GETS_CON_RED = {"/api/voz/sesion-web", "/api/plan/por-que", "/api/casos/{caso_id}/alertas"}
 ESPERA_MAXIMA_CANDADO_S = 15
 
 
@@ -518,6 +519,7 @@ def reiniciar_demo() -> CasoCompleto:
 from app import puente  # noqa: E402
 from app.audio import router as audio_router  # noqa: E402
 from app.plan.por_que import router as por_que_router  # noqa: E402
+from app.alertas import router as alertas_router  # noqa: E402
 from app.guardia.router import router as guardia_router  # noqa: E402
 from app.ocr.router import router as ocr_router  # noqa: E402
 from app.plan.router import router as plan_router  # noqa: E402
@@ -525,5 +527,5 @@ from app.voz.router import router as voz_router  # noqa: E402
 
 app.state.en_candado = en_candado
 puente.conectar()
-for _r in (puente.router, ocr_router, guardia_router, voz_router, plan_router, audio_router, por_que_router):
+for _r in (puente.router, ocr_router, guardia_router, voz_router, plan_router, audio_router, por_que_router, alertas_router):
     app.include_router(_r)

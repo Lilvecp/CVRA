@@ -39,6 +39,8 @@ NORMAS_DE_LOS_DOCUMENTOS = [
     ("Código Civil", "2493"),
     ("Código Civil", "2514"),
     ("Código Civil", "2515"),
+    # Alertas (D83): plazo para oponerse a una demanda ejecutiva.
+    ("Código de Procedimiento Civil", "459"),
 ]
 
 

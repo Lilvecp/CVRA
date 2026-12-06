@@ -136,6 +136,8 @@ def auditar(n: int, mostrar: int = 5) -> int:
             fuentes += [("plan", f"{o['titulo']}. {o['detalle']}") for o in plan["opciones"] + plan["no_hacer"]]
             docs = c.post(f"/api/casos/{cid}/documentos").json()
             fuentes += [(d["tipo"], texto_plano(c.get(f"/api/casos/{cid}/documentos/{d['id']}").text)) for d in docs]
+            alertas = c.get(f"/api/casos/{cid}/alertas").json()["alertas"]  # D83
+            fuentes += [("alertas", f"{a['titulo']}. {a['texto']}") for a in alertas]
             validos = permitidos(completo, plan)
             casos += 1
             for origen, t in fuentes:
