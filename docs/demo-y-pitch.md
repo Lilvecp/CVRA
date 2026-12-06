@@ -75,7 +75,7 @@ Antes de publicar: etiquetar a los cuatro integrantes y a las cuentas oficiales 
 
 | Pregunta | Respuesta |
 | --- | --- |
-| ¿Qué es real y qué es simulado? | Real: el motor con 863 tests, Mistral OCR, las citas de Croma, la redacción con su revisión y el cobro creado en el sandbox de Payku. Simulado: el caso de la demo, los 99 casos sintéticos de la bandeja, la red de abogados, la aceptación del acreedor y la confirmación del pago con el atajo. Quita no llama ni escribe al acreedor: en la voz, el cobrador es una persona. Lo decimos al empezar la demo. |
+| ¿Qué es real y qué es simulado? | Real: el motor con 951 tests, Mistral OCR, las citas de Croma, la redacción con su revisión y el cobro creado en el sandbox de Payku. Simulado: el caso de la demo, los 99 casos sintéticos de la bandeja, la red de abogados, la aceptación del acreedor y la confirmación del pago con el atajo. Quita no llama ni escribe al acreedor: en la voz, el cobrador es una persona. Lo decimos al empezar la demo. |
 | ¿Qué pasa si se equivoca con la prescripción? | Las reglas son código determinista con tests. Ante la duda dice "posiblemente prescrita", no negocia y deriva a un abogado. |
 | ¿Es ejercicio ilegal de la abogacía? | No. Para negociar en nombre de alguien basta un mandato (art. 2116 del Código Civil); la Ley 18.120 solo reserva a abogados la comparecencia en tribunales. Cuando hay que ir a tribunales (prescripción, demanda), Quita deriva a un abogado verificado que revisa, firma y presenta. |
 | ¿Por qué no la Superir gratis? | Exige más de 80 UF; el moroso promedio debe ~63 UF. Sobre 80 UF, armamos la solicitud gratis. |

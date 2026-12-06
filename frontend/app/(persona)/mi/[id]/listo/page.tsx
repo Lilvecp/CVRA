@@ -55,6 +55,10 @@ export default function Listo() {
     datos.eventos.find((e) => e.tipo === "acuerdo_registrado" && (e.payload as { id?: string }).id === acuerdo?.id) ??
     [...datos.eventos].reverse().find((e) => e.tipo === "pago_confirmado");
   const registro = evento ? `Registrado el ${fecha(evento.ts)} a las ${hora(evento.ts).slice(0, 5)}, revisado con la ley.` : null;
+  // Calendario: los pagos confirmados de este acuerdo y, como cuota 1, el día de ese mismo registro.
+  const pagadas = datos.pagos.filter((p) => p.acuerdo_id === pago.acuerdo_id && p.estado === "success").length;
+  const yaPagadas = Math.max(1, pagadas); // esta pantalla llega con el pago confirmado
+  const proxima = yaPagadas + 1;
 
   // Calendario: la 1ª cuota es la del pago confirmado; las demás, el mismo día de cada mes siguiente.
   const confirmado = [...datos.eventos].reverse().find((e) => e.tipo === "pago_confirmado" && (e.payload as { pago_id?: string }).pago_id === pago.id);
@@ -99,30 +103,32 @@ export default function Listo() {
 
       {acuerdo && cuotas > 1 && (
         <Aparecer retraso={0.08} className="mt-4 grid gap-4">
-          {/* D97: el calendario del acuerdo, con la 1ª cuota pagada y lo que queda debiendo. */}
+          {/* D97: el calendario del acuerdo, con las cuotas ya pagadas (de los pagos reales) y lo que queda. */}
           <section aria-labelledby="calendario" className="grid gap-3 rounded-xl bg-panel p-5 shadow-panel sm:p-7">
             <h2 id="calendario" className="subtitulo">
               Tu calendario de pagos
             </h2>
             <TablaDesarrollo
               filas={tablaSinInteres(acuerdo.monto_clp, cuotas, evento?.ts ?? null)}
-              pagadas={1}
+              pagadas={yaPagadas}
               resumen="Ver las cuotas, con fecha y lo que te queda"
             />
           </section>
-          {/* D99: el aviso de la cuota 2, por el canal que eligió en la suscripción (D96). */}
-          <AlertaEjemplo
-            casoId={id}
-            nombre={datos.caso.usuario.nombre}
-            acreedor={acreedor}
-            rut={deuda?.rut_acreedor ?? ""}
-            cuota={cuota}
-            numero={2}
-            total={cuotas}
-            fecha={fechas[1]}
-            canalSuscripcion={datos.caso.suscripcion?.canal_alertas}
-            whatsapp={datos.caso.suscripcion?.whatsapp_alertas ?? null}
-          />
+          {/* D99: el aviso de la próxima cuota, por el canal que eligió en la suscripción (D96), con el RUT (R08). */}
+          {proxima <= cuotas && (
+            <AlertaEjemplo
+              casoId={id}
+              nombre={datos.caso.usuario.nombre}
+              acreedor={acreedor}
+              rut={deuda?.rut_acreedor ?? ""}
+              cuota={cuota}
+              numero={proxima}
+              total={cuotas}
+              fecha={fechas[proxima - 1]}
+              canalSuscripcion={datos.caso.suscripcion?.canal_alertas}
+              whatsapp={datos.caso.suscripcion?.whatsapp_alertas ?? null}
+            />
+          )}
         </Aparecer>
       )}
 

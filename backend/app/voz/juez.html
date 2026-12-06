@@ -161,6 +161,14 @@
   .ev.pend .tit::after{content:"";display:inline-block;width:10px;height:10px;margin-left:8px;border-radius:50%;
                        border:2px solid var(--acento);border-right-color:transparent;animation:gira .8s linear infinite;vertical-align:-1px}
   .ev.nuevo{animation:entra .4s var(--ease)}
+  /* Resumen al colgar (T-11): llega después de la tarjeta de cierre, sin moverla. Inkling lo redacta desde los
+     eventos del motor; si no alcanza o no pasa las reglas, es la plantilla de Quita. */
+  .resumen{margin:0 0 12px;padding:12px 14px;border-radius:10px;background:var(--acento-suave);box-shadow:inset 0 0 0 1px rgb(1 72 246 / .16)}
+  .resumen[hidden]{display:none}
+  .resumen .rot{display:block;font:500 11px/1.4 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--acento-hondo);margin-bottom:4px}
+  .resumen p{margin:0;font:500 15px/1.45 var(--cuerpo);letter-spacing:-.01em;color:var(--tinta);text-wrap:pretty}
+  .resumen.espera .rot{color:var(--tenue)} .resumen.espera p{font-weight:400;color:var(--suave)}
+  .resumen.listo{animation:entra .35s var(--ease)}
   .pie{font-size:14px;color:var(--suave);margin:32px auto 0;padding-top:18px;border-top:1px solid var(--linea);text-align:center;text-wrap:pretty}
   .pie a{color:var(--acento);text-underline-offset:.22em}
   .pie a:hover{color:var(--acento-hondo)}
@@ -256,6 +264,7 @@
     <div class="col-d">
       <section class="card" aria-labelledby="motor-t">
         <h2 id="motor-t">Lo que hace el motor <small>en vivo</small></h2>
+        <div class="resumen" id="resumen" aria-live="polite" hidden></div>
         <ul class="motor" id="motor" aria-live="polite">
           <li class="vacio" id="motor-vacio">Cada herramienta que use Quita aparece aquí con su resultado y la regla que aplicó.</li>
         </ul>
@@ -410,6 +419,26 @@ async function cerrar() {
   document.querySelectorAll(".ev.pend").forEach((el) => el.remove());
   $("motor").prepend(tarjeta(ev, true));
   $("ticker").replaceChildren(tarjeta({ ...ev, hora: "" }, true));
+  resumir();  // sin await: el cierre ya se ve; el resumen llega después
+}
+
+// T-11: 1 o 2 frases de lo que hizo el motor en esta llamada, escritas desde sus eventos (no desde la conversación).
+// El servidor responde en menos de ~4 s: Inkling (Velum) revisado por reglas o, si no, la plantilla de Quita.
+async function resumir() {
+  const id = casoId, caja = $("resumen");
+  caja.className = "resumen espera"; caja.hidden = false;
+  caja.innerHTML = `<span class="rot">Resumen</span><p>Resumiendo lo que hizo el motor…</p>`;
+  let d = null;
+  try {
+    const r = await fetch(`/api/voz/demo/resumen?caso_id=${encodeURIComponent(id)}`,
+      { method: "POST", cache: "no-store", signal: AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined });
+    if (r.ok) d = await r.json();
+  } catch {}
+  if (id !== casoId) return;  // ya empezó otra prueba
+  if (!d || !d.texto) { caja.hidden = true; caja.replaceChildren(); return; }
+  const rotulo = d.fuente === "inkling" ? "Resumen de Inkling (Velum), revisado por reglas" : "Resumen de Quita";
+  caja.className = "resumen listo";
+  caja.innerHTML = `<span class="rot">${esc(rotulo)}</span><p>${esc(d.texto)}</p>`;
 }
 
 function callbacks(n) {
@@ -455,6 +484,7 @@ async function llamar() {
   casoId = s.caso_id; vistos.clear(); clearInterval(poll);
   abierta = false; cerrada = false; acuerdo = false;
   $("motor").replaceChildren(); $("ticker").replaceChildren(); $("eco").replaceChildren();
+  $("resumen").hidden = true; $("resumen").replaceChildren();
   $("trans").replaceChildren(); $("trans").innerHTML = '<p class="vacio" id="trans-vacio">Aquí aparece lo que se dice.</p>';
   poll = setInterval(() => eventos(), 1500);
   let el;

@@ -18,9 +18,25 @@ export function pedirAlertas(casoId: string): Promise<AlertasCaso> {
   return promesa;
 }
 
+const oyentes = new Set<(casoId: string) => void>();
+
+/** Olvida la consulta guardada y vuelve a pedir en todos los useAlertas del caso (p. ej. tras subir el audio de un cobrador). */
+export function refrescarAlertas(casoId: string) {
+  cache.delete(casoId);
+  oyentes.forEach((f) => f(casoId));
+}
+
 export function useAlertas(casoId: string | null) {
   const [datos, setDatos] = useState<AlertasCaso | null>(null);
   const [fallo, setFallo] = useState<unknown>(null);
+  const [vuelta, setVuelta] = useState(0);
+  useEffect(() => {
+    const oir = (id: string) => id === casoId && setVuelta((v) => v + 1);
+    oyentes.add(oir);
+    return () => {
+      oyentes.delete(oir);
+    };
+  }, [casoId]);
   useEffect(() => {
     if (!casoId) return;
     let vivo = true;
@@ -30,7 +46,7 @@ export function useAlertas(casoId: string | null) {
     return () => {
       vivo = false;
     };
-  }, [casoId]);
+  }, [casoId, vuelta]);
   return { datos, fallo };
 }
 

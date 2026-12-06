@@ -249,15 +249,18 @@ class TomarIn(BaseModel):
 
 @router.post("/api/casos/{caso_id}/derivacion/tomar", dependencies=[Depends(limites.TOMAR)])
 def tomar_caso(caso_id: str, datos: TomarIn | None = None) -> Derivacion:
-    """El estudio toma un caso derivado (D100). Idempotente: si ya lo tomó, devuelve lo mismo.
-    Sin derivación con consentimiento responde 409. Corre con el candado de la API (D63)."""
+    """El estudio toma un caso derivado (D100; el D102 de Andy quedó unificado aquí). Idempotente: el primero que lo toma
+    queda y se repite tal cual. Sin derivación con consentimiento responde 409; caso inexistente, 404.
+    El proxy del front solo deja pasar a una sesión de estudio y pone su nombre (no el del navegador).
+    Corre con el candado de la API (D63)."""
     from app.eventos.store import store
 
     c = store.caso(caso_id)
     if c.derivacion is None:
         raise HTTPException(409, "Este caso no fue derivado a un abogado.")
     if c.derivacion.tomada_en is None:
+        nombre = " ".join((datos.estudio if datos else "").split())  # "  Estudio   Rivas " -> "Estudio Rivas"
         c.derivacion.tomada_en = datetime.now(timezone.utc)
-        c.derivacion.tomada_por = (datos.estudio.strip() if datos else "") or "Estudio en validación"
+        c.derivacion.tomada_por = nombre or "Estudio en validación"
         store.evento(c, "caso_tomado", "usuario", "derivar", {"estudio": c.derivacion.tomada_por})
     return c.derivacion

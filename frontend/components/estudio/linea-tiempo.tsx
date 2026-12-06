@@ -38,23 +38,35 @@ const enLista = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")
  * Los motivos llegan uno por deuda (el mismo tipo se repite): se muestra cada tipo una vez, con sus acreedores
  * si se conocen (`acreedores[tipo]`) o, si no, cuántas deudas tiene.
  */
-/** "Tomar el caso": la persona deja de ver "esperando" y ve qué estudio lo tomó (D100). */
+/** "6 dic, 08:20" en hora de Chile. */
+function horaChile(iso: string): string {
+  const f = new Date(iso);
+  const z = { timeZone: "America/Santiago" } as const;
+  return `${f.toLocaleDateString("es-CL", { ...z, day: "numeric", month: "short" }).replace(".", "")}, ${f.toLocaleTimeString("es-CL", { ...z, hour: "2-digit", minute: "2-digit", hour12: false })}`;
+}
+
+/** "Tomar el caso" (D100): la persona deja de ver "esperando" y ve qué estudio lo tomó. Idempotente en la API. */
 function TomarCaso({ casoId, derivacion, alTomar }: { casoId: string; derivacion: Derivacion; alTomar?: () => void }) {
   const [ocupado, setOcupado] = useState(false);
   const [fallo, setFallo] = useState<{ titulo: string; motivos: string[] } | null>(null);
-  if (derivacion.tomada_en)
+  if (derivacion.tomada_en) {
+    // Un solo bloque de texto junto al ícono: con el texto suelto en un flex, a 390 px se partía en columnas.
     return (
-      <p className="flex items-center gap-2 text-[15px] font-medium text-defendida">
-        <IconoCheck className="h-4 w-4 flex-none" />
-        Tomado por {derivacion.tomada_por ?? "el estudio"} el <span className="num text-[14px]">{cuando(derivacion.tomada_en)}</span>. La persona ya lo ve.
+      <p className="flex items-start gap-2 text-sm leading-relaxed font-medium text-defendida" role="status">
+        <IconoCheck className="mt-[3px] h-4 w-4 flex-none" />
+        <span className="min-w-0">
+          Tomado por {derivacion.tomada_por ?? "el estudio"} ·{" "}
+          <span className="num text-[13px] whitespace-nowrap">{horaChile(derivacion.tomada_en)}</span>. La persona ya lo ve en su cuenta.
+        </span>
       </p>
     );
+  }
   async function tomar() {
     setOcupado(true);
     setFallo(null);
     try {
       // El proxy pone el nombre del estudio desde su sesión (y rechaza a quien no sea estudio).
-      await api(`/casos/${casoId}/derivacion/tomar`, { method: "POST" });
+      await api(`/casos/${encodeURIComponent(casoId)}/derivacion/tomar`, { method: "POST" });
       alTomar?.();
     } catch (e) {
       setFallo(mensajeHumano(e, "general"));
@@ -64,11 +76,11 @@ function TomarCaso({ casoId, derivacion, alTomar }: { casoId: string; derivacion
   }
   return (
     <div className="grid gap-2">
-      <div className="flex flex-wrap items-center gap-3">
-        <Boton onClick={tomar} cargando={ocupado} className="w-full sm:w-fit">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Boton variante="secundario" onClick={tomar} cargando={ocupado}>
           Tomar el caso
         </Boton>
-        <span className="text-sm text-suave">La persona ve que lo tomaste y quién lo lleva.</span>
+        <span className="text-sm text-suave">La persona ve en su cuenta que tomaste su caso.</span>
       </div>
       {fallo && <Aviso tono="alerta" titulo={fallo.titulo} motivos={fallo.motivos} />}
     </div>
@@ -141,6 +153,7 @@ export function CasoDerivado({
       ) : (
         <p className="text-sm text-suave">No dejó un WhatsApp: puede escribirle ella al estudio.</p>
       )}
+      {casoId && <TomarCaso casoId={casoId} derivacion={derivacion} alTomar={alTomar} />}
       {accion}
     </Tarjeta>
   );
@@ -242,7 +255,8 @@ function texto(e: Evento): Omit<Fila, "id" | "ts" | "n"> {
       return { tipo: e.tipo, titulo: "Caso derivado a un abogado", chips: motivos, tono: "acento" };
     }
     case "caso_tomado":
-      return { tipo: e.tipo, titulo: "El estudio tomó el caso", detalle: s("estudio") ?? undefined, tono: "defendida" };
+      // El evento llega con actor "usuario" (se mostraba "Persona"): quien lo toma es el estudio.
+      return { tipo: e.tipo, titulo: "Un estudio tomó el caso", detalle: "Estudio", chips: s("estudio") ? [s("estudio")!] : [], tono: "defendida" };
     default:
       return { tipo: e.tipo, titulo: "Movimiento del caso", tono: "neutro" };
   }

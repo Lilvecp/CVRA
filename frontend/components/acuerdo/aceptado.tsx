@@ -8,9 +8,10 @@
  *       POST /acuerdos {deuda_id, monto_clp, cuotas} y POST /pagos {acuerdo_id, beneficiario_rut}
  *       (el RUT del acreedor del informe), y avanza a /mi/{id}/pago/{pago.id}.
  *       Si el acuerdo se registró pero el cobro falló, el reintento solo crea el cobro.
- *   useCerrarAcuerdo(casoId, deudaId, acreedor)  { cerrar(propuesta), ocupado, fallo }: lo mismo, como
- *       hook, para la contraoferta (components/acuerdo/contraoferta.tsx).
  *   Tarjeta de 12 px con filete; al abrirse, un filete separa la pregunta del contenido.
+ *
+ *   useRegistrarYPagar({ casoId, deudaId, acreedor }) → { registrarYPagar(oferta), ocupado, fallo }
+ *       El mismo camino para la propuesta de Quita y para la contraoferta del acreedor (contraoferta.tsx).
  */
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -19,7 +20,9 @@ import { Aviso, Boton } from "@/components/ui";
 import { api, ErrorApi, mensajeHumano, type Acuerdo, type Pago } from "@/lib/api";
 import { reglaHumana } from "@/lib/quita";
 
-type Fallo = { titulo: string; motivos: string[] };
+export type Fallo = { titulo: string; motivos: string[] };
+export type Acreedor = { nombre: string; rut: string };
+export type Oferta = { monto_clp: number; cuotas: number };
 
 const CODIGO = /^R\d{2}b?$/;
 
@@ -35,29 +38,26 @@ function falloAcuerdo(e: unknown): Fallo {
   return mensajeHumano(e, "acuerdo");
 }
 
-/**
- * Registra el acuerdo (R07 lo revalida) y crea el cobro de la 1ª cuota al RUT del acreedor del informe;
- * si el acuerdo quedó pero el cobro falló, el reintento solo crea el cobro. Lo usan "¿Ya aceptó?" y
- * la contraoferta que Quita dio por buena.
- */
-export function useCerrarAcuerdo(casoId: string, deudaId: string, acreedor: { nombre: string; rut: string } | null) {
+/** Registra el acuerdo (el backend lo revisa con la ley) y crea el cobro de la 1ª cuota al RUT del informe. */
+export function useRegistrarYPagar({ casoId, deudaId, acreedor }: { casoId: string; deudaId: string; acreedor: Acreedor | null }) {
   const router = useRouter();
   const [ocupado, setOcupado] = useState(false);
   const [fallo, setFallo] = useState<Fallo | null>(null);
-  const acuerdo = useRef<{ id: string; clave: string } | null>(null);
+  // Acuerdo ya registrado para esta oferta: si el cobro falla, el reintento no registra otro.
+  const registrado = useRef<{ clave: string; id: string } | null>(null);
 
-  async function cerrar(propuesta: { monto_clp: number; cuotas: number }) {
+  async function registrarYPagar(oferta: Oferta) {
     if (!acreedor) return;
+    const clave = `${oferta.monto_clp}x${oferta.cuotas}`;
     setOcupado(true);
     setFallo(null);
-    const clave = `${propuesta.monto_clp}x${propuesta.cuotas}`;
     try {
-      if (acuerdo.current?.clave !== clave) {
-        const a = await api<Acuerdo>(`/casos/${casoId}/acuerdos`, {
+      if (registrado.current?.clave !== clave) {
+        const acuerdo = await api<Acuerdo>(`/casos/${casoId}/acuerdos`, {
           method: "POST",
-          body: { deuda_id: deudaId, monto_clp: propuesta.monto_clp, cuotas: propuesta.cuotas },
+          body: { deuda_id: deudaId, monto_clp: oferta.monto_clp, cuotas: oferta.cuotas },
         });
-        acuerdo.current = { id: a.id, clave };
+        registrado.current = { clave, id: acuerdo.id };
       }
     } catch (e) {
       setFallo(falloAcuerdo(e));
@@ -67,7 +67,7 @@ export function useCerrarAcuerdo(casoId: string, deudaId: string, acreedor: { no
     try {
       const pago = await api<Pago>(`/casos/${casoId}/pagos`, {
         method: "POST",
-        body: { acuerdo_id: acuerdo.current.id, beneficiario_rut: acreedor.rut },
+        body: { acuerdo_id: registrado.current?.id, beneficiario_rut: acreedor.rut },
       });
       router.push(`/mi/${casoId}/pago/${pago.id}`, { transitionTypes: ["nav-forward"] });
     } catch (e) {
@@ -77,7 +77,7 @@ export function useCerrarAcuerdo(casoId: string, deudaId: string, acreedor: { no
     }
   }
 
-  return { cerrar, ocupado, fallo };
+  return { registrarYPagar, ocupado, fallo };
 }
 
 export function YaAcepto({
@@ -88,12 +88,11 @@ export function YaAcepto({
 }: {
   casoId: string;
   deudaId: string;
-  acreedor: { nombre: string; rut: string } | null;
-  propuesta: { monto_clp: number; cuotas: number };
+  acreedor: Acreedor | null;
+  propuesta: Oferta;
 }) {
-  const { cerrar, ocupado, fallo } = useCerrarAcuerdo(casoId, deudaId, acreedor);
+  const { registrarYPagar, ocupado, fallo } = useRegistrarYPagar({ casoId, deudaId, acreedor });
   const nombre = acreedor?.nombre ?? "tu acreedor";
-  const registrarYPagar = () => cerrar(propuesta);
 
   return (
     <details className="group overflow-hidden rounded-xl bg-panel shadow-panel">
@@ -109,7 +108,13 @@ export function YaAcepto({
         <p className="text-[15px] text-texto">
           Registramos el acuerdo, lo revisamos con la ley y creamos el cobro de la 1ª cuota. El pago va directo al RUT de {nombre} que aparece en tu informe CMF.
         </p>
-        <Boton variante="secundario" onClick={registrarYPagar} cargando={ocupado} disabled={!acreedor} className="w-full whitespace-normal! sm:w-fit max-sm:h-auto! max-sm:min-h-11 max-sm:py-2.5">
+        <Boton
+          variante="secundario"
+          onClick={() => registrarYPagar({ monto_clp: propuesta.monto_clp, cuotas: propuesta.cuotas })}
+          cargando={ocupado}
+          disabled={!acreedor}
+          className="w-full whitespace-normal! sm:w-fit max-sm:h-auto! max-sm:min-h-11 max-sm:py-2.5"
+        >
           {ocupado ? "Registrando el acuerdo…" : "Sí, registrar el acuerdo y pagar la 1ª cuota"}
         </Boton>
         {fallo && <Aviso tono="ilegal" titulo={fallo.titulo} motivos={fallo.motivos} />}

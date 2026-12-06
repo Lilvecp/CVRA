@@ -48,6 +48,7 @@ TipoEvento = Literal[
     "caso_tomado",  # D100: el estudio tomó el caso derivado
     "informes_actualizados",  # D98: la persona subió un informe nuevo al mismo caso
     "texto_revisado",  # C-11: un texto de un LLM pasó el segundo revisor (reglas y, si respondió, Inkling)
+    "caso_tomado",  # un estudio tomó el caso derivado (D100)
 ]
 Actor = Literal["sistema", "agente_llm", "agente_voz", "usuario"]
 
