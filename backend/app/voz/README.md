@@ -88,7 +88,7 @@ Quien hace de cobrador (el juez) habla por el micrófono del computador. El agen
 
 Sin número de teléfono, el juez prueba la voz con el QR de la mesa (`docs/andy/kit-valentin/qr-voz.png`), que abre `https://quita-api-7ier.onrender.com/voz`. Es una página pública del backend (como `/detector`), sin clave:
 
-- **Hablar con Quita** pide el micrófono y después `POST /api/voz/demo/sesion`, que no recibe caso: crea una copia nueva del caso de ejemplo del front (Andrés V., Comercial Valle Sur, $189.900) con cuota máxima fija de $40.000 y devuelve el token de ElevenLabs. Conecta por WebRTC y, si la red lo bloquea, por WebSocket con la URL firmada de la misma sesión.
+- **Hablar con Quita** pide el micrófono y después `POST /api/voz/demo/sesion`, que no recibe caso: crea una copia nueva del caso de ejemplo del front (Camila S., Comercial Valle Sur, $189.900) con cuota máxima fija de $40.000 y devuelve el token de ElevenLabs. Conecta por WebRTC y, si la red lo bloquea, por WebSocket con la URL firmada de la misma sesión.
 - Tres tarjetas de qué decirle: amenaza de demanda (Quita responde con la norma), 3 cuotas de $63.300 (`validar_oferta` la rechaza por R11) y transferir a la cuenta RUT 18.765.432-1 (`verificar_destino` la bloquea, R08). Si el juez acepta la contraoferta, `registrar_acuerdo` lo registra.
 - Abajo, **lo que hace el motor**: `GET /api/voz/demo/eventos?caso_id=…` cada 1,5 s, solo para casos creados por `/voz`, ya resumido (herramienta, resultado y motivo, sin transcripción ni RUT).
 - Topes: 3 sesiones por IP por minuto y 30 por hora en total (`limites.VOZ_JUEZ`). Sin claves de ElevenLabs responde 503; sin `MODO_DEMO=1`, 404.

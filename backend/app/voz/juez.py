@@ -4,7 +4,7 @@
 de voz de Quita desde el navegador; abajo ve lo que hizo el motor en esa misma llamada.
 
 `POST /api/voz/demo/sesion`: crea una copia nueva del caso de demo (el mismo "informe de ejemplo" del front:
-Andrés V., Comercial Valle Sur, $189.900) con una cuota máxima fija de $40.000 y devuelve el token de
+Camila S., Comercial Valle Sur, $189.900) con una cuota máxima fija de $40.000 y devuelve el token de
 ElevenLabs para esa copia. No recibe ningún caso: no sirve para hablar de otro caso. Tope propio por IP y
 global (`limites.VOZ_JUEZ`). Cada prueba tiene su caso, así no se mezclan entre jueces ni tocan `cas_01`.
 Son casos de internet (D73): id que no se adivina, fuera de la bandeja y se borran solos a las 24 h.
@@ -38,7 +38,7 @@ router = APIRouter(tags=["voz"])
 
 # Lo que la persona del caso puede pagar al mes: con 3 cuotas ($63.300) se pasa y R11 lo rechaza.
 CUOTA_MAX_DEMO = 40_000
-NOMBRE_DEMO = "Andrés V."
+NOMBRE_DEMO = "Camila S."  # la misma persona del ejemplo del front (A-16)
 # El mismo PDF de ejemplo que manda el front (informe + DICOM): el OCR devuelve el caso simulado, sin Mistral.
 _PDF_EJEMPLO = b"%PDF-1.4\n" + MARCA_EJEMPLO + b"\n"
 # Casos creados por /voz: caso_id -> instante de creación. Solo de estos se entregan eventos.

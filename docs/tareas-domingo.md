@@ -224,7 +224,7 @@ Recorrido completo en https://quitainfra.vercel.app como persona, más landing, 
 | A-13 | Mejora | Video de respaldo nuevo | El de `docs/entrega/` muestra pantallas viejas. Regrabar 60 s con el front nuevo y la cifra grande |
 | A-14 | Hecho | Landing sin promesas que no hacemos | En `frontend/components/landing/agente.tsx`, la tarjeta "Negocia por voz" dice "Un agente llama al acreedor" y muestra el chip "Twilio". Cambiarla a lo que hace: negociación por voz en el navegador con el tope del motor. Revisar también los espacios en blanco que dejan las animaciones al bajar y la letra del logo del pie (distinta a la del logo). **Hecho 6 dic (Andy):** la tarjeta dice que el agente negocia por voz en el navegador sin pasar tu tope (chip "En el navegador", sin Twilio), la tarjeta de planes dice lo mismo y el pie dibuja en puntos el logo real de Quita |
 | A-15 | Crítico | Detector con la marca nueva | En `quita-api-7ier.onrender.com/detector`: logo y letra de Quita actuales (hoy tiene ícono morado y otra letra), bajar solo al resultado en celular y no cortar los fragmentos marcados a mitad de palabra. Es lo que el juez abre con el QR |
-| A-16 | Mejora | Un solo nombre para la persona | La demo usa "Camila" y el caso de voz "Andrés V.". Elegir uno y usarlo en el front, la voz y el guion |
+| A-16 | Hecho | Un solo nombre para la persona | La demo usa "Camila" y el caso de voz "Andrés V.". Elegir uno y usarlo en el front, la voz y el guion. **Hecho 6 dic (Andy):** la voz del QR (/voz) usa "Camila S.", la misma persona del ejemplo del front |
 
 ## Camilo · prueba de punta a punta y pantallas
 
