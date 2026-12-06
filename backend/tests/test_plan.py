@@ -38,10 +38,10 @@ def test_plan_demo_ordena_por_ahorro_y_cita_normas():
     assert ("deu_01", "no_pagar_derivar") in acciones          # pagaré posiblemente prescrito
     assert ("deu_04", "revisar_abogado") in acciones           # WhatsApp de reconocimiento (R01b)
     assert ("deu_04", "no_pagar_derivar") not in acciones      # con R01b no se promete la prescripción
-    assert next(o for o in p.opciones if o.deuda_id == "deu_04").ahorro_estimado_clp == 0
+    assert next(o for o in p.opciones if o.deuda_id == "deu_04").ahorro_estimado_clp is None
     assert ("deu_02", "reclamar_exceso") in acciones           # gastos de cobranza sobre el tope
     assert ("dic_02", "repactar") in acciones                  # mora de 63 días, sin cobrador
-    ahorros = [o.ahorro_estimado_clp for o in p.opciones]
+    ahorros = [o.ahorro_estimado_clp or 0 for o in p.opciones]
     assert ahorros == sorted(ahorros, reverse=True)
     assert all(o.normas for o in p.opciones if o.accion != "superir" or o.normas)
     assert [o.orden for o in p.opciones] == list(range(1, len(p.opciones) + 1))
@@ -79,6 +79,10 @@ def test_repactar_trae_cuota_que_cabe():
 def test_total_protegido_no_cuenta_lo_prescrito():
     deudas, contactos, hallazgos = _caso()
     p = armar_plan(deudas, contactos, hallazgos, 900_000, 520_000, HOY)
+    opcion = next(o for o in p.opciones if o.accion == "no_pagar_derivar")
+    assert opcion.ahorro_estimado_clp is None
+    assert opcion.monto_a_revisar_clp == 850_000
+    assert "$945.181" not in p.resumen
     assert p.total_posiblemente_prescrito_clp == 850_000          # Banco Austral
     assert p.total_protegido_clp == 78_090 + 17_091                # exceso Tienda Rubí + gastos evitados Valle Sur
 

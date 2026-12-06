@@ -6,6 +6,7 @@ GET  /detector: página móvil del detector (QR para el juez). Pensada para ser 
      /api/guardia/revisar no guarda el texto, lo corta a 3.000 caracteres y limita peticiones por IP.
 """
 from pathlib import Path
+from threading import Lock
 
 import anyio
 import httpx
@@ -21,6 +22,28 @@ from app.guardia.guardia import MAX_TEXTO, Revision, Veredicto, revisar_propuest
 from app.ocr.esquema import Deuda
 
 router = APIRouter(tags=["guardia"])
+
+# Agregados desde el arranque del proceso. Ningún dato de la petición se guarda.
+_candado_estadisticas = Lock()
+_revisiones = 0
+_chanta_o_ilegal = 0
+
+
+@router.get("/api/guardia/estadisticas")
+def estadisticas() -> dict[str, int]:
+    with _candado_estadisticas:
+        return {"revisiones": _revisiones, "chanta_o_ilegal": _chanta_o_ilegal}
+
+
+def revisar_y_contar(texto: str) -> Revision:
+    global _revisiones, _chanta_o_ilegal
+    revision = revisar_propuesta(texto)
+    marcada = revision.posible_chanta or any(a.regla.startswith("ILEGAL-") for a in revision.alertas)
+    with _candado_estadisticas:
+        _revisiones += 1
+        _chanta_o_ilegal += int(marcada)
+    return revision
+
 
 class SolicitudVerificacion(BaseModel):
     deuda: Deuda
@@ -40,7 +63,7 @@ class SolicitudRevision(BaseModel):
 # Topes por IP y global en app/limites.py (D73).
 @router.post("/api/guardia/revisar", response_model=Revision, dependencies=[Depends(limites.TEXTO)])
 def revisar(s: SolicitudRevision) -> Revision:
-    return revisar_propuesta(s.texto)
+    return revisar_y_contar(s.texto)
 
 
 MAX_FOTO = 6 * 1024 * 1024
@@ -64,7 +87,7 @@ async def revisar_imagen(foto: UploadFile = File(...)) -> Revision:
         raise HTTPException(502, "No pudimos leer la foto. Prueba pegando el texto.") from e
     if not texto:
         raise HTTPException(422, "No encontramos texto en la foto.")
-    r = revisar_propuesta(texto)
+    r = revisar_y_contar(texto)
     r.texto_leido = texto[:600]
     return r
 
@@ -93,7 +116,7 @@ def revisar_link(s: SolicitudLink) -> Revision:
         raise HTTPException(502, str(e)) from e
     if not texto:
         raise HTTPException(422, "No encontramos texto en esa página.")
-    r = revisar_propuesta(texto)
+    r = revisar_y_contar(texto)
     r.fuente = url
     r.texto_leido = texto[:600]
     return r
@@ -190,7 +213,7 @@ async def revisar_audio(request: Request) -> Revision:
         raise HTTPException(502, "No pudimos escuchar el audio. Prueba de nuevo en un rato o pega el texto.") from e
     if not texto:
         raise HTTPException(422, "No se entendió nada en el audio.")
-    r = revisar_propuesta(texto)
+    r = revisar_y_contar(texto)
     r.texto_leido = texto[:MAX_TEXTO]
     return r
 

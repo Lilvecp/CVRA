@@ -50,7 +50,8 @@ class Opcion(BaseModel):
     detalle: str
     deuda_id: str = ""
     acreedor: str = ""
-    ahorro_estimado_clp: int = 0
+    ahorro_estimado_clp: int | None = 0
+    monto_a_revisar_clp: int | None = None
     reglas: list[str] = []
     normas: list[Norma] = []
     # Solo superir: qué pasa si no hay acuerdo y qué protege la ley (docs/leyes-que-ayudan.md). Fuera de la clave
@@ -190,13 +191,14 @@ def _opciones_deuda(d: Deuda, propios: list[dict], hoy: date) -> list[Opcion]:
 
     if "R01" in reglas and "R01b" in reglas:
         # Reconoció la deuda después del vencimiento: la prescripción pudo interrumpirse. No se promete ahorro.
-        ops.append(Opcion(**base, accion="revisar_abogado",
+        ops.append(Opcion(**base, accion="revisar_abogado", ahorro_estimado_clp=None,
                           titulo=f"{d.acreedor}: pudo prescribir, pero un mensaje tuyo pudo interrumpir el plazo",
                           detalle=("El pagaré tiene más de un año vencido, pero reconociste la deuda después del vencimiento. "
                                    "No pagues ni negocies todavía: un abogado verificado revisa si el plazo volvió a correr."),
                           reglas=["R01", "R01b"], normas=[Norma(norma="Ley 18.092", art="98"), Norma(norma="Código Civil", art="2518")]))
     elif "R01" in reglas:
-        ops.append(Opcion(**base, accion="no_pagar_derivar", ahorro_estimado_clp=d.monto_capital_clp,
+        ops.append(Opcion(**base, accion="no_pagar_derivar", ahorro_estimado_clp=None,
+                          monto_a_revisar_clp=d.monto_capital_clp,
                           titulo=f"{d.acreedor}: posiblemente prescrita, no pagues ni la reconozcas",
                           detalle=("El pagaré venció hace más de un año y no hay demanda notificada. La prescripción se alega "
                                    "ante un tribunal: te derivamos a un abogado verificado con el borrador de demanda listo."),
@@ -255,7 +257,7 @@ def armar_plan(deudas: list[Deuda], contactos: list[Contacto], hallazgos: list[d
         opciones.append(sup)
 
     # Repactaciones primero entre las de igual ahorro: la que está más cerca de los 90 días es la urgente.
-    opciones.sort(key=lambda o: (-o.ahorro_estimado_clp, o.accion != "repactar"))
+    opciones.sort(key=lambda o: (-(o.ahorro_estimado_clp or 0), o.accion != "repactar"))
     for i, o in enumerate(opciones, start=1):
         o.orden = i
     for o in opciones:
@@ -267,18 +269,23 @@ def armar_plan(deudas: list[Deuda], contactos: list[Contacto], hallazgos: list[d
     if prescritas:
         no_hacer.insert(0, NO_RECONOCER.model_copy())
 
-    total = sum(o.ahorro_estimado_clp for o in opciones)
-    prescrito = sum(o.ahorro_estimado_clp for o in opciones if o.accion == "no_pagar_derivar")
-    resumen = (f"{len(opciones)} acciones. En juego: hasta {_clp(total)} entre deudas posiblemente prescritas, cobros "
-               f"sobre lo que permite la ley y gastos de cobranza que puedes evitar. Empieza por: {opciones[0].titulo}."
-               if opciones else
-               "No encontramos cobros fuera de la ley ni deudas por repactar. Sigue al día y revisa tu informe cada mes.")
+    total = sum(o.ahorro_estimado_clp or 0 for o in opciones)
+    prescrito = sum(o.monto_a_revisar_clp or 0 for o in opciones)
+    if opciones:
+        resumen = f"{len(opciones)} acciones."
+        if total:
+            resumen += f" Hasta {_clp(total)} en cobros de más y gastos que puedes evitar."
+        if prescrito:
+            resumen += f" Un abogado puede revisar {_clp(prescrito)} en deudas posiblemente prescritas."
+        resumen += f" Empieza por: {opciones[0].titulo}."
+    else:
+        resumen = "No encontramos cobros fuera de la ley ni deudas por repactar. Sigue al día y revisa tu informe cada mes."
     tarifa = (Tarifa(gratis=True, motivo="Calificas para renegociar en la Superir: mientras tengas deudas que no "
                                          "puedes pagar, Quita no te cobra.")
               if TARIFA_SOCIAL and any(o.accion == "superir" for o in opciones) else Tarifa())
     return Plan(semaforo=sem, tarifa=tarifa, opciones=opciones, no_hacer=no_hacer, resumen=resumen,
                 prevencion=prevencion(ingreso_mensual_clp, cuotas_mensuales_clp, sem),
-                total_protegido_clp=total - prescrito, total_posiblemente_prescrito_clp=prescrito,
+                total_protegido_clp=total, total_posiblemente_prescrito_clp=prescrito,
                 colectivas=colectivas_para_plan([d.acreedor for d in deudas]))
 
 
@@ -299,7 +306,7 @@ def hechos_plan(plan: Plan) -> dict:
     """Lo que calculó el motor: el revisor compara la explicación contra esto."""
     return plan.model_dump(include={
         "semaforo": True, "resumen": True, "total_protegido_clp": True, "total_posiblemente_prescrito_clp": True,
-        "opciones": {"__all__": {"titulo", "detalle", "acreedor", "ahorro_estimado_clp", "cuota_max_clp", "normas"}},
+        "opciones": {"__all__": {"titulo", "detalle", "acreedor", "ahorro_estimado_clp", "monto_a_revisar_clp", "cuota_max_clp", "normas"}},
         "no_hacer": {"__all__": {"titulo", "normas"}},
     })
 
@@ -329,7 +336,7 @@ def clave_cache(plan: Plan) -> str:
         "semaforo": True,
         # Sin deuda_id: el id depende de cuántos casos se crearon antes en el servidor, y la caché de la demo
         # dejaba de calzar después de un reinicio. El título ya nombra al acreedor.
-        "opciones": {"__all__": {"accion", "titulo", "detalle", "ahorro_estimado_clp", "cuota_max_clp"}},
+        "opciones": {"__all__": {"accion", "titulo", "detalle", "ahorro_estimado_clp", "monto_a_revisar_clp", "cuota_max_clp"}},
     })
     crudo = json.dumps([_VERSION_CACHE, contenido], ensure_ascii=False, sort_keys=True)
     return hashlib.sha256(crudo.encode()).hexdigest()[:24]

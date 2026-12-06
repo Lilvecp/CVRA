@@ -13,7 +13,7 @@ import { IconoCheck, IconoEscudo } from "@/components/iconos";
 import { Escalonado } from "@/components/movimiento";
 import { INCLUYE_SUSCRIPCION } from "@/components/suscripcion";
 import { clp } from "@/lib/api";
-import type { Plan } from "@/lib/quita";
+import { ahorroEstimado, type Plan } from "@/lib/quita";
 
 type Hallazgo = { acreedor: string; ahorro: number };
 
@@ -23,9 +23,9 @@ function cobroDeMasEnCache(casoId: string): Hallazgo | null {
     if (!crudo) return null;
     const plan = JSON.parse(crudo) as Plan;
     const mejor = (plan.opciones ?? [])
-      .filter((o) => o.accion === "reclamar_exceso" && o.ahorro_estimado_clp > 0)
-      .sort((a, b) => b.ahorro_estimado_clp - a.ahorro_estimado_clp)[0];
-    return mejor ? { acreedor: mejor.acreedor, ahorro: mejor.ahorro_estimado_clp } : null;
+      .filter((o) => o.accion === "reclamar_exceso" && ahorroEstimado(o) > 0)
+      .sort((a, b) => ahorroEstimado(b) - ahorroEstimado(a))[0];
+    return mejor ? { acreedor: mejor.acreedor, ahorro: ahorroEstimado(mejor) } : null;
   } catch {
     return null;
   }

@@ -65,3 +65,8 @@ Header opcional `X-Trace-Id` para seguir una operación en la línea de tiempo.
 | `DEFENSOR_MOCK` | sin definir | `1`: OCR, Croma, Mistral y voz de Andy en modo demo aunque haya claves. Sin claves ya corren en demo. Ver `.env.example` |
 
 Las reglas (plazos, topes, normas, textos) se editan en `app/reglas/reglas.yaml`; la UF en `config/uf.json`, los feriados en `config/feriados.json` y la TMC de R09 en `config/tmc.json` (vacía hasta cargar los datos de la CMF).
+
+## Cifras para la demo
+
+- `GET /api/guardia/estadisticas` entrega dos contadores anónimos. Cada revisión completada de texto, imagen, link o audio suma una vez. Una revisión suma una vez a `chanta_o_ilegal` si se marcó como chanta o produjo alguna alerta de cobranza ilegal. Ambos sobreviven a `make reiniciar-demo` y vuelven a cero cuando arranca un proceso nuevo.
+- `GET /api/metricas/tecnicas` entrega las cifras de la versión del backend. Cada identificador de la tabla del motor en la especificación cuenta una vez, incluido R01b. Las normas son los cuerpos legales distintos citados en esa tabla. Las pruebas parametrizadas cuentan por caso de pytest. `make test` regenera la ficha desde el informe de la suite completa.

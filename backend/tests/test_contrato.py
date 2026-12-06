@@ -406,6 +406,14 @@ def test_endpoint_rechaza_otro_tipo_y_archivo_grande():
     assert r.status_code == 413
 
 
+def test_endpoint_contrato_ilegible_no_devuelve_cifras_de_demo(modo_real):
+    from app.ocr import mistral_ocr
+    modo_real.setattr(mistral_ocr, "texto_de_imagen", lambda *args: "  ")
+    r = cliente.post("/api/ocr/contrato", files={"archivo": ("hoja.jpg", JPG, "image/jpeg")})
+    assert r.status_code == 422
+    assert set(r.json()) == {"detail"}
+
+
 def test_endpoint_mistral_caido_da_502(modo_real):
     import app.ocr.mistral_ocr as mo
 

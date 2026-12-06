@@ -11,7 +11,7 @@ import { FechasQueImportan } from "@/components/panel-caso";
 import { Norma, PantallaPersona, PersonaCargando } from "@/components/quita";
 import { Medidor, PanelSenal, SenalSemaforo } from "@/components/senal";
 import { Boton, TONO } from "@/components/ui";
-import { accionDe, proximoPaso, semaforoDe, totalProtegido } from "@/lib/quita";
+import { accionDe, ahorroEstimado, proximoPaso, semaforoDe, totalProtegido } from "@/lib/quita";
 import { clp } from "@/lib/api";
 
 export default function Semaforo() {
@@ -33,7 +33,7 @@ export default function Semaforo() {
   const detalle = desglose(plan);
   // Todos los cobros de más, no solo el primero: juntos suman lo que dice "La ley te protege" (C-6).
   const excesos = plan.opciones.filter((o) => o.accion === "reclamar_exceso");
-  const sumaExcesos = excesos.reduce((s, o) => s + o.ahorro_estimado_clp, 0);
+  const sumaExcesos = excesos.reduce((s, o) => s + ahorroEstimado(o), 0);
   const normasExceso = Array.from(new Map(excesos.flatMap((o) => o.normas).map((n) => [n.norma + n.art, n])).values());
   const paso = proximoPaso(plan);
   const acciones = plan.opciones.length;
@@ -106,7 +106,7 @@ export default function Semaforo() {
                   {excesos.map((o) => (
                     <li key={o.deuda_id} className="flex items-baseline justify-between gap-4 border-t border-ilegal/15 pt-1.5 first:border-0 first:pt-0">
                       <span className="min-w-0 truncate text-texto">{o.acreedor}</span>
-                      <span className="cifra font-semibold text-ilegal">{clp(o.ahorro_estimado_clp)}</span>
+                      <span className="cifra font-semibold text-ilegal">{clp(ahorroEstimado(o))}</span>
                     </li>
                   ))}
                 </ul>

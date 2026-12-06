@@ -69,6 +69,7 @@ El motor y el agente nunca dicen "prescrita": dicen **"posiblemente prescrita"**
 | R11 | Mora de 1 a 89 días en el informe CMF | alerta: repactar antes de 90 días | Política interna |
 | R12 | Propuesta o aviso que promete borrar DICOM, cobra por adelantado o pide dejar de pagar todo | alerta "posible abogado chanta" | Ley 19.628 art. 18; Ley 19.496 |
 | R08 | RUT o cuenta de destino distinto del acreedor o cobrador del informe CMF | bloquear pago (anti-estafa) | Política interna |
+| R13 | Notificación de demanda | Derivar al abogado y revisar el plazo desde el requerimiento de pago | Código de Procedimiento Civil arts. 459 a 462 |
 
 Límite semanal verificado ([Carey](https://www.carey.cl/ml/newsalert/405_nueva-ley-no21.320.pdf)). El horario concreto viene de la [cartilla oficial](https://pac.economia.gob.cl/wp-content/uploads/2025/09/Cartilla-Cobranza-VF.pdf): la ley solo dice "días u horas inhábiles". No citar el reglamento de cobranza: estuvo en consulta pública (sep 2025) y no está publicado.
 

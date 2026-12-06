@@ -43,6 +43,7 @@ def _subir(c, contenido, nombre="WhatsApp Audio de Juan Perez +56912345678.ogg",
 
 def test_nota_de_voz_da_rojo_con_varias_alertas_y_la_transcripcion(cliente):
     c, llamadas = cliente
+    base = c.get("/api/guardia/estadisticas").json()
     r = _subir(c, OGG)  # sin X-Api-Key: es pública como el resto del detector
     assert r.status_code == 200, r.text
     j = r.json()
@@ -51,6 +52,10 @@ def test_nota_de_voz_da_rojo_con_varias_alertas_y_la_transcripcion(cliente):
     assert {"R12-borrar-dicom", "ILEGAL-terceros", "ILEGAL-embargo-sin-juicio", "R08-cuenta-mula",
             "R08-patron-estafa"} <= reglas
     assert j["texto_leido"] == TRANSCRIPCION
+    # Cuenta una sola revisión incluso cuando coincide con varias alertas.
+    assert c.get("/api/guardia/estadisticas").json() == {
+        "revisiones": base["revisiones"] + 1, "chanta_o_ilegal": base["chanta_o_ilegal"] + 1,
+    }
     assert set(j) == set(gr.Revision.model_fields)  # misma estructura que /api/guardia/revisar
     # El nombre del archivo (puede traer nombre o teléfono) no sale hacia Voxtral: va uno por formato.
     assert llamadas == [(len(OGG), "nota.ogg")]

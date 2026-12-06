@@ -10,7 +10,8 @@ api:
 	cd backend && MODO_DEMO=1 DB_PATH=data/defensor.db CORS_ORIGINS=$${CORS_ORIGINS:-http://localhost:3000,http://localhost:3001,http://127.0.0.1:3001} .venv/bin/uvicorn app.main:app --reload --port 8000 $(if $(wildcard backend/.env),--env-file .env)
 
 test:
-	cd backend && .venv/bin/pytest -q
+	cd backend && .venv/bin/pytest -q --junitxml=.pytest_cache/resultados.xml
+	$(PY)/python backend/scripts/metricas_tecnicas.py
 
 demo:
 	cd backend && .venv/bin/python scripts/demo.py

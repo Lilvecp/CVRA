@@ -202,6 +202,17 @@ def test_plan_filial_no_trae_colectivas(json_real):
 
 # --- ruta -----------------------------------------------------------------------------------------------------
 
+def test_ruta_sin_invitacion_si_el_unico_pvc_fracaso(json_sintetico):
+    entrada = json_sintetico["acreedores"][0]
+    entrada["casos"] = [c for c in entrada["casos"] if c.get("estado") == "PVC fracasado"]
+    col.RUTA.write_text(json.dumps(json_sintetico), encoding="utf-8")
+    app = FastAPI()
+    app.include_router(router)
+    r = TestClient(app).get("/api/agente/colectivas", params={"acreedor": "Banco Estado"})
+    assert r.status_code == 200
+    assert r.json() == {"acreedor": "Banco Estado", "colectivas": [], "texto": ""}
+
+
 def test_ruta_colectivas(json_real):
     app = FastAPI()
     app.include_router(router)
