@@ -20,7 +20,7 @@ Vercel solo despliega commits de Valentin, así que Andy trabaja en `andy/...` y
 | A-23 | Hecho (Andy, `d9f9bff`): "Caja Ejemplo Sur" | Resto de A-11: en `backend/app/sinteticos.py`, "Caja Los Lagos" se parece a una caja real; cambiarlo por un nombre claramente ficticio (y su test, si lo hay) | `grep "Caja Los Lagos"` vacío y tests en verde |
 | A-24 | Hecho (Andy, `d9f9bff`) | `backend/cache/croma/` y `backend/config/fallos_vs_motor.json` aparecen como archivos sin seguimiento en cada clon: agregarlos a `.gitignore` | `git status` limpio después de `make test` y `make fallos` |
 | A-25 | Hecho (Andy, `d9f9bff`) | `docs/arquitectura.md`: agregar al diagrama Mermaid la fuente "CMF y Banco Central (API)" que ya está en `diseno/diagrama-arquitectura.svg` | Los dos diagramas dicen lo mismo |
-| A-26 | Si sobra tiempo | Video de respaldo con la URL nueva (el de `docs/entrega/quita-demo-url-publica.mp4` es de las 04:41, con quitainfra) | Video nuevo en `docs/entrega/` y el link actualizado en `demo-y-pitch.md` |
+| A-26 | Hecho (Andy, 10:11): `docs/entrega/quita-demo-url-publica.mp4` regrabado en cvra.vercel.app, 73 s subtitulados, flujo completo + detector | Video de respaldo con la URL nueva (el de `docs/entrega/quita-demo-url-publica.mp4` es de las 04:41, con quitainfra) | Video nuevo en `docs/entrega/` y el link actualizado en `demo-y-pitch.md` |
 
 ### Camilo y Renato · solo pitch, de aquí a las 13:00
 
