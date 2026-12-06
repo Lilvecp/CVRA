@@ -141,6 +141,7 @@ class Suscripcion(BaseModel):
     monto_clp: int
     email: str
     url_registro: str | None = Field(default=None, description="Donde la persona inscribe su tarjeta en Payku.")
+    confirmada_en_demo: bool = Field(default=False, description="Activada con el atajo de la demo (D81), no por Payku.")
 
 
 class SuscripcionIn(BaseModel):
@@ -198,6 +199,7 @@ class Pago(BaseModel):
     split: Split
     beneficiario_verificado: bool
     url_pago: str | None = None
+    confirmado_en_demo: bool = Field(default=False, description="Confirmado con el atajo de la demo (D81), no por Payku.")
 
 
 # --- Evento ------------------------------------------------------------------

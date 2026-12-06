@@ -357,8 +357,9 @@ async def crear_pago(request: Request, caso_id: str, datos: PagoIn, trace_id: Tr
 
 @app.post("/api/casos/{caso_id}/pagos/{pago_id}/simular-confirmacion", dependencies=[Depends(solo_demo)])
 def simular_confirmacion(caso_id: str, pago_id: str, trace_id: Trace, exito: bool = True) -> Pago:
-    """MOCK mientras no está el webhook de Payku: marca el pago como pagado o fallido."""
-    return casos.confirmar_pago(store, store.caso(caso_id), pago_id, trace_id, exito)
+    """Atajo de la demo (MODO_DEMO=1, D81): marca el pago como pagado o fallido, con el mock o con Payku real.
+    Queda como "confirmado en demo" en el pago y en la timeline."""
+    return casos.confirmar_pago(store, store.caso(caso_id), pago_id, trace_id, exito, demo=True)
 
 
 async def _verificar(app_: FastAPI, caso_id: str, pago_id: str, trace_id: str, origen: str | None = None) -> Pago:
@@ -436,8 +437,9 @@ async def verificar_suscripcion(request: Request, caso_id: str, trace_id: Trace)
 
 @app.post("/api/casos/{caso_id}/suscripcion/simular-confirmacion", dependencies=[Depends(solo_demo)])
 def simular_suscripcion(caso_id: str, trace_id: Trace) -> Suscripcion:
-    """MOCK (MODO_DEMO=1, D52): activa una suscripción simulada."""
-    return casos.confirmar_suscripcion(store, store.caso(caso_id), "active", trace_id)
+    """Atajo de la demo (MODO_DEMO=1, D52, D81): activa la suscripción, simulada o real en Payku, sin inscribir
+    tarjeta. Queda como "confirmado en demo" y la verificación con Payku ya no la devuelve a pendiente."""
+    return casos.confirmar_suscripcion(store, store.caso(caso_id), "active", trace_id, demo=True)
 
 
 @app.post("/api/payku/suscripcion")

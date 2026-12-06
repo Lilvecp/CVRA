@@ -123,3 +123,16 @@ def test_sin_plan_queda_simulada_y_se_confirma_en_demo(client, monkeypatch):
     assert client.post("/api/casos/cas_01/suscripcion/verificar").json()["estado"] == "pending"
     r = client.post("/api/casos/cas_01/suscripcion/simular-confirmacion")
     assert r.json()["estado"] == "active"
+
+
+def test_atajo_de_demo_con_payku_real_activa_y_la_verificacion_no_lo_deshace(client):
+    """D81: sin inscribir tarjeta, la suscripción real queda activa en la demo; Payku diría pendiente."""
+    _suscribir(client)
+    r = client.post("/api/casos/cas_01/suscripcion/simular-confirmacion").json()
+    assert r["estado"] == "active" and r["confirmada_en_demo"] is True
+    assert client.post("/api/casos/cas_01/suscripcion/verificar").json()["estado"] == "active"
+    m._ultima_consulta_webhook.clear()
+    client.post("/api/payku/suscripcion", json={"id": "su_falsa_1"})
+    assert client.get("/api/casos/cas_01").json()["suscripcion"]["estado"] == "active"
+    ev = [e for e in client.get("/api/casos/cas_01/timeline").json() if e["tipo"] == "suscripcion_confirmada"]
+    assert len(ev) == 1 and ev[0]["payload"]["confirmado_en_demo"] is True and ev[0]["payload"]["payku_real"] is True
