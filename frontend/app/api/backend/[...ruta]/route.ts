@@ -4,8 +4,45 @@ import type { NextRequest } from "next/server";
 const BACKEND_URL = (process.env.BACKEND_URL ?? "http://localhost:8000").replace(/\/$/, "");
 const API_KEY = process.env.BACKEND_API_KEY;
 
+// Solo las rutas que usa el front (C29). El proxy le pone la API key a lo que pase, así que una ruta
+// que no esté aquí no llega a la API: sin esta lista, cualquiera con la URL del front podía llamar
+// /api/demo/reiniciar y borrar la demo, o cualquier otra ruta con la key. `:id` es un segmento.
+const PERMITIDAS: Record<"GET" | "POST", string[]> = {
+  GET: ["casos/:id/completo", "casos/:id/documentos/:id", "estudio/casos"],
+  POST: [
+    "casos/desde-ocr",
+    "plan",
+    "guardia/revisar",
+    "casos/:id/ofertas/validar",
+    "casos/:id/propuesta-repactacion",
+    "casos/:id/acuerdos",
+    "casos/:id/pagos",
+    "casos/:id/pagos/:id/verificar",
+    "casos/:id/pagos/:id/simular-confirmacion",
+    "casos/:id/suscripcion",
+    "casos/:id/suscripcion/verificar",
+    "casos/:id/suscripcion/simular-confirmacion",
+    "demo/sinteticos",
+  ],
+};
+const SEGMENTO = /^[A-Za-z0-9_-]{1,64}$/;
+
+function permitida(metodo: string, ruta: string[]): boolean {
+  const plantillas = PERMITIDAS[metodo as "GET" | "POST"] ?? [];
+  return plantillas.some((p) => {
+    const partes = p.split("/");
+    return (
+      partes.length === ruta.length &&
+      partes.every((parte, i) => (parte === ":id" ? SEGMENTO.test(ruta[i]) : parte === ruta[i]))
+    );
+  });
+}
+
 async function reenviar(req: NextRequest, ctx: RouteContext<"/api/backend/[...ruta]">) {
   const { ruta } = await ctx.params;
+  if (!permitida(req.method, ruta)) {
+    return Response.json({ detail: "No existe" }, { status: 404 });
+  }
   const destino = `${BACKEND_URL}/api/${ruta.map(encodeURIComponent).join("/")}${req.nextUrl.search}`;
   const headers: Record<string, string> = { Accept: "application/json" };
   if (API_KEY) headers["X-Api-Key"] = API_KEY;

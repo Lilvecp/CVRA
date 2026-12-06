@@ -362,7 +362,7 @@ async def notificacion_payku(request: Request, caso: str, pago: str, trace_id: T
     verificación por GET (C08). No escribe nada si el pago no existe o ya cerró, limita la frecuencia
     por pago y no le devuelve el estado a quien llama."""
     # Solo se recuerdan pagos pendientes que existen: un `pago` inventado responde 404/400 sin dejar
-    # estado en memoria (la ruta es pública en internet, D70).
+    # estado en memoria (la ruta es pública en internet, D71).
     if await en_candado(request.app, lambda: casos.transaccion_pendiente(store, store.caso(caso), pago)) is None:
         return {"ok": True}
     ahora = time.monotonic()
@@ -423,13 +423,15 @@ async def notificacion_suscripcion(request: Request, trace_id: Trace) -> dict:
     sus_id = cuerpo.get("id") if isinstance(cuerpo, dict) else None
     if not isinstance(sus_id, str) or not sus_id.startswith("su"):
         return {"ok": True}
+    # Primero el caso: un id inventado no deja estado en memoria (la ruta es pública en internet, D71).
+    caso = await en_candado(request.app, lambda: casos.caso_de_suscripcion(store, sus_id))
+    if caso is None:
+        return {"ok": True}
     ahora = time.monotonic()
     if ahora - _ultima_consulta_webhook.get(sus_id, 0.0) < INTERVALO_WEBHOOK_S:
         return {"ok": True}
     _ultima_consulta_webhook[sus_id] = ahora
-    caso = await en_candado(request.app, lambda: casos.caso_de_suscripcion(store, sus_id))
-    if caso is not None:
-        await _verificar_suscripcion(request.app, caso.id, trace_id)
+    await _verificar_suscripcion(request.app, caso.id, trace_id)
     return {"ok": True}
 
 

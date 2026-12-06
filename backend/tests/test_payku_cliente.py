@@ -176,3 +176,12 @@ def test_webhook_con_pagos_inventados_no_acumula_estado(client):
     for i in range(50):
         assert client.post(f"/api/payku/notificacion?caso=cas_01&pago=inventado_{i}").status_code == 400
     assert m._ultima_consulta_webhook == {}
+
+
+def test_webhook_de_suscripcion_con_ids_inventados_no_acumula_estado(client):
+    import app.main as m
+
+    m._ultima_consulta_webhook.clear()
+    for i in range(50):
+        assert client.post("/api/payku/suscripcion", json={"id": f"su_inventado_{i}"}).json() == {"ok": True}
+    assert m._ultima_consulta_webhook == {}

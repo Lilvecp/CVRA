@@ -42,6 +42,7 @@ Las marcadas con ⚠ están pendientes de confirmar.
 | C26 | Sin informe elegido, el inicio sube "informes de ejemplo" (PDF mínimos): sin clave de Mistral el OCR devuelve el caso simulado de la demo. Con clave hay que subir los PDF reales | La demo no depende de tener el informe a mano |
 | C27 | El proxy `app/api/backend` reenvía el cuerpo tal cual con su `Content-Type` (antes forzaba JSON) | La subida multipart a `desde-ocr` no pasaba |
 | C28 | Marca Quita en el front: logo Respiro, botón principal azul `#3D5AFE`, aviso "Datos simulados" fijo en la barra, sin "Defensor" | docs/marca.md y wireframes |
+| C29 | *Agregada por Renato el 5 dic*: el proxy `app/api/backend` solo reenvía una **lista explícita** de rutas por método (`PERMITIDAS` en `route.ts`): las que usa el front, con `:id` = un segmento `[A-Za-z0-9_-]`. Todo lo demás responde 404 sin llegar a la API. **Si una pantalla nueva llama otra ruta, hay que sumarla a la lista** | El proxy le pone la `API_KEY` a lo que pase: antes, con el front desplegado, cualquiera podía llamar `/api/backend/demo/reiniciar` y borrar la demo en plena evaluación, o usar cualquier ruta (voz, timeline, crear casos) con la clave. Quedan fuera `demo/reiniciar`, `demo/caso`, `voz/*` y todo lo que el front no usa |
 | C11 | ⚠ El split es entre el acreedor y los honorarios del estudio, con comisión de Defensor en $0 | D33 y demo-y-pitch.md. Alinear con Valentin la animación de la pantalla 5 |
 
 ## Pendiente de mi parte
