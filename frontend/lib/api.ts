@@ -83,6 +83,8 @@ export interface BloqueoR08 {
   deuda_id?: string;
   acreedor?: string;
   rut_acreedor?: string;
+  /** "captura": lo pedía un mensaje o una captura del cobrador, no fue un intento de pago. */
+  fuente?: string;
 }
 
 export interface Suscripcion {

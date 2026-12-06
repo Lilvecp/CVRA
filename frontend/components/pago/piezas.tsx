@@ -66,7 +66,7 @@ export function DestinoPago({
               <IconoAlerta className="mt-px h-[18px] w-[18px] flex-none" />
               <span className="min-w-0 flex-1">
                 <span className="font-medium">Quita bloqueó un pago a una cuenta que no es {b.acreedor ? `de ${b.acreedor}` : "del acreedor"}.</span>{" "}
-                Solo se paga directo al acreedor de tu informe CMF.{" "}
+                Solo se paga al acreedor de tu informe CMF.{" "}
                 <span className="whitespace-nowrap">
                   A las <span className="num">{b.hora}</span>.
                 </span>

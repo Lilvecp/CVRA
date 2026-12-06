@@ -21,7 +21,7 @@ En el track Fintech y Dinero de Payku, la rúbrica pondera impacto (35%), creati
 | 2:35–2:45 | Pitch | 7 · Modelo | «El diagnóstico es gratis. La suscripción cuesta nueve mil novecientos noventa al mes, por Payku. Lo validamos con una jueza de cobranza laboral y con un abogado que defiende deudores». |
 | 2:45–2:55 | Pitch | 8 · Cierre | «Los cobradores ya tienen IA. Ahora los deudores también. Prueben el detector con el QR». Dejar esta lámina durante las preguntas. |
 
-**Si el flujo en vivo se cae o tarda:** no recargar frente al juez. Contar lo que falta con la lámina 5 y, si hace falta, mostrar el video de respaldo (`docs/entrega/quita-demo-respaldo.mp4`). No se prepara caso pagado de respaldo.
+**Si el flujo en vivo se cae o tarda:** no recargar frente al juez. Contar lo que falta con la lámina 5 y, si hace falta, mostrar el video de respaldo (`docs/entrega/quita-demo-respaldo.mp4`, 60 s con voz, o [`quita-demo-url-publica.mp4`](entrega/quita-demo-url-publica.mp4): 73 s subtitulados, grabados en cvra.vercel.app el 6 dic a las 10:11). No se prepara caso pagado de respaldo.
 
 **Historia de la lámina 2: Gabriela (elegida por el equipo el 6 dic, 03:30).** Las otras quedan de respaldo para las preguntas:
 - **Gabriela** (la del pitch, la que más calza con la demo): profesora diferencial de 32 años en Santiago. Con media jornada empezó a pagar lo básico con las tarjetas de Ripley y Falabella; debe más de un millón, está en DICOM y la cobranza la llama de lunes a viernes. Hay meses en que deja de pagar los gastos comunes para pagar la tarjeta. Fuente: [Interferencia, 2020](https://interferencia.cl/articulos/endeudados-historias-del-chile-actual). Solo nombre de pila. No decir que esas llamadas eran ilegales entonces: el límite semanal es de 2021.
