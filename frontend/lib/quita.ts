@@ -107,10 +107,12 @@ export interface Derivacion {
   derivado: boolean;
   /** La persona aceptó o pidió: el caso quedó derivado y aparece en /estudio. */
   registrado: boolean;
+  /** El WhatsApp que dejó la persona al derivarse (+569…), si dejó uno. */
+  telefono_contacto: string | null;
   motivos: { tipo: string; deuda_id: string | null; acreedor: string | null; texto: string; norma: string | null }[];
   resumen: string;
   opciones: {
-    red_quita: { id: string; nombre: string; region: string; servicio: string; precio_fijo_clp: number; cobro: string; incluye: string; simulado: boolean }[];
+    red_quita: { id: string; nombre: string; region: string; servicio: string; precio_fijo_clp: number; cobro: string; incluye: string; whatsapp: string | null; simulado: boolean }[];
     red_quita_nota: string;
     asistencia_judicial: { nombre: string; zona: string; url: string }[];
     asistencia_judicial_nota: string;

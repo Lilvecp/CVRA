@@ -113,6 +113,13 @@ export const IconoMensaje = ({ className }: P) => (
     <path d="M8 9h8M8 12h5" />
   </svg>
 );
+/** Globo de chat con auricular, al estilo de WhatsApp (trazo, como el resto de los íconos). */
+export const IconoWhatsApp = ({ className }: P) => (
+  <svg {...base(className)}>
+    <path d="M4.5 19.5l1.1-3.6A8 8 0 1 1 8.4 18.6L4.5 19.5Z" />
+    <path d="M9.2 8.6c.2-.4.6-.4.8 0l.6 1.3c.1.2 0 .5-.2.7l-.4.4c.5 1 1.3 1.8 2.3 2.3l.4-.4c.2-.2.5-.3.7-.2l1.3.6c.4.2.4.6 0 .8-.6.6-1.5.8-2.3.4a7.5 7.5 0 0 1-3.6-3.6c-.4-.8-.2-1.7.4-2.3Z" />
+  </svg>
+);
 export const IconoCopiar = ({ className }: P) => (
   <svg {...base(className)}>
     <rect x="8.5" y="8.5" width="11" height="11" rx="2" />

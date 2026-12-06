@@ -8,7 +8,9 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+from app.telefono import celular_chileno
 
 TipoDeuda = Literal["pagare", "tarjeta", "credito_consumo", "otro"]
 MedioContacto = Literal["llamada", "visita", "whatsapp", "sms", "email", "otro"]
@@ -145,10 +147,26 @@ class Suscripcion(BaseModel):
     email: str
     url_registro: str | None = Field(default=None, description="Donde la persona inscribe su tarjeta en Payku.")
     confirmada_en_demo: bool = Field(default=False, description="Activada con el atajo de la demo (D81), no por Payku.")
+    # Por dónde quiere las alertas (D96). Todavía no se envía nada: queda elegido para cuando se envíen.
+    canal_alertas: Literal["correo", "whatsapp"] = "correo"
+    whatsapp_alertas: str | None = None
 
 
 class SuscripcionIn(BaseModel):
     email: str = Field(max_length=50, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    canal_alertas: Literal["correo", "whatsapp"] = "correo"
+    whatsapp: str | None = Field(default=None, max_length=20, description="Celular chileno; obligatorio si canal_alertas es whatsapp.")
+
+    @field_validator("whatsapp")
+    @classmethod
+    def _celular(cls, v: str | None) -> str | None:
+        return celular_chileno(v)
+
+    @model_validator(mode="after")
+    def _whatsapp_si_lo_elige(self) -> "SuscripcionIn":
+        if self.canal_alertas == "whatsapp" and not self.whatsapp:
+            raise ValueError("Para recibir las alertas por WhatsApp, escribe tu celular.")
+        return self
 
 
 class Derivacion(BaseModel):
@@ -158,6 +176,9 @@ class Derivacion(BaseModel):
     motivos: list[str]  # prescripcion | demanda | no_cabe | persona
     pedido_por_persona: bool = False
     comentario: str | None = None
+    # WhatsApp que la persona dejó para que el estudio la contacte (opcional, con su consentimiento).
+    # Formato +569XXXXXXXX. Solo sale en la ficha del caso, nunca en la bandeja.
+    telefono_contacto: str | None = None
 
 
 class Caso(BaseModel):

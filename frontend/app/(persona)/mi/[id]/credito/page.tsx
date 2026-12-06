@@ -3,6 +3,7 @@
 // Simulador de crédito (C39, D85): POST /prevencion/simular-credito. Para quien está al día:
 // "¿me conviene este crédito?". Cuota, costo total, tasa anual implícita contra la tasa máxima
 // convencional del día (art. 6 Ley 18.010) y el semáforo antes y después con su ingreso y cuotas.
+// También en /credito, sin caso (puerta de prevención de /empezar): usa los números que escribió ahí.
 import { useParams } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { IconoAlerta, IconoCheck } from "@/components/iconos";
@@ -11,6 +12,7 @@ import { Antetitulo, Norma, PantallaPersona } from "@/components/quita";
 import { Aviso, Boton, Tarjeta, TONO } from "@/components/ui";
 import { api, clp, mensajeHumano } from "@/lib/api";
 import {
+  leerBorrador,
   leerRespuestas,
   type Respuestas,
   semaforoDe,
@@ -60,7 +62,7 @@ function Campo({
 }
 
 export default function CreditoPage() {
-  const { id } = useParams<{ id: string }>();
+  const { id } = useParams<{ id?: string }>();
   const [respuestas, setRespuestas] = useState<Respuestas | null>(null);
   const [monto, setMonto] = useState("1.000.000");
   const [cuotas, setCuotas] = useState("24");
@@ -74,8 +76,13 @@ export default function CreditoPage() {
   } | null>(null);
   const [ocupado, setOcupado] = useState(false);
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- las respuestas viven en sessionStorage
-  useEffect(() => setRespuestas(leerRespuestas(id)), [id]);
+  useEffect(() => {
+    // /credito (sin caso): los números que escribió en /empezar, si los escribió.
+    const b = id ? null : leerBorrador();
+    const sinCaso = b && b.ingreso_mensual_clp > 0 ? { ingreso_mensual_clp: b.ingreso_mensual_clp, cuotas_mensuales_clp: b.cuotas_mensuales_clp, lo_llaman: false } : null;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- las respuestas viven en sessionStorage
+    setRespuestas(id ? leerRespuestas(id) : sinCaso);
+  }, [id]);
 
   async function simular(e: React.FormEvent) {
     e.preventDefault();

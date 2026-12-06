@@ -29,7 +29,8 @@ import { CASO_EJEMPLO, leerSesionCliente } from "@/lib/sesion";
 const NOMBRE_EJEMPLO = "Camila";
 const PDF_EJEMPLO = () => new Blob(["%PDF-1.4\n% ejemplo Quita\n"], { type: "application/pdf" });
 
-type Paso = "numeros" | "cobradores" | "informe" | "analisis";
+// "chequeo": la puerta "Solo quiero saber cómo estoy" (prevención, sin informe); no es parte del flujo.
+type Paso = "numeros" | "cobradores" | "informe" | "analisis" | "chequeo";
 
 const esperar = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -102,7 +103,14 @@ const ROTULO: Record<Paso, string> = {
   cobradores: "Cobranza",
   informe: "Tu informe",
   analisis: "Diagnóstico",
+  chequeo: "Cómo estás",
 };
+
+/** Ficha de "Conoce tu Deuda" (CMF, gratis con ClaveÚnica) en ChileAtiende. */
+const URL_CONOCE_TU_DEUDA = "https://www.chileatiende.gob.cl/fichas/2614-informe-de-deudas";
+
+/** Cuota nueva más grande que deja la carga bajo el 30% (verde), o 0 si no queda espacio. */
+const margenVerde = (ingreso: number, cuotas: number) => Math.max(0, Math.floor(ingreso * 0.3 - cuotas - 1));
 
 export function Asistente() {
   const router = useRouter();
@@ -207,6 +215,23 @@ export function Asistente() {
     }
     guardar();
     ir("cobradores");
+  }
+
+  /* ---------- Puertas de prevención (sin informe) ---------- */
+
+  function soloVerComoEstoy() {
+    if (!ingreso) {
+      setErrorNumeros("Escribe cuánto ganas al mes para ver cómo estás.");
+      document.getElementById("empezar-ingreso")?.focus();
+      return;
+    }
+    guardar();
+    ir("chequeo");
+  }
+
+  function simularCredito() {
+    if (ingreso) guardar(); // el simulador usa estos números para el semáforo antes y después
+    router.push("/credito", { transitionTypes: ["nav-forward"] });
   }
 
   /* ---------- Paso 1: cobradores ---------- */
@@ -347,6 +372,7 @@ export function Asistente() {
 
   const atras = () => {
     if (paso === "analisis") return cambiarArchivo();
+    if (paso === "chequeo") return ir("numeros");
     const anterior = flujo[indice - 1];
     if (anterior) ir(anterior);
   };
@@ -361,7 +387,7 @@ export function Asistente() {
         <div className="flex h-10 items-center justify-between gap-4">
           {!listo ? (
             <Esqueleto className="h-8 w-24 rounded-full" />
-          ) : indice <= 0 && paso !== "analisis" ? (
+          ) : indice <= 0 && paso !== "analisis" && paso !== "chequeo" ? (
             <Link
               href="/"
               transitionTypes={["nav-back"]}
@@ -382,7 +408,7 @@ export function Asistente() {
           ) : (
             <span />
           )}
-          {listo && <Puntos total={totalPuntos} actual={Math.max(0, indice)} />}
+          {listo && paso !== "chequeo" && <Puntos total={totalPuntos} actual={Math.max(0, indice)} />}
         </div>
 
         {!listo ? (
@@ -463,7 +489,88 @@ export function Asistente() {
                       Usar un ejemplo
                     </button>
                   </div>
+                  {/* Puertas de prevención: para quien no tiene problemas con una deuda (todavía). */}
+                  <div className="grid gap-2.5 border-t border-linea pt-6">
+                    <p className="font-mono text-[10.5px] tracking-[0.12em] text-suave uppercase">¿No tienes problemas con una deuda?</p>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {[
+                        { titulo: "Solo quiero saber cómo estoy", texto: "Tu semáforo y qué hacer, sin subir nada", accion: soloVerComoEstoy },
+                        { titulo: "Voy a pedir un crédito o avance", texto: "Simúlalo antes de firmar", accion: simularCredito },
+                      ].map((d) => (
+                        <button
+                          key={d.titulo}
+                          type="button"
+                          onClick={d.accion}
+                          className="group flex items-center justify-between gap-3 rounded-xl bg-panel px-4 py-3.5 text-left shadow-panel transition-[background-color,transform] duration-150 hover:bg-hover active:scale-[0.99]"
+                        >
+                          <span className="grid gap-0.5">
+                            <span className="text-[15px] font-medium tracking-[-0.01em]">{d.titulo}</span>
+                            <span className="text-[13px] text-suave">{d.texto}</span>
+                          </span>
+                          <IconoChevron className="h-4 w-4 flex-none text-tenue transition-colors duration-150 group-hover:text-acento" />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </form>
+              )}
+
+              {paso === "chequeo" && calculo && (
+                <div className="grid gap-7">
+                  <div className="grid gap-3">
+                    <Antetitulo>{ROTULO.chequeo}</Antetitulo>
+                    <Titulo enfocar={navegado}>
+                      {calculo.nivel === "verde" ? "Vas bien" : calculo.nivel === "amarillo" ? "Ojo con tu carga" : "Estás al límite"}
+                    </Titulo>
+                    <p className="text-[15px] leading-relaxed text-suave">
+                      {calculo.pct.toLocaleString("es-CL", { maximumFractionDigits: 1 })}% de tu sueldo se va en cuotas. Lo calculamos con tus números, sin subir nada.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-5 rounded-xl bg-acentosuave px-5 py-4 ring-1 ring-acento/10 ring-inset">
+                    <SenalSemaforo nivel={calculo.nivel} orientacion="vertical" tamano="sm" />
+                    <p className="text-[15px] leading-relaxed">
+                      {calculo.nivel === "verde" && ingreso != null && cuotas != null && margenVerde(ingreso, cuotas) > 0
+                        ? `Puedes sumar una cuota de hasta ${margenVerde(ingreso, cuotas).toLocaleString("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 })} al mes y seguir en verde (bajo el 30%). Si te atrasas, desde los 20 días te pueden cobrar gastos de cobranza.`
+                        : "Con más de un 30% del sueldo en cuotas, conviene revisar tu informe: puede haber cobros de más o deudas que ya no se deben pagar."}
+                    </p>
+                  </div>
+                  <ul className="grid divide-y divide-linea overflow-hidden rounded-xl bg-panel shadow-panel">
+                    <li>
+                      <a href={URL_CONOCE_TU_DEUDA} target="_blank" rel="noreferrer" className="flex items-center justify-between gap-3 px-5 py-4 transition-colors duration-150 hover:bg-hover">
+                        <span className="grid gap-0.5">
+                          <span className="text-[15px] font-medium">Revisa gratis tu informe de deudas</span>
+                          <span className="text-[13px] text-suave">Conoce tu Deuda de la CMF, con tu ClaveÚnica (se abre en otra pestaña)</span>
+                        </span>
+                        <IconoChevron className="h-4 w-4 flex-none text-tenue" />
+                      </a>
+                    </li>
+                    <li>
+                      <button type="button" onClick={simularCredito} className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left transition-colors duration-150 hover:bg-hover">
+                        <span className="grid gap-0.5">
+                          <span className="text-[15px] font-medium">¿Te ofrecen un crédito? Simúlalo</span>
+                          <span className="text-[13px] text-suave">Cuánto pagas en total, la tasa máxima legal y tu semáforo después</span>
+                        </span>
+                        <IconoChevron className="h-4 w-4 flex-none text-tenue" />
+                      </button>
+                    </li>
+                    <li>
+                      <Link href="/revisar" className="flex items-center justify-between gap-3 px-5 py-4 transition-colors duration-150 hover:bg-hover">
+                        <span className="grid gap-0.5">
+                          <span className="text-[15px] font-medium">¿Te llegó un mensaje de cobranza raro?</span>
+                          <span className="text-[13px] text-suave">Te decimos si huele a estafa</span>
+                        </span>
+                        <IconoChevron className="h-4 w-4 flex-none text-tenue" />
+                      </Link>
+                    </li>
+                  </ul>
+                  <div className="grid gap-2">
+                    <Boton tamano="lg" className="group w-full sm:w-fit" onClick={() => ir("cobradores")}>
+                      Analizar mi informe de deudas
+                      <IconoFlechaDerecha className="h-[18px] w-[18px] transition-transform duration-200 group-hover:translate-x-0.5" />
+                    </Boton>
+                    <p className="text-[13px] text-suave">Si ya lo tienes, te decimos qué te cobran de más y qué hacer primero.</p>
+                  </div>
+                </div>
               )}
 
               {paso === "cobradores" && (
