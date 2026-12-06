@@ -44,7 +44,7 @@
 <ol class="peticiones">
   <li>Abstenerse de continuar las gestiones de cobranza extrajudicial de esta obligación.</li>
   <li>Eliminar la información de esta deuda de los registros de morosidad en que figure, si corresponde según el art. 18 de la Ley 19.628.</li>
-  <li>Dirigir cualquier comunicación sobre este asunto a {{ estudio.nombre }}, a {{ estudio.email }}.</li>
+  <li>Dirigir cualquier comunicación sobre este asunto a {{ estudio.nombre }}{% if estudio.email %}, a {{ estudio.email }}{% endif %}.</li>
 </ol>
 
 <p>Sin otro particular, saluda atentamente,</p>

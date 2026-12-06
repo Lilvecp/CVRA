@@ -32,6 +32,16 @@ NORMAS_DEL_PLAN = [
     ("Ley 18.092", "98"),
     ("Código Civil", "2518"),
 ]
+# Las que citan las plantillas de la demanda y la carta de prescripción (qué es la prescripción, que se
+# alega, plazos): artículos reales del Código Civil, que la auditoría (D79) exige respaldados.
+NORMAS_DE_LOS_DOCUMENTOS = [
+    ("Código Civil", "2492"),
+    ("Código Civil", "2493"),
+    ("Código Civil", "2514"),
+    ("Código Civil", "2515"),
+    # Alertas (D83): plazo para oponerse a una demanda ejecutiva.
+    ("Código de Procedimiento Civil", "459"),
+]
 
 
 def clave(norma: str, art: str) -> tuple[str, str]:
@@ -42,7 +52,7 @@ def clave(norma: str, art: str) -> tuple[str, str]:
 
 
 def _permitidas() -> dict[tuple[str, str], tuple[str, str]]:
-    pares = list(NORMAS_DEL_PLAN)
+    pares = list(NORMAS_DEL_PLAN) + NORMAS_DE_LOS_DOCUMENTOS
     for regla in cargar_reglas().values():
         a = regla.get("articulo") or {}
         if a.get("norma") and a.get("art"):

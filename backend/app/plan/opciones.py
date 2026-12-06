@@ -53,6 +53,7 @@ class Plan(BaseModel):
     explicacion: str = ""
     explicacion_modelo: str = ""  # "inkling" | "mistral" | "" (sin explicación: queda el resumen determinista)
     revisado_por: list[str] = []  # quién aprobó la explicación: "reglas" y, si respondió, "inkling"
+    prevencion: "Prevencion | None" = None  # D85: solo con semáforo verde
 
 
 NO_HACER = [
@@ -86,19 +87,59 @@ def semaforo(ingreso_clp: int | None, cuotas_clp: int | None) -> Semaforo:
     carga = round(cuotas_clp / ingreso_clp * 100, 1)
     if carga > 50:
         return Semaforo(nivel="rojo", carga_pct=carga,
-                        texto=f"Destinas {carga}% de tu ingreso a cuotas: más de la mitad. Es el grupo de mayor riesgo según la CMF.")
+                        texto=f"Destinas {_pct(carga)} de tu ingreso a cuotas: más de la mitad. Es el grupo de mayor riesgo según la CMF.")
     if carga >= 30:
         return Semaforo(nivel="amarillo", carga_pct=carga,
-                        texto=f"Destinas {carga}% de tu ingreso a cuotas. Todavía hay margen, pero conviene actuar antes de atrasarte.")
-    return Semaforo(nivel="verde", carga_pct=carga, texto=f"Destinas {carga}% de tu ingreso a cuotas: carga sana.")
+                        texto=f"Destinas {_pct(carga)} de tu ingreso a cuotas. Todavía hay margen, pero conviene actuar antes de atrasarte.")
+    return Semaforo(nivel="verde", carga_pct=carga, texto=f"Destinas {_pct(carga)} de tu ingreso a cuotas: carga sana.")
+
+
+def _pct(x: float) -> str:
+    """Porcentaje con coma decimal, formato chileno: 57,8%."""
+    return f"{x:g}".replace(".", ",") + "%"
+
+
+UMBRAL_AMARILLO = 0.30  # R10: verde < 30%
+
+
+class NormaRef(BaseModel):
+    norma: str
+    art: str
+
+
+class Prevencion(BaseModel):
+    margen_cuota_clp: int
+    texto: str
+    si_te_atrasas: str
+    fuente: str = "CMF, Informe de Endeudamiento (umbral del 30% y 50% de carga)"
+    normas: list[NormaRef] = [NormaRef(norma="Ley 19.496", art="37")]
+
+
+def prevencion(ingreso_clp: int | None, cuotas_clp: int | None, sem: Semaforo) -> Prevencion | None:
+    """Solo con semáforo verde: la mayor cuota nueva que mantiene la carga bajo el 30%."""
+    if sem.nivel != "verde" or not ingreso_clp or cuotas_clp is None:
+        return None
+    # La mayor carga total que el semáforo sigue mostrando verde (mismo redondeo que `semaforo`).
+    tope = int(ingreso_clp * UMBRAL_AMARILLO)
+    while tope > 0 and semaforo(ingreso_clp, tope).nivel != "verde":
+        tope -= 1
+    margen = max(0, tope - cuotas_clp)
+    return Prevencion(
+        margen_cuota_clp=margen,
+        texto=(f"Puedes sumar una cuota de hasta {_clp(margen)} al mes y seguir en verde (bajo el 30% de tu ingreso). "
+               "Antes de pedir un crédito, simúlalo: te decimos cuánto pagas en total y si la tasa es legal."),
+        si_te_atrasas=("Si no te alcanza, no dejes de pagar sin avisar: desde los 20 días de atraso pueden cobrarte "
+                       "gastos de cobranza (art. 37 de la Ley 19.496). Pide repactar antes; Quita te ayuda a proponerlo."))
+
 
 
 def cuota_que_cabe(ingreso_clp: int | None, cuotas_clp: int | None, capital_clp: int) -> int | None:
-    """Cuota máxima de la repactación: el espacio hasta el 50% de carga (R10). Si ya no hay espacio,
-    la cuota mínima razonable es el capital en 36 cuotas. Sin datos de ingreso: None (el agente usa 12 cuotas)."""
+    """Cuota máxima de la repactación: el espacio hasta el 50% de carga (R10). Si ya no hay espacio, la cuota
+    mínima es el capital en 12 cuotas: un plazo que un acreedor puede aceptar (antes eran 36 cuotas, y salían
+    propuestas como 36 de $5.275, D82). Sin datos de ingreso: None (el agente usa 12 cuotas)."""
     if not ingreso_clp or cuotas_clp is None:
         return None
-    minima = -(-capital_clp // 36)
+    minima = -(-capital_clp // 12)
     espacio = ingreso_clp // 2 - cuotas_clp
     return max(espacio, minima)
 
@@ -193,6 +234,7 @@ def armar_plan(deudas: list[Deuda], contactos: list[Contacto], hallazgos: list[d
                if opciones else
                "No encontramos cobros fuera de la ley ni deudas por repactar. Sigue al día y revisa tu informe cada mes.")
     return Plan(semaforo=sem, opciones=opciones, no_hacer=no_hacer, resumen=resumen,
+                prevencion=prevencion(ingreso_mensual_clp, cuotas_mensuales_clp, sem),
                 total_protegido_clp=total - prescrito, total_posiblemente_prescrito_clp=prescrito)
 
 
@@ -247,3 +289,6 @@ def explicar(plan: Plan) -> str:
     plan.explicacion_modelo = modelo
     plan.revisado_por = ["reglas", "inkling"] if rev["revisor"] == "inkling" else ["reglas"]
     return texto
+
+
+Plan.model_rebuild()

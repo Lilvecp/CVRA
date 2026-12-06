@@ -270,12 +270,21 @@ def crear_pago(s: Store, caso: Caso, datos: PagoIn, trace_id: str) -> Pago:
     return registrar_pago(s, caso, plan, tx, error, trace_id)
 
 
-def confirmar_pago(s: Store, caso: Caso, pago_id: str, trace_id: str, exito: bool = True) -> Pago:
+def confirmar_pago(s: Store, caso: Caso, pago_id: str, trace_id: str, exito: bool = True, demo: bool = False) -> Pago:
     if pago_id not in caso.pagos:
         raise Invalido(f"El pago {pago_id} no pertenece al caso {caso.id}.")
     pago = s.pagos[pago_id]
+    real = bool(pago.payku_tx and not pago.payku_tx.startswith("mock_"))
+    if demo and real and not payku.es_sandbox():
+        raise Invalido("El atajo de la demo solo funciona con el sandbox de Payku, no con Payku de producción.")
     pago.estado = "success" if exito else "failed"
-    s.evento(caso, "pago_confirmado", "sistema", trace_id, {"pago_id": pago.id, "estado": pago.estado})
+    datos = {"pago_id": pago.id, "estado": pago.estado}
+    if demo:
+        # Atajo de la demo (D81): sirve con el mock y con Payku real. Queda marcado en el pago y en la
+        # timeline; la plata no se movió en Payku.
+        pago.confirmado_en_demo = True
+        datos |= {"confirmado_en_demo": True, "payku_real": real}
+    s.evento(caso, "pago_confirmado", "sistema", trace_id, datos)
     if exito:
         caso.estado = "pagado"
     return pago
@@ -367,11 +376,22 @@ def registrar_suscripcion(
     return sus
 
 
-def confirmar_suscripcion(s: Store, caso: Caso, estado: str, trace_id: str) -> Suscripcion:
+def confirmar_suscripcion(s: Store, caso: Caso, estado: str, trace_id: str, demo: bool = False) -> Suscripcion:
     if caso.suscripcion is None:
         raise Invalido(f"El caso {caso.id} no tiene suscripción.")
     sus = caso.suscripcion
-    if sus.estado != estado:
+    if demo:
+        if sus.estado == "cancelled":
+            raise Invalido("La suscripción está cancelada: el atajo de la demo no la reactiva.")
+        if sus.payku_id and not sus.payku_id.startswith("mock_") and not payku.es_sandbox():
+            raise Invalido("El atajo de la demo solo funciona con el sandbox de Payku, no con Payku de producción.")
+    if demo and not sus.confirmada_en_demo:
+        sus.confirmada_en_demo = True
+        sus.estado = estado  # type: ignore[assignment]
+        s.evento(caso, "suscripcion_confirmada", "sistema", trace_id,
+                 {"payku_id": sus.payku_id, "estado": estado, "confirmado_en_demo": True,
+                  "payku_real": bool(sus.payku_id and not sus.payku_id.startswith("mock_"))})
+    elif sus.estado != estado:
         sus.estado = estado  # type: ignore[assignment]
         s.evento(caso, "suscripcion_confirmada", "sistema", trace_id, {"payku_id": sus.payku_id, "estado": estado})
     return sus
@@ -382,7 +402,8 @@ def suscripcion_pendiente(caso: Caso) -> str | None:
     sus = caso.suscripcion
     if sus is None:
         raise Invalido(f"El caso {caso.id} no tiene suscripción.")
-    if sus.estado == "cancelled" or not sus.payku_id or sus.payku_id.startswith("mock_"):
+    # Activada en la demo (D81): Payku diría "pendiente" (nadie inscribió tarjeta) y desharía la activación.
+    if sus.estado == "cancelled" or sus.confirmada_en_demo or not sus.payku_id or sus.payku_id.startswith("mock_"):
         return None
     return sus.payku_id
 
@@ -452,6 +473,8 @@ def bandeja(s: Store, dias_alerta: int = 90, fecha: date | None = None,
                 plazos_por_vencer=sorted(plazos, key=lambda x: x.dias_restantes),
                 plata_en_juego_clp=sum(d.monto_capital_clp + d.gastos_cobranza_cobrados_clp for d in deudas),
                 plata_defendida_clp=caso.plata_defendida_clp,
+                derivado=caso.derivacion is not None,
+                motivos_derivacion=caso.derivacion.motivos if caso.derivacion else [],
             )
         )
     return filas

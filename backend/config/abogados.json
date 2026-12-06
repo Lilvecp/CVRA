@@ -1,0 +1,36 @@
+{
+  "_nota": "SIMULADO (D84). Red de abogados verificados en validación: ningún nombre, precio ni estudio es real todavía. Se muestra como 'estamos validando con…'. Cada oferta pasa por la guardia R12 (sin cobro por adelantado ni promesas de borrar DICOM).",
+  "simulado": true,
+  "abogados": [
+    {
+      "id": "abg_sim_01",
+      "nombre": "Estudio en validación A",
+      "especialidad": ["prescripcion", "demanda"],
+      "region": "Región Metropolitana",
+      "servicio": "Demanda de prescripción de una deuda (borrador de Quita revisado y presentado por el abogado)",
+      "precio_fijo_clp": 180000,
+      "cobro": "Precio fijo publicado. Se paga recién al presentar la demanda.",
+      "incluye": "Revisión del caso, demanda de prescripción y seguimiento hasta la sentencia de primera instancia."
+    },
+    {
+      "id": "abg_sim_02",
+      "nombre": "Estudio en validación B",
+      "especialidad": ["demanda", "embargo"],
+      "region": "Región Metropolitana",
+      "servicio": "Defensa en un juicio ejecutivo de cobro (oposición de excepciones)",
+      "precio_fijo_clp": 250000,
+      "cobro": "Precio fijo publicado. Se paga en dos partes: al presentar la oposición y al terminar la etapa.",
+      "incluye": "Revisión de la demanda notificada, escrito de oposición y audiencias de esa etapa."
+    },
+    {
+      "id": "abg_sim_03",
+      "nombre": "Estudio en validación C",
+      "especialidad": ["prescripcion", "no_cabe", "persona"],
+      "region": "Todo Chile (en línea)",
+      "servicio": "Consulta de orientación sobre deudas (prescripción, repactación o renegociación en Superir)",
+      "precio_fijo_clp": 30000,
+      "cobro": "Precio fijo publicado. Se paga después de la consulta.",
+      "incluye": "Una consulta de 45 minutos por videollamada con el diagnóstico de Quita a la vista."
+    }
+  ]
+}

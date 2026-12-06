@@ -54,7 +54,7 @@
   <li>Que el proveedor cese las prácticas de cobranza descritas y se ajuste a la frecuencia y horarios permitidos por la ley.</li>
   {% if gastos %}<li>Que rebaje los gastos de cobranza al tope legal, eliminando el cobro en exceso de <span class="num">{{ gastos.exceso }}</span>.</li>{% endif %}
   <li>Que informe por escrito al consumidor el detalle actualizado de la deuda.</li>
-  <li>Que se dirijan las comunicaciones a {{ estudio.nombre }}, a {{ estudio.email }}.</li>
+  <li>Que se dirijan las comunicaciones a {{ estudio.nombre }}{% if estudio.email %}, a {{ estudio.email }}{% endif %}.</li>
 </ol>
 
 <h2>Documentos adjuntos</h2>

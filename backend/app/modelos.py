@@ -41,6 +41,8 @@ TipoEvento = Literal[
     "suscripcion_confirmada",
     "suscripcion_error",
     "audio_transcrito",
+    "alerta_emitida",
+    "caso_derivado",
 ]
 Actor = Literal["sistema", "agente_llm", "agente_voz", "usuario"]
 
@@ -141,10 +143,20 @@ class Suscripcion(BaseModel):
     monto_clp: int
     email: str
     url_registro: str | None = Field(default=None, description="Donde la persona inscribe su tarjeta en Payku.")
+    confirmada_en_demo: bool = Field(default=False, description="Activada con el atajo de la demo (D81), no por Payku.")
 
 
 class SuscripcionIn(BaseModel):
     email: str = Field(max_length=50, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+class Derivacion(BaseModel):
+    """El caso se derivó a un abogado (D84): cuándo y por qué."""
+
+    fecha: datetime
+    motivos: list[str]  # prescripcion | demanda | no_cabe | persona
+    pedido_por_persona: bool = False
+    comentario: str | None = None
 
 
 class Caso(BaseModel):
@@ -160,6 +172,7 @@ class Caso(BaseModel):
     plata_defendida_clp: int = 0
     simulado: bool = Field(default=False, description="Caso sintético de la bandeja; se declara en el demo.")
     suscripcion: Suscripcion | None = None
+    derivacion: Derivacion | None = None
 
 
 # --- Acuerdo y pago ----------------------------------------------------------
@@ -198,6 +211,7 @@ class Pago(BaseModel):
     split: Split
     beneficiario_verificado: bool
     url_pago: str | None = None
+    confirmado_en_demo: bool = Field(default=False, description="Confirmado con el atajo de la demo (D81), no por Payku.")
 
 
 # --- Evento ------------------------------------------------------------------
@@ -273,3 +287,5 @@ class ResumenCaso(BaseModel):
     plazos_por_vencer: list[PlazoPorVencer]
     plata_en_juego_clp: int
     plata_defendida_clp: int
+    derivado: bool = False  # D84: derivado a un abogado
+    motivos_derivacion: list[str] = []

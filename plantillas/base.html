@@ -15,7 +15,7 @@
   </div>
   <div class="estudio">
     <b>{{ estudio.nombre }}</b><br>
-    {{ estudio.abogado }} · {{ estudio.email }}<br>
+    {{ estudio.abogado }}{% if estudio.email %} · {{ estudio.email }}{% endif %}<br>
     {{ estudio.direccion }}
   </div>
 </div>

@@ -60,7 +60,7 @@ def test_endpoint_plan_demo():
 
 def test_repactar_trae_cuota_que_cabe():
     from app.plan.opciones import cuota_que_cabe
-    assert cuota_que_cabe(900_000, 520_000, 189_900) == 5_275          # sin espacio: capital / 36
+    assert cuota_que_cabe(900_000, 520_000, 189_900) == 15_825         # sin espacio: capital / 12 (D82)
     assert cuota_que_cabe(900_000, 400_000, 189_900) == 50_000         # espacio hasta el 50%
     assert cuota_que_cabe(None, None, 189_900) is None
     deudas, contactos, hallazgos = _caso()
