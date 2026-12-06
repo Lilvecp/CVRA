@@ -99,6 +99,20 @@ LINK = Limite("revisar-link", por_ip=10, global_por_hora=300)
 
 TODOS = (OCR, IMAGEN, TEXTO, PLAN, VOZ, AUDIO, POR_QUE, LINK)
 
+# "Escuchar mi plan" (A-6): cada texto nuevo gasta caracteres de ElevenLabs; los repetidos salen de la caché.
+ESCUCHAR = Limite("plan/escuchar", por_ip=10, global_por_hora=120)
+TODOS = TODOS + (ESCUCHAR,)
+
+# Nota de voz en el detector público (A-5): cada audio gasta Voxtral. Tope propio, aparte del de AUDIO.
+AUDIO_DETECTOR = Limite("revisar-audio", por_ip=6, global_por_hora=60)
+TODOS = TODOS + (AUDIO_DETECTOR,)
+
+# Voz del QR del juez (A-2, /voz, D87): cada sesión crea una copia del caso de demo y gasta minutos de ElevenLabs.
+VOZ_JUEZ = Limite("voz/demo", por_ip=3, global_por_hora=30)
+# Lo que hizo el motor en esa llamada: /voz lo consulta cada 2 s y solo lee memoria.
+VOZ_JUEZ_EVENTOS = Limite("voz/demo/eventos", por_ip=120, global_por_hora=20_000)
+TODOS = TODOS + (VOZ_JUEZ, VOZ_JUEZ_EVENTOS)
+
 # Subidas a desde-ocr.
 MAX_ARCHIVO = 10 * 1024 * 1024
 MAX_CAPTURAS = 8

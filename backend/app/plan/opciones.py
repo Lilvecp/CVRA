@@ -19,6 +19,8 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
+from app.agente.colectivas import Colectiva
+from app.agente.colectivas import para_plan as colectivas_para_plan
 from app.agente.reglas_adapter import UF_CLP, _clp, es_repactacion, tope_gastos
 from app.ocr.esquema import Contacto, Deuda
 
@@ -65,6 +67,9 @@ class Plan(BaseModel):
     explicacion_modelo: str = ""  # "inkling" | "mistral" | "" (sin explicación: queda el resumen determinista)
     revisado_por: list[str] = []  # quién aprobó la explicación: "reglas" y, si respondió, "inkling"
     prevencion: "Prevencion | None" = None  # D85: solo con semáforo verde
+    # A-7: juicios colectivos y PVC del SERNAC contra tus acreedores (config/colectivas_sernac.json, sin red).
+    # Vacía si ningún acreedor del informe tiene uno (los ficticios de la demo nunca). Sin montos.
+    colectivas: list[Colectiva] = []
 
 
 NO_HACER = [
@@ -246,7 +251,8 @@ def armar_plan(deudas: list[Deuda], contactos: list[Contacto], hallazgos: list[d
                "No encontramos cobros fuera de la ley ni deudas por repactar. Sigue al día y revisa tu informe cada mes.")
     return Plan(semaforo=sem, opciones=opciones, no_hacer=no_hacer, resumen=resumen,
                 prevencion=prevencion(ingreso_mensual_clp, cuotas_mensuales_clp, sem),
-                total_protegido_clp=total - prescrito, total_posiblemente_prescrito_clp=prescrito)
+                total_protegido_clp=total - prescrito, total_posiblemente_prescrito_clp=prescrito,
+                colectivas=colectivas_para_plan([d.acreedor for d in deudas]))
 
 
 SISTEMA_EXPLICAR = (

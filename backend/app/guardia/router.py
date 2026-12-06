@@ -1,16 +1,20 @@
 """POST /api/guardia/verificar: corre R08 y R12 antes de crear el pago Payku.
 POST /api/guardia/revisar: revisa un aviso o mensaje (R12, R08, cobranza ilegal), sin pago.
 POST /api/guardia/revisar-link: lee una página con Firecrawl (anti-SSRF) y la revisa igual.
+POST /api/guardia/revisar-audio: nota de voz del cobrador → Voxtral (app/audio.py) → la revisa igual (A-5).
 GET  /detector: página móvil del detector (QR para el juez). Pensada para ser pública:
      /api/guardia/revisar no guarda el texto, lo corta a 3.000 caracteres y limita peticiones por IP.
 """
 from pathlib import Path
 
 import anyio
+import httpx
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
+from starlette.datastructures import UploadFile as ArchivoSubido
+from starlette.formparsers import MultiPartException, MultiPartParser
 
 from app import limites
 from app.guardia.guardia import MAX_TEXTO, Revision, Veredicto, revisar_propuesta, verificar_pago
@@ -95,6 +99,102 @@ def revisar_link(s: SolicitudLink) -> Revision:
     return r
 
 
+# Nota de voz del cobrador (A-5): los cobradores mandan audios por WhatsApp. Ni el audio ni el texto se guardan.
+MAX_NOTA_VOZ = 10 * 1024 * 1024
+_HOLGURA_MULTIPART = 64 * 1024  # cabeceras y bordes del multipart, sobre el audio
+ERROR_PESO_AUDIO = "La nota de voz pesa más de 10 MB."
+
+
+class _SubidaDemasiadoGrande(Exception):
+    pass
+
+
+class _FormEnMemoria(MultiPartParser):
+    """El parser de Starlette pasa a un archivo temporal en disco todo archivo de más de 1 MB. Aquí el cuerpo
+    ya viene acotado (`_cuerpo_acotado`), así que el audio queda siempre en memoria y nunca toca el disco."""
+    spool_max_size = MAX_NOTA_VOZ + _HOLGURA_MULTIPART
+
+
+async def _cuerpo_acotado(request: Request):
+    leido = 0
+    async for trozo in request.stream():
+        leido += len(trozo)
+        if leido > MAX_NOTA_VOZ + _HOLGURA_MULTIPART:
+            raise _SubidaDemasiadoGrande
+        yield trozo
+
+
+async def _audio_en_memoria(request: Request) -> bytes:
+    """Lee el campo `audio` del multipart sin escribir nada a disco. 413 sobre 10 MB."""
+    largo = request.headers.get("content-length", "")
+    if largo.isdigit() and int(largo) > MAX_NOTA_VOZ + _HOLGURA_MULTIPART:
+        raise HTTPException(413, ERROR_PESO_AUDIO)
+    if not request.headers.get("content-type", "").lower().startswith("multipart/form-data"):
+        raise HTTPException(422, "Sube la nota de voz como archivo (campo «audio»).")
+    try:
+        form = await _FormEnMemoria(request.headers, _cuerpo_acotado(request), max_files=1, max_fields=4).parse()
+    except _SubidaDemasiadoGrande:
+        raise HTTPException(413, ERROR_PESO_AUDIO) from None
+    except MultiPartException as e:
+        raise HTTPException(400, "No pudimos leer la subida. Prueba de nuevo con la nota de voz.") from e
+    try:
+        archivo = form.get("audio")
+        if not isinstance(archivo, ArchivoSubido):
+            raise HTTPException(422, "Falta la nota de voz (campo «audio»).")
+        return await archivo.read()
+    finally:
+        await form.close()
+
+
+def _nombre_por_contenido(contenido: bytes) -> str:
+    """Nombre para Voxtral según el formato real del audio. El nombre del archivo no sale del servidor:
+    el de WhatsApp puede traer el nombre o el teléfono de la persona."""
+    c = contenido
+    if c.startswith(b"OggS"):
+        return "nota.ogg"  # nota de voz de WhatsApp (Opus en Ogg)
+    if c.startswith(b"fLaC"):
+        return "nota.flac"
+    if c.startswith(b"\x1a\x45\xdf\xa3"):
+        return "nota.webm"
+    if c[:4] == b"RIFF":
+        return "nota.wav"
+    if c[4:8] == b"ftyp":
+        return "nota.m4a"
+    return "nota.mp3"
+
+
+_OPENAPI_AUDIO = {"requestBody": {"required": True, "content": {"multipart/form-data": {"schema": {
+    "type": "object", "required": ["audio"], "properties": {"audio": {"type": "string", "format": "binary"}}}}}}}
+
+
+# Tope por IP y global propio en app/limites.py (AUDIO_DETECTOR): cada audio gasta Voxtral.
+@router.post("/api/guardia/revisar-audio", response_model=Revision, openapi_extra=_OPENAPI_AUDIO,
+             dependencies=[Depends(limites.AUDIO_DETECTOR)])
+async def revisar_audio(request: Request) -> Revision:
+    """Nota de voz de un cobrador (multipart `audio`): Voxtral la transcribe con la misma función que el audio
+    del caso (app/audio.py) y el texto pasa por las mismas reglas. `texto_leido` es la transcripción.
+    Ni el audio ni el texto se guardan: el audio se lee en memoria y no se escribe a disco."""
+    from app import audio
+    from app.config import modo_demo
+    if modo_demo("MISTRAL_API_KEY"):
+        raise HTTPException(503, "La lectura de audios necesita la clave de Mistral. Pega el texto.")
+    contenido = await _audio_en_memoria(request)
+    if len(contenido) > MAX_NOTA_VOZ:
+        raise HTTPException(413, ERROR_PESO_AUDIO)
+    if not audio.es_audio(contenido):
+        raise HTTPException(415, "Eso no parece un audio. Sube la nota de voz: OGG u Opus de WhatsApp, MP3, M4A, "
+                                 "WAV, WebM o FLAC.")
+    try:
+        texto, _ = await anyio.to_thread.run_sync(audio.transcribir, contenido, _nombre_por_contenido(contenido))
+    except (httpx.HTTPError, ValueError) as e:
+        raise HTTPException(502, "No pudimos escuchar el audio. Prueba de nuevo en un rato o pega el texto.") from e
+    if not texto:
+        raise HTTPException(422, "No se entendió nada en el audio.")
+    r = revisar_propuesta(texto)
+    r.texto_leido = texto[:MAX_TEXTO]
+    return r
+
+
 @router.get("/detector", include_in_schema=False)
 def detector():
     return FileResponse(Path(__file__).parent / "detector.html")
@@ -104,3 +204,10 @@ def detector():
 def ejemplo_aviso():
     """Aviso falso marcado como ejemplo, para probar «Pegar link» en la demo (Firecrawl lo lee desde la URL pública)."""
     return FileResponse(Path(__file__).parent / "ejemplo_aviso.html")
+
+
+@router.get("/detector/ejemplo-nota-voz", include_in_schema=False)
+def ejemplo_nota_voz():
+    """Nota de voz FICTICIA de un cobrador (voz sintética de ElevenLabs, ~19 s) para probar «Subir nota de voz»:
+    embargo hoy, llamar al empleador, transferir a una persona y "limpiar DICOM"."""
+    return FileResponse(Path(__file__).parent / "ejemplo_nota_voz.mp3", media_type="audio/mpeg")

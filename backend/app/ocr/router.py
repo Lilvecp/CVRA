@@ -81,6 +81,31 @@ async def ocr_simulacion_credito(archivo: UploadFile = File(...), ingreso_mensua
         raise HTTPException(502, "No pudimos leer la simulación. Prueba con otra foto o súbela en PDF.") from e
 
 
+# Revisar el contrato antes de firmar (A-9): hoja resumen de un crédito de consumo. R09 lo evalúa el motor.
+from app.ocr import contrato  # noqa: E402
+
+
+@router.post("/contrato", dependencies=_TOPE_OCR)
+async def ocr_contrato(archivo: UploadFile = File(...), ingreso_mensual_clp: int | None = Form(None),
+                       cuotas_mensuales_clp: int | None = Form(None)):
+    """Foto (JPG, PNG, WEBP) o PDF de la hoja resumen, máx 6 MB -> {hoja, tasa_vs_tmc, hallazgos (R09 del motor),
+    para_revisar (seguros y comisiones), para_simulador, simulador, explicacion, ...}. Mistral lee, Inkling (o
+    Mistral) ordena; la comparación con la TMC, la coherencia y las cuentas son deterministas."""
+    datos = await archivo.read(contrato.MAX_BYTES + 1)
+    if len(datos) > contrato.MAX_BYTES:
+        raise HTTPException(413, "El archivo supera 6 MB.")
+    nombre = archivo.filename or "hoja_resumen"
+    try:
+        return await anyio.to_thread.run_sync(
+            lambda: contrato.analizar(datos, nombre, ingreso_mensual_clp, cuotas_mensuales_clp))
+    except contrato.ArchivoIlegible as e:
+        raise HTTPException(422, str(e)) from e
+    except contrato.ArchivoInvalido as e:
+        raise HTTPException(415, str(e)) from e
+    except Exception as e:  # noqa: BLE001 — Mistral o Inkling caídos, o respuesta ilegible
+        raise HTTPException(502, "No pudimos leer la hoja resumen. Prueba con otra foto o súbela en PDF.") from e
+
+
 @router.post("", response_model=ResultadoOCR)
 async def ocr(informe: UploadFile | None = File(None), capturas: list[UploadFile] = File(default=[]),
               dicom: UploadFile | None = File(None)):

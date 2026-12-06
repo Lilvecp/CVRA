@@ -1,0 +1,28 @@
+{
+  "nota": "Hoja resumen FICTICIA de un crédito de consumo de 'Banco Ejemplo' (banco inventado), la misma de hoja_resumen_ejemplo.png (scripts/hoja_resumen_ejemplo.py). Sin datos de nadie. Cuentas: monto bruto = líquido + seguros + comisión + gastos (2.500.000 + 37.500 + 62.500 + 15.000 + 1.500 + 20.968 = 2.637.468); cuota con 3,05% mensual sobre el bruto en 24 cuotas = 156.576; costo total = 24 × 156.576 = 3.757.824. La tasa anual (36,60%) supera a propósito la TMC del tramo 2.b del certificado CMF N° 11/2026 (34,12%) para que R09 salte en la demo.",
+  "hoja": {
+    "institucion": "Banco Ejemplo",
+    "producto": "Crédito de Consumo",
+    "fecha": "2026-12-06",
+    "monto_liquido_clp": 2500000,
+    "monto_bruto_clp": 2637468,
+    "plazo_meses": 24,
+    "cuotas": 24,
+    "valor_cuota_clp": 156576,
+    "tasa_interes_mensual_pct": 3.05,
+    "tasa_interes_anual_pct": 36.6,
+    "cae_pct": 42.65,
+    "costo_total_clp": 3757824,
+    "seguros": [
+      {"nombre": "Seguro de desgravamen", "costo_clp": 37500, "mensual": false},
+      {"nombre": "Seguro de cesantía", "costo_clp": 62500, "mensual": false}
+    ],
+    "comisiones": [
+      {"nombre": "Comisión de apertura", "monto_clp": 15000, "mensual": false}
+    ],
+    "impuesto_timbres_clp": 20968,
+    "gastos_notariales_clp": 1500,
+    "otros_gastos": [],
+    "fuente": {"archivo": "hoja_resumen_ejemplo.png", "pagina": 1, "confianza": 1.0}
+  }
+}

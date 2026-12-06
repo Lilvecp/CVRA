@@ -12,6 +12,7 @@ El [guion de mesa vigente](../../demo-y-pitch.md) y el [avance de Valentin](../.
 | 4 | [Guion de mesa](../../demo-y-pitch.md) | Versión de 90 s con el track Payku | Listo para ensayar |
 | 5 | [Video de respaldo](../../entrega/quita-demo-respaldo.mp4) | Demo de 60 s con capturas locales, voz sintética y subtítulos | Exportado y verificado |
 | 6 | [Sondeo](https://forms.gle/N61zix5voakkyT15A), [QR](../../entrega/qr-sondeo.png) y `cifra-propia.py` | Obtener las cifras de las preguntas 2, 4, 6 y 7 con su denominador | Formulario publicado. Falta recoger respuestas. |
+| 7 | [QR de la voz PNG](qr-voz.png) y [SVG](qr-voz.svg) | QR de la mesa a `quita-api-7ier.onrender.com/voz`: el juez habla con Quita desde su celular haciendo de cobrador (D87) | Verificado (PNG y SVG se leen). Funciona cuando la página esté en `main` y Render la despliegue |
 
 ## Pendiente
 

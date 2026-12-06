@@ -11,6 +11,7 @@ import { Escalonado } from "@/components/movimiento";
 import { Norma, PantallaPersona, PersonaCargando } from "@/components/quita";
 import { PanelSenal } from "@/components/senal";
 import { PRECIO_SUSCRIPCION } from "@/components/suscripcion";
+import { EscucharPlan } from "@/components/plan/escuchar";
 import { Boton, Tarjeta } from "@/components/ui";
 import { clp } from "@/lib/api";
 import { useCaso } from "@/lib/caso";
@@ -40,6 +41,7 @@ export default function PlanPage() {
             En simple
           </h2>
           <p className="max-w-[62ch] text-base leading-relaxed">{pctConComa(plan.explicacion)}</p>
+          <EscucharPlan key={plan.explicacion} casoId={id} />
         </section>
       )}
 

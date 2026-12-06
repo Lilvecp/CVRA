@@ -109,3 +109,14 @@ def canal_del_acreedor(acreedor: str = Query(..., min_length=1, max_length=200))
     """
     return {"acreedor": acreedor, "canal": canal_acreedor.canal_oficial(acreedor),
             "texto": canal_acreedor.instruccion_envio(acreedor)}
+
+
+from app.agente import colectivas as colectivas_sernac  # noqa: E402
+
+
+@router.get("/api/agente/colectivas")
+def colectivas_del_acreedor(acreedor: str = Query(..., min_length=1, max_length=200)):
+    """Juicios colectivos y PVC del SERNAC contra el acreedor (config/colectivas_sernac.json, sin red), con la URL de
+    cada ficha en sernac.cl. Ficticio, desconocido o filial de la marca: lista vacía y sin texto."""
+    casos = colectivas_sernac.colectivas(acreedor)
+    return {"acreedor": acreedor, "colectivas": casos, "texto": colectivas_sernac.TEXTO if casos else ""}
