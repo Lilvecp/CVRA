@@ -473,6 +473,8 @@ def bandeja(s: Store, dias_alerta: int = 90, fecha: date | None = None,
                 plazos_por_vencer=sorted(plazos, key=lambda x: x.dias_restantes),
                 plata_en_juego_clp=sum(d.monto_capital_clp + d.gastos_cobranza_cobrados_clp for d in deudas),
                 plata_defendida_clp=caso.plata_defendida_clp,
+                derivado=caso.derivacion is not None,
+                motivos_derivacion=caso.derivacion.motivos if caso.derivacion else [],
             )
         )
     return filas

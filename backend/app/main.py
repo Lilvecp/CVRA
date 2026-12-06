@@ -148,6 +148,7 @@ RUTAS_CON_RED = {
     "/api/casos/{caso_id}/audio-cobrador",
     "/api/plan/por-que",
     "/api/casos/{caso_id}/alertas",
+    "/api/casos/{caso_id}/derivar",
 }
 # Los GET de RUTAS_CON_RED que tampoco toman el candado global (solo leen, o no tocan el store).
 GETS_CON_RED = {"/api/voz/sesion-web", "/api/plan/por-que", "/api/casos/{caso_id}/alertas"}
@@ -473,7 +474,14 @@ async def notificacion_suscripcion(request: Request, trace_id: Trace) -> dict:
 def bandeja_estudio(dias_alerta: int = 90) -> list[ResumenCaso]:
     """Todos los casos con prescritas, plazos por vencer, interrupciones (R01b) y plata en juego.
     Sin los casos de personas creados desde internet: la ruta está abierta por el front (D73)."""
-    return casos.bandeja(store, dias_alerta=dias_alerta, excluir=set(puente._CASOS_PUBLICOS))
+    # Un caso de internet aparece solo si la persona pidió o aceptó la derivación (D84), y sin su nombre.
+    publicos = set(puente._CASOS_PUBLICOS)
+    derivados = {cid for cid in publicos if cid in store.casos and store.casos[cid].derivacion}
+    filas = casos.bandeja(store, dias_alerta=dias_alerta, excluir=publicos - derivados)
+    for f in filas:
+        if f.caso_id in derivados:
+            f.nombre = "Persona derivada desde la web"
+    return filas
 
 
 # --- Línea de tiempo ---------------------------------------------------------
@@ -520,6 +528,7 @@ from app import puente  # noqa: E402
 from app.audio import router as audio_router  # noqa: E402
 from app.plan.por_que import router as por_que_router  # noqa: E402
 from app.alertas import router as alertas_router  # noqa: E402
+from app.derivar import router as derivar_router  # noqa: E402
 from app.guardia.router import router as guardia_router  # noqa: E402
 from app.ocr.router import router as ocr_router  # noqa: E402
 from app.plan.router import router as plan_router  # noqa: E402
@@ -527,5 +536,5 @@ from app.voz.router import router as voz_router  # noqa: E402
 
 app.state.en_candado = en_candado
 puente.conectar()
-for _r in (puente.router, ocr_router, guardia_router, voz_router, plan_router, audio_router, por_que_router, alertas_router):
+for _r in (puente.router, ocr_router, guardia_router, voz_router, plan_router, audio_router, por_que_router, alertas_router, derivar_router):
     app.include_router(_r)

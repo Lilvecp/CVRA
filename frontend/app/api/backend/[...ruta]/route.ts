@@ -16,6 +16,7 @@ const PERMITIDAS: Record<"GET" | "POST", string[]> = {
     "guardia/revisar-imagen",
     "casos/:id/ofertas/validar",
     "casos/:id/propuesta-repactacion",
+    "casos/:id/derivar",
     "casos/:id/acuerdos",
     "casos/:id/pagos",
     "casos/:id/pagos/:id/verificar",

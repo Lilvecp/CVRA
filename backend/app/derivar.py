@@ -1,0 +1,210 @@
+"""Derivar a un abogado: cuándo y a quién (D84). POST /api/casos/{id}/derivar.
+
+Cuándo (determinista, desde el motor):
+- deuda posiblemente prescrita (R01, R06) o con un reconocimiento que revisar (R01b): la prescripción se alega
+  en juicio (art. 2493 CC);
+- demanda notificada: el plazo para oponerse es corto (art. 459 CPC);
+- deuda que no cabe repactar: ni en 24 cuotas (D82) la cuota entra en lo que la persona puede pagar al mes;
+- la persona lo pide.
+
+A quién:
+1. Red de abogados verificados de `config/abogados.json`: SIMULADA ("estamos validando con…"), precio fijo
+   publicado y sin cobro por adelantado. Cada oferta pasa por la guardia R12; la que no pasa no se muestra.
+2. Corporación de Asistencia Judicial: orientación gratuita; representación en juicio solo si se cumplen sus
+   requisitos de focalización (evaluación socioeconómica). Sus páginas no dicen que tomen juicios de cobranza:
+   se dice tal cual (revisado el 6 dic 2026 en cajmetro.cl).
+
+El caso derivado queda marcado (`Caso.derivacion`) y aparece en la bandeja del estudio, también si se creó
+desde internet: la persona lo pidió o aceptó. En la bandeja, esos casos no muestran el nombre.
+"""
+from __future__ import annotations
+
+import json
+from datetime import datetime, timezone
+from functools import lru_cache
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel, Field
+
+from app import limites
+from app.config import BACKEND_DIR
+from app.eventos.store import NoEncontrado
+from app.guardia.guardia import detectar_chanta
+from app.modelos import Derivacion
+
+CUOTAS_MAX = 24  # mismo tope de la propuesta (D82)
+RUTA_ABOGADOS = BACKEND_DIR / "config" / "abogados.json"
+
+CORPORACIONES = [
+    {"nombre": "Corporación de Asistencia Judicial Metropolitana", "zona": "Región Metropolitana y otras",
+     "url": "https://www.cajmetro.cl/"},
+    {"nombre": "Corporación de Asistencia Judicial de Atacama, Coquimbo y Valparaíso", "zona": "Atacama, Coquimbo y Valparaíso",
+     "url": "https://cajval.cl/"},
+    {"nombre": "Corporación de Asistencia Judicial de Tarapacá y Antofagasta", "zona": "Arica y Parinacota, Tarapacá y Antofagasta",
+     "url": "https://www.cajta.cl/"},
+    {"nombre": "Corporación de Asistencia Judicial del Biobío", "zona": "Biobío, Ñuble, Araucanía, Los Ríos, Los Lagos y Aysén",
+     "url": "https://www.cajbiobio.cl/"},
+]
+
+
+class SolicitudDerivar(BaseModel):
+    pide: bool = Field(default=False, description="La persona pide un abogado aunque no haga falta según el motor.")
+    comentario: str | None = Field(default=None, max_length=500)
+
+
+class Motivo(BaseModel):
+    tipo: str  # prescripcion | demanda | no_cabe | persona
+    deuda_id: str | None = None
+    acreedor: str | None = None
+    texto: str
+    norma: str | None = None
+
+
+class DeudaFicha(BaseModel):
+    id: str
+    acreedor: str
+    tipo: str
+    capital_clp: int
+    gastos_cobranza_clp: int
+    fecha_vencimiento: str
+    demanda_notificada: bool
+
+
+class HallazgoFicha(BaseModel):
+    regla: str
+    deuda_id: str
+    texto: str
+    norma: str
+
+
+class Ficha(BaseModel):
+    deudas: list[DeudaFicha]
+    hallazgos: list[HallazgoFicha]
+    borrador_demanda: str  # cómo obtenerlo: el estudio lo genera con POST /api/casos/{id}/documentos
+
+
+class Abogado(BaseModel):
+    id: str
+    nombre: str
+    region: str
+    servicio: str
+    precio_fijo_clp: int
+    cobro: str
+    incluye: str
+    simulado: bool = True
+
+
+class Opciones(BaseModel):
+    red_quita: list[Abogado]
+    red_quita_nota: str
+    asistencia_judicial: list[dict]
+    asistencia_judicial_nota: str
+
+
+class Resultado(BaseModel):
+    caso_id: str
+    derivado: bool
+    motivos: list[Motivo]
+    resumen: str
+    ficha: Ficha | None = None
+    opciones: Opciones | None = None
+
+
+@lru_cache(maxsize=1)
+def _red() -> tuple[dict, ...]:
+    datos = json.loads(RUTA_ABOGADOS.read_text(encoding="utf-8"))
+    return tuple(datos["abogados"])
+
+
+def red_para(tipos: set[str]) -> list[Abogado]:
+    """Abogados de la red cuya especialidad calza con algún motivo y cuya oferta pasa la guardia R12."""
+    salida = []
+    for a in _red():
+        if not tipos & set(a["especialidad"]):
+            continue
+        if detectar_chanta(f"{a['servicio']}. {a['cobro']} {a['incluye']}"):
+            continue  # R12: cobro por adelantado o promesas de borrar DICOM: no se ofrece
+        salida.append(Abogado(**{k: a[k] for k in Abogado.model_fields if k in a}))
+    return salida
+
+
+def motivos(deudas, hallazgos, cuota_max_clp: int | None, pide: bool) -> list[Motivo]:
+    por_deuda: dict[str, set[str]] = {}
+    for h in hallazgos:
+        por_deuda.setdefault(h.deuda_id, set()).add(h.regla)
+    salida: list[Motivo] = []
+    for d in deudas:
+        reglas = por_deuda.get(d.id, set())
+        base = {"deuda_id": d.id, "acreedor": d.acreedor}
+        if d.demanda_notificada:
+            salida.append(Motivo(tipo="demanda", **base, norma="Código de Procedimiento Civil, art. 459",
+                                 texto="Te notificaron una demanda: el plazo para oponerse es corto y hace falta un abogado."))
+        if reglas & {"R01", "R06", "R01b"}:
+            texto = ("Hay un reconocimiento que pudo interrumpir la prescripción: un abogado tiene que revisarlo."
+                     if "R01b" in reglas else
+                     "Está posiblemente prescrita: la prescripción se alega ante un juez, con abogado.")
+            salida.append(Motivo(tipo="prescripcion", **base, texto=texto,
+                                 norma="Código Civil, art. 2518" if "R01b" in reglas else "Código Civil, art. 2493"))
+        elif cuota_max_clp and d.monto_capital_clp / CUOTAS_MAX > cuota_max_clp and not d.demanda_notificada:
+            salida.append(Motivo(tipo="no_cabe", **base, norma="Ley 20.720",
+                                 texto=(f"Ni en {CUOTAS_MAX} cuotas la cuota cabe en lo que puedes pagar al mes. "
+                                        "Conviene revisar con un abogado una renegociación (Ley 20.720) u otra salida.")))
+    if pide:
+        salida.append(Motivo(tipo="persona", texto="Pediste hablar con un abogado."))
+    return salida
+
+
+def armar(caso_id: str, deudas, hallazgos, ms: list[Motivo]) -> Resultado:
+    if not ms:
+        return Resultado(caso_id=caso_id, derivado=False, motivos=[],
+                         resumen=("Por ahora tu caso no necesita un abogado: Quita puede reclamar y negociar por ti. "
+                                  "Si igual quieres hablar con uno, pídelo y te derivamos."))
+    ficha = Ficha(
+        deudas=[DeudaFicha(id=d.id, acreedor=d.acreedor, tipo=d.tipo, capital_clp=d.monto_capital_clp,
+                           gastos_cobranza_clp=d.gastos_cobranza_cobrados_clp,
+                           fecha_vencimiento=d.fecha_vencimiento.isoformat(), demanda_notificada=d.demanda_notificada)
+                for d in deudas],
+        hallazgos=[HallazgoFicha(regla=h.regla, deuda_id=h.deuda_id, texto=h.texto,
+                                 norma=f"{h.articulo.norma}, art. {h.articulo.art}") for h in hallazgos],
+        borrador_demanda=("Si hay una deuda posiblemente prescrita, el borrador de demanda se genera con "
+                          f"POST /api/casos/{caso_id}/documentos y queda en la ficha del estudio."))
+    tipos = {m.tipo for m in ms}
+    opciones = Opciones(
+        red_quita=red_para(tipos),
+        red_quita_nota=("Estamos validando nuestra red de abogados verificados: estos estudios y precios son de "
+                        "referencia (simulados). Precio fijo publicado y sin cobro por adelantado."),
+        asistencia_judicial=CORPORACIONES,
+        asistencia_judicial_nota=("Gratis para orientarte. Para representarte en un juicio piden cumplir requisitos de "
+                                  "focalización (una evaluación socioeconómica). Pregúntales si toman tu caso de "
+                                  "cobranza: sus páginas no lo dicen."))
+    resumen = (f"Te derivamos a un abogado por {len(ms)} motivo{'s' if len(ms) > 1 else ''}. "
+               "Le llega tu ficha con las deudas y lo que encontró el motor, cada cosa con su norma.")
+    return Resultado(caso_id=caso_id, derivado=True, motivos=ms, resumen=resumen, ficha=ficha, opciones=opciones)
+
+
+router = APIRouter(tags=["derivar"])
+
+
+@router.post("/api/casos/{caso_id}/derivar", response_model=Resultado, dependencies=[Depends(limites.PLAN)])
+async def endpoint_derivar(request: Request, caso_id: str, s: SolicitudDerivar | None = None) -> Resultado:
+    from app import puente
+    from app.main import en_candado, store
+
+    s = s or SolicitudDerivar()
+
+    def hacer() -> Resultado:
+        c = store.caso(caso_id)
+        deudas, hallazgos = store.deudas_de(c), store.hallazgos_de(c)
+        ms = motivos(deudas, hallazgos, puente._CUOTA_MAX.get(caso_id), s.pide)
+        r = armar(caso_id, deudas, hallazgos, ms)
+        if r.derivado:
+            c.derivacion = Derivacion(fecha=datetime.now(timezone.utc), motivos=[m.tipo for m in ms],
+                                      pedido_por_persona=s.pide, comentario=s.comentario)
+            store.evento(c, "caso_derivado", "usuario" if s.pide else "sistema", "derivar",
+                         {"motivos": sorted({m.tipo for m in ms}), "abogados_ofrecidos": len(r.opciones.red_quita)})
+        return r
+
+    try:
+        return await en_candado(request.app, hacer)
+    except NoEncontrado as e:
+        raise HTTPException(404, str(e)) from e

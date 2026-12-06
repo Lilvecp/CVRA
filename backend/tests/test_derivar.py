@@ -1,0 +1,85 @@
+"""Derivar a un abogado: cuándo y a quién (D84)."""
+import pytest
+from fastapi.testclient import TestClient
+
+from app import derivar, limites
+from app.main import app
+
+USUARIO = {"rut": "12.345.678-5", "telefono": "+56900000000", "nombre": "Persona Real"}
+BASE = {"acreedor": "Banco Ejemplo", "rut_acreedor": "97.000.000-3", "tipo": "credito_consumo",
+        "monto_capital_clp": 1_000_000}
+PDF = b"%PDF-1.4\n% ejemplo\n"
+
+
+@pytest.fixture
+def client():
+    with TestClient(app) as c:
+        c.post("/api/demo/reiniciar")
+        yield c
+
+
+def _caso(client, *deudas):
+    cid = client.post("/api/casos", json={"usuario": USUARIO, "deudas": list(deudas)}).json()["id"]
+    client.post(f"/api/casos/{cid}/diagnostico")
+    return cid
+
+
+def test_prescrita_se_deriva_con_ficha_y_opciones(client):
+    r = client.post("/api/casos/cas_01/derivar").json()
+    assert r["derivado"] is True
+    assert "prescripcion" in {m["tipo"] for m in r["motivos"]}
+    assert r["ficha"]["deudas"] and all(", art. " in h["norma"] for h in r["ficha"]["hallazgos"])
+    red = r["opciones"]["red_quita"]
+    assert red and all(a["simulado"] and a["precio_fijo_clp"] > 0 for a in red)
+    assert "simulados" in r["opciones"]["red_quita_nota"]
+    assert {c["url"] for c in r["opciones"]["asistencia_judicial"]} >= {"https://www.cajmetro.cl/"}
+    assert "focalización" in r["opciones"]["asistencia_judicial_nota"]
+    fila = next(f for f in client.get("/api/estudio/casos").json() if f["caso_id"] == "cas_01")
+    assert fila["derivado"] and "prescripcion" in fila["motivos_derivacion"]
+    assert any(e["tipo"] == "caso_derivado" for e in client.get("/api/casos/cas_01/timeline").json())
+
+
+def test_demanda_notificada_trae_defensa_en_juicio(client):
+    cid = _caso(client, BASE | {"fecha_vencimiento": "2026-06-01", "demanda_notificada": True})
+    r = client.post(f"/api/casos/{cid}/derivar").json()
+    assert [m["tipo"] for m in r["motivos"]] == ["demanda"]
+    assert any("juicio ejecutivo" in a["servicio"] for a in r["opciones"]["red_quita"])
+
+
+def test_sin_motivos_no_se_deriva_salvo_que_lo_pida(client):
+    cid = _caso(client, BASE | {"fecha_vencimiento": "2026-11-20"})
+    r = client.post(f"/api/casos/{cid}/derivar").json()
+    assert r["derivado"] is False and r["opciones"] is None
+    assert not next(f for f in client.get("/api/estudio/casos").json() if f["caso_id"] == cid)["derivado"]
+    r = client.post(f"/api/casos/{cid}/derivar", json={"pide": True, "comentario": "quiero hablar con alguien"}).json()
+    assert r["derivado"] is True and [m["tipo"] for m in r["motivos"]] == ["persona"]
+
+
+def test_no_cabe_repactar_ni_en_24_cuotas():
+    from app.modelos import Deuda
+    d = Deuda(id="deu_x", fecha_vencimiento="2026-11-20", **BASE)
+    assert [m.tipo for m in derivar.motivos([d], [], 30_000, False)] == ["no_cabe"]   # 1.000.000/24 > 30.000
+    assert derivar.motivos([d], [], 50_000, False) == []                              # 41.667 cabe
+
+
+def test_la_red_no_muestra_ofertas_que_no_pasan_r12(monkeypatch):
+    chanta = {"id": "x", "nombre": "X", "especialidad": ["persona"], "region": "RM", "precio_fijo_clp": 1,
+              "servicio": "Borramos tu DICOM en 48 horas", "cobro": "Paga el 50% por adelantado", "incluye": "todo"}
+    monkeypatch.setattr(derivar, "_red", lambda: (chanta,))
+    assert derivar.red_para({"persona"}) == []
+
+
+def test_caso_de_internet_derivado_aparece_sin_nombre(client):
+    for lim in limites.TODOS:
+        lim.reiniciar()
+    cid = client.post("/api/casos/desde-ocr", data={"nombre": "Nombre Secreto"},
+                      files=[("informe", ("i.pdf", PDF, "application/pdf"))]).json()["id"]
+    assert cid not in {f["caso_id"] for f in client.get("/api/estudio/casos").json()}
+    client.post(f"/api/casos/{cid}/derivar", json={"pide": True})
+    fila = next(f for f in client.get("/api/estudio/casos").json() if f["caso_id"] == cid)
+    assert fila["derivado"] and fila["nombre"] == "Persona derivada desde la web"
+    assert "Nombre Secreto" not in client.get("/api/estudio/casos").text
+
+
+def test_caso_inexistente_404(client):
+    assert client.post("/api/casos/cas_no_existe/derivar").status_code == 404
