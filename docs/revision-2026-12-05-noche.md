@@ -38,6 +38,14 @@ El track pide "hacer más fácil y seguro mover y entender la plata". De sus sei
 
 Lo que funciona bien: el inicio en tres preguntas, el semáforo, el plan con su norma en cada opción, "En simple", la propuesta validada, el pago real en el sandbox de Payku con QR, la guardia que bloquea el pago a un RUT que no es el del acreedor, y el detector público (marca como chanta un aviso de "te borramos de DICOM", citando la Ley 19.628).
 
+## Lo que faltaba (agregado el dom 00:15)
+
+Tres partes del embudo que el pitch promete y el producto no tiene. Las tareas están en [plan-de-accion.md](plan-de-accion.md#tareas-nuevas-abogados-alertas-y-prevención-dom-0015):
+
+- **Contactar a un abogado cuando la cosa se complica:** el plan dice "te derivamos", pero no hay pantalla, red ni envío del caso.
+- **Alertas:** solo existe el semáforo. Faltan la cuenta regresiva de la demanda notificada (jueza), "no reconozcas esta deuda" (interrupción natural, abogado) y los 90 días de mora.
+- **Prevención:** con semáforo verde la persona ve "carga sana" y nada más. Falta el margen y el simulador antes de pedir un crédito.
+
 ## Competencia y respuestas para "¿no existe ya?"
 
 - **ChaoDeudas (Equifax y Alprestamo, dic 2025):** es un canal de **los acreedores**. Muestra ofertas de descuento que ponen las mismas instituciones para recuperar créditos. No revisa si la cobranza es legal, no detecta deudas posiblemente prescritas ni cobros sobre el tope, y no negocia por la persona. Quita está del lado del deudor y no le cobra a los acreedores.

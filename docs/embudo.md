@@ -13,9 +13,10 @@ Persona de 25 a 55 años, con sueldo, al día o con mora temprana (1 a 89 días)
 
 | Etapa | Situación | Qué hace Quita | Reglas |
 | --- | --- | --- | --- |
+| 0. Prevención | Al día, sin problemas, o a punto de pedir un crédito o avance | Semáforo verde con margen ("puedes sumar una cuota de hasta $X"), simulador antes de endeudarse (carga nueva, costo total y tasa contra la máxima del mes) y recordatorio de revisar gratis el informe CMF. Agregada el dom 6 dic, 00:15. | R10, R09 |
 | 1. Alerta temprana | Al día pero apretado, o mora de 1 a 89 días | Semáforo de carga financiera, alertas y plan de opciones ordenado. Negocia una repactación antes de los 90 días, cuando aún no hay cobranza externa ni gastos de cobranza grandes. | R10, R11, R09 |
 | 2. Cobranza | Cobranza extrajudicial | Detecta cobranza ilegal y genera el reclamo SERNAC. Bloquea falsos cobradores y "abogados chantas". | R02–R05, R08, R12 |
-| 3. Demanda o prescripción | Demandado, o deuda posiblemente prescrita | Deriva a un abogado verificado con el caso listo: diagnóstico y borrador de demanda de prescripción (la bandeja ya construida). | R01, R01b, R06 |
+| 3. Demanda o prescripción | Demandado, o deuda posiblemente prescrita | Deriva a un abogado verificado con el caso listo: diagnóstico y borrador de demanda de prescripción (la bandeja ya construida). Alerta con la cuenta regresiva del plazo para defenderse desde la notificación, y "no reconozcas esta deuda" antes de hablar con el abogado. Si no puede pagar abogado: Corporación de Asistencia Judicial. | R01, R01b, R06 |
 
 ## Datos (solo los que trae la persona, con su consentimiento)
 
