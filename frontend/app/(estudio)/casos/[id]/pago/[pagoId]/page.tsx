@@ -70,7 +70,10 @@ export default function PagoPage() {
   const { caso } = datos;
   const acuerdo = datos.acuerdos.find((a) => a.id === pago.acuerdo_id);
   const deuda = datos.deudas.find((d) => d.id === acuerdo?.deuda_id);
-  const bloqueos = datos.eventos.filter((e) => e.tipo === "guardia_bloqueo" && (e.payload as { regla?: string }).regla === "R08");
+  // Los mensajes capturados que pedían pagar a otra cuenta no son intentos de pago: no van en el pago.
+  const bloqueos = datos.eventos.filter(
+    (e) => e.tipo === "guardia_bloqueo" && (e.payload as { regla?: string }).regla === "R08" && (e.payload as { fuente?: string }).fuente !== "captura",
+  );
   const { acreedor_clp, honorarios_estudio_clp, total_clp } = pago.split;
   const pagado = pago.estado === "success";
   const fallo = errorPago ? mensajeHumano(errorPago, "pago") : null;

@@ -81,6 +81,8 @@ export default function PagoPersona() {
     .filter((e) => e.tipo === "guardia_bloqueo" && (e.payload as BloqueoR08).regla === "R08")
     .filter((e) => {
       const p = e.payload as BloqueoR08;
+      // Un mensaje capturado que pedía pagar a otra cuenta no es un intento de este pago: se ve en alertas, no aquí.
+      if (p.fuente === "captura") return false;
       if (p.acuerdo_id) return p.acuerdo_id === pago.acuerdo_id;
       if (p.deuda_id) return p.deuda_id === acuerdo?.deuda_id;
       return true;
