@@ -1,6 +1,6 @@
 PY := backend/.venv/bin
 
-.PHONY: setup api test demo humo reiniciar-demo front front-next
+.PHONY: setup api test demo humo reiniciar-demo auditoria front front-next
 
 setup:
 	python3 -m venv backend/.venv
@@ -14,6 +14,10 @@ test:
 
 demo:
 	cd backend && .venv/bin/python scripts/demo.py
+
+# Auditoría "cero cifras inventadas" (D78). Con las claves de backend/.env audita la redacción de Mistral.
+auditoria:
+	cd backend && .venv/bin/python scripts/auditoria.py -n $(or $(N),100)
 
 # Prueba de humo contra el backend desplegado (D74): make humo URL=https://... KEY=<API_KEY>
 humo:

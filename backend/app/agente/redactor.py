@@ -133,7 +133,7 @@ def datos_demanda_prescripcion(caso: Caso, deuda_id: str, citas: list, hoy: date
         peticiones.append("Que, en consecuencia, la obligación se encuentra extinguida respecto del demandante.")
     else:
         revision.append(f"Han pasado {_tiempo(d.fecha_vencimiento, hoy)} desde el vencimiento: la acción ordinaria o causal "
-                        "del crédito podría subsistir (5 años, art. 2515 CC). La demanda solo pide lo ya prescrito.")
+                        "del crédito podría subsistir (5 años, art. 2515 CC). La demanda solo pide declarar la prescripción de las acciones cuyo plazo ya venció.")
     reconocimientos = [f"{_dmy(r.fecha)} por {r.medio}" for r in d.reconocimientos if r.fecha > d.fecha_vencimiento]
     reconocimientos += [f"{_dmy(c.fecha)} por {c.medio}" for c in caso.contactos
                         if c.deuda_id == d.id and getattr(c, "reconoce_deuda", False)]
