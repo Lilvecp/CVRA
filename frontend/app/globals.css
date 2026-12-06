@@ -1,19 +1,25 @@
 @import "tailwindcss";
 
-/* Quita sobre el lenguaje de la app web de Revolut: fondo gris neutro, tarjetas blancas,
-   tipografía grotesca, montos grandes y una sola tinta para acciones. Los colores de estado
-   se usan en texto, puntos y avatares, nunca en píldoras de relleno. */
+/* Quita: un solo tema claro. Fondo gris azulado, paneles blancos, un solo azul (el del logo)
+   para acciones, foco y paneles de señal. Los colores de estado van en texto, punto o lámpara;
+   sus fondos solo en avisos y sellos. */
 :root {
-  --c-fondo: #f2f3f5;
+  /* Marca (docs/marca.md). Un solo azul: el del logo. */
+  --c-fondo: #f4f5fb;
   --c-panel: #ffffff;
-  --c-hundido: #ebecef;
-  --c-hover: #f6f7f8;
-  --c-texto: #121826;
-  --c-suave: #5f6675;
-  --c-tenue: #8a909c;
-  --c-linea: #e6e7ea;
-  --c-acento: #3d5afe; /* azul Quita (docs/marca.md) */
+  --c-hundido: #eaecf5;
+  --c-hover: #f8f9fd;
+  --c-texto: #0b1020; /* tinta */
+  --c-suave: #4e5568; /* 6,8:1 sobre fondo */
+  --c-tenue: #646b7e; /* 4,85:1 sobre fondo; 5,3:1 sobre blanco */
+  --c-linea: #e2e5ef;
+  --c-acento: #0148f6; /* azul Quita: botones, paneles de señal, foco */
+  --c-acentohondo: #0035c2; /* hover y presionado */
+  --c-acentosuave: #e6edff; /* selección, burbuja propia */
   --c-acentotexto: #ffffff;
+  --c-tinta: #0b1020; /* carcasa del semáforo, caja "En simple" */
+  --c-lampara: #232b3f; /* lámpara apagada */
+  /* Estados: fijos por marca. */
   --c-defendida: #0a7d55;
   --c-defendidabg: #e3f4ec;
   --c-ilegal: #c42b2b;
@@ -24,6 +30,10 @@
   --c-alertabg: #fdf0e1;
   --c-neutro: #3d4a6b;
   --c-neutrobg: #e9ecf2;
+  /* Lámparas encendidas: solo dentro del semáforo y el medidor. */
+  --c-luz-verde: #19b26b;
+  --c-luz-ambar: #f5a524;
+  --c-luz-roja: #e5383b;
 }
 
 @theme inline {
@@ -36,7 +46,14 @@
   --color-tenue: var(--c-tenue);
   --color-linea: var(--c-linea);
   --color-acento: var(--c-acento);
+  --color-acentohondo: var(--c-acentohondo);
+  --color-acentosuave: var(--c-acentosuave);
   --color-acentotexto: var(--c-acentotexto);
+  --color-tinta: var(--c-tinta);
+  --color-lampara: var(--c-lampara);
+  --color-luzverde: var(--c-luz-verde);
+  --color-luzambar: var(--c-luz-ambar);
+  --color-luzroja: var(--c-luz-roja);
   --color-defendida: var(--c-defendida);
   --color-defendidabg: var(--c-defendidabg);
   --color-ilegal: var(--c-ilegal);
@@ -48,18 +65,85 @@
   --color-neutro: var(--c-neutro);
   --color-neutrobg: var(--c-neutrobg);
   --font-sans: var(--f-cuerpo), system-ui, sans-serif;
+  --font-display: var(--f-display), var(--f-cuerpo), system-ui, sans-serif;
   --font-mono: var(--f-mono), ui-monospace, monospace;
+  --ease-salida: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-suave: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --shadow-panel: 0 1px 2px rgb(11 16 32 / 0.05), 0 1px 1px rgb(11 16 32 / 0.03);
+  --shadow-flotante: 0 24px 48px -24px rgb(11 16 32 / 0.28);
+  --shadow-senal: 0 20px 40px -20px rgb(1 72 246 / 0.45);
+}
+
+html {
+  color-scheme: light;
 }
 
 body {
-  background: var(--c-fondo);
+  background:
+    radial-gradient(1100px 520px at 88% -8%, rgb(1 72 246 / 0.07), transparent 62%) fixed,
+    var(--c-fondo);
   color: var(--c-texto);
   font-family: var(--f-cuerpo), system-ui, sans-serif;
-  font-feature-settings: "ss01";
   -webkit-tap-highlight-color: transparent;
+  caret-color: var(--c-acento);
 }
 
-/* Montos: cifras tabulares y tracking cerrado, como los saldos de Revolut. */
+::selection {
+  background: var(--c-acentosuave);
+  color: var(--c-texto);
+}
+
+a {
+  text-underline-offset: 0.2em;
+}
+
+/* ---------- Tipografía (letra de ruta en titulares y cifras) ---------- */
+
+.titular-hero {
+  font-family: var(--f-display), var(--f-cuerpo), system-ui, sans-serif;
+  font-weight: 800;
+  /* Tope de 4rem: las dos líneas del titular caben en la columna 7fr del panel a 1280 px. */
+  font-size: clamp(2.25rem, 4.3vw, 4rem);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.titular {
+  font-family: var(--f-display), var(--f-cuerpo), system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 1.75rem;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+@media (min-width: 640px) {
+  .titular {
+    font-size: 2rem;
+  }
+}
+.subtitulo {
+  font-family: var(--f-display), var(--f-cuerpo), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 1.25rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+/* Montos y % protagonistas. Overpass tiene cifras tabulares (tnum): cada dígito ocupa la misma celda. */
+.cifra-hero {
+  font-family: var(--f-display), var(--f-cuerpo), system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 3.25rem;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 1024px) {
+  .cifra-hero {
+    font-size: 4.5rem;
+  }
+}
+/* Montos en línea: cifras tabulares y tracking cerrado. */
 .cifra {
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.025em;
@@ -70,17 +154,70 @@ body {
   letter-spacing: -0.01em;
 }
 
+/* ---------- Foco ---------- */
+
 :focus-visible {
-  outline: 2px solid #2f6bff;
+  outline: 2px solid var(--c-acento);
   outline-offset: 2px;
+}
+/* Sobre paneles azules o tinta. */
+.foco-claro:focus-visible,
+.foco-claro :focus-visible {
+  outline-color: #fff;
+}
+
+/* ---------- Panel de señal: azul con filete blanco interior ---------- */
+
+.panel-senal {
+  position: relative;
+  isolation: isolate;
+  border-radius: 28px;
+  box-shadow: var(--shadow-senal);
+}
+.panel-senal[data-tono="tinta"] {
+  box-shadow: 0 20px 40px -20px rgb(11 16 32 / 0.45);
+}
+.panel-senal[data-tono="roja"] {
+  box-shadow: 0 20px 40px -20px color-mix(in srgb, var(--c-ilegal) 45%, transparent);
+}
+.panel-senal[data-tono="verde"] {
+  box-shadow: 0 20px 40px -20px color-mix(in srgb, var(--c-defendida) 45%, transparent);
+}
+.panel-senal::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border: 2px solid rgb(255 255 255 / 0.85);
+  border-radius: 20px;
+  pointer-events: none;
+}
+
+/* Esqueleto: brillo suave que se traslada (apagado con reduced motion). */
+.esqueleto {
+  position: relative;
+  overflow: hidden;
+}
+.esqueleto::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
+  animation: esqueleto 1.4s var(--ease-suave) infinite;
+}
+@keyframes esqueleto {
+  to {
+    transform: translateX(100%);
+  }
 }
 
 .crece {
   animation: crece 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  transform-origin: left;
 }
 @keyframes crece {
   from {
-    width: 0;
+    transform: scaleX(0);
   }
 }
 
@@ -91,11 +228,76 @@ body {
   display: none;
 }
 
+/* ---------- Transiciones de página (ViewTransition de React) ---------- */
+
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(.nav-forward) {
+  animation: 160ms var(--ease-suave) both vt-salir-izq;
+}
+::view-transition-new(.nav-forward) {
+  animation: 320ms var(--ease-salida) both vt-entrar-der;
+}
+::view-transition-old(.nav-back) {
+  animation: 160ms var(--ease-suave) both vt-salir-der;
+}
+::view-transition-new(.nav-back) {
+  animation: 320ms var(--ease-salida) both vt-entrar-izq;
+}
+@keyframes vt-salir-izq {
+  to {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+@keyframes vt-entrar-der {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+@keyframes vt-salir-der {
+  to {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+@keyframes vt-entrar-izq {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+/* La barra queda quieta: es el ancla de la persona mientras el contenido se desliza. */
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  .esqueleto::after {
+    display: none;
   }
 }

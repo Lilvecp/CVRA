@@ -1,10 +1,28 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
+/**
+ * Piezas base de Quita (spec 6.1). Tokens en app/globals.css. Regla de formas: botones, chips y
+ * segmentado = píldora; tarjetas = 20 px; avisos = 16 px; campos = 14 px.
+ *
+ *   <Boton variante? tamano? direccion? cargando? href? externo?>
+ *       variante: "principal" (azul, uno por pantalla) | "secundario" | "texto" | "peligro" | "invertido" (blanco, para paneles azules)
+ *       tamano: "md" (h-11, por defecto) | "lg" (h-14, 17 px)
+ *       direccion: "adelante" | "atras" → con href anima la página (nav-forward / nav-back)
+ *       cargando: muestra el spinner, pone aria-busy y deshabilita
+ *   <Cifra valor formato? ("clp" | "pct" | "entero") animar? className?>
+ *       cuenta una sola vez al entrar en pantalla (y de un valor al siguiente si cambia); pct con coma ("57,8%")
+ *   <Chip tono? (Tono | "acento") className?>   píldora micro de estado
+ *   <Tarjeta as? className?>  <Aviso tono? titulo? motivos?>  <Esqueleto className?>
+ *   <PantallaError mensaje accion?={{ href, texto }}>  (el mensaje pasa por mensajeHumano)
+ *   TONO, AccionRedonda, Girando, Avatar, Senal, Contador, ContadorProtegido, Pagina,
+ *   TituloSeccion, Progreso, CabeceraCaso, PantallaCargando: misma API de siempre.
+ */
+import { AnimatePresence, animate, motion, useInView, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { IconoAtras } from "@/components/iconos";
-import { clp, type Tono } from "@/lib/api";
+import { IconoAlerta, IconoAtras, IconoCheck, IconoInfo } from "@/components/iconos";
+import { SALIDA } from "@/components/movimiento";
+import { clp, mensajeHumano, type Tono } from "@/lib/api";
 
 // Clases completas (Tailwind no detecta clases armadas con plantillas).
 export const TONO: Record<Tono, { texto: string; suave: string; punto: string; borde: string }> = {
@@ -17,30 +35,45 @@ export const TONO: Record<Tono, { texto: string; suave: string; punto: string; b
 
 /* ---------- Acciones ---------- */
 
-type Variante = "principal" | "secundario" | "texto" | "peligro";
+type Variante = "principal" | "secundario" | "texto" | "peligro" | "invertido";
 
 const VARIANTE: Record<Variante, string> = {
-  principal: "bg-acento text-acentotexto hover:bg-[#2f49e0]",
-  secundario: "bg-hundido text-texto hover:bg-[#e0e2e6]",
-  texto: "text-texto hover:underline underline-offset-4 !h-auto !px-0 py-1 text-left !justify-start !whitespace-normal",
-  peligro: "bg-ilegalbg text-ilegal hover:bg-[#f8dcda]",
+  principal: "bg-acento text-acentotexto hover:bg-acentohondo",
+  secundario: "bg-panel text-texto ring-1 ring-linea ring-inset hover:bg-hover",
+  texto: "text-texto hover:underline !h-auto !px-0 py-1 text-left !justify-start !whitespace-normal",
+  peligro: "bg-ilegalbg text-ilegal hover:bg-ilegal hover:text-white",
+  invertido: "foco-claro bg-panel text-acento hover:bg-acentosuave",
+};
+
+const TAMANO = {
+  md: "h-11 px-5 text-[15px]",
+  lg: "h-14 px-7 text-[17px]",
 };
 
 export function Boton({
   variante = "principal",
   href,
   externo,
+  direccion,
+  tamano = "md",
+  cargando = false,
   className = "",
   children,
+  disabled,
   ...props
 }: {
   variante?: Variante;
   href?: string;
   externo?: boolean;
+  /** Con href: anima la navegación hacia adelante ("adelante") o de vuelta ("atras"). */
+  direccion?: "adelante" | "atras";
+  tamano?: "md" | "lg";
+  /** Muestra el spinner, marca aria-busy y deshabilita el botón. */
+  cargando?: boolean;
   className?: string;
   children: React.ReactNode;
 } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  const clases = `inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 text-[15px] font-medium whitespace-nowrap transition-[background-color,opacity,transform] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 ${VARIANTE[variante]} ${className}`;
+  const clases = `inline-flex items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap transition-[background-color,color,box-shadow,opacity,transform] duration-150 ease-[var(--ease-suave)] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 aria-busy:cursor-progress ${TAMANO[tamano]} ${VARIANTE[variante]} ${className}`;
   if (href && externo)
     return (
       <a href={href} target="_blank" rel="noreferrer" className={clases}>
@@ -49,18 +82,19 @@ export function Boton({
     );
   if (href)
     return (
-      <Link href={href} className={clases}>
+      <Link href={href} transitionTypes={direccion ? [direccion === "adelante" ? "nav-forward" : "nav-back"] : undefined} className={clases}>
         {children}
       </Link>
     );
   return (
-    <button type="button" className={clases} {...props}>
+    <button type="button" className={clases} disabled={disabled || cargando} aria-busy={cargando || undefined} {...props}>
+      {cargando && <Girando />}
       {children}
     </button>
   );
 }
 
-/** Acción redonda con etiqueta debajo (las de la pantalla de inicio de Revolut). */
+/** Acción redonda con etiqueta debajo. */
 export function AccionRedonda({
   icono,
   etiqueta,
@@ -77,7 +111,7 @@ export function AccionRedonda({
   disabled?: boolean;
 }) {
   const circulo = `grid h-12 w-12 place-items-center rounded-full transition-[background-color,transform] duration-150 group-active:scale-95 ${
-    principal ? "bg-acento text-acentotexto group-hover:bg-[#2f49e0]" : "bg-panel text-texto group-hover:bg-hover"
+    principal ? "bg-acento text-acentotexto group-hover:bg-acentohondo" : "bg-panel text-texto shadow-panel group-hover:bg-hover"
   }`;
   const contenido = (
     <>
@@ -98,7 +132,7 @@ export function AccionRedonda({
 }
 
 export function Girando({ className = "h-4 w-4" }: { className?: string }) {
-  return <span className={`${className} animate-spin rounded-full border-2 border-current border-t-transparent`} aria-hidden="true" />;
+  return <span className={`${className} inline-block flex-none animate-spin rounded-full border-2 border-current border-t-transparent`} aria-hidden="true" />;
 }
 
 /* ---------- Datos ---------- */
@@ -132,29 +166,71 @@ export function Senal({ tono, children }: { tono: Tono; children: React.ReactNod
   );
 }
 
-export function Contador({ valor, className = "" }: { valor: number; className?: string }) {
-  const [mostrado, setMostrado] = useState(0);
-  const anterior = useRef(0);
+/** Píldora micro: texto del tono sobre su fondo. */
+export function Chip({ tono = "neutro", children, className = "" }: { tono?: Tono | "acento"; children: React.ReactNode; className?: string }) {
+  const color = tono === "acento" ? "bg-acentosuave text-acento" : TONO[tono].suave;
+  return <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${color} ${className}`}>{children}</span>;
+}
+
+type FormatoCifra = "clp" | "pct" | "entero";
+
+function formatear(v: number, formato: FormatoCifra): string {
+  if (formato === "pct") return `${v.toLocaleString("es-CL", { maximumFractionDigits: 1 })}%`;
+  if (formato === "entero") return Math.round(v).toLocaleString("es-CL");
+  return clp(v);
+}
+
+/**
+ * Cifra que cuenta (spec 5.3): de 0 al valor la primera vez que entra en pantalla, y del valor
+ * anterior al nuevo si cambia. Escribe el texto directo en el DOM (sin setState por frame).
+ * Con reduced motion o animar={false} muestra el valor final. Los lectores de pantalla leen el valor final.
+ */
+export function Cifra({ valor, formato = "clp", className = "", animar = true }: { valor: number; formato?: FormatoCifra; className?: string; animar?: boolean }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const reducir = useReducedMotion();
+  const enVista = useInView(ref, { once: true, amount: 0.5 });
+  const mostrado = useRef<number | null>(null);
+  // El texto inicial no cambia nunca desde React: después lo escribe el efecto.
+  const [inicial] = useState(() => formatear(animar ? 0 : valor, formato));
+
   useEffect(() => {
-    const desde = anterior.current;
-    anterior.current = valor;
-    const ms = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 900;
-    const t0 = performance.now();
-    let id = 0;
-    const paso = (t: number) => {
-      const p = Math.min(1, (t - t0) / ms);
-      setMostrado(desde + (valor - desde) * (1 - Math.pow(1 - p, 3)));
-      if (p < 1) id = requestAnimationFrame(paso);
-    };
-    id = requestAnimationFrame(paso);
-    return () => cancelAnimationFrame(id);
-  }, [valor]);
+    const el = ref.current;
+    if (!el) return;
+    if (!animar || reducir) {
+      el.textContent = formatear(valor, formato);
+      mostrado.current = valor;
+      return;
+    }
+    if (!enVista) return;
+    const desde = mostrado.current ?? 0;
+    mostrado.current = valor;
+    if (desde === valor) {
+      el.textContent = formatear(valor, formato);
+      return;
+    }
+    const control = animate(desde, valor, {
+      duration: 0.9,
+      ease: SALIDA,
+      onUpdate: (v) => {
+        el.textContent = formatear(v, formato);
+      },
+    });
+    return () => control.stop();
+  }, [valor, formato, animar, reducir, enVista]);
+
   return (
     <span className={`cifra ${className}`}>
-      <span aria-hidden="true">{clp(mostrado)}</span>
-      <span className="sr-only">{clp(valor)}</span>
+      <span ref={ref} aria-hidden="true">
+        {inicial}
+      </span>
+      <span className="sr-only">{formatear(valor, formato)}</span>
     </span>
   );
+}
+
+/** Monto en pesos que cuenta. Delega en Cifra. */
+export function Contador({ valor, className = "" }: { valor: number; className?: string }) {
+  return <Cifra valor={valor} formato="clp" className={className} />;
 }
 
 /** Plata protegida del caso, en grande. Cuando sube (cobro ilegal detectado, acuerdo mejor), muestra "+$X". */
@@ -187,7 +263,7 @@ export function ContadorProtegido({ valor }: { valor: number }) {
             </motion.span>
           )}
         </AnimatePresence>
-        <Contador valor={valor} className="text-[34px] leading-none font-semibold tracking-tight text-defendida sm:text-[44px]" />
+        <Contador valor={valor} className="font-display text-[34px] leading-none font-extrabold tracking-[-0.04em] text-defendida sm:text-[44px]" />
       </div>
     </div>
   );
@@ -196,7 +272,7 @@ export function ContadorProtegido({ valor }: { valor: number }) {
 /* ---------- Estructura ---------- */
 
 export function Pagina({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <main className={`mx-auto grid max-w-[1280px] gap-8 px-4 pt-6 pb-16 sm:px-8 sm:pt-10 ${className}`}>{children}</main>;
+  return <main className={`mx-auto grid w-full max-w-[1280px] gap-8 px-4 pt-6 pb-16 sm:px-6 sm:pt-10 lg:px-10 ${className}`}>{children}</main>;
 }
 
 export function Tarjeta({
@@ -210,7 +286,7 @@ export function Tarjeta({
   as?: "section" | "div" | "article" | "aside";
 } & React.HTMLAttributes<HTMLElement>) {
   return (
-    <Tag className={`rounded-[20px] ${/\bbg-/.test(className) ? "" : "bg-panel"} ${className}`} {...props}>
+    <Tag className={`rounded-[20px] ${/\bbg-/.test(className) ? "" : "bg-panel shadow-panel"} ${className}`} {...props}>
       {children}
     </Tag>
   );
@@ -219,7 +295,7 @@ export function Tarjeta({
 export function TituloSeccion({ children, accion, id }: { children: React.ReactNode; accion?: React.ReactNode; id?: string }) {
   return (
     <div className="flex items-center justify-between gap-4">
-      <h2 id={id} className="text-lg font-semibold tracking-tight">
+      <h2 id={id} className="subtitulo">
         {children}
       </h2>
       {accion}
@@ -229,7 +305,7 @@ export function TituloSeccion({ children, accion, id }: { children: React.ReactN
 
 const PASOS = ["Diagnóstico", "Acuerdo", "Pago", "Cerrado"];
 
-/** Avance del caso como barra de cuatro tramos. */
+/** Avance del caso como barra de cuatro tramos (el tramo actual crece con scaleX). */
 export function Progreso({ paso }: { paso: number }) {
   return (
     <div aria-label={`Avance del caso: paso ${paso + 1} de 4, ${PASOS[paso]}`} role="img" className="grid grid-cols-4 gap-1.5">
@@ -238,7 +314,12 @@ export function Progreso({ paso }: { paso: number }) {
           <div className="h-1 overflow-hidden rounded-full bg-hundido">
             {i < paso && <div className="h-full w-full rounded-full bg-defendida" />}
             {i === paso && (
-              <motion.div className="h-full rounded-full bg-texto" initial={{ width: "0%" }} animate={{ width: "100%" }} transition={{ duration: 0.45, ease: [0.2, 0.8, 0.2, 1] }} />
+              <motion.div
+                className="h-full w-full origin-left rounded-full bg-acento"
+                initial={{ scaleX: 0 }}
+                animate={{ scaleX: 1 }}
+                transition={{ duration: 0.45, ease: SALIDA }}
+              />
             )}
           </div>
           <span className={`text-xs sm:text-[13px] ${i === paso ? "font-semibold text-texto" : i < paso ? "text-defendida" : "text-tenue"}`}>{nombre}</span>
@@ -253,13 +334,18 @@ export function CabeceraCaso({ nombre, rut, id, plata, paso, atras = "/casos" }:
     <div className="grid gap-6">
       <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
         <div className="flex min-w-0 items-center gap-4">
-          <Link href={atras} aria-label="Volver" className="grid h-10 w-10 flex-none place-items-center rounded-full bg-panel text-texto transition-colors duration-150 hover:bg-hover">
+          <Link
+            href={atras}
+            transitionTypes={["nav-back"]}
+            aria-label="Volver"
+            className="grid h-10 w-10 flex-none place-items-center rounded-full bg-panel text-texto shadow-panel transition-colors duration-150 hover:bg-hover"
+          >
             <IconoAtras />
           </Link>
           <div className="min-w-0">
-            <h1 className="truncate text-2xl font-semibold tracking-tight sm:text-[28px]">{nombre}</h1>
-            <p className="text-sm text-suave">
-              RUT <span className="num">{rut}</span> · <span className="num">{id}</span>
+            <h1 className="titular truncate">{nombre}</h1>
+            <p className="mt-1 text-sm text-suave">
+              RUT <span className="num">{rut}</span> · <span className="num text-xs text-tenue">{id}</span>
             </p>
           </div>
         </div>
@@ -274,9 +360,10 @@ export function CabeceraCaso({ nombre, rut, id, plata, paso, atras = "/casos" }:
 
 export function Aviso({ tono = "ilegal", titulo, motivos, children }: { tono?: Tono; titulo?: string; motivos?: string[]; children?: React.ReactNode }) {
   const urgente = tono === "ilegal" || tono === "alerta";
+  const Icono = urgente ? IconoAlerta : tono === "defendida" ? IconoCheck : IconoInfo;
   return (
     <div role={urgente ? "alert" : "status"} className={`flex gap-3 rounded-2xl px-4 py-3.5 text-sm ${TONO[tono].suave}`}>
-      <span className={`mt-1.5 h-2 w-2 flex-none rounded-full ${TONO[tono].punto}`} aria-hidden="true" />
+      <Icono className="mt-px h-[18px] w-[18px] flex-none" />
       <div className="min-w-0">
         {titulo && <p className="font-semibold">{titulo}</p>}
         {motivos && motivos.length > 0 && (
@@ -293,7 +380,7 @@ export function Aviso({ tono = "ilegal", titulo, motivos, children }: { tono?: T
 }
 
 export function Esqueleto({ className = "" }: { className?: string }) {
-  return <div className={`animate-pulse rounded-2xl bg-hundido ${className}`} />;
+  return <div className={`esqueleto rounded-2xl bg-hundido ${className}`} aria-hidden="true" />;
 }
 
 export function PantallaCargando({ texto = "Cargando…" }: { texto?: string }) {
@@ -305,7 +392,7 @@ export function PantallaCargando({ texto = "Cargando…" }: { texto?: string }) 
       <div className="flex items-center gap-4">
         <Esqueleto className="h-10 w-10 rounded-full" />
         <div className="grid gap-2">
-          <Esqueleto className="h-6 w-56" />
+          <Esqueleto className="h-7 w-56" />
           <Esqueleto className="h-4 w-32" />
         </div>
       </div>
@@ -318,22 +405,19 @@ export function PantallaCargando({ texto = "Cargando…" }: { texto?: string }) 
   );
 }
 
-export function PantallaError({ mensaje }: { mensaje: string }) {
+/** Error de pantalla completa del estudio. El mensaje pasa por mensajeHumano: nunca muestra ids, rutas ni inglés. */
+export function PantallaError({ mensaje, accion }: { mensaje: string; accion?: { href: string; texto: string } }) {
+  const { titulo, motivos } = mensajeHumano(mensaje);
+  const salida = accion ?? { href: "/casos", texto: "Volver a la bandeja" };
   return (
     <Pagina>
       <Tarjeta className="grid max-w-xl gap-4 p-6">
-        <h1 className="text-2xl font-semibold tracking-tight">No pudimos cargar esto</h1>
-        <Aviso titulo={mensaje}>
-          {/(503|fetch|API)/i.test(mensaje) && (
-            <p className="mt-0.5">
-              Revisa que la API esté corriendo (<span className="num">make api</span>) y vuelve a intentar.
-            </p>
-          )}
-        </Aviso>
-        <div className="flex gap-2">
+        <h1 className="titular">No pudimos cargar esto</h1>
+        <Aviso titulo={titulo} motivos={motivos} />
+        <div className="flex flex-wrap gap-2">
           <Boton onClick={() => location.reload()}>Reintentar</Boton>
-          <Boton variante="secundario" href="/casos">
-            Ir a casos
+          <Boton variante="secundario" href={salida.href} direccion="atras">
+            {salida.texto}
           </Boton>
         </div>
       </Tarjeta>
