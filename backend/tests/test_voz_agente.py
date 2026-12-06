@@ -250,6 +250,8 @@ def test_propuesta_repactacion_etapa_1(cliente):
     from app.voz import filtro
     assert filtro.revisar(doc["texto_corto"]) == []  # copy sin promesas de borrar deudas (R12)
     assert "Quita" in doc["texto_corto"]
+    assert "dic_02" not in doc["texto_corto"] and "dic_02" not in html  # ids internos nunca van al acreedor
+    assert "quita.cl" not in doc["texto_corto"] + html
 
 
 def test_propuesta_repactacion_rechaza_otras_etapas(cliente):
