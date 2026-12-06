@@ -153,7 +153,6 @@ export function CasoDerivado({
       ) : (
         <p className="text-sm text-suave">No dejó un WhatsApp: puede escribirle ella al estudio.</p>
       )}
-      {casoId && <TomarCaso casoId={casoId} derivacion={derivacion} alTomar={alTomar} />}
       {accion}
     </Tarjeta>
   );
