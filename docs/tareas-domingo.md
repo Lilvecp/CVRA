@@ -21,6 +21,7 @@ Salen de revisar `main` completo (515 tests en verde con `andy/agente-voz` integ
 | C-5 | Hecho (01:00, `camilo/rutas-nuevas`) | Alertas en el semáforo | `GET /api/casos/{id}/alertas` (ya permitido): demanda notificada, 90 días de mora, "no reconozcas esta deuda", tasa máxima. Cada una con su norma |
 | C-6 | Media | Cifras coherentes | Un solo nombre ("Plata protegida") en estudio y persona. En el semáforo, listar todos los cobros de más que suman el total (falta Retail $45.000) |
 | C-7 | Hecho (01:00, `camilo/rutas-nuevas`) | Simulador de crédito | Con semáforo verde, `POST /api/prevencion/simular-credito` (ya permitido) |
+| C-8 | Baja | "Pídele ayuda a un familiar" | Compartir por WhatsApp el link de pago Payku de la cuota para que un familiar la pague directo al acreedor del informe (la guardia R08 sigue aplicando) |
 
 ## Renato · reglas y backend
 
@@ -34,13 +35,21 @@ Salen de revisar `main` completo (515 tests en verde con `andy/agente-voz` integ
 
 ## Andy · agente y demo
 
+Actualizado a la 01:15. Idea guía: **que el juez pruebe Quita en su propio celular** (detector, voz y alertas) y que la demo parta con un informe real. Eso sube impacto y creatividad, y compite por el premio "Mejor uso de ElevenLabs".
+
 | # | Prioridad | Tarea | Detalle |
 | --- | --- | --- | --- |
-| A-1 | Alta | Claves de Inkling y Firecrawl en Render | Sin ellas no funcionan el revisor ni "Pegar link" en la URL pública. Nunca en el repo |
-| A-2 | Alta | Prueba de punta a punta con un cobrador | Plan → repactación → voz → Payku con alguien del equipo de ejecutivo. Grabar el respaldo de la llamada |
-| A-3 | Alta | Un informe real en la demo | Un informe REDEC real de un integrante, con su permiso, por el OCR nuevo como primer paso de la demo. Es lo que más sube el puntaje de impacto |
-| A-4 | Media | Revisar el merge de `andy/agente-voz` | Se integró a `main` a la 01:00 sin conflictos (515 tests). Confirmar que no quedó nada a medias |
-| A-5 | Media | Contador con informes reales | `make contador DIR=…` con los informes que junten (consentimiento, solo el agregado). Pasarle la cifra a Valentin antes de las 10:00 |
+| A-1 | Alta | Verificar las claves en Render | Valentin cargó Inkling y Firecrawl a la 01:05. Probar "Pegar link" en el detector público y una explicación revisada por Inkling; correr `make humo` contra Render |
+| A-2 | Alta | Voz que el juez prueba desde su celular | `TWILIO_PHONE_NUMBER` y `ELEVENLABS_PHONE_NUMBER_ID` están vacíos: hoy no se puede llamar a un celular. Ir por navegador: un QR al link para compartir del agente de ElevenLabs (panel del agente o `GET /v1/convai/agents/{id}/link`) o a la voz por navegador del front (`/api/voz/sesion-web`). El juez le lee un mensaje de cobranza y el agente responde con la regla y la norma, usando las mismas herramientas del motor. Si se configura un número a tiempo, mejor; si no, navegador |
+| A-3 | Alta | Un informe real en la demo | Un informe REDEC real de un integrante, con su permiso, por el OCR nuevo como primer paso de la demo |
+| A-4 | Alta | Prueba de punta a punta | Plan → repactación → voz → Payku, con alguien del equipo de ejecutivo. Grabar el respaldo de la voz por navegador |
+| A-5 | Media | Audios de cobradores en el detector | Los cobradores mandan notas de voz por WhatsApp. Exponer en el detector público la transcripción que ya existe (`audio.py`, Voxtral de Mistral) y pasar el texto por R12, R08 y prompt injection, con el mismo límite por IP. Sin guardar el audio |
+| A-6 | Media | "Escuchar mi plan" | Leer en voz alta, con una voz de ElevenLabs, la explicación del plan que ya aprobó el revisor (nunca texto sin revisar). Accesibilidad para quien lee poco; suma al premio de ElevenLabs |
+| A-7 | Media | Demandas colectivas contra tu acreedor | Con Firecrawl, buscar en sernac.cl si el acreedor del informe tiene un juicio colectivo o un procedimiento voluntario, y mostrar "podrías tener derecho a una compensación" con el link de la fuente. Dejarlo en caché para la demo. Si la página del SERNAC no se puede leer bien, se descarta |
+| A-8 | Media | Contador con informes reales | `make contador DIR=…` con los informes que junten (con consentimiento, solo el agregado). Pasarle la cifra a Valentin antes de las 10:00 |
+| A-9 | Baja | Revisar el contrato antes de firmar | Inkling extrae de la hoja resumen del crédito la CAE, los seguros y las comisiones en JSON; el motor compara la tasa con la TMC (R09) y marca los seguros para revisar. Encaja con el simulador de crédito (prevenir) |
+
+Corte: lo que no esté en `main` a las 10:30 no entra a la demo. A-2 y A-3 primero.
 
 ## Valentin · pitch y entrega
 
