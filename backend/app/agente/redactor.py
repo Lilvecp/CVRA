@@ -36,6 +36,7 @@ TITULOS = {
     "R03": "Gastos de cobranza cobrados antes de los 20 días de atraso",
     "R04": "Llamadas de cobranza sobre la frecuencia permitida",
     "R05": "Contacto de cobranza fuera del horario permitido",
+    "R09": "Intereses sobre la tasa máxima convencional",
 }
 
 
@@ -289,9 +290,10 @@ def datos_reclamo_sernac(caso: Caso, deuda_id: str, citas: list, fallos: list, h
 
 
 def _fuera_horario(fecha: str, hora: str) -> bool:
+    """El mismo horario que R05 en el motor (D25): lunes a sábado de 08:00 a 20:00; 20:00 ya es infracción."""
     f = date.fromisoformat(fecha)
     h = int(hora.split(":")[0])
-    return f.weekday() == 6 or (f.weekday() < 5 and not 8 <= h < 20) or (f.weekday() == 5 and not 10 <= h < 14)
+    return f.weekday() == 6 or not 8 <= h < 20
 
 
 def datos_acuerdo_pago(caso: Caso, acuerdo: dict, citas: list, pago: dict | None = None, hoy: date | None = None) -> dict:

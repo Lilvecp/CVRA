@@ -22,7 +22,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app import casos, sinteticos
+from app import casos, limites, sinteticos
 from app.eventos.persistencia import Persistencia
 from app.eventos.store import NoEncontrado, store
 from app.modelos import (
@@ -83,6 +83,7 @@ async def lifespan(app_: FastAPI):
     if DB_PATH:
         persistencia = Persistencia(DB_PATH)
         cargado = persistencia.cargar(store)
+        puente.reconstruir_casos_publicos()
     if MODO_DEMO and not cargado:
         sembrar_demo()
         if persistencia:
@@ -141,7 +142,11 @@ RUTAS_CON_RED = {
     "/api/voz/fallos",
     "/api/voz/llamadas",
     "/api/voz/sesion-web",
+    "/api/casos/{caso_id}/audio-cobrador",
+    "/api/plan/por-que",
 }
+# Los GET de RUTAS_CON_RED que tampoco toman el candado global (solo leen, o no tocan el store).
+GETS_CON_RED = {"/api/voz/sesion-web", "/api/plan/por-que"}
 ESPERA_MAXIMA_CANDADO_S = 15
 
 
@@ -171,7 +176,7 @@ async def serializar(request: Request):
     Candado de asyncio: quien espera no ocupa un hilo del pool (sin deadlock), con espera acotada
     (503). Las rutas que hablan con Payku lo toman por tramos, nunca durante la llamada de red."""
     ruta = request.scope.get("route")
-    if getattr(ruta, "path", None) in RUTAS_CON_RED and (request.method == "POST" or ruta.path == "/api/voz/sesion-web"):
+    if getattr(ruta, "path", None) in RUTAS_CON_RED and (request.method == "POST" or ruta.path in GETS_CON_RED):
         yield
         return
     await _tomar_candado(request.app)
@@ -212,6 +217,25 @@ app = FastAPI(
     redoc_url=None,
     openapi_url="/openapi.json" if MODO_DEMO else None,
 )
+# Subidas abiertas a internet: un cuerpo enorme se rechaza antes de que FastAPI lo lea (D73).
+RUTAS_CON_SUBIDA = {"/api/casos/desde-ocr", "/api/guardia/revisar-imagen"}
+PREFIJO_AUDIO = ("/api/casos/", "/audio-cobrador")
+
+
+@app.middleware("http")
+async def tope_de_subida(request: Request, call_next):
+    ruta = request.url.path
+    if ruta in RUTAS_CON_SUBIDA or (ruta.startswith(PREFIJO_AUDIO[0]) and ruta.endswith(PREFIJO_AUDIO[1])):
+        try:
+            largo = int(request.headers["content-length"])
+        except (KeyError, ValueError):
+            # Sin largo declarado (subida por partes) no se sabe cuánto va a pesar: se pide declararlo.
+            return JSONResponse(status_code=411, content={"detail": "Falta el largo de la subida (Content-Length)."})
+        if largo > limites.MAX_CUERPO:
+            return JSONResponse(status_code=413, content={"detail": "La subida pesa demasiado."})
+    return await call_next(request)
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=os.getenv("CORS_ORIGINS", "http://localhost:3000").split(","),
@@ -440,8 +464,9 @@ async def notificacion_suscripcion(request: Request, trace_id: Trace) -> dict:
 
 @app.get("/api/estudio/casos")
 def bandeja_estudio(dias_alerta: int = 90) -> list[ResumenCaso]:
-    """Todos los casos con prescritas, plazos por vencer, interrupciones (R01b) y plata en juego."""
-    return casos.bandeja(store, dias_alerta=dias_alerta)
+    """Todos los casos con prescritas, plazos por vencer, interrupciones (R01b) y plata en juego.
+    Sin los casos de personas creados desde internet: la ruta está abierta por el front (D73)."""
+    return casos.bandeja(store, dias_alerta=dias_alerta, excluir=set(puente._CASOS_PUBLICOS))
 
 
 # --- Línea de tiempo ---------------------------------------------------------
@@ -455,9 +480,16 @@ def timeline(caso_id: str) -> list[Evento]:
 # --- Demo --------------------------------------------------------------------
 
 
+MAX_SIMULADOS = 500
+
+
 @app.post("/api/demo/sinteticos", status_code=201, dependencies=[Depends(solo_demo)])
 def generar_sinteticos(trace_id: Trace, n: int = Query(100, ge=1, le=500), semilla: int = 42) -> list[ResumenCaso]:
-    """Agrega n casos SIMULADOS (simulado=true) ya diagnosticados, para la bandeja del estudio."""
+    """Agrega n casos SIMULADOS (simulado=true) ya diagnosticados, para la bandeja del estudio.
+    Nunca más de 500 en total: la ruta queda abierta a internet por el front (D73)."""
+    simulados = sum(1 for c in store.casos.values() if c.simulado)
+    if simulados + n > MAX_SIMULADOS:
+        raise HTTPException(status_code=409, detail=f"Ya hay {simulados} casos simulados (máximo {MAX_SIMULADOS}).")
     fecha = casos.hoy()
     ids = set()
     for datos in sinteticos.generar(n, fecha, semilla):
@@ -478,6 +510,8 @@ def reiniciar_demo() -> CasoCompleto:
 # --- Parte de Andy: OCR, guardia, voz y documentos (vía app/puente.py, D65) ---
 
 from app import puente  # noqa: E402
+from app.audio import router as audio_router  # noqa: E402
+from app.plan.por_que import router as por_que_router  # noqa: E402
 from app.guardia.router import router as guardia_router  # noqa: E402
 from app.ocr.router import router as ocr_router  # noqa: E402
 from app.plan.router import router as plan_router  # noqa: E402
@@ -485,5 +519,5 @@ from app.voz.router import router as voz_router  # noqa: E402
 
 app.state.en_candado = en_candado
 puente.conectar()
-for _r in (puente.router, ocr_router, guardia_router, voz_router, plan_router):
+for _r in (puente.router, ocr_router, guardia_router, voz_router, plan_router, audio_router, por_que_router):
     app.include_router(_r)

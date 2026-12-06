@@ -1,9 +1,10 @@
 """POST /api/plan: plan de opciones de la etapa 1 (R10 semáforo, R11 repactación, excesos, Superir, qué no hacer)."""
 from datetime import date
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
+from app import limites
 from app.agente.reglas_adapter import diagnosticar
 from app.ocr.esquema import ResultadoOCR
 from app.plan.opciones import Plan, armar_plan, explicar
@@ -22,7 +23,8 @@ class SolicitudPlan(BaseModel):
     hoy: date | None = None
 
 
-@router.post("", response_model=Plan)
+# Abierta a internet por el front; con explicar=true llama a Mistral. Topes en app/limites.py (D73).
+@router.post("", response_model=Plan, dependencies=[Depends(limites.PLAN)])
 def plan(s: SolicitudPlan) -> Plan:
     if s.caso_id:
         from app.agente import casos

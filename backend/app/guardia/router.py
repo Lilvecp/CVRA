@@ -3,36 +3,19 @@ POST /api/guardia/revisar: revisa un aviso o mensaje (R12, R08, cobranza ilegal)
 GET  /detector: página móvil del detector (QR para el juez). Pensada para ser pública:
      /api/guardia/revisar no guarda el texto, lo corta a 3.000 caracteres y limita peticiones por IP.
 """
-import time
-from collections import defaultdict, deque
 from pathlib import Path
 
 import anyio
 
-from fastapi import APIRouter, File, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
+from app import limites
 from app.guardia.guardia import MAX_TEXTO, Revision, Veredicto, revisar_propuesta, verificar_pago
 from app.ocr.esquema import Deuda
 
 router = APIRouter(tags=["guardia"])
-
-LIMITE_POR_MINUTO = 20
-_pedidos: dict[str, deque] = defaultdict(deque)
-
-
-def _limitar(ip: str) -> None:
-    ahora = time.monotonic()
-    q = _pedidos[ip]
-    while q and ahora - q[0] > 60:
-        q.popleft()
-    if len(q) >= LIMITE_POR_MINUTO:
-        raise HTTPException(429, "Demasiadas revisiones seguidas. Espera un minuto.")
-    q.append(ahora)
-    if len(_pedidos) > 5000:  # no crecer sin fin
-        _pedidos.clear()
-
 
 class SolicitudVerificacion(BaseModel):
     deuda: Deuda
@@ -49,23 +32,18 @@ class SolicitudRevision(BaseModel):
     texto: str = Field(max_length=MAX_TEXTO * 2)
 
 
-@router.post("/api/guardia/revisar", response_model=Revision)
-def revisar(s: SolicitudRevision, request: Request) -> Revision:
-    _limitar(_ip(request))
+# Topes por IP y global en app/limites.py (D73).
+@router.post("/api/guardia/revisar", response_model=Revision, dependencies=[Depends(limites.TEXTO)])
+def revisar(s: SolicitudRevision) -> Revision:
     return revisar_propuesta(s.texto)
 
 
 MAX_FOTO = 6 * 1024 * 1024
 
 
-def _ip(request: Request) -> str:
-    return request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (request.client.host if request.client else "?")
-
-
-@router.post("/api/guardia/revisar-imagen", response_model=Revision)
-async def revisar_imagen(request: Request, foto: UploadFile = File(...)) -> Revision:
+@router.post("/api/guardia/revisar-imagen", response_model=Revision, dependencies=[Depends(limites.IMAGEN)])
+async def revisar_imagen(foto: UploadFile = File(...)) -> Revision:
     """Foto de un aviso o captura de un mensaje: Mistral OCR saca el texto y se revisa igual. No se guarda."""
-    _limitar(_ip(request))
     from app.config import modo_demo
     from app.ocr.mistral_ocr import texto_de_imagen
     if modo_demo("MISTRAL_API_KEY"):
@@ -73,6 +51,8 @@ async def revisar_imagen(request: Request, foto: UploadFile = File(...)) -> Revi
     contenido = await foto.read(MAX_FOTO + 1)
     if len(contenido) > MAX_FOTO:
         raise HTTPException(413, "La foto pesa más de 6 MB.")
+    if not limites.es_imagen(contenido):
+        raise HTTPException(415, "Eso no parece una foto. Sube un JPG o PNG, o pega el texto.")
     try:
         texto = await anyio.to_thread.run_sync(texto_de_imagen, contenido, foto.filename or "foto.jpg")
     except Exception as e:  # noqa: BLE001
