@@ -179,6 +179,20 @@ def _guardar_ocr(datos: CasoCrear, ocr: esquema.ResultadoOCR, trace_id: str) -> 
     return casos_r.diagnosticar_caso(store, caso, trace_id)
 
 
+_ID_PUBLICO = re.compile(r"^cas_[0-9a-f]{16}$")
+
+
+def reconstruir_casos_publicos() -> None:
+    """Al arrancar con SQLite (D62): vuelve a armar `_CASOS_PUBLICOS` desde el store, por el formato del id
+    (`crear_caso(publico=True)`) y la hora del primer evento. Así no reaparecen en la bandeja ni se
+    quedan para siempre después de un reinicio (D73)."""
+    _CASOS_PUBLICOS.clear()
+    for caso in store.casos.values():
+        if _ID_PUBLICO.match(caso.id):
+            primero = store.eventos.get(caso.eventos[0]) if caso.eventos else None
+            _CASOS_PUBLICOS[caso.id] = primero.ts.timestamp() if primero else time.time()
+
+
 def purgar_casos_publicos(ahora: float) -> None:
     """Borra los casos de desde-ocr con más de 24 h y, si siguen siendo muchos, los más antiguos, hasta
     dejar espacio para uno más. Se llama con el candado tomado (D63)."""

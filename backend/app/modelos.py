@@ -40,6 +40,7 @@ TipoEvento = Literal[
     "suscripcion_creada",
     "suscripcion_confirmada",
     "suscripcion_error",
+    "audio_transcrito",
 ]
 Actor = Literal["sistema", "agente_llm", "agente_voz", "usuario"]
 

@@ -1,6 +1,6 @@
 """Prueba de humo contra el backend desplegado: el recorrido único de la demo, paso a paso.
 
-    make humo URL=https://quita-api.onrender.com KEY=<API_KEY>
+    make humo URL=https://quita-api.onrender.com KEY=<API_KEY>   (la clave va por entorno, no se imprime)
     make reiniciar-demo URL=... KEY=...      # deja la demo limpia antes de cada mesa
 
 Crea un caso nuevo con el informe de ejemplo (no toca cas_01 ni los casos de otros) y recorre:
@@ -11,8 +11,10 @@ con el código y el detalle, y sale con 1. El primer pedido puede tardar ~1 min 
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 import time
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -38,9 +40,17 @@ def esperar(r: httpx.Response, codigo: int | tuple[int, ...]) -> httpx.Response:
     return r
 
 
+def url_segura(url: str) -> str:
+    """La clave solo viaja cifrada: https, o http a este mismo computador."""
+    partes = urlsplit(url)
+    if partes.scheme == "https" or (partes.scheme == "http" and partes.hostname in ("localhost", "127.0.0.1")):
+        return url.rstrip("/")
+    raise Falla(f"la URL tiene que empezar con https:// (o http://localhost): {url}")
+
+
 def humo(url: str, clave: str) -> None:
     con_clave = {"X-Api-Key": clave}
-    c = httpx.Client(base_url=url.rstrip("/"), timeout=httpx.Timeout(30, connect=90))
+    c = httpx.Client(base_url=url_segura(url), timeout=httpx.Timeout(30, connect=90), follow_redirects=False)
     pasos = 0
 
     def paso(titulo: str, f):
@@ -103,7 +113,8 @@ def humo(url: str, clave: str) -> None:
 
 
 def reiniciar(url: str, clave: str) -> None:
-    r = httpx.post(url.rstrip("/") + "/api/demo/reiniciar", headers={"X-Api-Key": clave}, timeout=httpx.Timeout(30, connect=90))
+    r = httpx.post(url_segura(url) + "/api/demo/reiniciar", headers={"X-Api-Key": clave},
+                   timeout=httpx.Timeout(30, connect=90), follow_redirects=False)
     esperar(r, 200)
     print(f"Demo reiniciada en {url}: queda solo {r.json()['caso']['id']}")
 
@@ -111,11 +122,13 @@ def reiniciar(url: str, clave: str) -> None:
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("url")
-    p.add_argument("clave")
     p.add_argument("--reiniciar", action="store_true", help="solo reiniciar la demo")
     a = p.parse_args()
+    clave = os.environ.get("QUITA_API_KEY", "")  # por entorno, no como argumento: no queda en pantalla ni en `ps`
+    if not clave:
+        p.error("falta la clave: QUITA_API_KEY=<API_KEY> python scripts/humo.py URL (o make humo URL=... KEY=...)")
     try:
-        (reiniciar if a.reiniciar else humo)(a.url, a.clave)
+        (reiniciar if a.reiniciar else humo)(a.url, clave)
     except Falla as e:
         print(f"\nFALLÓ {e}", file=sys.stderr)
         sys.exit(1)

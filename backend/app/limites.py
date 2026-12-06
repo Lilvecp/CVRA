@@ -88,7 +88,10 @@ PLAN = Limite("plan", por_ip=30, global_por_hora=600)
 # Cada sesión de voz por el navegador gasta minutos de ElevenLabs (C31).
 VOZ = Limite("voz/sesion-web", por_ip=5, global_por_hora=30)
 
-TODOS = (OCR, IMAGEN, TEXTO, PLAN, VOZ)
+# Voxtral por cada audio del cobrador (D75). Hoy solo con API key; queda listo si el front lo abre.
+AUDIO = Limite("audio-cobrador", por_ip=6, global_por_hora=60)
+
+TODOS = (OCR, IMAGEN, TEXTO, PLAN, VOZ, AUDIO)
 
 # Subidas a desde-ocr.
 MAX_ARCHIVO = 10 * 1024 * 1024

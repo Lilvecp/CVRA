@@ -135,3 +135,11 @@ def test_subida_sin_largo_declarado_se_rechaza(client):
 def test_pdf_tiene_que_empezar_como_pdf():
     assert limites.es_pdf(b"%PDF-1.7\n...")
     assert not limites.es_pdf(b"<html>%PDF-1.7")
+
+
+def test_casos_de_internet_se_reconocen_despues_de_reiniciar(client):
+    caso = client.post("/api/casos/desde-ocr", files={"informe": PDF}).json()["id"]
+    puente._CASOS_PUBLICOS.clear()  # como si el proceso hubiera reiniciado y cargado SQLite
+    puente.reconstruir_casos_publicos()
+    assert caso in puente._CASOS_PUBLICOS and "cas_01" not in puente._CASOS_PUBLICOS
+    assert caso not in {f["caso_id"] for f in client.get("/api/estudio/casos").json()}

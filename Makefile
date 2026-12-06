@@ -18,12 +18,12 @@ demo:
 # Prueba de humo contra el backend desplegado (D74): make humo URL=https://... KEY=<API_KEY>
 humo:
 	@test -n "$(URL)" -a -n "$(KEY)" || (echo "Uso: make humo URL=https://... KEY=<API_KEY>"; exit 2)
-	cd backend && .venv/bin/python scripts/humo.py "$(URL)" "$(KEY)"
+	@cd backend && QUITA_API_KEY="$(KEY)" .venv/bin/python scripts/humo.py "$(URL)"
 
 # Deja la demo limpia (solo cas_01) antes de cada mesa. Desde el front ya no se puede (C29).
 reiniciar-demo:
 	@test -n "$(URL)" -a -n "$(KEY)" || (echo "Uso: make reiniciar-demo URL=https://... KEY=<API_KEY>"; exit 2)
-	cd backend && .venv/bin/python scripts/humo.py "$(URL)" "$(KEY)" --reiniciar
+	@cd backend && QUITA_API_KEY="$(KEY)" .venv/bin/python scripts/humo.py "$(URL)" --reiniciar
 
 # Front de Valentin (diseno/) contra la API de `make api`. Abrir http://localhost:3001/diseno/
 # Puerto 3001 (el 3000 queda para el Next.js de Camilo); `make api` ya lo permite por CORS. Solo escucha en este computador.

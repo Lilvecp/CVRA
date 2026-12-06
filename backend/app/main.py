@@ -83,6 +83,7 @@ async def lifespan(app_: FastAPI):
     if DB_PATH:
         persistencia = Persistencia(DB_PATH)
         cargado = persistencia.cargar(store)
+        puente.reconstruir_casos_publicos()
     if MODO_DEMO and not cargado:
         sembrar_demo()
         if persistencia:
@@ -141,6 +142,7 @@ RUTAS_CON_RED = {
     "/api/voz/fallos",
     "/api/voz/llamadas",
     "/api/voz/sesion-web",
+    "/api/casos/{caso_id}/audio-cobrador",
 }
 ESPERA_MAXIMA_CANDADO_S = 15
 
@@ -214,11 +216,13 @@ app = FastAPI(
 )
 # Subidas abiertas a internet: un cuerpo enorme se rechaza antes de que FastAPI lo lea (D73).
 RUTAS_CON_SUBIDA = {"/api/casos/desde-ocr", "/api/guardia/revisar-imagen"}
+PREFIJO_AUDIO = ("/api/casos/", "/audio-cobrador")
 
 
 @app.middleware("http")
 async def tope_de_subida(request: Request, call_next):
-    if request.url.path in RUTAS_CON_SUBIDA:
+    ruta = request.url.path
+    if ruta in RUTAS_CON_SUBIDA or (ruta.startswith(PREFIJO_AUDIO[0]) and ruta.endswith(PREFIJO_AUDIO[1])):
         try:
             largo = int(request.headers["content-length"])
         except (KeyError, ValueError):
@@ -503,6 +507,7 @@ def reiniciar_demo() -> CasoCompleto:
 # --- Parte de Andy: OCR, guardia, voz y documentos (vía app/puente.py, D65) ---
 
 from app import puente  # noqa: E402
+from app.audio import router as audio_router  # noqa: E402
 from app.guardia.router import router as guardia_router  # noqa: E402
 from app.ocr.router import router as ocr_router  # noqa: E402
 from app.plan.router import router as plan_router  # noqa: E402
@@ -510,5 +515,5 @@ from app.voz.router import router as voz_router  # noqa: E402
 
 app.state.en_candado = en_candado
 puente.conectar()
-for _r in (puente.router, ocr_router, guardia_router, voz_router, plan_router):
+for _r in (puente.router, ocr_router, guardia_router, voz_router, plan_router, audio_router):
     app.include_router(_r)
