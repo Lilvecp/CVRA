@@ -25,7 +25,6 @@ import { IconoAtras, IconoCheck, IconoFlechaDerecha } from "@/components/iconos"
 import { RESORTE, Transicion } from "@/components/movimiento";
 import { Aviso, Boton, Esqueleto, Girando } from "@/components/ui";
 import { mensajeHumano } from "@/lib/api";
-import { PanelCaso } from "@/components/panel-caso";
 
 export type PasoRuta = 0 | 1 | 2 | 3 | 4;
 export const PASOS_RUTA = ["Semáforo", "Plan", "Acuerdo", "Pago", "Listo"] as const;
@@ -120,14 +119,15 @@ export function PantallaPersona({
 }: {
   paso?: PasoRuta;
   atras?: string;
-  /** Columna derecha (lg+). Sin valor: el panel del caso (fechas que importan y ayuda). `false`: sin columna. */
+  /** Columna derecha (lg+), solo si la pantalla la pide. Desde la mentoría (estilo QuéPlan) no hay panel por defecto:
+   *  una sola columna, sin información de más al lado. Las fechas viven en Alertas y la ayuda en la barra. */
   lateral?: React.ReactNode | false;
   /** Con `lateral={false}`: "angosto" centra una columna de 760 px; "completo" usa todo el ancho (la página arma su grilla). */
   ancho?: "angosto" | "completo";
   children: React.ReactNode;
   className?: string;
 }) {
-  const conLateral = lateral !== false;
+  const conLateral = lateral !== false && lateral !== undefined && lateral !== null;
   return (
     <Transicion>
       <main className="mx-auto w-full max-w-[1180px] px-4 pt-5 pb-16 sm:px-6 sm:pt-8 lg:px-10 lg:pt-10">
@@ -158,7 +158,7 @@ export function PantallaPersona({
             )}
             {children}
           </div>
-          {conLateral && <aside className="hidden content-start gap-5 lg:sticky lg:top-10 lg:grid">{lateral ?? <PanelCaso />}</aside>}
+          {conLateral && <aside className="hidden content-start gap-5 lg:sticky lg:top-10 lg:grid">{lateral}</aside>}
         </div>
       </main>
     </Transicion>
