@@ -1,6 +1,6 @@
 PY := backend/.venv/bin
 
-.PHONY: setup api test demo humo reiniciar-demo despertar auditoria evaluacion fallos fallos-reales contador front front-next api-sin-red front-build front-sin-red escala
+.PHONY: setup api test demo humo reiniciar-demo despertar auditoria evaluacion fallos fallos-reales tasas contador front front-next api-sin-red front-build front-sin-red escala
 
 setup:
 	python3 -m venv backend/.venv
@@ -40,6 +40,11 @@ fallos-reales:
 	cd backend && .venv/bin/python scripts/fallos_reales.py --tema $(TEMA) -n $(or $(N),40) --concurrencia $(or $(CONCURRENCIA),4) --max-creditos $(or $(MAX_CREDITOS),800)
 
 # Contador con informes CMF reales (D80): solo el agregado, nada por persona. Necesita MISTRAL_API_KEY.
+# Tasas oficiales por API: verifica config/tmc.json contra la CMF y muestra TMC y promedio del Banco Central
+# mes a mes. Para bajar promedios: backend/.venv/bin/python backend/scripts/tasas_oficiales.py bcch --serie CODIGO
+tasas:
+	cd backend && .venv/bin/python scripts/tasas_oficiales.py cmf; .venv/bin/python scripts/tasas_oficiales.py resumen
+
 contador:
 	@test -n "$(DIR)" || (echo "Uso: make contador DIR=<carpeta con un PDF por persona> [DICOM=1]"; exit 2)
 	cd backend && .venv/bin/python scripts/contador.py "$(DIR)" $(if $(DICOM),--dicom)
