@@ -17,7 +17,7 @@ import { PRECIO_SUSCRIPCION } from "@/components/suscripcion";
 import { EscucharPlan } from "@/components/plan/escuchar";
 import { conFoco, NormasPorQue } from "@/components/plan/por-que";
 import { Boton, TONO } from "@/components/ui";
-import { api, type CasoCompleto, clp, mensajeHumano, type Pago } from "@/lib/api";
+import { api, type CasoCompleto, clp, type Documento, mensajeHumano, type Pago } from "@/lib/api";
 import { useCaso } from "@/lib/caso";
 import { accionDe, cifraOpcion, montoARevisar, type Opcion, proximoPaso } from "@/lib/quita";
 
@@ -115,10 +115,19 @@ export default function PlanPage() {
       {resto.length > 0 && (
         <section aria-labelledby="ademas" className="grid gap-4">
           <div className="flex items-baseline justify-between gap-4">
-            <h2 id="ademas" className="subtitulo">
-              Además
-            </h2>
-            <span className="rotulo">
+            <div className="grid gap-1">
+              <h2 id="ademas" className="subtitulo">
+                Tus otras acciones
+              </h2>
+              <p className="text-sm text-suave">
+                {hecho?.pagado ? (
+                  <span className="font-medium text-defendida">Ya cumpliste tu primer paso. Sigue con estas, en cualquier orden.</span>
+                ) : (
+                  "Hazlas en cualquier orden, cuando quieras. Cada una tiene su botón para partir."
+                )}
+              </p>
+            </div>
+            <span className="rotulo flex-none">
               {resto.length} {resto.length === 1 ? "acción" : "acciones"}
             </span>
           </div>
@@ -375,16 +384,97 @@ function FilaAccion({ opcion, id }: { opcion: Opcion; id: string }) {
           {opcion.normas.length + (opcion.normas_ruta?.length ?? 0) > 0 && <NormasPorQue normas={[...conFoco(opcion.normas, opcion.reglas), ...(opcion.normas_ruta ?? [])]} />}
         </div>
       </details>
-      {PIDE_ABOGADO.has(opcion.accion) && (
-        <Link
-          href={`/mi/${id}/abogado`}
-          transitionTypes={["nav-forward"]}
-          className="inline-flex w-fit items-center gap-1 text-sm font-medium text-acento underline decoration-acento/30 underline-offset-4 transition-colors duration-150 hover:decoration-acento"
-        >
-          Hablar con un abogado
-          <IconoFlechaDerecha className="h-3.5 w-3.5" />
-        </Link>
-      )}
+      <AccionDeFila opcion={opcion} id={id} />
+    </div>
+  );
+}
+
+const SERNAC = "https://www.sernac.cl";
+const SUPERIR = "https://www.superir.gob.cl";
+
+/** El botón de cada acción de "Tus otras acciones": que nadie se quede sin saber cómo seguir. */
+function AccionDeFila({ opcion, id }: { opcion: Opcion; id: string }) {
+  if (PIDE_ABOGADO.has(opcion.accion))
+    return (
+      <Boton href={`/mi/${id}/abogado`} variante="secundario" direccion="adelante" className="mt-1 w-full sm:w-fit">
+        Hablar con un abogado
+        <IconoFlechaDerecha className="h-4 w-4" />
+      </Boton>
+    );
+  if (opcion.accion === "reclamar_exceso") return <ArmarReclamo casoId={id} deudaId={opcion.deuda_id} acreedor={opcion.acreedor} />;
+  if (opcion.accion === "repactar")
+    return (
+      <Boton
+        href={`/mi/${id}/repactacion?deuda=${encodeURIComponent(opcion.deuda_id)}&cuota=${opcion.cuota_max_clp ?? 0}`}
+        variante="secundario"
+        direccion="adelante"
+        className="mt-1 w-full sm:w-fit"
+      >
+        Preparar la propuesta a {opcion.acreedor}
+        <IconoFlechaDerecha className="h-4 w-4" />
+      </Boton>
+    );
+  if (opcion.accion === "superir")
+    return (
+      <div className="mt-1 flex flex-col gap-2 sm:flex-row">
+        <Boton href={SUPERIR} externo variante="secundario" className="w-full sm:w-fit">
+          Ver la renegociación en la Superir
+        </Boton>
+        <Boton href={`/mi/${id}/abogado`} variante="texto" direccion="adelante" className="w-full sm:w-fit">
+          Que me oriente un abogado
+        </Boton>
+      </div>
+    );
+  return null;
+}
+
+/** Reclamo al SERNAC por el cobro de más: lo arma el backend (POST /documentos) y la persona lo presenta. */
+function ArmarReclamo({ casoId, deudaId, acreedor }: { casoId: string; deudaId: string; acreedor: string }) {
+  const [doc, setDoc] = useState<Documento | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [fallo, setFallo] = useState<string | null>(null);
+  const esReclamo = (d: Documento) => d.tipo === "reclamo_sernac" && d.deuda_id === deudaId;
+
+  async function armar() {
+    setOcupado(true);
+    setFallo(null);
+    try {
+      let lista = await api<Documento[]>(`/casos/${casoId}/documentos`);
+      if (!lista.some(esReclamo)) lista = await api<Documento[]>(`/casos/${casoId}/documentos`, { method: "POST" });
+      const d = lista.find(esReclamo);
+      if (d) setDoc(d);
+      else setFallo("No pudimos armar el reclamo de esta deuda. Habla con un abogado o intenta más tarde.");
+    } catch (e) {
+      setFallo(mensajeHumano(e).motivos.join(" "));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  if (!doc)
+    return (
+      <div className="mt-1 grid gap-2">
+        <Boton onClick={armar} cargando={ocupado} variante="secundario" className="w-full sm:w-fit">
+          {ocupado ? "Armando tu reclamo…" : `Armar mi reclamo contra ${acreedor}`}
+        </Boton>
+        {fallo && <p className="text-sm text-alerta">{fallo}</p>}
+      </div>
+    );
+  return (
+    <div className="mt-1 grid gap-2 rounded-lg bg-defendidabg/70 p-4 ring-1 ring-defendida/15">
+      <p className="flex items-center gap-2 text-[15px] font-medium text-defendida">
+        <IconoCheck className="h-4 w-4" />
+        Tu reclamo está listo, con el cálculo y la ley citada.
+      </p>
+      <p className="text-sm text-texto">Descárgalo y preséntalo en el SERNAC (Reclamos, con tu ClaveÚnica). Es gratis.</p>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Boton href={`/api/backend/casos/${casoId}/documentos/${doc.id}`} externo variante="secundario" className="w-full sm:w-fit">
+          Ver mi reclamo
+        </Boton>
+        <Boton href={SERNAC} externo variante="secundario" className="w-full sm:w-fit">
+          Ir al SERNAC
+        </Boton>
+      </div>
     </div>
   );
 }
