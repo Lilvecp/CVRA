@@ -84,8 +84,8 @@ export function Pie() {
             <aside aria-label="Sobre esta demo" className="h-fit rounded-lg border border-linea bg-white p-5">
               <LogoQuita className="h-8 w-auto" />
               <p className="mt-4 text-[13px] leading-relaxed text-suave">
-                Demo hecha en Hack Infra Futuro 2026. Todos los casos, montos y abogados que ves son datos simulados; los pagos corren en el
-                sandbox de Payku.
+                Demo hecha en Hack Infra Futuro 2026. Todos los casos, montos y abogados que ves son datos simulados; los pagos corren en
+                Payku en modo de prueba.
               </p>
             </aside>
           </div>
