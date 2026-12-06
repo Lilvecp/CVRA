@@ -71,6 +71,31 @@
   li q{display:block;font-size:15px;color:var(--muted);margin-top:6px;quotes:"“" "”"}
   .norma{display:inline-block;margin-top:6px;font:500 13px "IBM Plex Sans";color:var(--acc)}
   .err{color:var(--rojo);margin-top:14px}
+  .voz{display:grid;gap:12px;margin-top:12px}
+  .subir-voz{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;
+             font:600 16px "IBM Plex Sans";color:var(--acc);background:var(--card);border:1.5px solid var(--acc);
+             border-radius:14px;padding:0 18px;cursor:pointer;transition:background-color .2s,box-shadow .2s,transform .15s}
+  .subir-voz:hover{background:#F5F7FF}
+  .subir-voz:active{transform:scale(.985)}
+  .subir-voz:focus-within{box-shadow:0 0 0 4px rgb(61 90 254 / .18)}
+  .subir-voz input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+  .subir-voz svg{width:20px;height:20px;flex:none}
+  .subir-voz.ocupado{opacity:.55;cursor:default}
+  .formatos{font-size:14px;color:var(--muted);margin:0;text-align:center}
+  .ejvoz{display:grid;gap:12px;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px 16px}
+  .ejvoz b{display:block;font:600 16px/1.3 "IBM Plex Sans"}
+  .ejvoz small{display:block;font-size:14px;line-height:1.4;color:var(--muted);margin-top:2px}
+  .ejvoz audio{width:100%;height:40px}
+  .ejvoz button{min-height:48px;font:600 16px "IBM Plex Sans";color:#fff;background:var(--acc);border:0;border-radius:12px;
+                padding:0 16px;cursor:pointer;transition:filter .15s,transform .15s}
+  .ejvoz button:hover{filter:brightness(1.07)} .ejvoz button:active{transform:scale(.985)}
+  .ejvoz button:focus-visible{outline:none;box-shadow:0 0 0 4px rgb(61 90 254 / .28)}
+  .ejvoz button:disabled{opacity:.55;cursor:default}
+  .cargando{display:flex;align-items:center;gap:12px;color:var(--muted);margin:0}
+  .ondas{display:flex;align-items:center;gap:3px;height:20px}
+  .ondas i{width:4px;height:100%;border-radius:2px;background:var(--acc);animation:onda 1s ease-in-out infinite}
+  .ondas i:nth-child(2){animation-delay:.15s} .ondas i:nth-child(3){animation-delay:.3s} .ondas i:nth-child(4){animation-delay:.45s}
+  @keyframes onda{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
   footer{margin-top:34px;font-size:14px;color:var(--muted);line-height:1.5}
   @keyframes sube{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -85,7 +110,7 @@
   </div>
 
   <h1>¿Te están cobrando bien?</h1>
-  <p class="sub">Pega un mensaje de cobranza, un WhatsApp o un aviso de “limpiamos tu DICOM”. Te decimos si es un abogado chanta, un falso cobrador, una cuenta mula o una cobranza fuera de la ley, con la norma.</p>
+  <p class="sub">Pega un mensaje de cobranza, un WhatsApp o un aviso de “limpiamos tu DICOM”, o sube la nota de voz del cobrador. Te decimos si es un abogado chanta, un falso cobrador, una cuenta mula o una cobranza fuera de la ley, con la norma.</p>
 
   <p class="ej-t" id="ej-t">Prueba con un ejemplo de un toque</p>
   <div class="ej" role="group" aria-labelledby="ej-t">
@@ -114,7 +139,23 @@
     <button id="lg" type="submit">Pegar link</button>
   </form>
   <button type="button" class="ejlink" id="ejl">Usar un link de ejemplo</button>
-  <p class="priv">No guardamos lo que pegas ni tus fotos. La revisión usa reglas fijas; la IA solo lee el texto de la foto o del link.</p>
+
+  <p class="o">o sube la nota de voz del cobrador</p>
+  <div class="voz">
+    <label class="subir-voz" id="av">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      <span id="avt">Subir nota de voz</span>
+      <input id="a" type="file" accept="audio/*,.opus,.ogg,.oga,.m4a,.mp3,.wav,.webm,.flac">
+    </label>
+    <p class="formatos">Audio de WhatsApp (OGG u Opus), MP3, M4A, WAV, WebM o FLAC. Hasta 10 MB.</p>
+    <div class="ejvoz">
+      <div><b>Nota de voz de ejemplo</b><small>Ficticia, grabada con voz sintética. Dura 19 segundos.</small></div>
+      <audio controls preload="none" src="/detector/ejemplo-nota-voz" aria-label="Escuchar la nota de voz de ejemplo"></audio>
+      <button type="button" id="eja">Probar con una nota de voz de ejemplo</button>
+    </div>
+  </div>
+  <p class="priv">No guardamos lo que pegas, tus fotos ni tus audios. La revisión usa reglas fijas; la IA solo lee el texto de la foto o del link, o transcribe el audio.</p>
 
   <div id="res" aria-live="polite"></div>
 
@@ -164,6 +205,44 @@ $("#f").onchange = async (e) => {
   }
 };
 
+// Nota de voz del cobrador (A-5): Voxtral la transcribe y el texto pasa por las mismas reglas. No se guarda.
+const MAX_AUDIO = 10 * 1024 * 1024;
+function ocupadoAudio(si) {
+  $("#a").disabled = si; $("#eja").disabled = si;
+  $("#av").classList.toggle("ocupado", si);
+  $("#avt").textContent = si ? "Escuchando…" : "Subir nota de voz";
+  $("#eja").textContent = si ? "Escuchando…" : "Probar con una nota de voz de ejemplo";
+}
+async function revisarAudio(archivo, nombre) {
+  if (archivo.size > MAX_AUDIO) { $("#res").innerHTML = `<p class="err">La nota de voz pesa más de 10 MB.</p>`; return; }
+  const fd = new FormData(); fd.append("audio", archivo, nombre);
+  ocupadoAudio(true);
+  $("#res").innerHTML = `<p class="cargando"><span class="ondas" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Escuchando la nota de voz. Tarda unos segundos.</p>`;
+  try {
+    const r = await fetch("/api/guardia/revisar-audio", { method: "POST", body: fd });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(r.status === 429 ? "Muchos audios seguidos: espera un minuto." : (typeof j.detail === "string" ? j.detail : "No pudimos escuchar el audio."));
+    pintar(j, "Escuchamos", 600);
+  } catch (err) {
+    $("#res").innerHTML = `<p class="err">${esc(err.message)}</p>`;
+  } finally {
+    ocupadoAudio(false);
+  }
+}
+$("#a").onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try { await revisarAudio(f, f.name || "nota"); } finally { e.target.value = ""; }
+};
+$("#eja").onclick = async () => {
+  try {
+    const r = await fetch("/detector/ejemplo-nota-voz");
+    if (!r.ok) throw new Error("No pudimos cargar la nota de voz de ejemplo.");
+    await revisarAudio(await r.blob(), "ejemplo_nota_voz.mp3");
+  } catch (err) {
+    $("#res").innerHTML = `<p class="err">${esc(err.message)}</p>`;
+  }
+};
+
 async function revisar() {
   const texto = $("#t").value.trim();
   if (!texto) { $("#t").focus(); return; }
@@ -179,7 +258,7 @@ async function revisar() {
   }
 }
 
-function pintar(v) {
+function pintar(v, como = "Leímos", largo = 220) {
   const tono = TONO[v.veredicto] || "amb";
   const items = v.alertas.map((a, i) => `
     <li style="animation-delay:${80 + i * 70}ms">${esc(a.texto)}
@@ -190,7 +269,7 @@ function pintar(v) {
       <span class="tag">${ETIQUETA[tono]}</span>
       <h2>${esc(v.titulo)}</h2>
       ${v.fuente ? `<p class="fuente">Revisamos: ${esc(v.fuente)}</p>` : ""}
-      ${v.texto_leido ? `<p class="leido">Leímos: “${esc(v.texto_leido.slice(0, 220))}${v.texto_leido.length > 220 ? "…" : ""}”</p>` : ""}
+      ${v.texto_leido ? `<p class="leido">${como}: “${esc(v.texto_leido.slice(0, largo))}${v.texto_leido.length > largo ? "…" : ""}”</p>` : ""}
       <p class="consejo">${esc(v.consejo)}</p>
       ${items ? `<ul>${items}</ul>` : ""}
     </div>`;

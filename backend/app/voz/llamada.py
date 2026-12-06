@@ -7,12 +7,12 @@ import uuid
 
 import httpx
 
-from app.agente import casos
 from app.agente.casos import Caso
 from app.agente.orquestador import deudas_resumen, objetivo
 from app.agente.redactor import ESTUDIO
 from app.agente.reglas_adapter import techo_negociacion
 from app.config import env, modo_demo
+from app.voz import eventos
 
 API = "https://api.elevenlabs.io/v1"
 
@@ -55,7 +55,7 @@ def sesion_web(caso: Caso, cuota_max_clp: int | None = None) -> dict:
         r = {"conversation_token": tok.json()["token"], "signed_url": url.json()["signed_url"],
              "conversation_id": tok.json().get("conversation_id", ""), "demo": False}
     caso.estado = "negociando"
-    casos.evento(caso, "llamada_iniciada", "agente_voz",
+    eventos.evento(caso, "llamada_iniciada", "agente_voz",
                  {"canal": "web", "conversation_id": r["conversation_id"], "deuda_id": caso.deuda_objetivo,
                   "techo_clp": variables["techo_clp"], "demo": r["demo"]})
     return {**r, "dynamic_variables": variables}
@@ -83,7 +83,7 @@ def iniciar(caso: Caso, telefono_destino: str) -> dict:
         resp.raise_for_status()
         r = {**resp.json(), "demo": False}
     caso.estado = "negociando"
-    casos.evento(caso, "llamada_iniciada", "agente_voz",
+    eventos.evento(caso, "llamada_iniciada", "agente_voz",
                  {"conversation_id": r.get("conversation_id"), "callSid": r.get("callSid"),
                   "deuda_id": caso.deuda_objetivo, "techo_clp": variables["techo_clp"], "demo": r["demo"]})
     return r

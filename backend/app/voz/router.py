@@ -18,7 +18,7 @@ from app.agente.redactor import es_literal
 from app.config import env, modo_demo
 from app.croma.cliente import citar_fallo, citar_ley
 from app.guardia.guardia import detectar_inyeccion, verificar_pago
-from app.voz import filtro, llamada
+from app.voz import eventos, filtro, llamada
 
 router = APIRouter(tags=["voz"])
 
@@ -81,7 +81,7 @@ class DestinoIn(BaseModel):
 @router.get("/api/voz/casos/{caso_id}", dependencies=[Depends(_secreto)])
 def consultar_caso(caso_id: str):
     caso = _caso(caso_id)
-    casos.evento(caso, "tool_call", "agente_voz", {"tool": "consultar_caso"})
+    eventos.evento(caso, "tool_call", "agente_voz", {"tool": "consultar_caso"})
     return orquestador.resumen_para_voz(caso)
 
 
@@ -90,7 +90,7 @@ async def tool_citar_ley(request: Request, body: CitaIn):
     c = await anyio.to_thread.run_sync(citar_ley, body.norma, body.articulo)
     if body.caso_id:
         try:
-            await _con_estado(request, lambda: casos.evento(casos.obtener(body.caso_id), "cita_obtenida", "agente_voz", {"norma": c.norma, "articulo": c.articulo, "demo": c.demo}))
+            await _con_estado(request, lambda: eventos.evento(casos.obtener(body.caso_id), "cita_obtenida", "agente_voz", {"norma": c.norma, "articulo": c.articulo, "demo": c.demo}))
         except KeyError:
             pass
     # El agente solo necesita norma, artículo y un extracto corto para leer.
@@ -134,7 +134,7 @@ def tool_verificar_destino(body: DestinoIn):
     v = verificar_pago(caso.deuda(), body.rut_destino, [body.frase] if body.frase else [])
     alertas = [a.model_dump() for a in v.alertas] + [a.model_dump() for a in detectar_inyeccion(body.frase)]
     if not v.permitido:
-        casos.evento(caso, "guardia_bloqueo", "agente_voz", {"tool": "verificar_destino", "destino": body.rut_destino, "alertas": alertas})
+        eventos.evento(caso, "guardia_bloqueo", "agente_voz", {"tool": "verificar_destino", "destino": body.rut_destino, "alertas": alertas})
         return {"permitido": False, "decir": "No podemos pagar a esa cuenta. Solo pagamos directamente al acreedor que figura en el informe de la CMF. Voy a terminar la llamada."}
     return {"permitido": True}
 
@@ -206,8 +206,8 @@ async def webhook_post_llamada(request: Request):
     for turno in transcripcion:
         if turno["rol"] == "agent":
             for h in filtro.revisar(turno["texto"]):
-                casos.evento(caso, "guardia_bloqueo", "agente_voz", {"filtro_salida": h})
-    casos.evento(caso, "tool_call", "agente_voz", {
+                eventos.evento(caso, "guardia_bloqueo", "agente_voz", {"filtro_salida": h})
+    eventos.evento(caso, "tool_call", "agente_voz", {
         "tipo": "transcripcion", "conversation_id": datos.get("conversation_id"),
         "duracion_s": (datos.get("metadata") or {}).get("call_duration_secs"), "transcripcion": transcripcion})
     for a in caso.acuerdos:

@@ -266,6 +266,14 @@ def _supera_cuota(caso: casos_a.Caso, monto_clp: int, cuotas: int) -> dict | Non
                       f"({casos_a.clp(techo)}). Con {minimas} cuotas sí alcanza."}
 
 
+def _evento_r11(caso: casos_a.Caso, tipo: str, datos: dict, r11: dict) -> None:
+    """R11 corta antes que R07, que es el que deja el evento: sin esto el rechazo no salía en la timeline
+    (lo muestra /voz, la página del QR del juez)."""
+    store.evento(store.caso(caso.id), tipo, "agente_voz", caso.trace_id or "voz", {
+        **datos, "ok": False, "reglas": ["R11"], "motivos": [r11["motivo"]],
+        "cuota_clp": r11["cuota_clp"], "cuota_max_clp": r11["cuota_max_clp"], "cuotas_minimas": r11["cuotas_minimas"]})
+
+
 def _cargar_citas(copia: casos_a.Caso) -> None:
     for d in copia.deudas:
         reglas = {h["regla"] for h in copia.hallazgos_de(d.id)}
@@ -428,6 +436,8 @@ def conectar() -> None:
         if caso.id not in store.casos:
             return validar_andy(caso, monto_clp, cuotas, deuda_id)
         if (r11 := _supera_cuota(caso, monto_clp, cuotas)):
+            _evento_r11(caso, "oferta_validada", {"deuda_id": deuda_id or caso.deuda_objetivo or None,
+                                                  "monto_clp": int(monto_clp), "cuotas": int(cuotas)}, r11)
             return r11
         _, v = casos_r.validar_oferta(store, store.caso(caso.id), OfertaIn(
             deuda_id=deuda_id or caso.deuda_objetivo or None, monto_clp=int(monto_clp), cuotas=int(cuotas),
@@ -439,6 +449,7 @@ def conectar() -> None:
         if caso.id not in store.casos:
             return registrar_andy(caso, monto_clp, cuotas, condiciones, conversation_id, deuda_id)
         if (r11 := _supera_cuota(caso, monto_clp, cuotas)):
+            _evento_r11(caso, "guardia_bloqueo", {"tool": "registrar_acuerdo", "regla": "R11"}, r11)
             return r11
         codigos = list(dict.fromkeys([c for c in (condiciones or []) if c in orquestador.CONDICIONES]
                                      + orquestador.CONDICIONES_MINIMAS))

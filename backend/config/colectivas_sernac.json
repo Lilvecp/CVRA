@@ -1,0 +1,1185 @@
+{
+ "nota": "Juicios colectivos y procedimientos voluntarios colectivos (PVC) contra acreedores financieros, copiados literal del registro del SERNAC (https://www.sernac.cl/portal/609/w3-propertyname-718.html) con Firecrawl (scripts/colectivas_firecrawl.py). Título, proveedor, materia, estado y fecha son el texto de la página; url_fuente es la ficha del caso en sernac.cl. Una ficha va con un acreedor solo si su proveedor nombra a esa persona jurídica (no a una filial de la marca). Sin montos: el SERNAC define en cada caso quién tiene derecho a compensación.",
+ "ficticios": [
+  "Banco Andino",
+  "Banco Austral",
+  "Tienda Rubí",
+  "Comercial Valle Sur SpA",
+  "Retail Ejemplo",
+  "Cobranzas Rápidas SpA",
+  "Caja Los Robles"
+ ],
+ "fuentes": [
+  {
+   "clave": "jc_en_proceso",
+   "listado": "Juicios colectivos en proceso",
+   "url": "https://www.sernac.cl/portal/609/w3-propertyvalue-59114.html",
+   "fichas": 178,
+   "consultado": "2026-12-06"
+  },
+  {
+   "clave": "pvc_en_proceso",
+   "listado": "PVC en proceso",
+   "url": "https://www.sernac.cl/portal/609/w3-propertyvalue-63400.html",
+   "fichas": 17,
+   "consultado": "2026-12-06"
+  },
+  {
+   "clave": "pvc_en_implementacion",
+   "listado": "PVC en implementación",
+   "url": "https://www.sernac.cl/portal/609/w3-propertyvalue-66164.html",
+   "fichas": 32,
+   "consultado": "2026-12-06"
+  },
+  {
+   "clave": "jc_terminados",
+   "listado": "Juicios colectivos terminados",
+   "url": "https://www.sernac.cl/portal/609/w3-propertyvalue-59115.html",
+   "fichas": 37,
+   "consultado": "2026-12-06"
+  },
+  {
+   "clave": "pvc_cerrados",
+   "listado": "PVC cerrados",
+   "url": "https://www.sernac.cl/portal/609/w3-propertyvalue-64485.html",
+   "fichas": 80,
+   "consultado": "2026-12-06"
+  },
+  {
+   "clave": "jc_no_es_parte",
+   "listado": "SERNAC No es Parte",
+   "url": "https://www.sernac.cl/portal/609/w3-propertyvalue-67434.html",
+   "fichas": 4,
+   "consultado": "2026-12-06"
+  }
+ ],
+ "acreedores": [
+  {
+   "clave": "bancoestado",
+   "acreedor": "BancoEstado",
+   "alias": [
+    "Banco Estado",
+    "Banco del Estado de Chile",
+    "BancoEstado S.A."
+   ],
+   "casos": [
+    {
+     "tipo": "juicio_colectivo",
+     "titulo": "Juicio: SERNAC - BANCO ESTADO (2023)",
+     "proveedor": "BANCO ESTADO",
+     "materia": "LIMITACION DE RESPONSABILIDAD",
+     "estado": "EN PROGRESO",
+     "etapa": "Juicios Colectivos - Juicios colectivos en proceso - Audiencia de conciliación",
+     "fecha": "09 de febrero de 2023",
+     "fecha_tipo": "Fecha demanda",
+     "listado": "Juicios colectivos en proceso",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-59114.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-70659.html",
+     "consultado": "2026-12-06"
+    },
+    {
+     "tipo": "juicio_colectivo",
+     "titulo": "Juicio: - BANCO DEL ESTADO DE CHILE() por SEGURIDAD EN EL CONSUMO",
+     "proveedor": "BANCO DEL ESTADO DE CHILE",
+     "materia": "SEGURIDAD EN EL CONSUMO",
+     "estado": "AUTOS PARA FALLO",
+     "fecha": "05 de junio de 2018",
+     "fecha_tipo": "Fecha demanda",
+     "listado": "Juicios colectivos en proceso",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-59114.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-53742.html",
+     "consultado": "2026-12-06"
+    },
+    {
+     "tipo": "pvc",
+     "titulo": "PVC: SERNAC con Banco Estado (Airbnb)",
+     "proveedor": "BANCO ESTADO S.A.",
+     "materia": "FALTA AL DEBER DE PROFESIONALIDAD - SEGURIDAD EN EL CONSUMO",
+     "estado": "Acuerdo implementado",
+     "fecha": "16 de abril de 2024",
+     "fecha_tipo": "Última actualización",
+     "listado": "PVC cerrados",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-64485.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-58516.html",
+     "consultado": "2026-12-06"
+    },
+    {
+     "tipo": "pvc",
+     "titulo": "PVC: SERNAC con Banco Estado",
+     "proveedor": "BANCO ESTADO",
+     "materia": "FALTA AL DEBER DE PROFESIONALIDAD",
+     "estado": "PVC fracasado",
+     "fecha": "29 de junio de 2022",
+     "fecha_tipo": "Última actualización",
+     "listado": "PVC cerrados",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-64485.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-63671.html",
+     "consultado": "2026-12-06"
+    }
+   ]
+  },
+  {
+   "clave": "santander",
+   "acreedor": "Banco Santander",
+   "alias": [
+    "Santander",
+    "Banco Santander Chile",
+    "Banco Santander-Chile"
+   ],
+   "casos": [
+    {
+     "tipo": "juicio_colectivo",
+     "titulo": "Juicio: SERNAC - BANCO SANTANDER (datos personales)",
+     "proveedor": "BANCO SANTANDER CHILE S.A.",
+     "materia": "OBTENCIÓN DE PRESTACIÓNRESPONSABILIDAD INFRACCIONALINDEMNIZACIÓN DE PERJUICIOS",
+     "estado": "EN PROGRESO",
+     "etapa": "Juicios Colectivos - Juicios colectivos en proceso - Admisibilidad",
+     "fecha": "19 de febrero de 2026",
+     "fecha_tipo": "Fecha demanda",
+     "listado": "Juicios colectivos en proceso",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-59114.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-88460.html",
+     "consultado": "2026-12-06"
+    },
+    {
+     "tipo": "juicio_colectivo",
+     "titulo": "Juicio: SERNAC - BANCO SANTANDER(2014) por CLAUSULAS ABUSIVAS CONTRATOS ADHESION",
+     "proveedor": "BANCO SANTANDER",
+     "materia": "Falta al deber de profesionalidad / Falta al deber de protección de datos personales.",
+     "estado": "RECURSO FALLADO",
+     "fecha": "24 de octubre de 2014",
+     "fecha_tipo": "Fecha demanda",
+     "listado": "Juicios colectivos en proceso",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-59114.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-10949.html",
+     "consultado": "2026-12-06"
+    },
+    {
+     "tipo": "pvc",
+     "titulo": "PVC: SERNAC con Banco Santander (datos personales)",
+     "proveedor": "BANCO SANTANDER",
+     "materia": "FALTA AL DEBER DE PROFESIONALIDAD",
+     "estado": "PVC fracasado",
+     "fecha": "19 de febrero de 2026",
+     "fecha_tipo": "Última actualización",
+     "listado": "PVC cerrados",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-64485.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-86390.html",
+     "consultado": "2026-12-06"
+    },
+    {
+     "tipo": "pvc",
+     "titulo": "PVC: SERNAC con Banco Santander",
+     "proveedor": "BANCO SANTANDER",
+     "materia": "DERECHO A LA INFORMACIÓN - FALTA AL DEBER DE PROFESIONALIDAD",
+     "estado": "Acuerdo implementado",
+     "fecha": "08 de junio de 2021",
+     "fecha_tipo": "Última actualización",
+     "listado": "PVC cerrados",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-64485.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-57116.html",
+     "consultado": "2026-12-06"
+    },
+    {
+     "tipo": "juicio_colectivo",
+     "titulo": "Juicio: SERNAC - BANCO SANTANDER(2012) por FALTA AL DEBER DE PROFESIONALIDAD",
+     "proveedor": "BANCO SANTANDER",
+     "materia": "FALTA AL DEBER DE PROFESIONALIDAD",
+     "fecha": "11 de enero de 2012",
+     "fecha_tipo": "Fecha demanda",
+     "listado": "Juicios colectivos terminados",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-59115.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-12437.html",
+     "consultado": "2026-12-06"
+    }
+   ]
+  },
+  {
+   "clave": "bci",
+   "acreedor": "Bci",
+   "alias": [
+    "Banco Bci",
+    "Banco de Crédito e Inversiones",
+    "BCI"
+   ],
+   "casos": [
+    {
+     "tipo": "pvc",
+     "titulo": "PVC: SERNAC con Banco BCI (cobranza judicial)",
+     "proveedor": "BANCO BCI",
+     "materia": "COBRANZA EXTRAJUDICIAL I - Falta al deber de profesionalidad / Falta al deber de protección de datos personales.",
+     "estado": "Acuerdo implementado",
+     "fecha": "19 de noviembre de 2024",
+     "fecha_tipo": "Última actualización",
+     "listado": "PVC cerrados",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-64485.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-63561.html",
+     "consultado": "2026-12-06"
+    },
+    {
+     "tipo": "pvc",
+     "titulo": "PVC: SERNAC con Banco Crédito e Inversiones (Airbnb)",
+     "proveedor": "BANCO DE CREDITO E INVERSIONES BCI",
+     "materia": "FALTA AL DEBER DE PROFESIONALIDAD - SEGURIDAD EN EL CONSUMO",
+     "estado": "Acuerdo implementado",
+     "fecha": "02 de junio de 2022",
+     "fecha_tipo": "Última actualización",
+     "listado": "PVC cerrados",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-64485.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-58517.html",
+     "consultado": "2026-12-06"
+    }
+   ]
+  },
+  {
+   "clave": "bancochile",
+   "acreedor": "Banco de Chile",
+   "alias": [
+    "Banco Chile",
+    "BancoChile"
+   ],
+   "casos": [
+    {
+     "tipo": "juicio_colectivo",
+     "titulo": "Juicio: SERNAC - BANCO DE CHILE (2022)",
+     "proveedor": "BANCO DE CHILE S.A.",
+     "materia": "COBRANZA EXTRAJUDICIAL I",
+     "estado": "EN PROGRESO",
+     "etapa": "Juicios Colectivos - Juicios colectivos en proceso - Próximos pasos judiciales",
+     "fecha": "02 de febrero de 2022",
+     "fecha_tipo": "Fecha demanda",
+     "listado": "Juicios colectivos en proceso",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-59114.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-64810.html",
+     "consultado": "2026-12-06"
+    },
+    {
+     "tipo": "juicio_colectivo",
+     "titulo": "Juicio: SERNAC - BANCO CHILE / CONADECUS(2011) por COBROS IMPROCEDENTES",
+     "proveedor": "BANCO CHILE / CONADECUS",
+     "materia": "COBROS IMPROCEDENTES",
+     "estado": "AUTOS PARA FALLO",
+     "fecha": "10 de julio de 2011",
+     "fecha_tipo": "Fecha demanda",
+     "listado": "Juicios colectivos en proceso",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-59114.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-53560.html",
+     "consultado": "2026-12-06"
+    },
+    {
+     "tipo": "pvc",
+     "titulo": "PVC: SERNAC con Banco de Chile (cobranza judicial)",
+     "proveedor": "BANCO DE CHILE",
+     "materia": "COBRANZA EXTRAJUDICIAL I - Falta al deber de profesionalidad / Falta al deber de protección de datos personales.",
+     "estado": "PVC fallido",
+     "fecha": "02 de febrero de 2022",
+     "fecha_tipo": "Última actualización",
+     "listado": "PVC cerrados",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-64485.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-63559.html",
+     "consultado": "2026-12-06"
+    },
+    {
+     "tipo": "juicio_colectivo",
+     "titulo": "Juicio: SERNAC - BANCO DE CHILE S.A.(2014) por CLAUSULAS ABUSIVAS CONTRATOS ADHESION",
+     "proveedor": "BANCO DE CHILE S.A.",
+     "materia": "Falta al deber de profesionalidad / Falta al deber de protección de datos personales.",
+     "fecha": "06 de octubre de 2014",
+     "fecha_tipo": "Fecha demanda",
+     "listado": "Juicios colectivos terminados",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-59115.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-10947.html",
+     "consultado": "2026-12-06"
+    }
+   ]
+  },
+  {
+   "clave": "scotiabank",
+   "acreedor": "Scotiabank",
+   "alias": [
+    "Scotiabank Chile",
+    "Banco Scotiabank"
+   ],
+   "casos": [
+    {
+     "tipo": "juicio_colectivo",
+     "titulo": "Juicio: SERNAC - BANCO SCOTIABANK (2022)",
+     "proveedor": "SCOTIABANK CHILE S.A.",
+     "materia": "COBRANZA EXTRAJUDICIAL I",
+     "estado": "EN PROGRESO",
+     "etapa": "Juicios Colectivos - Juicios colectivos en proceso - Audiencia de conciliación",
+     "fecha": "28 de marzo de 2022",
+     "fecha_tipo": "Fecha demanda",
+     "listado": "Juicios colectivos en proceso",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-59114.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-65702.html",
+     "consultado": "2026-12-06"
+    },
+    {
+     "tipo": "pvc",
+     "titulo": "PVC: SERNAC con Banco Scotiabank",
+     "proveedor": "BANCO SCOTIABANK",
+     "materia": "DERECHO A LA INFORMACIÓN - INCUMPLIMIENTO EN LAS CONDICIONES CONTRATADAS",
+     "estado": "Acuerdo implementado",
+     "fecha": "09 de noviembre de 2023",
+     "fecha_tipo": "Última actualización",
+     "listado": "PVC cerrados",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-64485.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-58454.html",
+     "consultado": "2026-12-06"
+    },
+    {
+     "tipo": "pvc",
+     "titulo": "PVC: SERNAC con Banco Scotiabank (AirBnb)",
+     "proveedor": "BANCO SCOTIABANK S.A",
+     "materia": "FALTA AL DEBER DE PROFESIONALIDAD - SEGURIDAD EN EL CONSUMO",
+     "estado": "Acuerdo implementado",
+     "fecha": "01 de abril de 2022",
+     "fecha_tipo": "Última actualización",
+     "listado": "PVC cerrados",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-64485.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-58519.html",
+     "consultado": "2026-12-06"
+    }
+   ]
+  },
+  {
+   "clave": "itau",
+   "acreedor": "Itaú",
+   "alias": [
+    "Banco Itaú",
+    "Banco Itaú Chile",
+    "Itaú Corpbanca",
+    "Itau"
+   ],
+   "casos": [
+    {
+     "tipo": "juicio_colectivo",
+     "titulo": "Juicio: SERNAC - BANCO ITAÚ CORPBANCA (2022)",
+     "proveedor": "BANCO ITAU CORPBANCA",
+     "materia": "COBRANZA EXTRAJUDICIAL I",
+     "estado": "EN PROGRESO",
+     "etapa": "Juicios Colectivos - Juicios colectivos en proceso - Próximos pasos judiciales",
+     "fecha": "28 de marzo de 2022",
+     "fecha_tipo": "Fecha demanda",
+     "listado": "Juicios colectivos en proceso",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-59114.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-65703.html",
+     "consultado": "2026-12-06"
+    },
+    {
+     "tipo": "juicio_colectivo",
+     "titulo": "Juicio: SERNAC - BANCO ITAU(2018) por CLAUSULAS ABUSIVAS CONTRATOS ADHESION",
+     "proveedor": "BANCO ITAU",
+     "materia": "Falta al deber de profesionalidad / Falta al deber de protección de datos personales.",
+     "estado": "PENDIENTE PUBLICACION DE AVISOS",
+     "fecha": "04 de septiembre de 2018",
+     "fecha_tipo": "Fecha demanda",
+     "listado": "Juicios colectivos en proceso",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-59114.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-53687.html",
+     "consultado": "2026-12-06"
+    },
+    {
+     "tipo": "juicio_colectivo",
+     "titulo": "Juicio: SERNAC - BANCO ITAU CORPBANCA(2017) por CLAUSULAS ABUSIVAS CONTRATOS ADHESION",
+     "proveedor": "BANCO ITAU CORPBANCA",
+     "materia": "Falta al deber de profesionalidad / Falta al deber de protección de datos personales.",
+     "estado": "AUTO DE PRUEBA DICTADO, PENDIENTE NOTIFICACION",
+     "fecha": "09 de junio de 2017",
+     "fecha_tipo": "Fecha demanda",
+     "listado": "Juicios colectivos en proceso",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-59114.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-10849.html",
+     "consultado": "2026-12-06"
+    },
+    {
+     "tipo": "pvc",
+     "titulo": "PVC: SERNAC con Banco Itaú (Airbnb)",
+     "proveedor": "BANCO ITAU",
+     "materia": "FALTA AL DEBER DE PROFESIONALIDAD - SEGURIDAD EN EL CONSUMO",
+     "estado": "Acuerdo implementado",
+     "fecha": "31 de enero de 2022",
+     "fecha_tipo": "Última actualización",
+     "listado": "PVC cerrados",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-64485.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-58518.html",
+     "consultado": "2026-12-06"
+    }
+   ]
+  },
+  {
+   "clave": "bancofalabella",
+   "acreedor": "Banco Falabella",
+   "alias": [
+    "Banco Falabella S.A."
+   ],
+   "casos": [
+    {
+     "tipo": "pvc",
+     "titulo": "PVC: SERNAC con Banco Falabella",
+     "proveedor": "BANCO FALABELLA S.A.",
+     "materia": "FALTA AL DEBER DE PROFESIONALIDAD - Falta al deber de profesionalidad / Falta al deber de protección de datos personales.",
+     "estado": "Verificación de cumplimiento de los acuerdos",
+     "fecha": "11 de marzo de 2025",
+     "fecha_tipo": "Última actualización",
+     "listado": "PVC en implementación",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-66164.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-72547.html",
+     "consultado": "2026-12-06"
+    },
+    {
+     "tipo": "pvc",
+     "titulo": "PVC: SERNAC con Banco Falabella y CMR Falabella (acumulación)",
+     "proveedor": "BANCO FALABELLA S.A.PROMOTORA CMR FALABELLA S.A.",
+     "materia": "FALTA AL DEBER DE PROFESIONALIDAD - FALTA AL DEBER DE PROTECCIÓN DE DATOS PERSONALES",
+     "estado": "Verificación de cumplimiento de los acuerdos",
+     "fecha": "26 de noviembre de 2024",
+     "fecha_tipo": "Última actualización",
+     "listado": "PVC en implementación",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-66164.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-78739.html",
+     "consultado": "2026-12-06"
+    }
+   ]
+  },
+  {
+   "clave": "cmr",
+   "acreedor": "CMR Falabella",
+   "alias": [
+    "Promotora CMR Falabella",
+    "Promotora CMR Falabella S.A.",
+    "Tarjeta CMR"
+   ],
+   "casos": [
+    {
+     "tipo": "pvc",
+     "titulo": "PVC: SERNAC con CMR Falabella",
+     "proveedor": "PROMOTORA CMR FALABELLA S.A.",
+     "materia": "FALTA AL DEBER DE PROFESIONALIDAD - Falta al deber de profesionalidad / Falta al deber de protección de datos personales.",
+     "estado": "Verificación de cumplimiento de los acuerdos",
+     "fecha": "11 de marzo de 2025",
+     "fecha_tipo": "Última actualización",
+     "listado": "PVC en implementación",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-66164.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-78418.html",
+     "consultado": "2026-12-06"
+    },
+    {
+     "tipo": "pvc",
+     "titulo": "PVC: SERNAC con Banco Falabella y CMR Falabella (acumulación)",
+     "proveedor": "BANCO FALABELLA S.A.PROMOTORA CMR FALABELLA S.A.",
+     "materia": "FALTA AL DEBER DE PROFESIONALIDAD - FALTA AL DEBER DE PROTECCIÓN DE DATOS PERSONALES",
+     "estado": "Verificación de cumplimiento de los acuerdos",
+     "fecha": "26 de noviembre de 2024",
+     "fecha_tipo": "Última actualización",
+     "listado": "PVC en implementación",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-66164.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-78739.html",
+     "consultado": "2026-12-06"
+    }
+   ]
+  },
+  {
+   "clave": "bancoripley",
+   "acreedor": "Banco Ripley",
+   "alias": [
+    "Banco Ripley S.A."
+   ],
+   "casos": [
+    {
+     "tipo": "pvc",
+     "titulo": "PVC: SERNAC con Prokart SpA (Maratón de Santiago)",
+     "proveedor": "PROKART SpA - BANCO RIPLEY",
+     "materia": "CLÁUSULAS ABUSIVAS - COBROS IMPROCEDENTES - DERECHO A LA INFORMACIÓN - DIFICULTADES EN LA EJECUCION DE PRODUCTOS O SERVICIO",
+     "estado": "En ejecución de audiencias",
+     "fecha": "28 de septiembre de 2026",
+     "fecha_tipo": "Fecha de inicio",
+     "listado": "PVC en proceso",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-63400.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-89219.html",
+     "consultado": "2026-12-06"
+    },
+    {
+     "tipo": "pvc",
+     "titulo": "PVC: SERNAC con Banco Ripley",
+     "proveedor": "BANCO RIPLEY",
+     "materia": "CLÁUSULAS ABUSIVAS - FALTA AL DEBER DE PROFESIONALIDAD - SEGURIDAD EN EL CONSUMO",
+     "estado": "PVC prorrogado para continuar audiencias",
+     "fecha": "30 de julio de 2026",
+     "fecha_tipo": "Fecha de inicio",
+     "listado": "PVC en proceso",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-63400.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-89039.html",
+     "consultado": "2026-12-06"
+    },
+    {
+     "tipo": "juicio_colectivo",
+     "titulo": "Juicio: SERNAC - CAR S.A. BANCO RIPLEY (2021)",
+     "proveedor": "CAR S.A. BANCO RIPLEY",
+     "materia": "COBRANZA EXTRAJUDICIAL IINFRACCION A LOS DERECHOS DEL CONSUMIDOR",
+     "estado": "EN PROGRESO",
+     "etapa": "Juicios Colectivos - Juicios colectivos en proceso - Próximos pasos judiciales",
+     "fecha": "05 de noviembre de 2021",
+     "fecha_tipo": "Fecha demanda",
+     "listado": "Juicios colectivos en proceso",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-59114.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-64725.html",
+     "consultado": "2026-12-06"
+    },
+    {
+     "tipo": "juicio_colectivo",
+     "titulo": "Juicio: SERNAC - BANCO RIPLEY(2011) por COBROS IMPROCEDENTES",
+     "proveedor": "BANCO RIPLEY",
+     "materia": "COBROS IMPROCEDENTES",
+     "estado": "AUTOS PARA FALLO",
+     "fecha": "15 de diciembre de 2011",
+     "fecha_tipo": "Fecha demanda",
+     "listado": "Juicios colectivos en proceso",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-59114.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-53550.html",
+     "consultado": "2026-12-06"
+    }
+   ]
+  },
+  {
+   "clave": "car",
+   "acreedor": "CAR S.A. (Tarjeta Ripley)",
+   "alias": [
+    "CAR S.A.",
+    "Tarjeta Ripley"
+   ],
+   "casos": [
+    {
+     "tipo": "pvc",
+     "titulo": "PVC: SERNAC con CAR S.A. (Tarjetas Ripley)",
+     "proveedor": "CAR S.A",
+     "materia": "FALTA AL DEBER DE PROFESIONALIDAD - FALTA AL DEBER DE PROTECCIÓN DE DATOS PERSONALES",
+     "estado": "Verificación de cumplimiento de los acuerdos",
+     "fecha": "03 de octubre de 2025",
+     "fecha_tipo": "Última actualización",
+     "listado": "PVC en implementación",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-66164.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-80541.html",
+     "consultado": "2026-12-06"
+    },
+    {
+     "tipo": "juicio_colectivo",
+     "titulo": "Juicio: SERNAC - CAR S.A. BANCO RIPLEY (2021)",
+     "proveedor": "CAR S.A. BANCO RIPLEY",
+     "materia": "COBRANZA EXTRAJUDICIAL IINFRACCION A LOS DERECHOS DEL CONSUMIDOR",
+     "estado": "EN PROGRESO",
+     "etapa": "Juicios Colectivos - Juicios colectivos en proceso - Próximos pasos judiciales",
+     "fecha": "05 de noviembre de 2021",
+     "fecha_tipo": "Fecha demanda",
+     "listado": "Juicios colectivos en proceso",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-59114.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-64725.html",
+     "consultado": "2026-12-06"
+    }
+   ]
+  },
+  {
+   "clave": "cencosud",
+   "acreedor": "Tarjeta Cencosud",
+   "alias": [
+    "Cencosud",
+    "Cencosud Administradora de Tarjetas S.A.",
+    "CAT Administradora de Tarjetas S.A.",
+    "Cencosud Scotiabank",
+    "Scotiabank Cencosud",
+    "Tarjeta Cencosud Scotiabank"
+   ],
+   "casos": [
+    {
+     "tipo": "juicio_colectivo",
+     "titulo": "Juicio: SERNAC - CENCOSUD ADMINISTRADORA DE TARJETAS S.A.(2006) por COBROS IMPROCEDENTES",
+     "proveedor": "CENCOSUD ADMINISTRADORA DE TARJETAS S.A.",
+     "materia": "COBROS IMPROCEDENTES",
+     "estado": "RECURSO FALLADO",
+     "fecha": "06 de diciembre de 2006",
+     "fecha_tipo": "Fecha demanda",
+     "listado": "Juicios colectivos en proceso",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-59114.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-53547.html",
+     "consultado": "2026-12-06"
+    },
+    {
+     "tipo": "pvc",
+     "titulo": "PVC: SERNAC con Tarjeta Cencosud (CAT Administradores de Tarjetas S.A.) (Airbnb)",
+     "proveedor": "CAT ADMINISTRADORA DE TARJETAS S.A",
+     "materia": "FALTA AL DEBER DE PROFESIONALIDAD - SEGURIDAD EN EL CONSUMO",
+     "estado": "Acuerdo implementado",
+     "fecha": "21 de octubre de 2021",
+     "fecha_tipo": "Última actualización",
+     "listado": "PVC cerrados",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-64485.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-58515.html",
+     "consultado": "2026-12-06"
+    }
+   ]
+  },
+  {
+   "clave": "lapolar",
+   "acreedor": "La Polar",
+   "alias": [
+    "Empresas La Polar",
+    "Empresas La Polar S.A.",
+    "La Polar SpA",
+    "Inversiones LP S.A.",
+    "Tarjeta La Polar"
+   ],
+   "casos": [
+    {
+     "tipo": "juicio_colectivo",
+     "titulo": "Juicio: SERNAC - LA POLAR (2022)",
+     "proveedor": "EMPRESAS LA POLAR S.A.",
+     "materia": "FALTA AL DEBER DE PROFESIONALIDADINCUMPLIMIENTO EN LAS CONDICIONES CONTRATADASPUBLICIDAD ENGAÑOSA",
+     "estado": "EN PROGRESO",
+     "etapa": "Juicios Colectivos - Juicios colectivos en proceso - Próximos pasos judiciales",
+     "fecha": "13 de diciembre de 2022",
+     "fecha_tipo": "Fecha demanda",
+     "listado": "Juicios colectivos en proceso",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-59114.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-69271.html",
+     "consultado": "2026-12-06"
+    },
+    {
+     "tipo": "juicio_colectivo",
+     "titulo": "Juicio: SERNAC - LA POLAR SPA(2017) por CLÁUSULAS ABUSIVAS CONTRATOS ADHESIÓN",
+     "proveedor": "LA POLAR SPA",
+     "materia": "Falta al deber de profesionalidad / Falta al deber de protección de datos personales.",
+     "estado": "TERMINO PROBATORIO",
+     "fecha": "14 de diciembre de 2017",
+     "fecha_tipo": "Fecha demanda",
+     "listado": "Juicios colectivos en proceso",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-59114.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-10935.html",
+     "consultado": "2026-12-06"
+    },
+    {
+     "tipo": "pvc",
+     "titulo": "PVC: SERNAC con La Polar Corredores de Seguros e Inversiones LP SA",
+     "proveedor": "INVERSIONES LP S.A.LA POLAR CORREDORES DE SEGUROS LIMITADA",
+     "materia": "DERECHO A LA INFORMACIÓN - RESTITUCIÓN INTEGRAL",
+     "estado": "Acuerdo implementado",
+     "fecha": "27 de mayo de 2024",
+     "fecha_tipo": "Última actualización",
+     "listado": "PVC cerrados",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-64485.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-56847.html",
+     "consultado": "2026-12-06"
+    },
+    {
+     "tipo": "pvc",
+     "titulo": "PVC: SERNAC con Empresas La Polar",
+     "proveedor": "EMPRESAS LA POLAR S.A.",
+     "materia": "FALTA AL DEBER DE PROFESIONALIDAD - INCUMPLIMIENTO EN LAS CONDICIONES CONTRATADAS",
+     "estado": "PVC fracasado",
+     "fecha": "29 de marzo de 2023",
+     "fecha_tipo": "Última actualización",
+     "listado": "PVC cerrados",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-64485.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-65002.html",
+     "consultado": "2026-12-06"
+    }
+   ]
+  },
+  {
+   "clave": "hites",
+   "acreedor": "Hites",
+   "alias": [
+    "Hites S.A.",
+    "Tarjeta Hites",
+    "Inversiones y Tarjetas S.A."
+   ],
+   "casos": [
+    {
+     "tipo": "pvc",
+     "titulo": "PVC: SERNAC con Agencia Briner Corredores de Seguros Ltda. y Créditos e Inversiones y Tarjetas SA",
+     "proveedor": "Agencias Briner Corredores de Seguros SpAINVERSIONES Y TARJETAS S.A.",
+     "materia": "DERECHO A LA INFORMACIÓN - RESTITUCIÓN INTEGRAL",
+     "estado": "Acuerdo implementado",
+     "fecha": "30 de noviembre de 2023",
+     "fecha_tipo": "Última actualización",
+     "listado": "PVC cerrados",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-64485.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-56848.html",
+     "consultado": "2026-12-06"
+    },
+    {
+     "tipo": "juicio_colectivo",
+     "titulo": "Juicio: SERNAC - INVERSIONES Y TARJETAS S.A.(2017) por CLAUSULAS ABUSIVAS CONTRATOS ADHESION",
+     "proveedor": "INVERSIONES Y TARJETAS S.A.",
+     "materia": "Falta al deber de profesionalidad / Falta al deber de protección de datos personales.",
+     "fecha": "22 de noviembre de 2017",
+     "fecha_tipo": "Fecha demanda",
+     "listado": "Juicios colectivos terminados",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-59115.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-10915.html",
+     "consultado": "2026-12-06"
+    },
+    {
+     "tipo": "juicio_colectivo",
+     "titulo": "Juicio: SERNAC - HITES (2013) por CLAUSULAS ABUSIVAS CONTRATOS ADHESION",
+     "proveedor": "HITES S.A.",
+     "materia": "Falta al deber de profesionalidad / Falta al deber de protección de datos personales.",
+     "fecha": "15 de abril de 2013",
+     "fecha_tipo": "Fecha demanda",
+     "listado": "Juicios colectivos terminados",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-59115.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-63310.html",
+     "consultado": "2026-12-06"
+    }
+   ]
+  },
+  {
+   "clave": "abcdin",
+   "acreedor": "ABCDIN (Cofisa)",
+   "alias": [
+    "Cofisa",
+    "Cofisa S.A.",
+    "Créditos, Organización y Finanzas S.A.",
+    "Tarjeta ABCDIN",
+    "ABCDIN",
+    "ABC DIN"
+   ],
+   "casos": [
+    {
+     "tipo": "juicio_colectivo",
+     "titulo": "Juicio: SERNAC - TARJETA ABC DIN COFISA S.A. (2022)",
+     "proveedor": "COFISA S.A. Y/O ABCDIN",
+     "materia": "COBRANZA EXTRAJUDICIAL I",
+     "estado": "EN PROGRESO",
+     "etapa": "Juicios Colectivos - Juicios colectivos en proceso - Sentencia primera instancia",
+     "fecha": "28 de enero de 2022",
+     "fecha_tipo": "Fecha demanda",
+     "listado": "Juicios colectivos en proceso",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-59114.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-64786.html",
+     "consultado": "2026-12-06"
+    },
+    {
+     "tipo": "juicio_colectivo",
+     "titulo": "Juicio: SERNAC - ABCDIN Corredores, COFISA, SECYC y ABCDIN (2020) por COBROS IMPROCEDENTES",
+     "proveedor": "ABC DIN Corredores de SegurosSECYCABCDINCOFISA",
+     "materia": "COBROS IMPROCEDENTES",
+     "estado": "EN PROGRESO",
+     "etapa": "Juicios colectivos en proceso - Juicio terminado - Cierre de gestiones SERNAC",
+     "fecha": "07 de abril de 2020",
+     "fecha_tipo": "Fecha demanda",
+     "listado": "Juicios colectivos en proceso",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-59114.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-59153.html",
+     "consultado": "2026-12-06"
+    },
+    {
+     "tipo": "juicio_colectivo",
+     "titulo": "Juicio: SERNAC - COFISA(2016) por OTRO",
+     "proveedor": "COFISA",
+     "materia": "OTRO",
+     "estado": "PENDIENTE DICTACION DE AUTO DE PRUEBA",
+     "fecha": "25 de mayo de 2016",
+     "fecha_tipo": "Fecha demanda",
+     "listado": "Juicios colectivos en proceso",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-59114.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-10879.html",
+     "consultado": "2026-12-06"
+    },
+    {
+     "tipo": "juicio_colectivo",
+     "titulo": "Juicio: SERNAC - COFISA(2012) por FALTA AL DEBER DE PROFESIONALIDAD",
+     "proveedor": "COFISA",
+     "materia": "FALTA AL DEBER DE PROFESIONALIDAD",
+     "estado": "EN RELACION",
+     "fecha": "20 de enero de 2012",
+     "fecha_tipo": "Fecha demanda",
+     "listado": "Juicios colectivos en proceso",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-59114.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-12435.html",
+     "consultado": "2026-12-06"
+    },
+    {
+     "tipo": "pvc",
+     "titulo": "PVC: SERNAC con ABC DIN Corredores de Seguros y Créditos Organización y Finanzas S.A",
+     "proveedor": "ABC DIN Corredores de SegurosCREDITOS ORGANIZACION Y FINANZAS",
+     "materia": "DERECHO A LA INFORMACIÓN - RESTITUCIÓN INTEGRAL",
+     "estado": "PVC fracasado",
+     "fecha": "06 de abril de 2020",
+     "fecha_tipo": "Última actualización",
+     "listado": "PVC cerrados",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-64485.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-56849.html",
+     "consultado": "2026-12-06"
+    },
+    {
+     "tipo": "juicio_colectivo",
+     "titulo": "Juicio: SERNAC - CREDITO ORGANIZACION Y FINANZAS S.A. COFISA S.A.(2007) por FALTA AL DEBER DE PROFESIONALIDAD",
+     "proveedor": "CREDITO ORGANIZACION Y FINANZAS S.A. COFISA S.A.",
+     "materia": "FALTA AL DEBER DE PROFESIONALIDAD",
+     "fecha": "09 de febrero de 2007",
+     "fecha_tipo": "Fecha demanda",
+     "listado": "Juicios colectivos terminados",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-59115.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-53544.html",
+     "consultado": "2026-12-06"
+    }
+   ]
+  },
+  {
+   "clave": "forum",
+   "acreedor": "Forum Servicios Financieros",
+   "alias": [
+    "Forum",
+    "Forum Servicios Financieros S.A."
+   ],
+   "casos": [
+    {
+     "tipo": "juicio_colectivo",
+     "titulo": "Juicio: SERNAC - FORUM Servicios Financieros",
+     "proveedor": "FORUM SERVICIOS FINANCIEROS S.A.",
+     "materia": "CESE DE CONDUCTAINDEMNIZACIÓN DE PERJUICIOSINFRACCION A LOS DERECHOS DEL CONSUMIDOR",
+     "estado": "EN PROGRESO",
+     "etapa": "Juicios Colectivos - Juicios colectivos en proceso - Próximos pasos judiciales",
+     "fecha": "03 de mayo de 2024",
+     "fecha_tipo": "Fecha demanda",
+     "listado": "Juicios colectivos en proceso",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-59114.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-80840.html",
+     "consultado": "2026-12-06"
+    },
+    {
+     "tipo": "juicio_colectivo",
+     "titulo": "Juicio: SERNAC - FORUM (2021)",
+     "proveedor": "FORUM SERVICIOS FINANCIEROS S.A.",
+     "materia": "COBRANZA EXTRAJUDICIAL I",
+     "estado": "EN PROGRESO",
+     "etapa": "Juicios Colectivos - Juicios colectivos en proceso - Sentencia definitiva / Acuerdo Conciliatorio",
+     "fecha": "05 de marzo de 2021",
+     "fecha_tipo": "Fecha demanda",
+     "listado": "Juicios colectivos en proceso",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-59114.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-62735.html",
+     "consultado": "2026-12-06"
+    },
+    {
+     "tipo": "pvc",
+     "titulo": "PVC: SERNAC con Forum Servicios Financieros S.A.",
+     "proveedor": "FORUM SERVICIOS FINANCIEROS S.A.",
+     "materia": "FALTA AL DEBER DE PROFESIONALIDAD - SEGURIDAD EN EL CONSUMO",
+     "estado": "PVC fallido",
+     "fecha": "30 de noviembre de 2026",
+     "fecha_tipo": "Última actualización",
+     "listado": "PVC cerrados",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-64485.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-89272.html",
+     "consultado": "2026-12-06"
+    },
+    {
+     "tipo": "pvc",
+     "titulo": "PVC: SERNAC con FORUM Servicios Financieros S.A.",
+     "proveedor": "FORUM SERVICIOS FINANCIEROS S.A.",
+     "materia": "COBROS IMPROCEDENTES - Cobros indebidos - Falta al deber de profesionalidad / Falta al deber de protección de datos personales.",
+     "estado": "PVC fallido",
+     "fecha": "30 de enero de 2024",
+     "fecha_tipo": "Última actualización",
+     "listado": "PVC cerrados",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-64485.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-78723.html",
+     "consultado": "2026-12-06"
+    }
+   ]
+  },
+  {
+   "clave": "tanner",
+   "acreedor": "Tanner Servicios Financieros",
+   "alias": [
+    "Tanner",
+    "Tanner Servicios Financieros S.A."
+   ],
+   "casos": [
+    {
+     "tipo": "juicio_colectivo",
+     "titulo": "Juicio: SERNAC - TANNER SERVICIOS FINANCIEROS S.A.(2017) por GARANTIAS FINANCIERAS",
+     "proveedor": "TANNER SERVICIOS FINANCIEROS S.A.",
+     "materia": "GARANTIAS FINANCIERAS",
+     "estado": "AUTOS PARA FALLO",
+     "fecha": "17 de julio de 2017",
+     "fecha_tipo": "Fecha demanda",
+     "listado": "Juicios colectivos en proceso",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-59114.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-10873.html",
+     "consultado": "2026-12-06"
+    }
+   ]
+  },
+  {
+   "clave": "gmfinancial",
+   "acreedor": "General Motors Financial Chile",
+   "alias": [
+    "GM Financial",
+    "General Motors Financial Chile S.A."
+   ],
+   "casos": [
+    {
+     "tipo": "juicio_colectivo",
+     "titulo": "Juicio: SERNAC - General Motors Financial Chile S.A.",
+     "proveedor": "GENERAL MOTORS FINANCIAL CHILE S.A.",
+     "materia": "CESE DE CONDUCTAINDEMNIZACIÓN DE PERJUICIOSINFRACCION A LOS DERECHOS DEL CONSUMIDORNULIDAD DE CLÁUSULAS",
+     "estado": "EN PROGRESO",
+     "etapa": "Juicios Colectivos - Juicios colectivos en proceso - Próximos pasos judiciales",
+     "fecha": "04 de marzo de 2024",
+     "fecha_tipo": "Fecha demanda",
+     "listado": "Juicios colectivos en proceso",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-59114.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-80839.html",
+     "consultado": "2026-12-06"
+    },
+    {
+     "tipo": "juicio_colectivo",
+     "titulo": "Juicio: SERNAC - GENERAL MOTORS FINANCIAL CHILE S.A. (2021)",
+     "proveedor": "GENERAL MOTORS FINANCIAL CHILE S.A.",
+     "materia": "COBRANZA EXTRAJUDICIAL IINFRACCION A LOS DERECHOS DEL CONSUMIDOR",
+     "estado": "EN PROGRESO",
+     "etapa": "Juicios Colectivos - Juicios colectivos en proceso - Próximos pasos judiciales",
+     "fecha": "15 de diciembre de 2021",
+     "fecha_tipo": "Fecha demanda",
+     "listado": "Juicios colectivos en proceso",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-59114.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-64723.html",
+     "consultado": "2026-12-06"
+    },
+    {
+     "tipo": "juicio_colectivo",
+     "titulo": "Juicio: SERNAC / GENERAL MOTORS FINANCIAL CHILE S.A (2020) por MEDIDA PREJUDICIAL",
+     "proveedor": "GENERAL MOTORS FINANCIAL CHILE S.A.",
+     "materia": "MEDIDA PREJUDICIAL",
+     "estado": "EN PROGRESO",
+     "etapa": "Juicios Colectivos - Juicios colectivos en proceso - Próximos pasos judiciales",
+     "fecha": "01 de septiembre de 2020",
+     "fecha_tipo": "Fecha demanda",
+     "listado": "Juicios colectivos en proceso",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-59114.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-62240.html",
+     "consultado": "2026-12-06"
+    },
+    {
+     "tipo": "pvc",
+     "titulo": "PVC: SERNAC con General Motors Financial Chile",
+     "proveedor": "GENERAL MOTORS FINANCIAL CHILE S.A.",
+     "materia": "COBROS IMPROCEDENTES - Cobros indebidos - Falta al deber de profesionalidad / Falta al deber de protección de datos personales.",
+     "estado": "PVC fracasado",
+     "fecha": "20 de marzo de 2024",
+     "fecha_tipo": "Última actualización",
+     "listado": "PVC cerrados",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-64485.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-77178.html",
+     "consultado": "2026-12-06"
+    }
+   ]
+  },
+  {
+   "clave": "solventa",
+   "acreedor": "Solventa Tarjetas",
+   "alias": [
+    "Solventa",
+    "Solventa Tarjetas S.A.",
+    "Tarjetas Solventa S.A."
+   ],
+   "casos": [
+    {
+     "tipo": "juicio_colectivo",
+     "titulo": "Juicio: SERNAC - TARJETAS SOLVENTA S.A. (2021)",
+     "proveedor": "SOLVENTA TARJETAS S.A.",
+     "materia": "COBRANZA EXTRAJUDICIAL I",
+     "estado": "EN PROGRESO",
+     "etapa": "Juicios Colectivos - Juicios colectivos en proceso - Audiencia de conciliación",
+     "fecha": "22 de septiembre de 2021",
+     "fecha_tipo": "Fecha demanda",
+     "listado": "Juicios colectivos en proceso",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-59114.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-63491.html",
+     "consultado": "2026-12-06"
+    }
+   ]
+  },
+  {
+   "clave": "security",
+   "acreedor": "Banco Security",
+   "alias": [
+    "Banco Security S.A."
+   ],
+   "casos": [
+    {
+     "tipo": "juicio_colectivo",
+     "titulo": "Juicio: SERNAC - BANCO SECURITY(2017) por CLAUSULAS ABUSIVAS CONTRATOS ADHESION",
+     "proveedor": "BANCO SECURITY",
+     "materia": "Falta al deber de profesionalidad / Falta al deber de protección de datos personales.",
+     "estado": "DILIGENCIAS PROBATORIAS PENDIENTES",
+     "fecha": "14 de mayo de 2017",
+     "fecha_tipo": "Fecha demanda",
+     "listado": "Juicios colectivos en proceso",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-59114.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-10868.html",
+     "consultado": "2026-12-06"
+    }
+   ]
+  },
+  {
+   "clave": "bice",
+   "acreedor": "Banco BICE",
+   "alias": [
+    "BICE",
+    "Banco BICE S.A."
+   ],
+   "casos": [
+    {
+     "tipo": "pvc",
+     "titulo": "PVC: SERNAC con Banco BICE (cobranza judicial)",
+     "proveedor": "BANCO BICE",
+     "materia": "COBRANZA EXTRAJUDICIAL I - Falta al deber de profesionalidad / Falta al deber de protección de datos personales.",
+     "estado": "Acuerdo implementado",
+     "fecha": "24 de octubre de 2023",
+     "fecha_tipo": "Última actualización",
+     "listado": "PVC cerrados",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-64485.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-63560.html",
+     "consultado": "2026-12-06"
+    }
+   ]
+  },
+  {
+   "clave": "bbva",
+   "acreedor": "BBVA",
+   "alias": [
+    "Banco BBVA",
+    "BBVA Chile",
+    "Banco Bilbao Vizcaya Argentaria Chile"
+   ],
+   "casos": [
+    {
+     "tipo": "juicio_colectivo",
+     "titulo": "Juicio: SERNAC - BANCO BILBAO VIZCAYA ARGENTARIA CHILE(2012) por CLAUSULAS ABUSIVAS CONTRATOS ADHESION",
+     "proveedor": "BANCO BILBAO VIZCAYA ARGENTARIA CHILE",
+     "materia": "Falta al deber de profesionalidad / Falta al deber de protección de datos personales.",
+     "estado": "PLAZO DE 90 DIAS PARA QUE LOS CONSUMIDORES COMPAREZCAN",
+     "fecha": "21 de agosto de 2012",
+     "fecha_tipo": "Fecha demanda",
+     "listado": "Juicios colectivos en proceso",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-59114.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-12428.html",
+     "consultado": "2026-12-06"
+    }
+   ]
+  },
+  {
+   "clave": "mundocredito",
+   "acreedor": "Mundo Crédito",
+   "alias": [
+    "Mundo Credito",
+    "Mundo Crédito S.A."
+   ],
+   "casos": [
+    {
+     "tipo": "pvc",
+     "titulo": "PVC: SERNAC con Mundo Crédito",
+     "proveedor": "MUNDO CRÉDITO",
+     "materia": "COBROS IMPROCEDENTES - Cobros indebidos - FALTA AL DEBER DE PROFESIONALIDAD",
+     "estado": "Verificación de cumplimiento de los acuerdos",
+     "fecha": "19 de junio de 2025",
+     "fecha_tipo": "Última actualización",
+     "listado": "PVC en implementación",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-66164.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-80905.html",
+     "consultado": "2026-12-06"
+    }
+   ]
+  },
+  {
+   "clave": "matikcard",
+   "acreedor": "Matikcard",
+   "alias": [
+    "Matikcard S.A."
+   ],
+   "casos": [
+    {
+     "tipo": "juicio_colectivo",
+     "titulo": "Juicio: SERNAC - MATIKCARD S.A.(2014) por CLAUSULAS ABUSIVAS CONTRATOS ADHESION",
+     "proveedor": "MATIKCARD S.A.",
+     "materia": "Falta al deber de profesionalidad / Falta al deber de protección de datos personales.",
+     "estado": "AUTOS PARA FALLO",
+     "fecha": "10 de noviembre de 2014",
+     "fecha_tipo": "Fecha demanda",
+     "listado": "Juicios colectivos en proceso",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-59114.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-10942.html",
+     "consultado": "2026-12-06"
+    }
+   ]
+  },
+  {
+   "clave": "marubeni",
+   "acreedor": "Marubeni Auto Finance",
+   "alias": [
+    "Marubeni Auto Finance Ltda."
+   ],
+   "casos": [
+    {
+     "tipo": "pvc",
+     "titulo": "PVC: SERNAC con Marubeni Auto Finance",
+     "proveedor": "MARUBENI AUTO FINANCE LTDA.",
+     "materia": "COBROS IMPROCEDENTES - Cobros indebidos - Falta al deber de profesionalidad / Falta al deber de protección de datos personales.",
+     "estado": "Acuerdo implementado",
+     "fecha": "22 de octubre de 2025",
+     "fecha_tipo": "Última actualización",
+     "listado": "PVC cerrados",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-64485.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-77115.html",
+     "consultado": "2026-12-06"
+    }
+   ]
+  },
+  {
+   "clave": "hogarymutuo",
+   "acreedor": "Hogar y Mutuo",
+   "alias": [
+    "Administradora de Mutuos Hipotecarios Hogar y Mutuo S.A."
+   ],
+   "casos": [
+    {
+     "tipo": "juicio_colectivo",
+     "titulo": "Juicio: SERNAC - ADMINISTRADORA DE MUTUOS HIPOTECARIOS HOGAR Y MUTUO S.A.(2016) por CLAUSULAS ABUSIVAS CONTRATOS ADHESION",
+     "proveedor": "ADMINISTRADORA DE MUTUOS HIPOTECARIOS HOGAR Y MUTUO S.A.",
+     "materia": "Falta al deber de profesionalidad / Falta al deber de protección de datos personales.",
+     "estado": "PENDIENTE DICTACION DE AUTO DE PRUEBA",
+     "listado": "Juicios colectivos en proceso",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-59114.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-10867.html",
+     "consultado": "2026-12-06"
+    }
+   ]
+  },
+  {
+   "clave": "presto",
+   "acreedor": "Presto",
+   "alias": [
+    "Tarjeta Presto",
+    "Servicios y Administración de Créditos Comerciales Presto S.A."
+   ],
+   "casos": [
+    {
+     "tipo": "juicio_colectivo",
+     "titulo": "Juicio: SERNAC - SERVICIOS Y ADMINISTRACION DE CREDITOS COMERCIALES PRESTO(2011) por INFRACCION A LOS DERECHOS DEL CONSUMIDOR",
+     "proveedor": "SERVICIOS Y ADMINISTRACION DE CREDITOS COMERCIALES PRESTO",
+     "materia": "INFRACCION A LOS DERECHOS DEL CONSUMIDOR",
+     "fecha": "19 de enero de 2011",
+     "fecha_tipo": "Fecha demanda",
+     "listado": "Juicios colectivos terminados",
+     "url_listado": "https://www.sernac.cl/portal/609/w3-propertyvalue-59115.html",
+     "url_fuente": "https://www.sernac.cl/portal/609/w3-article-53520.html",
+     "consultado": "2026-12-06"
+    }
+   ]
+  }
+ ]
+}

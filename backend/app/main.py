@@ -57,7 +57,11 @@ MODO_DEMO = os.getenv("MODO_DEMO", "0") == "1"
 # El detector de links (D78) también: Firecrawl con anti-SSRF y tope propio (limites.LINK); el aviso de ejemplo es estático.
 RUTAS_PUBLICAS = {"/api/salud", "/api/payku/notificacion", "/api/payku/suscripcion", "/detector",
                   "/api/guardia/revisar", "/api/guardia/revisar-imagen",
-                  "/api/guardia/revisar-link", "/detector/ejemplo-aviso"}
+                  "/api/guardia/revisar-link", "/detector/ejemplo-aviso",
+                  # A-5: nota de voz del cobrador (Voxtral, tope propio limites.AUDIO_DETECTOR) y su ejemplo estático.
+                  "/api/guardia/revisar-audio", "/detector/ejemplo-nota-voz",
+                  # A-2 (D87): la voz del QR del juez. La sesión no recibe caso (copia nueva del de demo) y tiene tope propio.
+                  "/voz", "/api/voz/demo/sesion", "/api/voz/demo/eventos"}
 API_KEY = os.getenv("API_KEY")
 # DB_PATH: archivo SQLite donde se guarda el estado tras cada escritura. Sin él, solo memoria.
 DB_PATH = os.getenv("DB_PATH")
@@ -134,9 +138,14 @@ RUTAS_CON_RED = {
     "/api/casos/{caso_id}/suscripcion/verificar",
     "/api/payku/suscripcion",
     "/api/ocr",
+    # OCR de Mistral sin tocar el store: no toman el candado global mientras leen (A-9).
+    "/api/ocr/contrato",
+    "/api/ocr/simulacion-credito",
+    "/api/ocr/notificacion",
     "/api/plan",
     "/api/guardia/revisar-imagen",
     "/api/guardia/revisar-link",
+    "/api/guardia/revisar-audio",
     "/api/casos/desde-ocr",
     "/api/casos/{caso_id}/documentos",
     "/api/casos/{caso_id}/acuerdos/{acuerdo_id}/documento",
@@ -145,8 +154,10 @@ RUTAS_CON_RED = {
     "/api/voz/fallos",
     "/api/voz/llamadas",
     "/api/voz/sesion-web",
+    "/api/voz/demo/sesion",
     "/api/casos/{caso_id}/audio-cobrador",
     "/api/plan/por-que",
+    "/api/plan/escuchar",
     "/api/casos/{caso_id}/alertas",
     "/api/casos/{caso_id}/derivar",
 }
@@ -223,7 +234,7 @@ app = FastAPI(
     openapi_url="/openapi.json" if MODO_DEMO else None,
 )
 # Subidas abiertas a internet: un cuerpo enorme se rechaza antes de que FastAPI lo lea (D73).
-RUTAS_CON_SUBIDA = {"/api/casos/desde-ocr", "/api/guardia/revisar-imagen"}
+RUTAS_CON_SUBIDA = {"/api/casos/desde-ocr", "/api/guardia/revisar-imagen", "/api/guardia/revisar-audio"}
 PREFIJO_AUDIO = ("/api/casos/", "/audio-cobrador")
 
 
@@ -541,3 +552,13 @@ app.state.en_candado = en_candado
 puente.conectar()
 for _r in (puente.router, ocr_router, guardia_router, voz_router, plan_router, audio_router, por_que_router, alertas_router, derivar_router, prevencion_router):
     app.include_router(_r)
+
+# A-6 "Escuchar mi plan": la explicación ya revisada, en la voz de Quita (ElevenLabs). Con API key (vía el proxy).
+from app.plan.escuchar import router as escuchar_router  # noqa: E402
+
+app.include_router(escuchar_router)
+
+# A-2 (D87): /voz, la voz que el juez prueba desde su celular. Pública, con tope propio (limites.VOZ_JUEZ).
+from app.voz.juez import router as voz_juez_router  # noqa: E402
+
+app.include_router(voz_juez_router)

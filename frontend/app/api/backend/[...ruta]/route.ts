@@ -12,6 +12,7 @@ const PERMITIDAS: Record<"GET" | "POST", string[]> = {
   POST: [
     "casos/desde-ocr",
     "plan",
+    "plan/escuchar",
     "guardia/revisar",
     "guardia/revisar-imagen",
     "casos/:id/ofertas/validar",
@@ -64,7 +65,8 @@ async function reenviar(req: NextRequest, ctx: RouteContext<"/api/backend/[...ru
   }
   try {
     const r = await fetch(destino, { method: req.method, headers, body: body?.byteLength ? body : undefined, cache: "no-store" });
-    return new Response(await r.text(), {
+    // Bytes tal cual (no .text()): el MP3 de plan/escuchar y los documentos llegan sin corromperse.
+    return new Response(await r.arrayBuffer(), {
       status: r.status,
       headers: { "Content-Type": r.headers.get("content-type") ?? "application/json" },
     });
