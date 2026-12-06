@@ -84,3 +84,13 @@ def test_bajo_el_promedio_lo_dice(client):
     r = client.post("/api/prevencion/simular-credito", json={
         "monto_clp": 1_000_000, "cuotas": 24, "cae_pct": 10.0, "fecha": "2026-12-06"}).json()
     assert "bajo ese promedio" in r["texto"]
+
+
+def test_simular_con_ingreso_y_sin_cuotas_actuales_no_falla(client):
+    """El ingreso sin cuotas_mensuales_clp daba 500 al armar "Tu carga pasaría de…": hoy cuenta como 0."""
+    r = client.post("/api/prevencion/simular-credito",
+                    json={"monto_clp": 1_000_000, "cuotas": 24, "cae_pct": 35, "ingreso_mensual_clp": 900_000})
+    assert r.status_code == 200
+    d = r.json()
+    assert d["semaforo_antes"]["carga_pct"] == 0
+    assert "Tu carga pasaría de 0% a" in d["texto"]

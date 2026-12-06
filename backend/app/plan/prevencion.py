@@ -167,7 +167,8 @@ def simular(s: SimulacionIn, hoy: date) -> Simulacion:
     tm = TasaMaxima(tmc_anual_pct=float(tramo["tmc_anual_pct"]), corriente_anual_pct=float(tramo["corriente_anual_pct"]),
                     certificado=tramo.get("certificado"), tramo=tramo.get("literal")) if tramo else None
     supera = None if tm is None else round(anual, 2) > tm.tmc_anual_pct
-    antes = semaforo(s.ingreso_mensual_clp, s.cuotas_mensuales_clp) if s.ingreso_mensual_clp else None
+    # Sin cuotas actuales informadas, la carga de hoy es 0 (igual que en "después"): con None el texto fallaba.
+    antes = semaforo(s.ingreso_mensual_clp, s.cuotas_mensuales_clp or 0) if s.ingreso_mensual_clp else None
     despues = (semaforo(s.ingreso_mensual_clp, (s.cuotas_mensuales_clp or 0) + cuota)
                if s.ingreso_mensual_clp else None)
 
