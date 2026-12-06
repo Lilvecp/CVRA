@@ -24,13 +24,17 @@ from app.reglas.motor import cargar_reglas
 
 router = APIRouter(tags=["plan"])
 
-# Las que cita app/plan/opciones.py (un test revisa que el plan no cite otras).
+# Las que cita app/plan/opciones.py, en `normas` y en `normas_ruta` (test_por_que revisa que el plan no
+# cite otras: el front vuelve clicables ambas y una norma fuera de esta lista responde 404).
 NORMAS_DEL_PLAN = [
     ("Ley 19.496", "37"),
     ("Ley 19.628", "18"),
     ("Ley 20.720", "260"),
     ("Ley 18.092", "98"),
     ("Código Civil", "2518"),
+    # NORMAS_RUTA_SUPERIR: qué pasa si no hay acuerdo (liquidación simplificada) y el sueldo protegido.
+    ("Ley 20.720", "255"),
+    ("Código del Trabajo", "57"),
 ]
 # Las que citan las plantillas de la demanda y la carta de prescripción (qué es la prescripción, que se
 # alega, plazos): artículos reales del Código Civil, que la auditoría (D79) exige respaldados.

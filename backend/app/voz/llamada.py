@@ -9,7 +9,7 @@ import httpx
 
 from app.agente.casos import Caso
 from app.agente.orquestador import deudas_resumen, objetivo
-from app.agente.redactor import ESTUDIO
+from app.agente.redactor import ESTUDIO, nombre_en_representacion
 from app.agente.reglas_adapter import techo_negociacion
 from app.config import env, modo_demo
 from app.voz import eventos
@@ -21,7 +21,9 @@ def variables_dinamicas(caso: Caso) -> dict:
     d = caso.deuda()
     techo = techo_negociacion(d, caso.hallazgos)
     # nombre_estudio se mantiene por compatibilidad con el agente ya creado hasta re-correr configurar_agente.
-    return {"caso_id": caso.id, "nombre_usuario": caso.usuario.nombre, "nombre_estudio": ESTUDIO["nombre"],
+    # nombre_usuario: sin nombre real (vacío, "Demo", "Cliente nuevo"...) el agente dice "en representación
+    # de su cliente", nunca "de Demo" (C-17).
+    return {"caso_id": caso.id, "nombre_usuario": nombre_en_representacion(caso.usuario.nombre), "nombre_estudio": ESTUDIO["nombre"],
             "acreedor": d.acreedor, "objetivo": objetivo(caso),
             # Siempre presente (ElevenLabs exige toda variable usada en el prompt): "0" = sin límite de cuota.
             "cuota_max_clp": str(caso.cuota_max_clp or 0),

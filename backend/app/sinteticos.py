@@ -9,10 +9,11 @@ from __future__ import annotations
 
 import random
 from datetime import date, datetime, time, timedelta
+from decimal import Decimal
 from zoneinfo import ZoneInfo
 
 from app.modelos import CasoCrear, Contacto, DeudaIn, Fuente, Reconocimiento, Usuario
-from app.reglas.motor import sumar_meses
+from app.reglas.motor import sumar_meses, tmc_vigente, valor_uf
 
 CL = ZoneInfo("America/Santiago")
 
@@ -25,6 +26,9 @@ ACREEDORES = [  # ficticios
 ]
 NOMBRES = ["Andrés", "Camila", "Jorge", "Valentina", "Luis", "Francisca", "Pedro", "Daniela", "Matías", "Javiera"]
 INICIALES = "ABCDEFGHIJKLMNOPRSTV"
+# Tope de la tasa pactada en los casos simulados (% anual). La TMC de consumo ronda 31% a 42%: un 70% no
+# se lo cree nadie en el pitch (revisión del 6 dic, 03:00).
+TASA_MAXIMA_SIMULADA = 45.0
 
 # Perfiles de deuda y su peso: qué tipo de hallazgo se busca que aparezca.
 PERFILES = [
@@ -99,12 +103,23 @@ def _deuda(rng: random.Random, perfil: str, hoy: date, ruts: dict[str, str]) -> 
             contactos.append(_contacto(lunes + timedelta(days=6), 11, 0, "whatsapp"))  # domingo
         return DeudaIn(**base, tipo="tarjeta", fecha_vencimiento=meses_atras(2, 8), contactos=contactos)
     if perfil == "tasa_alta":
-        # R09 solo se dispara si config/tmc.json tiene el período del pacto.
-        pacto = meses_atras(12, 36)
+        # R09 solo se dispara si config/tmc.json tiene el período del pacto. Tasa creíble (D91): entre
+        # 1 y 4 puntos sobre la TMC del tramo, nunca sobre TASA_MAXIMA_SIMULADA. Mismo número de sorteos
+        # que antes, para que los demás casos de la semilla no cambien (cas_24 sigue siendo el mismo).
+        # Como meses_atras(12, 36), pero guardando meses y días para que los intereses no dependan de la fecha.
+        meses, dias = rng.randint(12, 36), rng.randint(0, 27)
+        pacto = sumar_meses(hoy, -meses) - timedelta(days=dias)
+        vencimiento = meses_atras(2, 8)
+        sobre_tmc = rng.uniform(1.0, 4.0)
+        tmc = tmc_vigente(pacto, Decimal(capital) / Decimal(valor_uf()))
+        tasa = round(min((tmc if tmc is not None else 38.0) + sobre_tmc, TASA_MAXIMA_SIMULADA), 1)
+        # Intereses ya cobrados: una parte (30% a 90%) de lo que rinde la tasa desde el pacto, interés simple.
+        anos = Decimal(meses) / 12 + Decimal(dias) / 365
+        cobrado = Decimal(capital) * Decimal(str(tasa)) / 100 * anos * Decimal(str(rng.uniform(0.3, 0.9)))
         return DeudaIn(
-            **base, tipo="credito_consumo", fecha_vencimiento=meses_atras(2, 8), fecha_pacto=pacto,
-            tasa_interes_anual_pct=round(rng.uniform(55, 90), 1),
-            intereses_cobrados_clp=int(round(capital * rng.uniform(0.3, 0.9), -3)),
+            **base, tipo="credito_consumo", fecha_vencimiento=vencimiento, fecha_pacto=pacto,
+            tasa_interes_anual_pct=tasa,
+            intereses_cobrados_clp=int(round(cobrado, -3)),
         )
     return DeudaIn(**base, tipo=rng.choice(["tarjeta", "credito_consumo"]), fecha_vencimiento=meses_atras(1, 6))
 

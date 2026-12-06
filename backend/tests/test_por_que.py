@@ -25,8 +25,11 @@ def test_toda_norma_que_cita_el_plan_tiene_su_por_que(client):
             plan = client.post("/api/plan", json={"caso_id": cid, "ingreso_mensual_clp": ingreso,
                                                   "cuotas_mensuales_clp": cuotas, "lo_llaman": True}).json()
             for o in plan["opciones"] + plan["no_hacer"]:
-                citadas |= {(n["norma"], n["art"]) for n in o["normas"]}
+                citadas |= {(n["norma"], n["art"]) for n in o["normas"] + o.get("normas_ruta", [])}
     assert citadas
+    # El front también vuelve clicables las normas de la ruta superir: tienen que estar aunque ningún caso la arme.
+    from app.plan.opciones import NORMAS_RUTA_SUPERIR
+    citadas |= {(n.norma, n.art) for n in NORMAS_RUTA_SUPERIR}
     for norma, art in citadas:
         r = client.get("/api/plan/por-que", params={"norma": norma, "art": art})
         assert r.status_code == 200, (norma, art, r.text)

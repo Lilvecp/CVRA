@@ -255,7 +255,13 @@ def datos_propuesta_repactacion(caso: Caso, deuda_id: str, propuesta: dict, cond
     fuente = ("Informe DICOM" if getattr(d, "origen", "cmf") == "dicom" else "Informe Conoce tu Deuda de la CMF")
     if d.fuente:
         fuente += f", página {d.fuente.pagina}"
-    return {**_comun(caso, hoy),
+    comun = _comun(caso, hoy)
+    # Lo lee el acreedor: sin nombre real, "en representación de su cliente" y la firma queda para completar.
+    # Solo aquí: en el poder simple el nombre es el del mandante y "su cliente" no corresponde.
+    representado = nombre_en_representacion(caso.usuario.nombre)
+    comun["cliente"] = {**comun["cliente"], "nombre": representado,
+                        "firma": CLIENTE_VACIO if representado == "su cliente" else representado}
+    return {**comun,
             "deuda": {"acreedor": d.acreedor, "rut_acreedor": d.rut_acreedor, "tipo": TIPOS.get(d.tipo, d.tipo),
                       "operacion": _operacion(d), "capital": clp(d.monto_capital_clp),
                       "dias_mora": str(propuesta["dias_mora"]), "fuente": fuente},
@@ -266,6 +272,7 @@ def datos_propuesta_repactacion(caso: Caso, deuda_id: str, propuesta: dict, cond
 
 
 MANDATARIO_VACIO = "[nombre del mandatario]"
+CLIENTE_VACIO = "[nombre del cliente]"
 _INFORMACION = ("Solicitar información sobre la deuda: capital, intereses, gastos de cobranza, fecha de vencimiento, "
                 "pagos registrados y copia de los documentos que la respaldan.")
 FACULTADES_PODER = [
@@ -314,12 +321,23 @@ def datos_poder_simple(caso: Caso, deuda_id: str | None, citas: list, mandatario
             "citas": _citas(citas)}
 
 
+# Nombres de relleno que no se pueden leer al acreedor ("les escribe Quita en representación de Demo").
+# "Cliente nuevo" es el valor por defecto de /api/casos/desde-ocr cuando el front no manda nombre.
+_NOMBRES_RELLENO = {"", "demo", "usuario demo", "cliente demo", "test", "prueba", "cliente nuevo", "persona quita"}
+
+
+def nombre_en_representacion(nombre: str | None) -> str:
+    """Nombre para "en representación de ...". Sin nombre real, una fórmula que se lee bien en voz alta."""
+    limpio = (nombre or "").strip().rstrip(".").strip()
+    return "su cliente" if limpio.lower() in _NOMBRES_RELLENO else limpio
+
+
 def texto_corto_propuesta(caso: Caso, deuda_id: str, propuesta: dict) -> str:
     """Versión para WhatsApp o correo. Copy según docs/marca.md: rebaja negociada, nunca 'borrar' deudas."""
     d = caso.deuda(deuda_id)
     plan = ("en un solo pago" if propuesta["cuotas"] == 1
             else f"en {propuesta['cuotas']} cuotas de {clp(propuesta['cuota_clp'])}")
-    nombre = caso.usuario.nombre.rstrip(".")
+    nombre = nombre_en_representacion(caso.usuario.nombre)
     morosidad = ("" if getattr(d, "origen", "cmf") == "dicom" else " ni a registros de morosidad")
     return (f"Estimados {d.acreedor}: les escribe Quita en representación de {nombre}. "
             f"Proponemos repactar la deuda{_de_tipo(d)} de {clp(propuesta['monto_clp'])}"

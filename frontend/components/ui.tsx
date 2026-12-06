@@ -18,7 +18,7 @@
  *   TONO, AccionRedonda, Girando, Avatar, Senal, Contador, ContadorProtegido, Pagina,
  *   TituloSeccion, Progreso, CabeceraCaso, PantallaCargando: misma API de siempre.
  */
-import { AnimatePresence, animate, motion, useInView, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { IconoAlerta, IconoAtras, IconoCheck, IconoInfo } from "@/components/iconos";
@@ -181,10 +181,21 @@ function formatear(v: number, formato: FormatoCifra): string {
   return clp(v);
 }
 
+/** Duración del conteo (C-19): siempre bajo 1 s. */
+const DURACION_CIFRA = 800;
+/** Ease de salida (aprox. SALIDA [0.16, 1, 0.3, 1]): rápido al inicio, se asienta al final. */
+const salidaCifra = (t: number) => 1 - (1 - t) ** 4;
+
 /**
  * Cifra que cuenta (spec 5.3): de 0 al valor la primera vez que entra en pantalla, y del valor
  * anterior al nuevo si cambia. Escribe el texto directo en el DOM (sin setState por frame).
- * Con reduced motion o animar={false} muestra el valor final. Los lectores de pantalla leen el valor final.
+ * C-19: nunca queda un valor intermedio.
+ *  - El conteo dura 800 ms y se calcula con el reloj real (performance.now), no por cuadros:
+ *    si el navegador pausa requestAnimationFrame (pestaña en segundo plano), al volver salta al final.
+ *  - Con la pestaña oculta, reduced motion o animar={false} muestra el valor final de inmediato.
+ *  - Si la pestaña se oculta a mitad de conteo, escribe el final al tiro; y un temporizador de respaldo
+ *    escribe el final aunque requestAnimationFrame no vuelva a correr (capturas, pestañas congeladas).
+ *  - Los lectores de pantalla leen siempre el valor final (el texto que cuenta va aria-hidden).
  */
 export function Cifra({ valor, formato = "clp", className = "", animar = true }: { valor: number; formato?: FormatoCifra; className?: string; animar?: boolean }) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -192,31 +203,58 @@ export function Cifra({ valor, formato = "clp", className = "", animar = true }:
   const enVista = useInView(ref, { once: true, amount: 0.5 });
   const mostrado = useRef<number | null>(null);
   // El texto inicial no cambia nunca desde React: después lo escribe el efecto.
+  // Es "$0" / "0%" (o el final si no anima), nunca una cifra a mitad de camino.
   const [inicial] = useState(() => formatear(animar ? 0 : valor, formato));
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (!animar || reducir) {
+    const final = () => {
       el.textContent = formatear(valor, formato);
       mostrado.current = valor;
+    };
+    const oculta = typeof document !== "undefined" && document.hidden;
+    if (!animar || reducir || oculta) {
+      final();
       return;
     }
     if (!enVista) return;
     const desde = mostrado.current ?? 0;
-    mostrado.current = valor;
     if (desde === valor) {
-      el.textContent = formatear(valor, formato);
+      final();
       return;
     }
-    const control = animate(desde, valor, {
-      duration: 0.9,
-      ease: SALIDA,
-      onUpdate: (v) => {
-        el.textContent = formatear(v, formato);
-      },
-    });
-    return () => control.stop();
+    // Desde aquí el valor "comprometido" es el final: si el efecto se corta, el próximo parte de él.
+    mostrado.current = valor;
+    const t0 = performance.now();
+    let cuadro = 0;
+    let terminado = false;
+    const terminar = () => {
+      if (terminado) return;
+      terminado = true;
+      cancelAnimationFrame(cuadro);
+      clearTimeout(respaldo);
+      document.removeEventListener("visibilitychange", alCambiarVisibilidad);
+      final();
+    };
+    const paso = (ahora: number) => {
+      if (terminado) return;
+      const t = (ahora - t0) / DURACION_CIFRA;
+      if (t >= 1 || document.hidden) return terminar();
+      el.textContent = formatear(desde + (valor - desde) * salidaCifra(Math.max(0, t)), formato);
+      cuadro = requestAnimationFrame(paso);
+    };
+    function alCambiarVisibilidad() {
+      // Oculta o de vuelta: en ambos casos, directo al final.
+      terminar();
+    }
+    const respaldo = setTimeout(terminar, DURACION_CIFRA + 150);
+    document.addEventListener("visibilitychange", alCambiarVisibilidad);
+    cuadro = requestAnimationFrame(paso);
+    return () => {
+      // Al desmontar o cambiar de valor: deja escrito el final de esta corrida, nunca uno intermedio.
+      if (!terminado) terminar();
+    };
   }, [valor, formato, animar, reducir, enVista]);
 
   return (

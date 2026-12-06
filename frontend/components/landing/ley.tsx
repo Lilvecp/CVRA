@@ -21,7 +21,7 @@ const PASOS = [
   {
     titulo: "Encuentra lo que te cobran de más",
     texto: "Quita revisa cada deuda contra la tasa máxima convencional, la prescripción y los gastos de cobranza permitidos.",
-    dibujo: "Una lente pasa sobre tu deuda y marca dos cobros por encima de la tasa máxima: $1.623.742 y $832.141.",
+    dibujo: "Una lente pasa sobre tu deuda y marca dos cobros por encima de la tasa máxima: $387.132 y $127.887.",
   },
   {
     titulo: "Arma caminos posibles",
@@ -52,8 +52,8 @@ const TASA0 = 166; // y de la línea de la tasa máxima
 const LENTE = { cx: 200, rx: 86, arriba: 54, abajo: 374 };
 const GIRO = 0.62; // cuánto se angosta la lente al girar
 const COBROS = [
-  { x: 168, y: 104, t: "+$1.623.742", lado: "izq" as const },
-  { x: 244, y: 132, t: "+$832.141", lado: "der" as const },
+  { x: 168, y: 104, t: "+$387.132", lado: "izq" as const },
+  { x: 244, y: 132, t: "+$127.887", lado: "der" as const },
 ];
 
 function Lente({ reducir }: { reducir: boolean }) {

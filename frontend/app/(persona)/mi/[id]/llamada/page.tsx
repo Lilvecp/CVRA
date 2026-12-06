@@ -196,7 +196,7 @@ function Negociacion() {
     setSimulada(true);
     setFase("en_curso");
     setInicio(Date.now());
-    const lineasGuion = guion(propuesta.propuesta, deuda.acreedor, caso?.caso.usuario.nombre ?? "la persona");
+    const lineasGuion = guion(propuesta.propuesta, deuda.acreedor, caso?.caso.usuario.nombre);
     for (let i = 0; i < lineasGuion.length; i++) {
       await esperar(pausaAntes(lineasGuion[i - 1]));
       if (!montada.current) return;

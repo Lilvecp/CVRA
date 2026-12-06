@@ -22,7 +22,7 @@ import { useReducirMovimiento } from "@/components/landing/reducir";
 const HALLAZGOS = [
   {
     cita: "Caja Los Lagos te cobraba intereses sobre la tasa máxima convencional. Pide que te los devuelvan.",
-    cifra: "$832.141",
+    cifra: "$127.887",
     bajo: "cobrados de más",
     norma: "Ley 18.010 art. 6",
     tipo: "Crédito de consumo",
