@@ -289,7 +289,8 @@ export function ContadorProtegido({ valor, prescrito = 0 }: { valor: number; pre
     <div className="sm:text-right" aria-live="polite">
       <div className="rotulo flex items-center gap-2 sm:justify-end">
         <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-defendida" />
-        Plata protegida
+        {/* Solo los cobros de más (D89): la persona ve además los gastos de cobranza que evita, por eso su cifra es mayor. */}
+        Cobros de más
       </div>
       <div className="flex items-baseline gap-3 sm:justify-end">
         <AnimatePresence>

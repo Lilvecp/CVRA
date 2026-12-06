@@ -53,7 +53,7 @@ function Resultado({ mensaje, origen }: { mensaje: Mensaje | null; origen: Orige
 export default function CasoPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { datos, error, recargar } = useCaso(id);
+  const { datos, error, status, recargar } = useCaso(id);
   const docs = useDocumentos(id, recargar);
 
   const vistas = useMemo(() => (datos ? datos.deudas.map((d) => vistaDeuda(d, datos.hallazgos)) : []), [datos]);
@@ -66,6 +66,18 @@ export default function CasoPage() {
   const [mensaje, setMensaje] = useState<Mensaje | null>(null);
   const [ocupado, setOcupado] = useState<string | null>(null);
 
+  if (status === 404)
+    return (
+      <Pagina>
+        <Tarjeta className="grid max-w-xl gap-4 p-6">
+          <h1 className="titular">No encontramos este caso</h1>
+          <p className="text-[15px] leading-relaxed text-suave">Puede que el enlace esté incompleto o que el caso ya no esté en la bandeja. Vuelve a la bandeja para elegir otro.</p>
+          <Boton variante="secundario" href="/casos" direccion="atras" className="w-fit">
+            Volver a la bandeja
+          </Boton>
+        </Tarjeta>
+      </Pagina>
+    );
   if (error) return <PantallaError mensaje={error} />;
   if (!datos) return <PantallaCargando texto="Cargando el caso…" />;
 
@@ -75,6 +87,8 @@ export default function CasoPage() {
   const prescritaElegida = vista && esPrescrita(vista) ? vista : undefined;
   // C-11: desde la tarjeta del caso derivado, la demanda en un clic.
   const derivadaPrescrita = caso.derivacion ? vistas.find(esPrescrita) : undefined;
+  // Acreedores del motivo "prescripción" (mismas reglas que usa la API para derivar: R01, R06, R01b).
+  const acreedoresPrescripcion = vistas.filter((v) => v.hallazgos.some((h) => ["R01", "R06", "R01b"].includes(h.regla))).map((v) => v.deuda.acreedor);
   const seleccion = negociables.find((v) => v.deuda.id === deudaId) ?? negociables[0];
   const montoNum = Number(monto || seleccion?.despues || 0);
   const acuerdo: Acuerdo | undefined = acuerdos[acuerdos.length - 1];
@@ -223,6 +237,7 @@ export default function CasoPage() {
         {caso.derivacion && (
           <CasoDerivado
             derivacion={caso.derivacion}
+            acreedores={{ prescripcion: acreedoresPrescripcion }}
             accion={derivadaPrescrita && <AbrirDemanda casoId={id} docs={docs} deudaId={derivadaPrescrita.deuda.id} />}
           />
         )}

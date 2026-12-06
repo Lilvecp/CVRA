@@ -17,13 +17,22 @@ import { Tarjeta, TONO } from "@/components/ui";
 import { clp, motivoDerivacion, type Derivacion, type Evento, type Tono } from "@/lib/api";
 import { reglaHumana } from "@/lib/quita";
 
-const FORMATO = new Intl.DateTimeFormat("es-CL", { timeZone: "America/Santiago", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+// 24 horas: con "a. m." el punto final de la abreviatura chocaba con el de la frase ("04:06 a. m..").
+const FORMATO = new Intl.DateTimeFormat("es-CL", { timeZone: "America/Santiago", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const cuando = (iso: string) => {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? iso.slice(0, 16).replace("T", " ") : FORMATO.format(d);
 };
 
-export function CasoDerivado({ derivacion, accion }: { derivacion: Derivacion; accion?: React.ReactNode }) {
+/** "Banco Austral", "Banco Austral y Tienda Rubí", "A, B y C". */
+const enLista = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} y ${xs[xs.length - 1]}` : (xs[0] ?? ""));
+
+/**
+ * Los motivos llegan uno por deuda (el mismo tipo se repite): se muestra cada tipo una vez, con sus acreedores
+ * si se conocen (`acreedores[tipo]`) o, si no, cuántas deudas tiene.
+ */
+export function CasoDerivado({ derivacion, accion, acreedores = {} }: { derivacion: Derivacion; accion?: React.ReactNode; acreedores?: Partial<Record<string, string[]>> }) {
+  const tipos = derivacion.motivos.reduce((m, t) => m.set(t, (m.get(t) ?? 0) + 1), new Map<string, number>());
   return (
     <Tarjeta as="section" className="relative grid gap-3 overflow-hidden p-5 pl-6 sm:p-6 sm:pl-7" aria-labelledby="titulo-derivado">
       <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[2px] bg-acento" />
@@ -44,12 +53,22 @@ export function CasoDerivado({ derivacion, accion }: { derivacion: Derivacion; a
         con su informe CMF leído y el diagnóstico con cada norma.
       </p>
       <ul className="flex flex-wrap gap-x-4 gap-y-1.5" aria-label="Motivos de la derivación">
-        {derivacion.motivos.map((m) => (
-          <li key={m} className="inline-flex items-center gap-2 text-sm font-medium">
-            <Punto tono={m === "prescripcion" ? "prescrita" : m === "demanda" ? "ilegal" : "alerta"} />
-            {motivoDerivacion(m)}
-          </li>
-        ))}
+        {[...tipos].map(([m, n]) => {
+          const quienes = acreedores[m] ?? [];
+          return (
+            <li key={m} className="inline-flex min-w-0 items-center gap-2 text-sm font-medium">
+              <Punto tono={m === "prescripcion" ? "prescrita" : m === "demanda" ? "ilegal" : "alerta"} />
+              <span className="min-w-0">
+                {motivoDerivacion(m)}
+                {quienes.length > 0 ? (
+                  <span className="font-normal text-suave"> · {enLista(quienes)}</span>
+                ) : (
+                  n > 1 && <span className="font-normal text-suave"> · {n} deudas</span>
+                )}
+              </span>
+            </li>
+          );
+        })}
       </ul>
       {derivacion.comentario && <blockquote className="border-l border-linea pl-4 text-[15px] leading-relaxed italic">“{derivacion.comentario}”</blockquote>}
       {accion}

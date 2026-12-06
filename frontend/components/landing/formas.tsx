@@ -316,7 +316,7 @@ const FORMAS = [
   {
     nombre: "Abogado",
     precio: "Precio fijo o gratis",
-    texto: "Si hay una demanda o una deuda prescrita, te derivamos con tu informe ya leído. Solo con tu sí.",
+    texto: "Si hay una demanda o una deuda posiblemente prescrita, te derivamos con tu informe ya leído. Solo con tu sí.",
     cta: { href: "/entrar?rol=persona", texto: "Ver opciones" },
     Dibujo: IsoSello,
   },

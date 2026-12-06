@@ -5,10 +5,11 @@
 // Lenguaje de la portada: "En simple" en un lavado azul suave (el panel destacado), el resto en hojas
 // blancas con filetes, etiquetas con punto de color y normas en chips mono.
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
+import { useState } from "react";
 import { colorAccion, ErrorDiagnostico, FlechaSenal, GrillaSenal, MorphProximoPaso } from "@/components/diagnostico/piezas";
 import { pctConComa, useDiagnostico } from "@/components/diagnostico/datos";
-import { IconoAlerta, IconoChevron, IconoFlechaDerecha } from "@/components/iconos";
+import { IconoAlerta, IconoCheck, IconoChevron, IconoFlechaDerecha } from "@/components/iconos";
 import { Aparecer, Escalonado } from "@/components/movimiento";
 import { Antetitulo, PantallaPersona, PersonaCargando } from "@/components/quita";
 import { PanelSenal } from "@/components/senal";
@@ -16,7 +17,7 @@ import { PRECIO_SUSCRIPCION } from "@/components/suscripcion";
 import { EscucharPlan } from "@/components/plan/escuchar";
 import { NormasPorQue } from "@/components/plan/por-que";
 import { Boton, TONO } from "@/components/ui";
-import { clp } from "@/lib/api";
+import { api, type CasoCompleto, clp, mensajeHumano, type Pago } from "@/lib/api";
 import { useCaso } from "@/lib/caso";
 import { accionDe, cifraOpcion, montoARevisar, type Opcion, proximoPaso } from "@/lib/quita";
 
@@ -35,6 +36,8 @@ export default function PlanPage() {
   // Quien califica para la Superir no paga: sigue directo a negociar, sin pasar por la suscripción.
   const estadoSuscripcion = gratis ? "activa" : caso.datos ? (suscripcion?.estado === "active" ? "activa" : "inactiva") : caso.error ? "inactiva" : "cargando";
   const precio = suscripcion?.monto_clp || PRECIO_SUSCRIPCION;
+  // Si la deuda del próximo paso ya tiene acuerdo (y quizá la 1ª cuota pagada), se muestra como hecha, sin el CTA.
+  const hecho = paso && caso.datos ? avanceDeuda(caso.datos, paso.deuda_id) : null;
 
   return (
     <PantallaPersona paso={1} atras={`/mi/${id}/semaforo`} className="gap-8">
@@ -79,8 +82,8 @@ export default function PlanPage() {
         <MorphProximoPaso>
           <PanelSenal aria-labelledby="proximo-paso" className="grid gap-7 p-7 sm:p-9">
             <GrillaSenal />
-            <ProximoPaso opcion={paso} />
-            <AccionPaso id={id} opcion={paso} estado={estadoSuscripcion} precio={precio} />
+            <ProximoPaso opcion={paso} rotulo={hecho ? (hecho.pagado ? "Paso cumplido" : "Paso en marcha") : undefined} />
+            {hecho ? <PasoHecho id={id} avance={hecho} /> : <AccionPaso id={id} opcion={paso} estado={estadoSuscripcion} precio={precio} />}
           </PanelSenal>
         </MorphProximoPaso>
       ) : (
@@ -176,13 +179,17 @@ export default function PlanPage() {
 
 /* ---------- Próximo paso ---------- */
 
-function ProximoPaso({ opcion }: { opcion: Opcion }) {
+function ProximoPaso({ opcion, rotulo = "Tu próximo paso" }: { opcion: Opcion; rotulo?: string }) {
+  const cifra = cifraOpcion(opcion);
+  // El detalle del backend a veces ya trae "Evitas hasta $X": no repetir la misma cifra abajo.
+  const cifraEnDetalle = cifra > 0 && opcion.detalle.includes(clp(cifra));
+  const mostrarCifra = cifra > 0 && !cifraEnDetalle;
   return (
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <p id="proximo-paso" className="flex items-center gap-2 font-mono text-[11px] tracking-[0.12em] text-white/80 uppercase">
           <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-white" />
-          Tu próximo paso
+          {rotulo}
         </p>
         <span className="rounded-[4px] bg-white/12 px-1.5 py-[4px] font-mono text-[10.5px] leading-none tracking-[0.06em] text-white uppercase ring-1 ring-white/30 ring-inset">
           {accionDe(opcion.accion).etiqueta}
@@ -190,11 +197,11 @@ function ProximoPaso({ opcion }: { opcion: Opcion }) {
       </div>
       <h2 className="max-w-[24ch] text-[1.625rem] leading-[1.08] font-medium tracking-[-0.04em] text-balance sm:text-[2rem]">{opcion.titulo}</h2>
       {opcion.detalle && <p className="max-w-[58ch] text-[15px] leading-relaxed text-white/85">{opcion.detalle}</p>}
-      {(cifraOpcion(opcion) > 0 || opcion.normas.length > 0) && (
+      {(mostrarCifra || opcion.normas.length > 0) && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1">
-          {cifraOpcion(opcion) > 0 && (
+          {mostrarCifra && (
             <p className="text-[17px] font-medium tracking-[-0.02em]">
-              {montoARevisar(opcion) ? "Monto a revisar con un abogado:" : "Evitas hasta"} <span className="cifra">{clp(cifraOpcion(opcion))}</span>
+              {montoARevisar(opcion) ? "Monto a revisar con un abogado:" : "Evitas hasta"} <span className="cifra">{clp(cifra)}</span>
             </p>
           )}
           {opcion.normas.length > 0 && <NormasPorQue normas={opcion.normas} claro />}
@@ -252,6 +259,78 @@ function AccionPaso({ id, opcion, estado, precio }: { id: string; opcion: Opcion
       <p className="text-sm text-white/85">
         El diagnóstico es gratis. Para negociar: <span className="cifra font-medium text-white">{clp(precio)}</span> al mes.
       </p>
+    </div>
+  );
+}
+
+/* ---------- Paso ya hecho (acuerdo registrado / 1ª cuota pagada) ---------- */
+
+interface Avance {
+  acuerdoId: string;
+  rutAcreedor: string | null;
+  cuotas: number;
+  pagado: boolean;
+  /** Pago pendiente del acuerdo, para retomarlo. */
+  pagoPendiente: string | null;
+}
+
+/** El último acuerdo de la deuda y si su pago ya se confirmó. Null si la deuda no tiene acuerdo. */
+function avanceDeuda(datos: CasoCompleto, deudaId: string): Avance | null {
+  const acuerdo = [...datos.acuerdos].reverse().find((a) => a.deuda_id === deudaId);
+  if (!acuerdo) return null;
+  const pagos = datos.pagos.filter((p) => p.acuerdo_id === acuerdo.id);
+  const pagado = pagos.some((p) => p.estado === "success");
+  const pendiente = pagado ? null : ([...pagos].reverse().find((p) => p.estado === "pending")?.id ?? null);
+  const rutAcreedor = datos.deudas.find((d) => d.id === deudaId)?.rut_acreedor ?? null;
+  return { acuerdoId: acuerdo.id, rutAcreedor, cuotas: Math.max(acuerdo.cuotas, 1), pagado, pagoPendiente: pendiente };
+}
+
+function PasoHecho({ id, avance }: { id: string; avance: Avance }) {
+  const router = useRouter();
+  const [pagando, setPagando] = useState(false);
+  const [errorPago, setErrorPago] = useState<string | null>(null);
+  const estado = avance.pagado ? (avance.cuotas > 1 ? "Acuerdo registrado · 1ª cuota pagada" : "Acuerdo registrado · pagado") : "Acuerdo registrado · falta pagar la 1ª cuota";
+
+  // Acuerdo sin pago (se salió de la llamada antes de pagar): se crea el pago aquí, igual que en la llamada.
+  async function pagar() {
+    if (!avance.rutAcreedor) return;
+    setPagando(true);
+    setErrorPago(null);
+    try {
+      const pago = await api<Pago>(`/casos/${id}/pagos`, { method: "POST", body: { acuerdo_id: avance.acuerdoId, beneficiario_rut: avance.rutAcreedor } });
+      router.push(`/mi/${id}/pago/${pago.id}`, { transitionTypes: ["nav-forward"] });
+    } catch (e) {
+      const m = mensajeHumano(e, "pago");
+      setErrorPago([m.titulo, ...m.motivos].join(". "));
+      setPagando(false);
+    }
+  }
+
+  return (
+    <div className="grid gap-4 border-t border-white/20 pt-6">
+      <p className="flex items-center gap-2.5 text-[17px] font-medium tracking-[-0.02em] text-white">
+        <span aria-hidden="true" className="grid h-6 w-6 flex-none place-items-center rounded-full bg-white text-acento">
+          <IconoCheck className="h-3.5 w-3.5" />
+        </span>
+        {estado}
+      </p>
+      {avance.pagado ? (
+        <Boton href={`/mi/${id}/listo`} direccion="adelante" variante="invertido" tamano="lg" className="w-full sm:w-fit">
+          Ver cómo quedaste
+          <FlechaSenal />
+        </Boton>
+      ) : avance.pagoPendiente ? (
+        <Boton href={`/mi/${id}/pago/${encodeURIComponent(avance.pagoPendiente)}`} direccion="adelante" variante="invertido" tamano="lg" className="w-full sm:w-fit">
+          {avance.cuotas > 1 ? "Pagar la 1ª cuota" : "Pagar"}
+          <FlechaSenal />
+        </Boton>
+      ) : avance.rutAcreedor ? (
+        <Boton onClick={pagar} cargando={pagando} variante="invertido" tamano="lg" className="w-full sm:w-fit">
+          {avance.cuotas > 1 ? "Pagar la 1ª cuota" : "Pagar"}
+          {!pagando && <FlechaSenal />}
+        </Boton>
+      ) : null}
+      {errorPago && <p className="text-sm text-white/85">{errorPago}</p>}
     </div>
   );
 }

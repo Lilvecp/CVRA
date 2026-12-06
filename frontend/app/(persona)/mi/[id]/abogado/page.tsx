@@ -17,6 +17,25 @@ import { api, clp, mensajeHumano } from "@/lib/api";
 import type { Derivacion } from "@/lib/quita";
 
 type Opciones = NonNullable<Derivacion["opciones"]>;
+type Motivo = Derivacion["motivos"][number];
+
+/** "Banco Austral", "Banco Austral y Tienda Rubí", "A, B y C". */
+const enLista = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} y ${xs[xs.length - 1]}` : (xs[0] ?? ""));
+
+/**
+ * La API devuelve un motivo por deuda: el mismo motivo se repite para cada acreedor. Se agrupan por motivo
+ * (mismo texto y norma) con la lista de acreedores, y se cuentan los motivos distintos.
+ */
+function agruparMotivos(motivos: Motivo[]): { clave: string; motivo: Motivo; acreedores: string[] }[] {
+  const grupos = new Map<string, { clave: string; motivo: Motivo; acreedores: string[] }>();
+  for (const m of motivos) {
+    const clave = `${m.tipo}|${m.texto}|${m.norma ?? ""}`;
+    const g = grupos.get(clave) ?? { clave, motivo: m, acreedores: [] };
+    if (m.acreedor && !g.acreedores.includes(m.acreedor)) g.acreedores.push(m.acreedor);
+    grupos.set(clave, g);
+  }
+  return [...grupos.values()];
+}
 
 /** Corporaciones de Asistencia Judicial: gratis, siempre a mano (columna derecha en escritorio). */
 function AsistenciaJudicial({ opciones }: { opciones: Opciones }) {
@@ -83,6 +102,10 @@ export default function AbogadoPage() {
   }
   if (!d) return <PersonaCargando texto="Revisando si necesitas un abogado…" forma="lista" />;
 
+  const grupos = agruparMotivos(d.motivos);
+  // El resumen de la API cuenta un motivo por deuda ("por 4 motivos"): se corrige a los motivos distintos.
+  const resumen = grupos.length > 0 ? d.resumen.replace(/por \d+ motivos?/, `por ${grupos.length} ${grupos.length === 1 ? "motivo" : "motivos"}`) : d.resumen;
+
   return (
     <PantallaPersona
       className="gap-6"
@@ -100,7 +123,7 @@ export default function AbogadoPage() {
       <Aparecer className="grid gap-3">
         <Antetitulo punto={d.registrado ? "verde" : "acento"}>{d.registrado ? "Caso derivado" : "Solo con tu sí"}</Antetitulo>
         <h1 className="titular">Hablar con un abogado</h1>
-        <p className="max-w-[60ch] text-[15px] leading-relaxed text-suave">{d.resumen}</p>
+        <p className="max-w-[60ch] text-[15px] leading-relaxed text-suave">{resumen}</p>
       </Aparecer>
 
       {d.registrado ? (
@@ -119,12 +142,13 @@ export default function AbogadoPage() {
               Por qué te conviene un abogado
             </h2>
             <ul className="grid divide-y divide-linea border-t border-linea">
-              {d.motivos.map((m, i) => (
-                <li key={`${m.tipo}-${m.deuda_id ?? i}`} className="flex gap-3 py-3.5 text-[15px] leading-relaxed">
+              {grupos.map(({ clave, motivo: m, acreedores }) => (
+                <li key={clave} className="flex gap-3 py-3.5 text-[15px] leading-relaxed">
                   <span className="mt-0.5 grid h-7 w-7 flex-none place-items-center rounded-full bg-acentosuave text-acento">
                     <IconoEscudo className="h-4 w-4" />
                   </span>
-                  <span className="grid gap-1.5">
+                  <span className="grid min-w-0 gap-1.5">
+                    {acreedores.length > 0 && <span className="font-medium tracking-[-0.01em] text-texto">{enLista(acreedores)}</span>}
                     {m.texto}
                     {m.norma && (
                       <span className="w-fit rounded-[4px] px-2 py-[5px] font-mono text-[11px] leading-none text-tinta/80 ring-1 ring-linea ring-inset">{m.norma}</span>

@@ -30,7 +30,7 @@ const PASOS = [
   },
   {
     titulo: "Solo sale la que cumple",
-    texto: "Ninguna cuota pasa de lo que te cabe en el sueldo ni reconoce una deuda prescrita. La IA redacta; la ley decide.",
+    texto: "Ninguna cuota pasa de lo que te cabe en el sueldo ni reconoce una deuda posiblemente prescrita. La IA redacta; la ley decide.",
     dibujo: "Las propuestas que pasan el tope del 30% del sueldo o la tasa máxima quedan tachadas. Se envía la única que cumple las dos.",
   },
 ];

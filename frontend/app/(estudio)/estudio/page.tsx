@@ -77,10 +77,10 @@ export default function Estudio() {
           meta={casos ? plural(k.total, "caso", "casos") : undefined}
           metricas={[
             {
-              etiqueta: "Plata protegida",
+              etiqueta: "Cobros de más",
               destacada: true,
               valor: casos ? <Cifra valor={k.plata} /> : cargando("w-56"),
-              detalle: "En cobros de más que la ley no permite.",
+              detalle: "Plata protegida: lo que la ley no permite cobrar.",
               filas: casos
                 ? [
                     ["Les cobran", clp(k.enJuego)],

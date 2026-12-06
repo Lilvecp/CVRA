@@ -74,6 +74,12 @@ function useCasoPersona(ruta: string) {
   return enRuta ?? guardado ?? CASO_EJEMPLO;
 }
 
+/** De qué caso contar alertas: de ninguno sin caso propio (en /empezar o con el caso de ejemplo por defecto). */
+function casoDeAlertas(rol: Rol, ruta: string, caso: string): string | null {
+  if (rol !== "persona" || ruta.startsWith("/empezar")) return null;
+  return ruta.startsWith("/mi/") || caso !== CASO_EJEMPLO ? caso : null;
+}
+
 /** Hasta dónde llegó la persona en su camino (se guarda en el navegador al pasar por cada paso). */
 function useCamino(caso: string, ruta: string): Camino {
   const [camino, setCamino] = useState<Camino>({ max: 0, hrefs: {} });
@@ -321,7 +327,8 @@ function Lateral({ rol }: { rol: Rol }) {
   const sesion = useSesion(ruta);
   const caso = useCasoPersona(ruta);
   const camino = useCamino(caso, ruta);
-  const { datos } = useAlertas(rol === "persona" ? caso : null);
+  const alertasDe = casoDeAlertas(rol, ruta, caso);
+  const { datos } = useAlertas(alertasDe);
 
   return (
     <>
@@ -335,7 +342,7 @@ function Lateral({ rol }: { rol: Rol }) {
             <div>
               <Titulo>Herramientas</Titulo>
               <ul className="grid gap-0.5">
-                {herramientasPersona(caso, cuantasImportan(datos)).map((it) => (
+                {herramientasPersona(caso, alertasDe ? cuantasImportan(datos) : 0).map((it) => (
                   <FilaNav key={it.href} item={it} on={it.activa(ruta)} grupo="persona" />
                 ))}
               </ul>
@@ -371,7 +378,8 @@ function BarraInferior({ rol }: { rol: Rol }) {
   const ruta = usePathname();
   const caso = useCasoPersona(ruta);
   const camino = useCamino(caso, ruta);
-  const { datos } = useAlertas(rol === "persona" ? caso : null);
+  const alertasDe = casoDeAlertas(rol, ruta, caso);
+  const { datos } = useAlertas(alertasDe);
   const items: Item[] =
     rol === "persona"
       ? [
@@ -381,7 +389,7 @@ function BarraInferior({ rol }: { rol: Rol }) {
             Icono: IconoCamino,
             activa: (r) => pasoDeRuta(r, caso) !== null,
           },
-          ...herramientasPersona(caso, cuantasImportan(datos)),
+          ...herramientasPersona(caso, alertasDe ? cuantasImportan(datos) : 0),
         ]
       : ITEMS_ESTUDIO;
   return (

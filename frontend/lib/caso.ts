@@ -1,24 +1,28 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { api, type CasoCompleto, type Deuda, type Hallazgo, type Salida, type Tono, SALIDA } from "@/lib/api";
+import { api, type CasoCompleto, type Deuda, ErrorApi, type Hallazgo, type Salida, type Tono, SALIDA } from "@/lib/api";
 
 export function useCaso(id: string) {
   const [datos, setDatos] = useState<CasoCompleto | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** Código HTTP del último error (404: el caso no existe), o null. */
+  const [status, setStatus] = useState<number | null>(null);
   const recargar = useCallback(async () => {
     try {
       setDatos(await api<CasoCompleto>(`/casos/${id}/completo`));
       setError(null);
+      setStatus(null);
     } catch (e) {
       setError((e as Error).message);
+      setStatus(e instanceof ErrorApi ? e.status : null);
     }
   }, [id]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     recargar();
   }, [recargar]);
-  return { datos, error, recargar };
+  return { datos, error, status, recargar };
 }
 
 const ORDEN: Salida[] = [

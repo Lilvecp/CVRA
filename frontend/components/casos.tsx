@@ -5,7 +5,7 @@
  *
  *   useBandeja()        { casos, error, generando, generar, haySimulados, simulados }
  *   FILTROS             filtros de /casos (id, nombre, f, vacio)
- *   <ListaCasos casos encabezado? compacta? />   tabla de filetes: cliente, hallazgos, estado y plata protegida
+ *   <ListaCasos casos encabezado? compacta? />   tabla de filetes: cliente, hallazgos, estado y cobros de más
  *                                    (encabezado en rótulos mono; al pasar, filete azul a la izquierda)
  */
 import { motion } from "motion/react";
@@ -108,7 +108,8 @@ function Hallazgos({ c }: { c: ResumenCaso }) {
   if (c.intereses_sobre_tmc) items.push(["alerta", "interés sobre la tasa máxima"]);
   if (!items.length) return <span className="text-sm text-tenue">Sin hallazgos</span>;
   return (
-    <div className="flex flex-wrap gap-x-4 gap-y-1">
+    // Senal no corta línea (whitespace-nowrap): aquí sí, para que un hallazgo largo no se monte sobre el estado.
+    <div className="flex min-w-0 flex-wrap gap-x-4 gap-y-1 [&>span]:whitespace-normal">
       {items.map(([t, txt]) => (
         <Senal key={txt} tono={t}>
           {txt}
@@ -143,6 +144,8 @@ export function FilaCaso({ c, compacta = false, indice = 0 }: { c: ResumenCaso; 
   const p = plazo(c);
   const urgente = c.plazos_por_vencer.some((x) => x.dias_restantes <= 60);
   const plata = cobrosDeMas(c);
+  // Caso derivado desde la web: la API oculta montos y fechas en la bandeja (llegan en 0); se ven en la ficha.
+  const oculto = !!c.derivado && c.deudas > 0 && c.plata_en_juego_clp === 0;
   return (
     <motion.li
       initial={reducir ? false : { opacity: 0, y: 8 }}
@@ -171,7 +174,7 @@ export function FilaCaso({ c, compacta = false, indice = 0 }: { c: ResumenCaso; 
             )}
           </div>
         </div>
-        <div className="col-span-2 row-start-2 md:col-span-1 md:row-start-auto">
+        <div className="col-span-2 row-start-2 min-w-0 md:col-span-1 md:row-start-auto">
           <Hallazgos c={c} />
         </div>
         {!compacta && (
@@ -180,7 +183,13 @@ export function FilaCaso({ c, compacta = false, indice = 0 }: { c: ResumenCaso; 
           </div>
         )}
         <div className="col-start-2 row-start-1 text-right md:col-start-auto md:row-start-auto">
-          <div className={`cifra text-[15px] font-medium tabular-nums ${plata ? "text-tinta" : "text-tenue"}`}>{clp(plata)}</div>
+          {oculto ? (
+            <div className="text-[13px] leading-[22px] text-tenue" title="Por privacidad, el monto se ve al abrir la ficha del caso">
+              Monto oculto
+            </div>
+          ) : (
+            <div className={`cifra text-[15px] font-medium tabular-nums ${plata ? "text-tinta" : "text-tenue"}`}>{clp(plata)}</div>
+          )}
           <Estado c={c} className={`mt-0.5 justify-end text-[13px] ${compacta ? "" : "md:hidden"}`} />
         </div>
         <IconoChevron className="hidden h-4 w-4 text-tenue transition-[color,transform] duration-200 group-hover:translate-x-0.5 group-hover:text-acento md:block" />
@@ -197,7 +206,7 @@ export function ListaCasos({ casos, encabezado = true, compacta = false }: { cas
           <span>Cliente</span>
           <span>Hallazgos</span>
           {!compacta && <span>Estado</span>}
-          <span className="text-right">Plata protegida</span>
+          <span className="text-right">Cobros de más</span>
           <span />
         </div>
       )}

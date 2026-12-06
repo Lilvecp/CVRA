@@ -28,6 +28,15 @@ function accion(a: Alerta, id: string): { href: string; texto: string } | null {
   return null;
 }
 
+/** "3 alertas y 1 aviso de tu informe": las alertas cuentan lo mismo que el contador del menú. */
+function resumenAlertas(alertas: number, avisos: number): string {
+  const partes = [
+    alertas > 0 ? `${alertas} ${alertas === 1 ? "alerta" : "alertas"}` : "",
+    avisos > 0 ? `${avisos} ${avisos === 1 ? "aviso" : "avisos"}` : "",
+  ].filter(Boolean);
+  return `${partes.join(" y ")} de tu informe`;
+}
+
 export default function AlertasPage() {
   const { id } = useParams<{ id: string }>();
   const { datos, fallo } = useAlertas(id);
@@ -66,7 +75,8 @@ export default function AlertasPage() {
     >
       <Aparecer className="grid gap-3">
         <Antetitulo punto={urgentes > 0 ? "roja" : datos.alertas.length > 0 ? "ambar" : "verde"}>
-          {datos.alertas.length === 0 ? "Sin alertas" : `${datos.alertas.length} ${datos.alertas.length === 1 ? "alerta" : "alertas"} de tu informe`}
+          {/* Mismo número que el contador del menú (urgentes e importantes); los avisos van aparte. */}
+          {datos.alertas.length === 0 ? "Sin alertas" : resumenAlertas(cuenta("urgente") + cuenta("importante"), cuenta("aviso"))}
         </Antetitulo>
         <h1 className="titular">Tus alertas</h1>
         <p className="max-w-[60ch] text-[15px] leading-relaxed text-suave">
