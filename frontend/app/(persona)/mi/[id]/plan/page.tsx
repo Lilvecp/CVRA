@@ -2,17 +2,19 @@
 
 // Plan (spec 8.4): qué hacer primero y por qué ley; ninguna opción sin explicación.
 // El próximo paso va adelante y grande (misma señal que el semáforo, con morph); el resto da un paso atrás.
+// Lenguaje de la portada: "En simple" en un lavado azul suave (el panel destacado), el resto en hojas
+// blancas con filetes, etiquetas con punto de color y normas en chips mono.
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { colorAccion, ErrorDiagnostico, FlechaSenal, MorphProximoPaso } from "@/components/diagnostico/piezas";
+import { colorAccion, ErrorDiagnostico, FlechaSenal, GrillaSenal, MorphProximoPaso } from "@/components/diagnostico/piezas";
 import { pctConComa, useDiagnostico } from "@/components/diagnostico/datos";
 import { IconoAlerta, IconoChevron, IconoFlechaDerecha } from "@/components/iconos";
-import { Escalonado } from "@/components/movimiento";
-import { Norma, PantallaPersona, PersonaCargando } from "@/components/quita";
+import { Aparecer, Escalonado } from "@/components/movimiento";
+import { Antetitulo, Norma, PantallaPersona, PersonaCargando } from "@/components/quita";
 import { PanelSenal } from "@/components/senal";
 import { PRECIO_SUSCRIPCION } from "@/components/suscripcion";
 import { EscucharPlan } from "@/components/plan/escuchar";
-import { Boton, Tarjeta } from "@/components/ui";
+import { Boton, TONO } from "@/components/ui";
 import { clp } from "@/lib/api";
 import { useCaso } from "@/lib/caso";
 import { accionDe, cifraOpcion, montoARevisar, type Opcion, proximoPaso } from "@/lib/quita";
@@ -35,16 +37,23 @@ export default function PlanPage() {
 
   return (
     <PantallaPersona paso={1} atras={`/mi/${id}/semaforo`} className="gap-8">
-      <h1 className="titular">Tu plan</h1>
+      <Aparecer className="grid gap-3">
+        <Antetitulo>
+          {plan.opciones.length} {plan.opciones.length === 1 ? "acción" : "acciones"} con la ley de tu lado
+        </Antetitulo>
+        <h1 className="titular">Tu plan</h1>
+      </Aparecer>
 
       {plan.explicacion && (
-        <section aria-labelledby="en-simple" className="grid gap-2 rounded-[20px] bg-tinta p-5 text-white sm:p-6">
-          <h2 id="en-simple" className="text-sm font-semibold text-acentosuave">
-            En simple
-          </h2>
-          <p className="max-w-[62ch] text-base leading-relaxed">{pctConComa(plan.explicacion)}</p>
-          <EscucharPlan key={plan.explicacion} casoId={id} />
-        </section>
+        <Aparecer retraso={0.04}>
+          <section aria-labelledby="en-simple" className="grid gap-3 rounded-xl bg-acentosuave p-6 ring-1 ring-acento/10 ring-inset sm:p-7">
+            <Antetitulo as="h2" id="en-simple" className="text-acento">
+              En simple
+            </Antetitulo>
+            <p className="max-w-[62ch] text-[16px] leading-relaxed text-texto">{pctConComa(plan.explicacion)}</p>
+            <EscucharPlan key={plan.explicacion} casoId={id} />
+          </section>
+        </Aparecer>
       )}
 
       {gratis && (
@@ -58,31 +67,32 @@ export default function PlanPage() {
 
       {paso ? (
         <MorphProximoPaso>
-          <PanelSenal aria-labelledby="proximo-paso" className="grid gap-6 p-7 sm:p-9">
+          <PanelSenal aria-labelledby="proximo-paso" className="grid gap-7 p-7 sm:p-9">
+            <GrillaSenal />
             <ProximoPaso opcion={paso} />
             <AccionPaso id={id} opcion={paso} estado={estadoSuscripcion} precio={precio} />
           </PanelSenal>
         </MorphProximoPaso>
       ) : (
-        <section className="grid gap-2">
+        <section className="grid gap-2 rounded-xl bg-panel p-6 shadow-panel sm:p-7">
           <h2 className="subtitulo">No encontramos cobros fuera de la ley ni deudas por repactar.</h2>
           {plan.resumen && <p className="max-w-[60ch] text-[15px] text-suave">{plan.resumen}</p>}
         </section>
       )}
 
       {plan.prevencion && (
-        <section aria-labelledby="margen" className="grid gap-3 rounded-[20px] bg-defendidabg p-5 sm:p-6">
-          <h2 id="margen" className="text-[15px] font-semibold text-defendida">
+        <section aria-labelledby="margen" className="grid gap-3 rounded-xl bg-panel p-6 shadow-panel sm:p-7">
+          <Antetitulo as="h2" id="margen" punto="verde">
             Tu margen para no salir del verde
-          </h2>
-          <p className="font-display text-defendida">
-            <span className="text-sm font-semibold">Hasta </span>
-            <span className="cifra text-[2rem] leading-none font-extrabold tracking-[-0.03em]">{clp(plan.prevencion.margen_cuota_clp)}</span>
-            <span className="text-sm font-semibold"> al mes en cuotas nuevas</span>
+          </Antetitulo>
+          <p className="flex flex-wrap items-baseline gap-x-2 text-defendida">
+            <span className="text-sm font-medium">Hasta</span>
+            <span className="cifra text-[2.25rem] leading-none font-medium tracking-[-0.045em]!">{clp(plan.prevencion.margen_cuota_clp)}</span>
+            <span className="text-sm font-medium">al mes en cuotas nuevas</span>
           </p>
-          <p className="max-w-[60ch] text-[15px] text-texto">{plan.prevencion.texto}</p>
+          <p className="max-w-[60ch] text-[15px] leading-relaxed text-texto">{plan.prevencion.texto}</p>
           <p className="max-w-[60ch] text-sm text-suave">{plan.prevencion.si_te_atrasas}</p>
-          <Boton href={`/mi/${id}/credito`} variante="secundario" direccion="adelante" className="w-full sm:w-fit">
+          <Boton href={`/mi/${id}/credito`} variante="secundario" direccion="adelante" className="mt-1 w-full sm:w-fit">
             Simular un crédito
             <IconoFlechaDerecha className="h-4 w-4" />
           </Boton>
@@ -90,60 +100,66 @@ export default function PlanPage() {
       )}
 
       {resto.length > 0 && (
-        <section aria-labelledby="ademas" className="grid gap-3">
-          <h2 id="ademas" className="subtitulo">
-            Además
-          </h2>
-          <Tarjeta as="div" className="px-1 sm:px-2">
+        <section aria-labelledby="ademas" className="grid gap-4">
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 id="ademas" className="subtitulo">
+              Además
+            </h2>
+            <span className="rotulo">
+              {resto.length} {resto.length === 1 ? "acción" : "acciones"}
+            </span>
+          </div>
+          <div className="overflow-hidden rounded-xl bg-panel shadow-panel">
             <Escalonado as="ul" retrasoBase={0.12} className="divide-y divide-linea">
               {resto.map((o) => (
                 <FilaAccion key={`${o.accion}-${o.deuda_id}-${o.orden}`} opcion={o} id={id} />
               ))}
             </Escalonado>
-          </Tarjeta>
+          </div>
         </section>
       )}
 
       {plan.no_hacer.length > 0 && (
-        <details className="group rounded-[20px] bg-panel shadow-panel [&_summary::-webkit-details-marker]:hidden">
-          <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-[20px] px-5 py-4 transition-colors duration-150 hover:bg-hover">
-            <IconoAlerta className="h-5 w-5 flex-none text-alerta" />
-            <span className="flex-1 text-[15px] font-semibold">No hagas esto</span>
-            <span className="cifra text-sm text-tenue">{plan.no_hacer.length}</span>
+        <details className="group rounded-xl bg-panel shadow-panel [&_summary::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-xl px-5 py-4 transition-colors duration-150 hover:bg-hover sm:px-6">
+            <IconoAlerta className="h-[18px] w-[18px] flex-none text-alerta" />
+            <span className="flex-1 text-[15px] font-medium tracking-[-0.01em]">No hagas esto</span>
+            <span className="rounded-[4px] px-1.5 py-[3px] font-mono text-[11px] leading-none text-suave ring-1 ring-linea ring-inset">{plan.no_hacer.length}</span>
             <IconoChevron className="h-4 w-4 flex-none text-suave transition-transform duration-150 group-open:rotate-90" />
           </summary>
-          <ul className="grid gap-4 px-5 pt-1 pb-5">
+          <ul className="mx-5 grid divide-y divide-linea border-t border-linea sm:mx-6">
             {plan.no_hacer.map((n) => (
-              <li key={n.titulo} className="flex gap-3">
-                <IconoAlerta className="mt-0.5 h-[18px] w-[18px] flex-none text-alerta" />
-                <div className="grid min-w-0 gap-1">
-                  <p className="text-[15px] leading-snug font-semibold">{n.titulo}</p>
-                  {n.detalle && <p className="text-sm text-suave">{n.detalle}</p>}
-                </div>
+              <li key={n.titulo} className="grid gap-1 py-4">
+                <p className="text-[15px] leading-snug font-medium tracking-[-0.01em]">{n.titulo}</p>
+                {n.detalle && <p className="max-w-[62ch] text-sm leading-relaxed text-suave">{n.detalle}</p>}
               </li>
             ))}
           </ul>
         </details>
       )}
 
-      <div className="grid gap-3 lg:hidden">
-        {[
-          { href: `/mi/${id}/alertas`, texto: "Mira tus alertas y sus fechas" },
-          { href: `/mi/${id}/abogado`, texto: "¿Prefieres hablar con un abogado?" },
-          ...(plan.prevencion ? [] : [{ href: `/mi/${id}/credito`, texto: "¿Te ofrecen un crédito? Simúlalo antes de firmar" }]),
-          { href: "/revisar", texto: "¿Te llegó un mensaje raro? Revísalo" },
-        ].map((l) => (
-          <Link
-            key={l.href}
-            href={l.href}
-            transitionTypes={["nav-forward"]}
-            className="inline-flex w-fit items-center gap-1.5 text-[15px] font-medium text-texto underline decoration-linea underline-offset-4 transition-colors duration-150 hover:decoration-texto"
-          >
-            {l.texto}
-            <IconoFlechaDerecha className="h-4 w-4" />
-          </Link>
-        ))}
-      </div>
+      <nav aria-label="Más ayuda" className="grid gap-3 lg:hidden">
+        <p className="rotulo">También puedes</p>
+        <ul className="divide-y divide-linea overflow-hidden rounded-xl bg-panel shadow-panel">
+          {[
+            { href: `/mi/${id}/alertas`, texto: "Mira tus alertas y sus fechas" },
+            { href: `/mi/${id}/abogado`, texto: "¿Prefieres hablar con un abogado?" },
+            ...(plan.prevencion ? [] : [{ href: `/mi/${id}/credito`, texto: "¿Te ofrecen un crédito? Simúlalo antes de firmar" }]),
+            { href: "/revisar", texto: "¿Te llegó un mensaje raro? Revísalo" },
+          ].map((l) => (
+            <li key={l.href}>
+              <Link
+                href={l.href}
+                transitionTypes={["nav-forward"]}
+                className="group flex min-h-13 items-center justify-between gap-3 px-5 py-3.5 text-[15px] font-medium tracking-[-0.01em] text-texto transition-colors duration-150 hover:bg-hover"
+              >
+                {l.texto}
+                <IconoFlechaDerecha className="h-4 w-4 flex-none text-tenue transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-acento" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
     </PantallaPersona>
   );
 }
@@ -152,19 +168,22 @@ export default function PlanPage() {
 
 function ProximoPaso({ opcion }: { opcion: Opcion }) {
   return (
-    <div className="grid gap-3">
-      <p id="proximo-paso" className="font-display text-[15px] font-bold text-white/80">
-        Tu próximo paso
-      </p>
-      <div className="grid gap-1.5">
-        <p className="text-sm font-semibold text-white/85">{accionDe(opcion.accion).etiqueta}</p>
-        <h2 className="font-display text-[1.5rem] leading-[1.12] font-extrabold tracking-[-0.03em] text-balance sm:text-[1.75rem]">{opcion.titulo}</h2>
+    <div className="grid gap-4">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <p id="proximo-paso" className="flex items-center gap-2 font-mono text-[11px] tracking-[0.12em] text-white/80 uppercase">
+          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-white" />
+          Tu próximo paso
+        </p>
+        <span className="rounded-[4px] bg-white/12 px-1.5 py-[4px] font-mono text-[10.5px] leading-none tracking-[0.06em] text-white uppercase ring-1 ring-white/30 ring-inset">
+          {accionDe(opcion.accion).etiqueta}
+        </span>
       </div>
+      <h2 className="max-w-[24ch] text-[1.625rem] leading-[1.08] font-medium tracking-[-0.04em] text-balance sm:text-[2rem]">{opcion.titulo}</h2>
       {opcion.detalle && <p className="max-w-[58ch] text-[15px] leading-relaxed text-white/85">{opcion.detalle}</p>}
       {(cifraOpcion(opcion) > 0 || opcion.normas.length > 0) && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1">
           {cifraOpcion(opcion) > 0 && (
-            <p className="font-display text-lg font-bold">
+            <p className="text-[17px] font-medium tracking-[-0.02em]">
               {montoARevisar(opcion) ? "Monto a revisar con un abogado:" : "Evitas hasta"} <span className="cifra">{clp(cifraOpcion(opcion))}</span>
             </p>
           )}
@@ -187,7 +206,7 @@ function AccionPaso({ id, opcion, estado, precio }: { id: string; opcion: Opcion
     const abogado = PIDE_ABOGADO.has(opcion.accion);
     if (!queHace && !abogado) return null;
     return (
-      <div className="grid gap-4 border-t border-white/25 pt-5">
+      <div className="grid gap-4 border-t border-white/20 pt-6">
         {queHace && <p className="max-w-[58ch] text-[15px] leading-relaxed text-white">{queHace}</p>}
         {abogado && (
           <Boton href={`/mi/${id}/abogado`} direccion="adelante" variante="invertido" tamano="lg" className="w-full sm:w-fit">
@@ -227,7 +246,7 @@ function AccionPaso({ id, opcion, estado, precio }: { id: string; opcion: Opcion
         </Boton>
       )}
       <p className="text-sm text-white/85">
-        El diagnóstico es gratis. Para negociar: <span className="cifra font-semibold text-white">{clp(precio)}</span> al mes.
+        El diagnóstico es gratis. Para negociar: <span className="cifra font-medium text-white">{clp(precio)}</span> al mes.
       </p>
     </div>
   );
@@ -239,23 +258,25 @@ function AccionPaso({ id, opcion, estado, precio }: { id: string; opcion: Opcion
 const PIDE_ABOGADO = new Set(["no_pagar_derivar", "revisar_abogado"]);
 
 function FilaAccion({ opcion, id }: { opcion: Opcion; id: string }) {
-  const { etiqueta, queHace } = accionDe(opcion.accion);
+  const { etiqueta, queHace, tono } = accionDe(opcion.accion);
   // El detalle del backend a veces ya dice lo mismo que queHace: no repetirlo.
   const inicio = queHace.split(" ").slice(0, 4).join(" ").toLowerCase();
   const explica = queHace && !(inicio && opcion.detalle.toLowerCase().includes(inicio)) ? queHace : "";
+  const punto = tono === "acento" ? "bg-acento" : TONO[tono].punto;
   return (
-    <div className="grid gap-2 px-4 py-5">
+    <div className="grid gap-2.5 px-5 py-5 sm:px-6">
       <div className="flex items-start justify-between gap-4">
-        <div className="grid min-w-0 gap-1">
-          <span className={`text-[13px] font-semibold ${colorAccion(opcion.accion)}`}>{etiqueta}</span>
-          <h3 className="text-[15px] leading-snug font-semibold">{opcion.titulo}</h3>
+        <div className="grid min-w-0 gap-1.5">
+          <span className={`flex items-center gap-2 text-[13px] font-medium ${colorAccion(opcion.accion)}`}>
+            <span aria-hidden="true" className={`h-1.5 w-1.5 flex-none rounded-full ${punto}`} />
+            {etiqueta}
+          </span>
+          <h3 className="text-[16px] leading-snug font-medium tracking-[-0.015em]">{opcion.titulo}</h3>
         </div>
         {cifraOpcion(opcion) > 0 && (
-          <p className="grid flex-none text-right">
-            <span className="text-xs text-tenue">{montoARevisar(opcion) ? "Monto a revisar con un abogado" : "Evitas hasta"}</span>
-            <span className={`cifra font-display text-[17px] font-bold ${montoARevisar(opcion) ? "text-prescrita" : "text-defendida"}`}>
-              {clp(cifraOpcion(opcion))}
-            </span>
+          <p className="grid flex-none justify-items-end gap-1 text-right">
+            <span className="font-mono text-[10px] tracking-[0.1em] text-tenue uppercase">{montoARevisar(opcion) ? "A revisar con un abogado" : "Evitas hasta"}</span>
+            <span className={`cifra text-[18px] leading-none font-medium tracking-[-0.035em]! ${montoARevisar(opcion) ? "text-prescrita" : "text-defendida"}`}>{clp(cifraOpcion(opcion))}</span>
           </p>
         )}
       </div>
@@ -264,7 +285,7 @@ function FilaAccion({ opcion, id }: { opcion: Opcion; id: string }) {
           Qué significa
           <IconoChevron className="h-3.5 w-3.5 transition-transform duration-150 group-open/que:rotate-90" />
         </summary>
-        <div className="grid gap-2.5 pt-1 pb-1 text-sm leading-relaxed">
+        <div className="grid gap-2.5 border-l border-linea pt-1 pb-1 pl-4 text-sm leading-relaxed">
           {opcion.detalle && <p className="max-w-[60ch] text-suave">{opcion.detalle}</p>}
           {explica && <p className="max-w-[60ch] text-texto">{explica}</p>}
           {opcion.ruta && <p className="max-w-[60ch] text-texto">{opcion.ruta}</p>}
@@ -281,7 +302,7 @@ function FilaAccion({ opcion, id }: { opcion: Opcion; id: string }) {
         <Link
           href={`/mi/${id}/abogado`}
           transitionTypes={["nav-forward"]}
-          className="inline-flex w-fit items-center gap-1 text-sm font-semibold text-acento hover:underline"
+          className="inline-flex w-fit items-center gap-1 text-sm font-medium text-acento underline decoration-acento/30 underline-offset-4 transition-colors duration-150 hover:decoration-acento"
         >
           Hablar con un abogado
           <IconoFlechaDerecha className="h-3.5 w-3.5" />

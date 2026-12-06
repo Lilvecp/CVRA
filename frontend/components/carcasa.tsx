@@ -8,18 +8,19 @@
  * Escritorio (lg+): barra lateral de 256 px con nombres, no solo íconos.
  *   Persona: "Tu camino" (los 5 pasos en orden, con hechos / dónde vas / pendientes; cada paso ya
  *   alcanzado es un enlace a donde lo dejaste) y "Herramientas" (alertas con contador, abogado,
- *   crédito, revisar un mensaje). Abajo, el perfil: abre un menú con suscripción, nuevo
- *   diagnóstico y cerrar sesión.
- * Celular: barra superior (logo, datos simulados, menú de perfil) y barra inferior de 5.
+ *   crédito, revisar un mensaje). Abajo, el perfil: abre un menú con una sola acción, cerrar
+ *   sesión (en rojo y con un paso de confirmación).
+ * Celular: barra superior (logo y menú de perfil) y barra inferior de 5.
+ * Estilo de la portada: rótulos en mono, filetes finos y el azul Quita en lo que está activo.
  * Los pasos ya no se repiten en una columna de cada pantalla: viven aquí (en celular, arriba de la pantalla).
  */
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useId, useRef, useState } from "react";
-import { IconoAlerta, IconoCasos, IconoCheck, IconoChevron, IconoEscudo, IconoInicio, IconoLista, IconoMas, IconoMensaje } from "@/components/iconos";
+import { IconoAlerta, IconoCasos, IconoCheck, IconoChevron, IconoInicio, IconoMensaje } from "@/components/iconos";
 import { RESORTE, SUAVE } from "@/components/movimiento";
-import { DatosSimulados, LogoQuita } from "@/components/navegacion";
+import { LogoQuita } from "@/components/navegacion";
 import { PASOS_RUTA } from "@/components/quita";
 import { cuantasImportan, useAlertas } from "@/lib/alertas";
 import { leerCamino, pasoDeRuta, recordarPaso, type Camino } from "@/lib/camino";
@@ -110,7 +111,7 @@ const ITEMS_ESTUDIO: Item[] = [
 /* ---------- Escritorio ---------- */
 
 function Titulo({ children }: { children: React.ReactNode }) {
-  return <p className="px-3 pb-2 text-[11px] font-semibold tracking-[0.08em] text-tenue uppercase">{children}</p>;
+  return <p className="px-3 pb-2.5 font-mono text-[10.5px] tracking-[0.12em] text-tenue uppercase">{children}</p>;
 }
 
 function FilaNav({ item, on, grupo }: { item: Item; on: boolean; grupo: string }) {
@@ -120,15 +121,15 @@ function FilaNav({ item, on, grupo }: { item: Item; on: boolean; grupo: string }
       <Link
         href={href}
         aria-current={on ? "page" : undefined}
-        className={`relative flex h-11 items-center gap-3 rounded-xl px-3 text-[15px] outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-acento ${
-          on ? "font-semibold text-texto" : "text-suave hover:bg-hundido/60 hover:text-texto"
+        className={`relative flex h-11 items-center gap-3 rounded-lg px-3 text-[15px] tracking-[-0.01em] outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-acento ${
+          on ? "font-medium text-texto" : "text-suave hover:bg-hundido/70 hover:text-texto"
         }`}
       >
-        {on && <motion.span layoutId={`nav-${grupo}`} transition={RESORTE} className="absolute inset-0 rounded-xl bg-hundido" aria-hidden="true" />}
-        <Icono className="relative h-5 w-5 flex-none" />
+        {on && <motion.span layoutId={`nav-${grupo}`} transition={RESORTE} className="absolute inset-0 rounded-lg bg-acentosuave/70 ring-1 ring-acento/10" aria-hidden="true" />}
+        <Icono className={`relative h-5 w-5 flex-none ${on ? "text-acento" : ""}`} />
         <span className="relative min-w-0 flex-1 truncate">{nombre}</span>
         {!!contador && (
-          <span className="cifra relative grid h-5 min-w-5 place-items-center rounded-full bg-ilegal px-1.5 text-[11px] font-semibold text-white" aria-label={`${contador} por revisar`}>
+          <span className="cifra relative grid h-5 min-w-5 place-items-center rounded-full bg-ilegal px-1.5 text-[11px] font-medium text-white" aria-label={`${contador} por revisar`}>
             {contador}
           </span>
         )}
@@ -149,15 +150,15 @@ function TuCamino({ caso, ruta, camino }: { caso: string; ruta: string; camino: 
         const ultimo = i === PASOS_RUTA.length - 1;
         const contenido = (
           <>
-            {on && <motion.span layoutId="nav-camino" transition={RESORTE} className="absolute inset-0 rounded-xl bg-hundido" aria-hidden="true" />}
+            {on && <motion.span layoutId="nav-camino" transition={RESORTE} className="absolute inset-0 rounded-lg bg-acentosuave/70 ring-1 ring-acento/10" aria-hidden="true" />}
             <span
-              className={`relative grid h-6 w-6 flex-none place-items-center rounded-full text-[12px] font-semibold ${
+              className={`relative grid h-6 w-6 flex-none place-items-center rounded-full font-mono text-[11px] ${
                 estado === "hecha" ? "bg-tinta text-white" : estado === "actual" ? "bg-acento text-white ring-4 ring-acentosuave" : "border-2 border-linea bg-panel text-tenue"
               }`}
             >
               {estado === "hecha" ? <IconoCheck className="h-3.5 w-3.5" /> : i + 1}
             </span>
-            <span className={`relative flex-1 text-[15px] ${on || estado === "actual" ? "font-semibold text-texto" : estado === "hecha" ? "text-texto" : "text-tenue"}`}>{nombre}</span>
+            <span className={`relative flex-1 text-[15px] tracking-[-0.01em] ${on || estado === "actual" ? "font-medium text-texto" : estado === "hecha" ? "text-texto" : "text-tenue"}`}>{nombre}</span>
             {estado === "actual" && !on && <span className="relative text-[12px] font-medium text-acento">Sigue aquí</span>}
           </>
         );
@@ -167,7 +168,7 @@ function TuCamino({ caso, ruta, camino }: { caso: string; ruta: string; camino: 
             {href && estado !== "pendiente" ? (
               <Link
                 href={href}
-                className={`relative flex h-11 items-center gap-3 rounded-xl px-3 outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-acento ${on ? "" : "hover:bg-hundido/60"}`}
+                className={`relative flex h-11 items-center gap-3 rounded-lg px-3 outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-acento ${on ? "" : "hover:bg-hundido/70"}`}
               >
                 {contenido}
               </Link>
@@ -185,17 +186,26 @@ function TuCamino({ caso, ruta, camino }: { caso: string; ruta: string; camino: 
 
 /* ---------- Perfil: menú de la cuenta ---------- */
 
-function MenuCuenta({ rol, caso, sesion, hacia }: { rol: Rol; caso: string; sesion: Sesion | null; hacia: "arriba" | "abajo" }) {
+/** Menú de la cuenta: una sola acción, cerrar sesión, en rojo y con un paso de confirmación. */
+function MenuCuenta({ rol, sesion, hacia }: { rol: Rol; sesion: Sesion | null; hacia: "arriba" | "abajo" }) {
   const [abierto, setAbierto] = useState(false);
+  const [confirmar, setConfirmar] = useState(false);
   const caja = useRef<HTMLDivElement>(null);
+  const cancelar = useRef<HTMLButtonElement>(null);
+  const salir = useRef<HTMLButtonElement>(null);
   const idMenu = useId();
   const ruta = usePathname();
   const nombre = sesion?.nombre ?? (rol === "persona" ? "Tu cuenta" : "Estudio");
 
+  const cerrar = () => {
+    setAbierto(false);
+    setConfirmar(false);
+  };
+
   useEffect(() => {
     if (!abierto) return;
-    const fuera = (e: PointerEvent) => !caja.current?.contains(e.target as Node) && setAbierto(false);
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setAbierto(false);
+    const fuera = (e: PointerEvent) => !caja.current?.contains(e.target as Node) && cerrar();
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && cerrar();
     document.addEventListener("pointerdown", fuera);
     document.addEventListener("keydown", esc);
     return () => {
@@ -204,22 +214,19 @@ function MenuCuenta({ rol, caso, sesion, hacia }: { rol: Rol; caso: string; sesi
     };
   }, [abierto]);
 
-  // Al navegar desde el menú, se cierra.
+  // Foco: al abrir, en "Cerrar sesión"; al pedir confirmación, en "Cancelar" (lo seguro).
+  useEffect(() => {
+    if (!abierto) return;
+    (confirmar ? cancelar : salir).current?.focus();
+  }, [abierto, confirmar]);
+
+  // Al navegar, se cierra.
   const [rutaAbierta, setRutaAbierta] = useState(ruta);
   if (rutaAbierta !== ruta) {
     setRutaAbierta(ruta);
     setAbierto(false);
+    setConfirmar(false);
   }
-
-  const opciones: { href: string; texto: string; Icono: Icono; externo?: boolean }[] =
-    rol === "persona"
-      ? [
-          { href: `/mi/${caso}/suscripcion`, texto: "Mi suscripción", Icono: IconoEscudo },
-          { href: "/empezar", texto: "Nuevo diagnóstico", Icono: IconoMas },
-        ]
-      : [{ href: "/casos", texto: "Ver los casos", Icono: IconoLista }];
-
-  const fila = "flex h-11 w-full items-center gap-3 rounded-xl px-3 text-[15px] text-texto transition-colors duration-150 hover:bg-hundido";
 
   return (
     <div ref={caja} className="relative">
@@ -228,18 +235,18 @@ function MenuCuenta({ rol, caso, sesion, hacia }: { rol: Rol; caso: string; sesi
         aria-haspopup="menu"
         aria-expanded={abierto}
         aria-controls={idMenu}
-        onClick={() => setAbierto((v) => !v)}
+        onClick={() => (abierto ? cerrar() : setAbierto(true))}
         className={
           hacia === "arriba"
-            ? `flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors duration-150 hover:bg-hundido ${abierto ? "bg-hundido" : ""}`
+            ? `flex w-full items-center gap-3 rounded-lg p-2 text-left transition-colors duration-150 hover:bg-hundido ${abierto ? "bg-hundido" : ""}`
             : "grid h-10 w-10 place-items-center rounded-full"
         }
       >
-        <span className="grid h-9 w-9 flex-none place-items-center rounded-full bg-acento text-sm font-semibold text-white">{nombre.slice(0, 1).toUpperCase()}</span>
+        <span className="grid h-9 w-9 flex-none place-items-center rounded-full bg-acento text-sm font-medium text-white">{nombre.slice(0, 1).toUpperCase()}</span>
         {hacia === "arriba" && (
           <>
             <span className="grid min-w-0 flex-1 leading-tight">
-              <span className="truncate text-[15px] font-semibold">{nombre}</span>
+              <span className="truncate text-[15px] font-medium tracking-[-0.01em]">{nombre}</span>
               <span className="truncate text-[13px] text-tenue">{NOMBRE_ROL[rol]}</span>
             </span>
             <IconoChevron className={`h-4 w-4 flex-none text-tenue transition-transform duration-200 ${abierto ? "rotate-90" : "-rotate-90"}`} />
@@ -251,35 +258,56 @@ function MenuCuenta({ rol, caso, sesion, hacia }: { rol: Rol; caso: string; sesi
           <motion.div
             id={idMenu}
             role="menu"
+            aria-label="Tu cuenta"
             initial={{ opacity: 0, y: hacia === "arriba" ? 6 : -6, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: hacia === "arriba" ? 6 : -6, scale: 0.98 }}
             transition={SUAVE}
-            className={`absolute z-50 grid w-64 gap-0.5 rounded-2xl bg-panel p-1.5 shadow-[0_12px_40px_-12px_rgba(15,23,42,0.35)] ring-1 ring-linea ${
+            className={`absolute z-50 grid w-64 gap-0.5 rounded-xl bg-panel p-1.5 shadow-[0_16px_40px_-16px_rgba(15,23,42,0.35)] ring-1 ring-linea ${
               hacia === "arriba" ? "bottom-full left-0 mb-2 origin-bottom-left" : "top-full right-0 mt-2 origin-top-right"
             }`}
           >
             <div className="px-3 pt-2 pb-2.5">
-              <p className="truncate text-[15px] font-semibold">{nombre}</p>
-              <p className="text-[13px] text-tenue">Sesión de demostración · {NOMBRE_ROL[rol]}</p>
+              <p className="truncate text-[15px] font-medium tracking-[-0.01em]">{nombre}</p>
+              <p className="font-mono text-[10.5px] tracking-[0.08em] text-tenue uppercase">Sesión demo · {NOMBRE_ROL[rol]}</p>
             </div>
             <div className="h-px bg-linea" />
-            {opciones.map(({ href, texto, Icono }) => (
-              <Link key={href} role="menuitem" href={href} className={fila}>
-                <Icono className="h-5 w-5 text-suave" />
-                {texto}
-              </Link>
-            ))}
-            <Link role="menuitem" href="/" className={fila}>
-              <IconoInicio className="h-5 w-5 text-suave" />
-              Ir a la portada
-            </Link>
-            <div className="h-px bg-linea" />
-            {/* /salir es un Route Handler: <a> para que no se precargue. */}
-            <a role="menuitem" href={`/salir?rol=${rol}`} className={`${fila} text-ilegal hover:bg-ilegal/10`}>
-              <IconoSalir className="h-5 w-5" />
-              Cerrar sesión
-            </a>
+            {confirmar ? (
+              <div role="group" aria-label="Confirmar cierre de sesión" className="grid gap-1 px-2.5 pt-2.5 pb-1.5">
+                <p className="text-[15px] font-medium tracking-[-0.01em]">¿Cerrar sesión?</p>
+                <p className="text-[13px] leading-snug text-tenue">Vuelves a la portada. Para seguir, entras de nuevo con la cuenta demo.</p>
+                <div className="mt-2 flex gap-2">
+                  <button
+                    ref={cancelar}
+                    type="button"
+                    role="menuitem"
+                    onClick={() => setConfirmar(false)}
+                    className="h-9 flex-1 rounded-full text-[14px] font-medium text-texto ring-1 ring-linea transition-colors duration-150 ring-inset hover:bg-hundido"
+                  >
+                    Cancelar
+                  </button>
+                  {/* /salir es un Route Handler: <a> para que no se precargue. */}
+                  <a
+                    role="menuitem"
+                    href={`/salir?rol=${rol}`}
+                    className="grid h-9 flex-1 place-items-center rounded-full bg-ilegal text-[14px] font-medium text-white transition-colors duration-150 hover:bg-[#a72323]"
+                  >
+                    Sí, cerrar
+                  </a>
+                </div>
+              </div>
+            ) : (
+              <button
+                ref={salir}
+                type="button"
+                role="menuitem"
+                onClick={() => setConfirmar(true)}
+                className="flex h-11 w-full items-center gap-3 rounded-lg px-3 text-[15px] font-medium text-ilegal transition-colors duration-150 hover:bg-ilegalbg"
+              >
+                <IconoSalir className="h-5 w-5" />
+                Cerrar sesión
+              </button>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
@@ -325,7 +353,7 @@ function Lateral({ rol }: { rol: Rol }) {
         )}
       </nav>
       <div className="mt-auto border-t border-linea px-3 pt-3">
-        <MenuCuenta rol={rol} caso={caso} sesion={sesion} hacia="arriba" />
+        <MenuCuenta rol={rol} sesion={sesion} hacia="arriba" />
       </div>
     </>
   );
@@ -336,8 +364,7 @@ function Lateral({ rol }: { rol: Rol }) {
 function MenuMovil({ rol }: { rol: Rol }) {
   const ruta = usePathname();
   const sesion = useSesion(ruta);
-  const caso = useCasoPersona(ruta);
-  return <MenuCuenta rol={rol} caso={caso} sesion={sesion} hacia="abajo" />;
+  return <MenuCuenta rol={rol} sesion={sesion} hacia="abajo" />;
 }
 
 function BarraInferior({ rol }: { rol: Rol }) {
@@ -366,7 +393,7 @@ function BarraInferior({ rol }: { rol: Rol }) {
             <Link
               href={href}
               aria-current={on ? "page" : undefined}
-              className={`relative flex w-[68px] flex-col items-center gap-0.5 py-2 text-[11px] font-medium ${on ? "text-acento" : "text-suave"}`}
+              className={`relative flex w-[68px] flex-col items-center gap-0.5 py-2 text-[11px] font-medium tracking-[-0.01em] ${on ? "text-acento" : "text-suave"}`}
             >
               <Icono className="h-6 w-6" />
               {!!contador && <span className="cifra absolute top-1 right-3 grid h-4 min-w-4 place-items-center rounded-full bg-ilegal px-1 text-[10px] font-semibold text-white">{contador}</span>}
@@ -387,11 +414,10 @@ export function Carcasa({ rol, children }: { rol: Rol; children: React.ReactNode
         style={{ viewTransitionName: "site-header" }}
         className="fixed inset-y-0 left-0 z-40 hidden w-[256px] flex-col border-r border-linea bg-panel pt-6 pb-4 lg:flex"
       >
-        <div className="mb-8 flex items-center justify-between gap-2 px-6">
+        <div className="mb-7 flex items-center px-5">
           <Link href={inicio} aria-label="Quita, ir al inicio de tu cuenta" className="-ml-1 rounded-lg p-1">
-            <LogoQuita className="h-8 w-auto" />
+            <LogoQuita className="h-12 w-auto" />
           </Link>
-          <DatosSimulados />
         </div>
         <Suspense fallback={<div className="flex-1" />}>
           <Lateral rol={rol} />
@@ -399,17 +425,14 @@ export function Carcasa({ rol, children }: { rol: Rol; children: React.ReactNode
       </aside>
 
       <div className="pb-20 lg:pb-0 lg:pl-[256px]">
-        {/* Celular y tablet: barra superior con logo, aviso de datos simulados y menú de la cuenta */}
+        {/* Celular y tablet: barra superior con logo y menú de la cuenta */}
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-linea bg-fondo/90 px-4 backdrop-blur sm:px-6 lg:hidden">
           <Link href={inicio} className="rounded-lg p-1" aria-label="Quita, ir al inicio de tu cuenta">
             <LogoQuita className="h-8 w-auto" />
           </Link>
-          <div className="flex items-center gap-2">
-            <DatosSimulados />
-            <Suspense fallback={<span className="h-10 w-10" />}>
-              <MenuMovil rol={rol} />
-            </Suspense>
-          </div>
+          <Suspense fallback={<span className="h-10 w-10" />}>
+            <MenuMovil rol={rol} />
+          </Suspense>
         </header>
         {children}
       </div>

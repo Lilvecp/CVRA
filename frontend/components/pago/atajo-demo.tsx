@@ -39,8 +39,11 @@ export function AtajoDemo({ ruta, texto, onListo }: { ruta: string; texto: strin
     );
 
   return (
-    <div className="grid justify-items-start gap-1.5 rounded-2xl border border-dashed border-alerta/50 px-4 py-3">
-      <p className="text-xs font-medium text-alerta">Solo en la demo: no pasa por Webpay ni mueve plata</p>
+    <div className="grid justify-items-start gap-2.5 rounded-lg border border-dashed border-alerta/45 px-4 py-3">
+      <p className="flex items-start gap-2 text-[12.5px] leading-snug font-medium text-alerta">
+        <span className="mt-[5px] h-1.5 w-1.5 flex-none rounded-full bg-alerta" aria-hidden="true" />
+        Solo en la demo: no pasa por Webpay ni mueve plata
+      </p>
       <Boton variante="secundario" cargando={ocupado} onClick={simular}>
         {texto}
       </Boton>

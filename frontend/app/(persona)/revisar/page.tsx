@@ -7,7 +7,7 @@ import { useId, useRef, useState } from "react";
 import { errorGuardia, Veredicto } from "@/components/guardia/veredicto";
 import { IconoAlerta, IconoSubir } from "@/components/iconos";
 import { Aparecer, Revelar } from "@/components/movimiento";
-import { PantallaPersona } from "@/components/quita";
+import { Antetitulo, PantallaPersona } from "@/components/quita";
 import { Aviso, Boton } from "@/components/ui";
 import { api, ErrorApi } from "@/lib/api";
 import type { RevisionGuardia } from "@/lib/quita";
@@ -24,21 +24,25 @@ const SENALES = [
   "No dicen qué deuda es, con quién ni por cuánto",
 ];
 
+/** Rejilla fina (decorativa), la misma de la lectura del semáforo en la portada. */
+const GRILLA =
+  "bg-[linear-gradient(rgb(11_16_32/0.05)_1px,transparent_1px),linear-gradient(90deg,rgb(11_16_32/0.05)_1px,transparent_1px)] [background-size:22px_22px] [background-position:-1px_-1px]";
+
 function SinVeredicto() {
   return (
-    <div className="grid gap-4 rounded-[20px] border-2 border-dashed border-linea p-6 sm:p-7">
-      <p className="font-display text-lg font-bold">
-        Señales de que es una estafa
-      </p>
-      <ul className="grid gap-3">
-        {SENALES.map((t) => (
-          <li key={t} className="flex items-start gap-3 text-[15px] text-suave">
-            <IconoAlerta className="mt-0.5 h-[18px] w-[18px] flex-none text-alerta" />
+    <div className="relative isolate grid gap-5 overflow-hidden rounded-xl bg-panel p-6 shadow-panel sm:p-8">
+      <div aria-hidden="true" className={`pointer-events-none absolute inset-0 -z-10 ${GRILLA} [mask-image:radial-gradient(80%_90%_at_100%_0%,#000_20%,transparent)]`} />
+      <Antetitulo punto="ambar">Señales de que es una estafa</Antetitulo>
+      <ul className="grid divide-y divide-linea">
+        {SENALES.map((t, i) => (
+          <li key={t} className="flex items-start gap-4 py-3.5 text-[15px] leading-snug text-texto first:pt-0">
+            <span className="mt-[3px] font-mono text-[11px] text-alerta">{String(i + 1).padStart(2, "0")}</span>
             {t}
           </li>
         ))}
       </ul>
-      <p className="text-sm text-tenue">
+      <p className="flex items-center gap-2 border-t border-linea pt-4 text-sm text-suave">
+        <IconoAlerta className="h-4 w-4 flex-none text-tenue" />
         Pega el mensaje y te decimos cuáles aparecen.
       </p>
     </div>
@@ -124,18 +128,20 @@ export default function Revisar() {
 
   return (
     <PantallaPersona lateral={false} ancho="completo">
-      <Aparecer className="grid gap-2">
-        <h1 className="titular">¿Te llegó un mensaje de cobranza raro?</h1>
-        <p className="text-suave">
+      <Aparecer className="grid gap-3">
+        <Antetitulo>Guardia anti-estafa</Antetitulo>
+        <h1 className="titular max-w-[22ch]">¿Te llegó un mensaje de cobranza raro?</h1>
+        <p className="text-[15px] leading-relaxed text-suave">
           Pégalo o sube una foto. Te decimos si huele a estafa.
         </p>
       </Aparecer>
 
       <div className="mt-2 grid items-start gap-6 lg:grid-cols-2 lg:gap-8">
         <Aparecer retraso={0.06} className="lg:sticky lg:top-10">
-          <form onSubmit={revisar} noValidate className="grid gap-4">
-            <div className="grid gap-2">
-              <label htmlFor={idCampo} className="text-[15px] font-semibold">
+          <form onSubmit={revisar} noValidate className="grid gap-5 rounded-xl bg-acentosuave p-5 ring-1 ring-acento/10 ring-inset sm:p-7">
+            <div className="grid gap-2.5">
+              <label htmlFor={idCampo} className="flex items-center gap-2 font-mono text-[10.5px] tracking-[0.12em] text-acento uppercase">
+                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-acento" />
                 El mensaje
               </label>
               <textarea
@@ -147,8 +153,8 @@ export default function Revisar() {
                 maxLength={MAXIMO}
                 aria-describedby={idAyuda}
                 aria-invalid={vacio || undefined}
-                className={`w-full resize-y rounded-[14px] bg-panel px-4 py-3.5 text-base leading-relaxed text-texto shadow-panel ring-1 ring-inset placeholder:text-tenue ${
-                  vacio ? "ring-ilegal" : "ring-linea"
+                className={`min-h-44 w-full resize-y rounded-[10px] bg-panel px-4 py-3.5 text-base leading-relaxed text-texto shadow-panel ring-inset placeholder:text-tenue focus-visible:ring-2 focus-visible:ring-acento focus-visible:outline-none ${
+                  vacio ? "ring-2 ring-ilegal" : "ring-0"
                 }`}
                 placeholder="Pega aquí el WhatsApp, SMS o correo que te llegó"
               />
@@ -159,11 +165,11 @@ export default function Revisar() {
                 <button
                   type="button"
                   onClick={usarEjemplo}
-                  className="inline-flex h-8 items-center rounded-full bg-acentosuave px-3.5 text-sm font-medium text-acento transition-colors duration-150 hover:ring-1 hover:ring-acento/40 hover:ring-inset active:scale-[0.98]"
+                  className="inline-flex h-8 items-center rounded-full bg-panel px-3.5 text-sm font-medium text-acento shadow-panel transition-[box-shadow,transform] duration-150 hover:ring-1 hover:ring-acento/40 hover:ring-inset active:scale-[0.98]"
                 >
                   Probar con un ejemplo
                 </button>
-                <span className="cifra text-sm text-tenue" aria-live="off">
+                <span className="cifra font-mono text-[11px] text-suave" aria-live="off">
                   {texto.length.toLocaleString("es-CL")} /{" "}
                   {MAXIMO.toLocaleString("es-CL")}
                 </span>
@@ -211,7 +217,7 @@ export default function Revisar() {
               />
             </div>
             {foto && (
-              <p className="text-sm text-suave">
+              <p className="text-sm text-texto">
                 Revisamos la foto {foto} y no la guardamos.
               </p>
             )}

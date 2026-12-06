@@ -5,12 +5,17 @@
  *
  *   useBandeja()        { casos, error, generando, generar, haySimulados, simulados }
  *   FILTROS             filtros de /casos (id, nombre, f, vacio)
- *   <ListaCasos casos encabezado? />   filas con cliente, hallazgos, estado y plata protegida
+ *   <ListaCasos casos encabezado? compacta? />   tabla de filetes: cliente, hallazgos, estado y plata protegida
+ *                                    (encabezado en rótulos mono; al pasar, filete azul a la izquierda)
  */
+import { motion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { Punto } from "@/components/estudio/piezas";
 import { IconoChevron } from "@/components/iconos";
-import { Avatar, Chip, Senal } from "@/components/ui";
+import { useReducirMovimiento } from "@/components/landing/reducir";
+import { SALIDA } from "@/components/movimiento";
+import { Senal } from "@/components/ui";
 import { api, clp, ESTADO_CASO, motivoDerivacion, type ResumenCaso, type Tono, cobrosDeMas } from "@/lib/api";
 
 export const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
@@ -85,14 +90,6 @@ export function useBandeja() {
 /** Nombre sin el sufijo "(simulado)" que pone la API: la marca "de prueba" va aparte. */
 export const nombreCaso = (c: ResumenCaso) => (c.nombre ?? c.caso_id).replace(/\s*\(simulado\)\s*$/i, "");
 
-function tonoCaso(c: ResumenCaso): Tono {
-  if (c.estado === "pagado") return "defendida";
-  if (c.interrupciones_r01b) return "alerta";
-  if (c.posiblemente_prescritas) return "prescrita";
-  if (c.cobros_ilegales || c.intereses_sobre_tmc) return "ilegal";
-  return "neutro";
-}
-
 function plazo(c: ResumenCaso): string | null {
   const p = c.plazos_por_vencer[0];
   if (c.interrupciones_r01b) return "posible interrupción del plazo";
@@ -101,6 +98,7 @@ function plazo(c: ResumenCaso): string | null {
   return null;
 }
 
+/** Hallazgos del caso: punto de estado y texto (el color va solo en el punto y el texto). */
 function Hallazgos({ c }: { c: ResumenCaso }) {
   const items: [Tono, string][] = [];
   if (c.derivado) items.push(["defendida", c.motivos_derivacion?.length ? `derivado: ${motivoDerivacion(c.motivos_derivacion[0]).toLowerCase()}` : "derivado a un abogado"]);
@@ -120,54 +118,74 @@ function Hallazgos({ c }: { c: ResumenCaso }) {
   );
 }
 
-const COLUMNAS = "md:grid-cols-[minmax(0,1.25fr)_minmax(0,1.4fr)_9.5rem_8.5rem_1rem]";
-// Compacta (columna angosta del resumen): sin la columna de estado, que va bajo el monto.
-const COLUMNAS_COMPACTA = "md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_8rem_1rem]";
+/** Estado del caso: punto y texto gris. Lo que está en curso (negociando) lleva el punto azul. */
+function Estado({ c, className = "" }: { c: ResumenCaso; className?: string }) {
+  const [estado, tono] = ESTADO_CASO[c.estado];
+  return (
+    <span className={`inline-flex items-center gap-2 text-sm text-suave ${className}`}>
+      <Punto tono={c.estado === "negociando" ? "acento" : tono} />
+      {estado}
+    </span>
+  );
+}
 
-export function FilaCaso({ c, compacta = false }: { c: ResumenCaso; compacta?: boolean }) {
-  const [estado, tonoEstado] = ESTADO_CASO[c.estado];
+/** Marca de caso de prueba: chip mono punteado, como el panel de la demo. */
+function MarcaPrueba() {
+  return <span className="flex-none rounded-[4px] border border-dashed border-tenue/40 px-1 py-px font-mono text-[10px] leading-none tracking-[0.06em] text-tenue uppercase">prueba</span>;
+}
+
+const COLUMNAS = "md:grid-cols-[minmax(0,1.2fr)_minmax(0,1.4fr)_10rem_8.5rem_1rem]";
+// Compacta (columna angosta del resumen): sin la columna de estado, que va bajo el monto.
+const COLUMNAS_COMPACTA = "md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_8.5rem_1rem]";
+
+export function FilaCaso({ c, compacta = false, indice = 0 }: { c: ResumenCaso; compacta?: boolean; indice?: number }) {
+  const reducir = useReducirMovimiento();
   const p = plazo(c);
   const urgente = c.plazos_por_vencer.some((x) => x.dias_restantes <= 60);
+  const plata = cobrosDeMas(c);
   return (
-    <li>
+    <motion.li
+      initial={reducir ? false : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5, ease: SALIDA, delay: Math.min(indice, 12) * 0.03 }}
+    >
       <Link
         href={`/casos/${c.caso_id}`}
         transitionTypes={["nav-forward"]}
-        className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-3.5 transition-colors duration-150 hover:bg-hover focus-visible:relative focus-visible:-outline-offset-2 sm:px-6 ${compacta ? COLUMNAS_COMPACTA : COLUMNAS}`}
+        className={`group relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-3.5 transition-colors duration-150 before:absolute before:inset-y-0 before:left-0 before:w-[2px] before:origin-center before:scale-y-0 before:bg-acento before:transition-transform before:duration-200 hover:bg-hover hover:before:scale-y-100 focus-visible:-outline-offset-2 sm:px-6 ${compacta ? COLUMNAS_COMPACTA : COLUMNAS}`}
       >
-        <div className="flex min-w-0 items-center gap-3">
-          <Avatar texto={nombreCaso(c)} tono={tonoCaso(c)} />
-          <div className="min-w-0">
-            <div className="truncate font-medium">
-              {nombreCaso(c)}
-              {c.simulado && <span className="font-normal text-tenue"> (prueba)</span>}
-            </div>
-            <div className="truncate text-sm text-suave">
-              {plural(c.deudas, "deuda", "deudas")}
-              {p && (
-                <>
-                  {", "}
-                  <span className={urgente ? "font-medium text-alerta" : ""}>{p}</span>
-                </>
-              )}
-            </div>
+        <div className="min-w-0">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="truncate font-medium transition-colors duration-150 group-hover:text-acento">{nombreCaso(c)}</span>
+            {c.simulado && <MarcaPrueba />}
+          </div>
+          <div className="mt-0.5 truncate text-sm text-suave">
+            <span className="num text-xs text-tenue">{c.caso_id}</span>
+            <span className="text-tenue"> · </span>
+            {plural(c.deudas, "deuda", "deudas")}
+            {p && (
+              <>
+                {", "}
+                <span className={urgente ? "font-medium text-alerta" : ""}>{p}</span>
+              </>
+            )}
           </div>
         </div>
-        <div className="col-span-2 row-start-2 pl-[52px] md:col-span-1 md:row-start-auto md:pl-0">
+        <div className="col-span-2 row-start-2 md:col-span-1 md:row-start-auto">
           <Hallazgos c={c} />
         </div>
         {!compacta && (
-          <div className="hidden md:block">
-            <Chip tono={tonoEstado}>{estado}</Chip>
+          <div className="hidden md:flex">
+            <Estado c={c} />
           </div>
         )}
         <div className="col-start-2 row-start-1 text-right md:col-start-auto md:row-start-auto">
-          <div className={`cifra font-semibold ${cobrosDeMas(c) ? "text-defendida" : "text-tenue"}`}>{clp(cobrosDeMas(c))}</div>
-          <div className={`text-[13px] text-suave ${compacta ? "" : "md:hidden"}`}>{estado}</div>
+          <div className={`cifra text-[15px] font-medium tabular-nums ${plata ? "text-tinta" : "text-tenue"}`}>{clp(plata)}</div>
+          <Estado c={c} className={`mt-0.5 justify-end text-[13px] ${compacta ? "" : "md:hidden"}`} />
         </div>
-        <IconoChevron className="hidden h-4 w-4 text-tenue md:block" />
+        <IconoChevron className="hidden h-4 w-4 text-tenue transition-[color,transform] duration-200 group-hover:translate-x-0.5 group-hover:text-acento md:block" />
       </Link>
-    </li>
+    </motion.li>
   );
 }
 
@@ -175,7 +193,7 @@ export function ListaCasos({ casos, encabezado = true, compacta = false }: { cas
   return (
     <div>
       {encabezado && (
-        <div aria-hidden="true" className={`hidden gap-x-4 border-b border-linea px-6 pb-2.5 text-xs font-medium text-tenue md:grid ${compacta ? COLUMNAS_COMPACTA : COLUMNAS}`}>
+        <div aria-hidden="true" className={`rotulo hidden gap-x-4 border-b border-linea bg-hover px-6 py-2.5 md:grid ${compacta ? COLUMNAS_COMPACTA : COLUMNAS}`}>
           <span>Cliente</span>
           <span>Hallazgos</span>
           {!compacta && <span>Estado</span>}
@@ -184,8 +202,8 @@ export function ListaCasos({ casos, encabezado = true, compacta = false }: { cas
         </div>
       )}
       <ul className="divide-y divide-linea">
-        {casos.map((c) => (
-          <FilaCaso key={c.caso_id} c={c} compacta={compacta} />
+        {casos.map((c, i) => (
+          <FilaCaso key={c.caso_id} c={c} compacta={compacta} indice={i} />
         ))}
       </ul>
     </div>

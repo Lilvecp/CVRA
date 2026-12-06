@@ -7,6 +7,9 @@
  *                                                   cuando la cifra terminó de contar) y "Cabe en tu sueldo".
  *   <MensajePropuesta texto documento>              burbuja propia con "Copiar" y "Ver documento".
  *   <EnviarPropuesta llamada acreedor texto>        "Que Quita llame por mí" y "La envío yo por WhatsApp".
+ *
+ * Lenguaje de la portada: Onest 500 en cifras y textos fuertes, el dato clave (la cuota) en azul, la
+ * burbuja propia lavada de azul con radio de 12 px y una esquina chica.
  */
 import { useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
@@ -36,14 +39,14 @@ export function MontoPropuesta({ monto, cuotas, cuota, cuotaMax }: { monto: numb
         <p className="text-[17px] text-texto">
           {cuotas > 1 ? (
             <>
-              <span className="font-semibold">
-                {cuotas} cuotas de <span className="cifra">{clp(cuota)}</span>
+              <span className="font-medium">
+                {cuotas} cuotas de <span className="cifra text-acento">{clp(cuota)}</span>
               </span>{" "}
               al mes, sin gastos de cobranza
             </>
           ) : (
             <>
-              <span className="font-semibold">Pago único</span>, sin gastos de cobranza
+              <span className="font-medium">Pago único</span>, sin gastos de cobranza
             </>
           )}
         </p>
@@ -52,7 +55,7 @@ export function MontoPropuesta({ monto, cuotas, cuota, cuotaMax }: { monto: numb
       <div className="h-10">{sellada && <Sello />}</div>
       {cuotaMax != null && cuotaMax > 0 && (
         <p className="text-[15px] text-suave">
-          Cabe en tu sueldo: tu cuota máxima es <span className="cifra font-semibold text-texto">{clp(cuotaMax)}</span>
+          Cabe en tu sueldo: tu cuota máxima es <span className="cifra font-medium text-texto">{clp(cuotaMax)}</span>
         </p>
       )}
     </section>
@@ -68,7 +71,7 @@ export function MensajePropuesta({ texto, documento }: { texto: string; document
         El mensaje
       </h2>
       <Aparecer retraso={0.12}>
-        <blockquote className="ml-auto max-w-[min(100%,34rem)] rounded-2xl rounded-br-md bg-acentosuave px-4 py-3.5 text-[15px] leading-relaxed whitespace-pre-line text-texto">
+        <blockquote className="ml-auto max-w-[min(100%,34rem)] rounded-xl rounded-br-[4px] bg-acentosuave px-4 py-3.5 text-[15px] leading-relaxed whitespace-pre-line text-texto ring-1 ring-acento/10">
           {texto}
         </blockquote>
       </Aparecer>
@@ -106,7 +109,7 @@ export function EnviarPropuesta({ llamada, acreedor, texto }: { llamada: string;
         <p className="text-sm text-suave">Nuestro agente de voz negocia con tu cuota como tope.</p>
       </div>
       <div className="grid gap-1">
-        <Boton variante="texto" onClick={() => copiar(texto, "whatsapp")} className="w-fit font-semibold underline decoration-texto/30 decoration-2 underline-offset-4 hover:decoration-texto">
+        <Boton variante="texto" onClick={() => copiar(texto, "whatsapp")} className="w-fit font-medium underline decoration-texto/30 underline-offset-4 hover:decoration-texto">
           La envío yo por WhatsApp
         </Boton>
         <div aria-live="polite">

@@ -1,8 +1,9 @@
 "use client";
 
 /**
- * Piezas base de Quita (spec 6.1). Tokens en app/globals.css. Regla de formas: botones, chips y
- * segmentado = píldora; tarjetas = 20 px; avisos = 16 px; campos = 14 px.
+ * Piezas base de Quita (spec 6.1), con el lenguaje de la portada. Tokens en app/globals.css. Regla de
+ * formas: botones, chips y segmentado = píldora; tarjetas y avisos = 12 px con filete fino; campos = 10 px.
+ * Titulares y cifras en Onest 500; rótulos en mono (.rotulo).
  *
  *   <Boton variante? tamano? direccion? cargando? href? externo?>
  *       variante: "principal" (azul, uno por pantalla) | "secundario" | "texto" | "peligro" | "invertido" (blanco, para paneles azules)
@@ -73,7 +74,7 @@ export function Boton({
   className?: string;
   children: React.ReactNode;
 } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  const clases = `inline-flex items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap transition-[background-color,color,box-shadow,opacity,transform] duration-150 ease-[var(--ease-suave)] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 aria-busy:cursor-progress ${TAMANO[tamano]} ${VARIANTE[variante]} ${className}`;
+  const clases = `inline-flex items-center justify-center gap-2 rounded-full font-medium tracking-[-0.01em] whitespace-nowrap transition-[background-color,color,box-shadow,opacity,transform] duration-150 ease-[var(--ease-suave)] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 aria-busy:cursor-progress ${TAMANO[tamano]} ${VARIANTE[variante]} ${className}`;
   if (href && externo)
     return (
       <a href={href} target="_blank" rel="noreferrer" className={clases}>
@@ -119,7 +120,7 @@ export function AccionRedonda({
       <span className="text-[13px] font-medium">{etiqueta}</span>
     </>
   );
-  const clases = "group flex w-24 flex-col items-center gap-2 rounded-2xl text-center disabled:opacity-50";
+  const clases = "group flex w-24 flex-col items-center gap-2 rounded-xl text-center disabled:opacity-50";
   return href ? (
     <Link href={href} className={clases}>
       {contenido}
@@ -148,7 +149,7 @@ export function Avatar({ texto, tono = "neutro", grande }: { texto: string; tono
     .toUpperCase();
   return (
     <span
-      className={`grid flex-none place-items-center rounded-full font-semibold ${TONO[tono].suave} ${grande ? "h-14 w-14 text-lg" : "h-10 w-10 text-sm"}`}
+      className={`grid flex-none place-items-center rounded-full font-medium ${TONO[tono].suave} ${grande ? "h-14 w-14 text-lg" : "h-10 w-10 text-sm"}`}
       aria-hidden="true"
     >
       {iniciales}
@@ -248,7 +249,7 @@ export function ContadorProtegido({ valor, prescrito = 0 }: { valor: number; pre
   }, [valor]);
   return (
     <div className="sm:text-right" aria-live="polite">
-      <div className="text-sm text-suave">Plata protegida</div>
+      <div className="rotulo">Plata protegida</div>
       <div className="flex items-baseline gap-3 sm:justify-end">
         <AnimatePresence>
           {subio > 0 && (
@@ -257,13 +258,13 @@ export function ContadorProtegido({ valor, prescrito = 0 }: { valor: number; pre
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
-              className="cifra rounded-full bg-defendidabg px-2.5 py-0.5 text-sm font-semibold text-defendida"
+              className="cifra rounded-full bg-defendidabg px-2.5 py-0.5 text-sm font-medium text-defendida"
             >
               +{clp(subio)}
             </motion.span>
           )}
         </AnimatePresence>
-        <Contador valor={valor} className="font-display text-[34px] leading-none font-extrabold tracking-[-0.04em] text-defendida sm:text-[44px]" />
+        <Contador valor={valor} className="mt-1 text-[34px] leading-none font-medium tracking-[-0.05em] text-defendida sm:text-[44px]" />
       </div>
       {prescrito > 0 && <div className="mt-1 text-sm text-suave">+ <span className="cifra">{clp(prescrito)}</span> posiblemente prescrito</div>}
     </div>
@@ -287,7 +288,7 @@ export function Tarjeta({
   as?: "section" | "div" | "article" | "aside";
 } & React.HTMLAttributes<HTMLElement>) {
   return (
-    <Tag className={`rounded-[20px] ${/\bbg-/.test(className) ? "" : "bg-panel shadow-panel"} ${className}`} {...props}>
+    <Tag className={`rounded-xl ${/\bbg-/.test(className) ? "" : "bg-panel shadow-panel"} ${className}`} {...props}>
       {children}
     </Tag>
   );
@@ -323,7 +324,7 @@ export function Progreso({ paso }: { paso: number }) {
               />
             )}
           </div>
-          <span className={`text-xs sm:text-[13px] ${i === paso ? "font-semibold text-texto" : i < paso ? "text-defendida" : "text-tenue"}`}>{nombre}</span>
+          <span className={`font-mono text-[10.5px] tracking-[0.08em] uppercase ${i === paso ? "text-acento" : i < paso ? "text-defendida" : "text-tenue"}`}>{nombre}</span>
         </div>
       ))}
     </div>
@@ -363,10 +364,10 @@ export function Aviso({ tono = "ilegal", titulo, motivos, children }: { tono?: T
   const urgente = tono === "ilegal" || tono === "alerta";
   const Icono = urgente ? IconoAlerta : tono === "defendida" ? IconoCheck : IconoInfo;
   return (
-    <div role={urgente ? "alert" : "status"} className={`flex gap-3 rounded-2xl px-4 py-3.5 text-sm ${TONO[tono].suave}`}>
+    <div role={urgente ? "alert" : "status"} className={`flex gap-3 rounded-xl px-4 py-3.5 text-sm ${TONO[tono].suave}`}>
       <Icono className="mt-px h-[18px] w-[18px] flex-none" />
       <div className="min-w-0">
-        {titulo && <p className="font-semibold">{titulo}</p>}
+        {titulo && <p className="font-medium">{titulo}</p>}
         {motivos && motivos.length > 0 && (
           <ul className="mt-0.5 grid gap-0.5">
             {motivos.map((m) => (
@@ -381,7 +382,7 @@ export function Aviso({ tono = "ilegal", titulo, motivos, children }: { tono?: T
 }
 
 export function Esqueleto({ className = "" }: { className?: string }) {
-  return <div className={`esqueleto rounded-2xl bg-hundido ${className}`} aria-hidden="true" />;
+  return <div className={`esqueleto rounded-xl bg-hundido ${className}`} aria-hidden="true" />;
 }
 
 export function PantallaCargando({ texto = "Cargando…" }: { texto?: string }) {
@@ -399,8 +400,8 @@ export function PantallaCargando({ texto = "Cargando…" }: { texto?: string }) 
       </div>
       <Esqueleto className="h-1.5" />
       <div className="grid gap-4 lg:grid-cols-[1fr_400px]">
-        <Esqueleto className="h-96 rounded-[20px]" />
-        <Esqueleto className="h-72 rounded-[20px]" />
+        <Esqueleto className="h-96" />
+        <Esqueleto className="h-72" />
       </div>
     </Pagina>
   );

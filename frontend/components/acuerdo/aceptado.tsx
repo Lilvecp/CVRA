@@ -8,10 +8,11 @@
  *       POST /acuerdos {deuda_id, monto_clp, cuotas} y POST /pagos {acuerdo_id, beneficiario_rut}
  *       (el RUT del acreedor del informe), y avanza a /mi/{id}/pago/{pago.id}.
  *       Si el acuerdo se registró pero el cobro falló, el reintento solo crea el cobro.
+ *   Tarjeta de 12 px con filete; al abrirse, un filete separa la pregunta del contenido.
  */
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { IconoChevron, IconoInfo } from "@/components/iconos";
+import { IconoChevron } from "@/components/iconos";
 import { Aviso, Boton } from "@/components/ui";
 import { api, ErrorApi, mensajeHumano, type Acuerdo, type Pago } from "@/lib/api";
 import { reglaHumana } from "@/lib/quita";
@@ -80,14 +81,14 @@ export function YaAcepto({
   }
 
   return (
-    <details className="group rounded-[20px] bg-panel shadow-panel">
-      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-[20px] px-5 py-3 text-[15px] font-semibold transition-colors duration-150 select-none hover:bg-hover [&::-webkit-details-marker]:hidden">
+    <details className="group overflow-hidden rounded-xl bg-panel shadow-panel">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 text-[15px] font-medium tracking-[-0.01em] transition-colors duration-150 select-none hover:bg-hover group-open:border-b group-open:border-linea [&::-webkit-details-marker]:hidden">
         ¿{nombre} ya aceptó?
         <IconoChevron className="h-[18px] w-[18px] flex-none text-suave transition-transform duration-200 ease-[var(--ease-suave)] group-open:rotate-90" />
       </summary>
-      <div className="grid gap-4 px-5 pt-1 pb-5">
-        <p className="flex items-start gap-2 text-sm text-suave">
-          <IconoInfo className="mt-px h-4 w-4 flex-none" />
+      <div className="grid gap-4 px-5 pt-4 pb-5">
+        <p className="flex items-start gap-2 text-[13px] leading-snug font-medium text-alerta">
+          <span className="mt-[5px] h-1.5 w-1.5 flex-none rounded-full bg-alerta" aria-hidden="true" />
           En esta demo, la aceptación del acreedor es simulada.
         </p>
         <p className="text-[15px] text-texto">

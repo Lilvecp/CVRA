@@ -2,13 +2,15 @@
 
 // Cierre de la persona (spec 8.9): acuerdo cerrado, plata protegida y lo que sigue en su plan.
 // Solo se muestra con un pago confirmado por Payku; si no, se le devuelve al plan.
+// Lenguaje de la portada: el cierre abre con el cielo en mosaico (el de la portada, el único WebGL de la
+// pantalla) y el titular sobre el azul; abajo, en blanco, lo que pagaste y lo que sigue.
 import { useParams } from "next/navigation";
 import { useEffect } from "react";
 import { Aparecer } from "@/components/movimiento";
 import { desglose } from "@/components/diagnostico/piezas";
+import { CieloMosaico } from "@/components/landing/mosaico";
 import { LoQueSigue, PlataProtegida } from "@/components/pago/cierre";
 import { PantallaPersona, PersonaCargando, PersonaError } from "@/components/quita";
-import { PanelSenal } from "@/components/senal";
 import { Boton } from "@/components/ui";
 import { clp, fecha, hora, cobrosDeMas } from "@/lib/api";
 import { useCaso, vistaDeuda } from "@/lib/caso";
@@ -57,18 +59,35 @@ export default function Listo() {
   return (
     <PantallaPersona paso={4}>
       <Aparecer>
-        <PanelSenal tono="verde" className="grid gap-3 p-7 sm:p-9">
-          <h1 className="titular text-white">Acuerdo cerrado con {acreedor}.</h1>
-          <p className="max-w-[46ch] text-white/90">
+        <section aria-labelledby="listo-titulo" className="overflow-hidden rounded-xl bg-panel shadow-panel">
+          {/* Cielo de la portada en mosaico, con un velo apenas más oscuro arriba para leer el titular. */}
+          {/* El encuadre va arriba (cielo) y las nubes asoman abajo: el titular nunca queda sobre ellas. */}
+          <div className="relative isolate flex min-h-[256px] flex-col gap-4 overflow-hidden bg-[#6f8fae] p-6 sm:min-h-[300px] sm:p-9">
+            <div aria-hidden="true" className="absolute inset-0 -z-20">
+              <CieloMosaico tono="color" celda={4} posicion={[0.5, 0]} zoom={1} zoomMovil={1.15} />
+            </div>
+            <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(38,58,82,0.42)_0%,rgba(38,58,82,0.16)_45%,transparent_72%)]" />
+            <p className="inline-flex w-fit items-center gap-2 rounded-[5px] bg-white/10 px-2.5 py-1 font-mono text-[10.5px] tracking-[0.1em] text-white uppercase ring-1 ring-white/30 backdrop-blur-md">
+              <span className="h-1.5 w-1.5 rounded-full bg-luzverde" aria-hidden="true" />
+              {cuotas > 1 ? `Cuota 1 de ${cuotas} pagada` : "Pagado"}
+            </p>
+            <h1
+              id="listo-titulo"
+              className="max-w-[15ch] text-[2rem] leading-[1.04] font-medium tracking-[-0.045em] text-balance text-white [text-shadow:0_1px_24px_rgba(30,45,70,0.22)] sm:text-[2.75rem] xl:text-[3.25rem]"
+            >
+              Acuerdo cerrado con {acreedor}.
+            </h1>
+          </div>
+          <p className="border-t border-linea px-6 py-4 text-[16px] leading-relaxed text-texto sm:px-9">
             {cuotas > 1 ? (
               <>
-                Pagaste la cuota 1 de {cuotas}. Las siguientes son de <span className="cifra font-semibold text-white">{clp(cuota)}</span> al mes.
+                Pagaste la cuota 1 de {cuotas}. Las siguientes son de <span className="cifra font-medium text-acento">{clp(cuota)}</span> al mes.
               </>
             ) : (
               <>Pagaste el total acordado. No te queda nada por pagar en este acuerdo.</>
             )}
           </p>
-        </PanelSenal>
+        </section>
       </Aparecer>
 
       <Aparecer retraso={0.12} className="mt-4">

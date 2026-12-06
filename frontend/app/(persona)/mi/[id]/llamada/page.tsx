@@ -4,17 +4,19 @@
 // Con claves de ElevenLabs es voz real por el navegador y el acuerdo se detecta consultando el caso
 // cada 2 s; sin claves (demo: true) corre un guion simulado y el acuerdo se registra con POST acuerdos.
 // Con el acuerdo, se crea el pago de la 1ª cuota al RUT del acreedor y se sigue a /mi/{id}/pago/{pago}.
+// Lenguaje de la portada: la llamada es una tarjeta con cabecera de rótulos mono (estado en vivo y
+// cronómetro), un escenario claro con grilla fina donde vive el orbe y el pie con el estado y las acciones.
 import { ConversationProvider, useConversation } from "@elevenlabs/react";
-import { animate, useMotionValue, useReducedMotion, type AnimationPlaybackControls } from "motion/react";
+import { animate, motion, useMotionValue, type AnimationPlaybackControls } from "motion/react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { IconoCheck, IconoColgar, IconoTelefono } from "@/components/iconos";
+import { IconoCheck, IconoColgar, IconoFlechaDerecha, IconoTelefono } from "@/components/iconos";
 import { guion, pausaAntes, type EventoLlamada, type Linea } from "@/components/llamada/guion";
 import { LectorVolumen, Orbe, type EstadoOrbe } from "@/components/llamada/orbe";
 import { TableroLlamada } from "@/components/llamada/tablero";
 import { Transcripcion } from "@/components/llamada/transcripcion";
+import { useReducirMovimiento } from "@/components/landing/reducir";
 import { Revelar } from "@/components/movimiento";
-import { PanelSenal } from "@/components/senal";
 import { PantallaPersona, PersonaCargando, PersonaError } from "@/components/quita";
 import { Aviso, Boton, Cifra } from "@/components/ui";
 import { api, clp, mensajeHumano, type Acuerdo, type CasoCompleto, type Contexto, type Pago } from "@/lib/api";
@@ -44,7 +46,7 @@ function errorDeVoz(e: unknown, contexto: Contexto = "voz"): ErrorVisible {
 }
 
 /** Duración de la llamada, escrita directo en el DOM una vez por segundo. */
-function Cronometro({ inicio, corriendo }: { inicio: number | null; corriendo: boolean }) {
+function Cronometro({ inicio, corriendo, className = "" }: { inicio: number | null; corriendo: boolean; className?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     if (inicio == null) return;
@@ -58,9 +60,25 @@ function Cronometro({ inicio, corriendo }: { inicio: number | null; corriendo: b
     return () => clearInterval(t);
   }, [inicio, corriendo]);
   return (
-    <span ref={ref} className="cifra">
+    <span ref={ref} className={`num ${className}`}>
       00:00
     </span>
+  );
+}
+
+/** Grilla fina de 22 px del escenario (la del panel del semáforo en la portada), apenas azul. */
+const GRILLA =
+  "bg-[linear-gradient(rgb(1_72_246/0.07)_1px,transparent_1px),linear-gradient(90deg,rgb(1_72_246/0.07)_1px,transparent_1px)] [background-size:22px_22px] [background-position:center]";
+
+/** Punto del rótulo "En vivo": azul y titilando mientras la llamada corre; gris si no. */
+function PuntoVivo({ vivo, reducir }: { vivo: boolean; reducir: boolean }) {
+  return (
+    <motion.span
+      aria-hidden="true"
+      className={`h-1.5 w-1.5 flex-none rounded-full ${vivo ? "bg-acento" : "bg-tenue/60"}`}
+      animate={vivo && !reducir ? { opacity: [1, 0.25, 1] } : { opacity: 1 }}
+      transition={vivo && !reducir ? { duration: 1.4, repeat: Infinity, ease: "easeInOut" } : { duration: 0.2 }}
+    />
   );
 }
 
@@ -68,7 +86,7 @@ function Negociacion() {
   const { id } = useParams<{ id: string }>();
   const busqueda = useSearchParams();
   const router = useRouter();
-  const reducir = useReducedMotion() ?? false;
+  const reducir = useReducirMovimiento();
   const deudaId = busqueda.get("deuda") ?? "";
   const cuotaMax = Number(busqueda.get("cuota") ?? 0);
   // ?simular=1 fuerza la negociación simulada (para presentar sin micrófono ni red confiable).
@@ -290,58 +308,83 @@ function Negociacion() {
   const eventos: EventoLlamada[] = simulada ? lineas.flatMap((l) => (l.evento ? [l.evento] : [])) : acuerdo ? ["acepta_cuotas"] : [];
   const tablero = (variante: "lateral" | "bloque") => <TableroLlamada acreedor={acreedor} tope={tope} cuotas={cuotas} cuota={cuota} eventos={eventos} variante={variante} />;
 
+  const enVivo = fase === "en_curso" && estado !== "conectando";
+  const rotuloFase = fase === "lista" ? (error ? "Sin conectar" : "Sin iniciar") : fase === "conectando" || estado === "conectando" ? "Conectando" : fase === "en_curso" ? "En vivo" : "Terminada";
+
   return (
     <PantallaPersona paso={2} atras={atras} lateral={tablero("lateral")}>
       <header className="grid gap-2">
+        <p className="rotulo flex items-center gap-2">
+          <span className="h-1.5 w-1.5 rounded-full bg-acento" aria-hidden="true" />
+          Agente de voz
+        </p>
         <h1 className="titular">Quita negocia por ti</h1>
-        <p className="text-[17px] leading-snug text-suave">Tú miras. Quita habla con {acreedor}.</p>
+        <p className="text-[16px] leading-snug text-suave">Tú miras. Quita habla con {acreedor}.</p>
       </header>
 
-      <section aria-label="Llamada" className="mt-2 grid justify-items-center gap-5 rounded-[20px] bg-panel px-5 pt-6 pb-7 text-center shadow-panel sm:px-8">
-        <Orbe estado={estado} nivel={nivel} acuerdo={!!acuerdo} reducir={reducir} />
-        {vozReal && conectada && !reducir && <LectorVolumen leer={conversacion.isSpeaking ? conversacion.getOutputVolume : conversacion.getInputVolume} nivel={nivel} />}
-
-        <div className="-mt-2 grid gap-1">
-          <p role="status" aria-live="polite" className="font-display text-[22px] leading-tight font-bold tracking-[-0.02em]">
-            {etiqueta[estado]}
-          </p>
-          {fase !== "lista" && (
-            <p className="text-[14px] text-suave">
-              Llamada con {acreedor} · <Cronometro inicio={inicio} corriendo={fase !== "terminada"} />
-            </p>
-          )}
+      <section aria-label="Llamada" className="mt-2 overflow-hidden rounded-xl bg-panel shadow-panel">
+        {/* Cabecera: estado en vivo y cronómetro, en mono. */}
+        <div className="flex items-center justify-between gap-3 border-b border-linea px-4 py-2.5 sm:px-5">
+          <span className={`rotulo flex min-w-0 items-center gap-2 ${enVivo ? "!text-acento" : ""}`}>
+            <PuntoVivo vivo={enVivo} reducir={reducir} />
+            <span className="truncate">
+              {rotuloFase}
+              <span className="max-sm:hidden"> · {acreedor}</span>
+            </span>
+          </span>
+          <Cronometro inicio={inicio} corriendo={fase !== "terminada" && fase !== "lista"} className={`text-[12px] ${fase === "lista" ? "text-tenue" : "text-texto"}`} />
         </div>
 
-        {fase === "lista" && (
-          <div className="grid w-full justify-items-center gap-3">
-            <Boton tamano="lg" onClick={iniciar} className="w-full sm:w-fit">
-              <IconoTelefono className="h-5 w-5" />
-              Iniciar la llamada
-            </Boton>
-            <p className="max-w-[44ch] text-[13px] leading-snug text-tenue">En la demo, alguien hace de ejecutivo de cobranza y habla por el micrófono de este computador.</p>
-            {!forzarSimulacion && propuesta && (
-              <button
-                type="button"
-                onClick={verSimulada}
-                className="rounded-md px-1 py-1 text-sm font-medium text-suave underline decoration-linea underline-offset-4 transition-colors duration-150 hover:text-texto hover:decoration-texto"
-              >
-                Ver la negociación simulada
-              </button>
+        {/* Escenario: el orbe sobre una grilla fina que se desvanece hacia los bordes. */}
+        <div className="relative isolate grid place-items-center px-4 py-6 sm:px-8 sm:py-8">
+          <div aria-hidden="true" className={`pointer-events-none absolute inset-0 -z-10 bg-[#f8f9fc] ${GRILLA} [mask-image:radial-gradient(65%_75%_at_50%_50%,#000_30%,transparent)]`} />
+          <Orbe estado={estado} nivel={nivel} acuerdo={!!acuerdo} reducir={reducir} />
+          {vozReal && conectada && !reducir && <LectorVolumen leer={conversacion.isSpeaking ? conversacion.getOutputVolume : conversacion.getInputVolume} nivel={nivel} />}
+        </div>
+
+        <div className="grid justify-items-center gap-4 border-t border-linea px-5 pt-5 pb-6 text-center sm:px-8">
+          <div className="grid gap-1">
+            <p role="status" aria-live="polite" className="text-[22px] leading-tight font-medium tracking-[-0.03em]">
+              {etiqueta[estado]}
+            </p>
+            {fase !== "lista" && (
+              <p className="text-[14px] text-suave sm:hidden">
+                Llamada con {acreedor}
+              </p>
             )}
           </div>
-        )}
-        {vozReal && (
-          <Boton variante="peligro" tamano="lg" onClick={() => conversacion.endSession()} className="w-full sm:w-fit">
-            <IconoColgar className="h-5 w-5" />
-            Colgar
-          </Boton>
-        )}
-        {fase === "terminada" && !acuerdo && !simulada && (
-          <Boton variante="secundario" onClick={iniciar} className="w-full sm:w-fit">
-            <IconoTelefono className="h-[18px] w-[18px]" />
-            Llamar de nuevo
-          </Boton>
-        )}
+
+          {fase === "lista" && (
+            <div className="grid w-full justify-items-center gap-3">
+              <Boton tamano="lg" onClick={iniciar} className="w-full sm:w-fit">
+                <IconoTelefono className="h-5 w-5" />
+                Iniciar la llamada
+              </Boton>
+              <p className="max-w-[44ch] text-[13px] leading-snug text-tenue">En la demo, alguien hace de ejecutivo de cobranza y habla por el micrófono de este computador.</p>
+              {!forzarSimulacion && propuesta && (
+                <button
+                  type="button"
+                  onClick={verSimulada}
+                  className="rounded-md px-1 py-1 text-sm font-medium text-acento underline decoration-acento/30 underline-offset-4 transition-colors duration-150 hover:decoration-acento"
+                >
+                  Ver la negociación simulada
+                </button>
+              )}
+            </div>
+          )}
+          {vozReal && (
+            <Boton variante="peligro" tamano="lg" onClick={() => conversacion.endSession()} className="w-full sm:w-fit">
+              <IconoColgar className="h-5 w-5" />
+              Colgar
+            </Boton>
+          )}
+          {fase === "terminada" && !acuerdo && !simulada && (
+            <Boton variante="secundario" onClick={iniciar} className="w-full sm:w-fit">
+              <IconoTelefono className="h-[18px] w-[18px]" />
+              Llamar de nuevo
+            </Boton>
+          )}
+        </div>
       </section>
 
       {error && (
@@ -350,7 +393,7 @@ function Negociacion() {
             <button
               type="button"
               onClick={verSimulada}
-              className="mt-2 rounded-md text-sm font-semibold underline decoration-current/40 underline-offset-4 hover:decoration-current"
+              className="mt-2 rounded-md text-sm font-medium underline decoration-current/40 underline-offset-4 hover:decoration-current"
             >
               Ver la negociación simulada
             </button>
@@ -363,27 +406,39 @@ function Negociacion() {
       <Revelar visible={!!acuerdo} id={acuerdo?.id}>
         {acuerdo && (
           <div ref={acuerdoRef} className="grid gap-3">
-            <PanelSenal tono="verde" aria-labelledby="acuerdo-titulo">
-              <div className="grid gap-4">
-                <p id="acuerdo-titulo" className="flex items-center gap-2 font-display text-xl leading-tight font-bold tracking-[-0.015em]">
-                  <IconoCheck className="h-6 w-6 flex-none" />
-                  Acuerdo revisado con la ley
+            {/* El acuerdo: tarjeta con filete y lavado azul (el panel destacado de la pantalla); el verde
+                queda en el sello de estado, el azul en la acción. */}
+            <section aria-labelledby="acuerdo-titulo" className="overflow-hidden rounded-xl bg-panel shadow-panel">
+              <div className="flex items-center justify-between gap-3 border-b border-linea px-5 py-2.5">
+                <p className="rotulo flex items-center gap-2 !text-defendida">
+                  <span className="h-1.5 w-1.5 rounded-full bg-defendida" aria-hidden="true" />
+                  Acuerdo registrado
                 </p>
+                <span className="rotulo">Con {acreedor}</span>
+              </div>
+              <div className="grid gap-4 bg-acentosuave/45 p-5 sm:p-7">
+                <h2 id="acuerdo-titulo" className="flex items-center gap-2.5 text-[20px] leading-tight font-medium tracking-[-0.025em]">
+                  <span className="grid h-7 w-7 flex-none place-items-center rounded-full text-defendida ring-1 ring-defendida/40">
+                    <IconoCheck className="h-4 w-4" />
+                  </span>
+                  Acuerdo revisado con la ley
+                </h2>
                 <Cifra valor={acuerdo.monto_clp} className="cifra-hero" />
                 <p className="text-[17px] leading-snug">
                   {acuerdo.cuotas > 1 ? (
                     <>
-                      <span className="cifra">{acuerdo.cuotas}</span> cuotas de <span className="cifra">{clp(cuota)}</span> con {acreedor}
+                      <span className="cifra font-medium text-acento">{acuerdo.cuotas}</span> cuotas de <span className="cifra font-medium text-acento">{clp(cuota)}</span> con {acreedor}
                     </>
                   ) : (
                     <>Pago único con {acreedor}</>
                   )}
                 </p>
-                <Boton variante="invertido" tamano="lg" onClick={pagar} cargando={pagando} className="mt-1 w-full sm:w-fit">
+                <Boton tamano="lg" onClick={pagar} cargando={pagando} className="mt-1 w-full sm:w-fit">
                   {acuerdo.cuotas > 1 ? `Pagar la 1ª cuota: ${clp(cuota)}` : `Pagar ${clp(acuerdo.monto_clp)}`}
+                  {!pagando && <IconoFlechaDerecha className="h-[18px] w-[18px]" />}
                 </Boton>
               </div>
-            </PanelSenal>
+            </section>
             {errorPago && <Aviso tono="alerta" titulo={errorPago.titulo} motivos={errorPago.motivos} />}
           </div>
         )}

@@ -24,10 +24,10 @@ export function Veredicto({ revision }: { revision: Revision }) {
   if (!revision.posible_chanta && revision.alertas.length === 0) {
     const consejo = revision.consejo?.trim();
     return (
-      <div role="status" className="flex gap-3 rounded-2xl bg-defendidabg px-5 py-4 text-defendida">
+      <div role="status" className="flex gap-3 rounded-xl bg-defendidabg px-5 py-5 text-defendida ring-1 ring-defendida/15 ring-inset sm:px-6">
         <IconoCheck className="mt-0.5 h-5 w-5 flex-none" />
-        <div className="grid gap-1">
-          <p className="font-semibold">No vimos señales de estafa</p>
+        <div className="grid gap-1.5">
+          <p className="text-[17px] font-medium tracking-[-0.02em]">No vimos señales de estafa</p>
           {consejo && <p className="text-[15px] text-texto">{consejo}</p>}
           {!/acreedor/i.test(consejo ?? "") && <p className="text-[15px] text-texto">{RECORDATORIO}</p>}
         </div>
@@ -51,10 +51,10 @@ export function Veredicto({ revision }: { revision: Revision }) {
         {revision.alertas.length > 0 && (
           <ul className="grid gap-4">
             {revision.alertas.map((a, i) => (
-              <li key={`${a.regla}-${i}`} className="grid gap-2 border-t border-white/25 pt-4 first:border-t-0 first:pt-0">
+              <li key={`${a.regla}-${i}`} className="grid gap-2.5 border-t border-white/20 pt-4 first:border-t-0 first:pt-0">
                 <p className="text-[15px] leading-relaxed text-white">{a.texto}</p>
                 {a.fragmento?.trim() && (
-                  <blockquote className="rounded-[14px] bg-white/12 px-4 py-3 text-[15px] text-white">
+                  <blockquote className="border-l-2 border-white/50 bg-white/10 py-2.5 pr-4 pl-4 font-mono text-[13px] leading-relaxed text-white">
                     “{a.fragmento.trim()}”
                   </blockquote>
                 )}
@@ -64,11 +64,12 @@ export function Veredicto({ revision }: { revision: Revision }) {
         )}
       </PanelSenal>
       {revision.consejo?.trim() && (
-        <section aria-labelledby="que-hacer" className="grid gap-1.5 rounded-[20px] bg-panel p-6 shadow-panel">
-          <h3 id="que-hacer" className="subtitulo">
+        <section aria-labelledby="que-hacer" className="grid gap-2 rounded-xl bg-panel p-6 shadow-panel sm:p-7">
+          <h3 id="que-hacer" className="flex items-center gap-2 font-mono text-[10.5px] tracking-[0.12em] text-suave uppercase">
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-acento" />
             Qué hacer
           </h3>
-          <p className="max-w-[60ch] text-[15px] leading-relaxed text-suave">{revision.consejo}</p>
+          <p className="max-w-[60ch] text-[16px] leading-relaxed text-texto">{revision.consejo}</p>
         </section>
       )}
     </div>

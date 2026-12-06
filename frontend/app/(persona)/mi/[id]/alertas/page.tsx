@@ -3,19 +3,19 @@
 // Alertas con fecha y norma (C37, D83): GET /casos/:id/alertas. Deterministas, desde el informe y el motor;
 // ordenadas urgente → importante → aviso. Las que piden abogado llevan a /mi/[id]/abogado.
 import { useParams } from "next/navigation";
-import { IconoAlerta, IconoChevron, IconoFlechaDerecha, IconoInfo, IconoReloj } from "@/components/iconos";
+import { IconoChevron, IconoFlechaDerecha } from "@/components/iconos";
 import { Aparecer, Escalonado } from "@/components/movimiento";
 import { AyudaRapida, TarjetaLateral } from "@/components/panel-caso";
-import { Norma, PantallaPersona, PersonaCargando, PersonaError } from "@/components/quita";
-import { Boton, Tarjeta } from "@/components/ui";
+import { Antetitulo, Norma, PantallaPersona, PersonaCargando, PersonaError } from "@/components/quita";
+import { Boton } from "@/components/ui";
 import { useAlertas } from "@/lib/alertas";
 import { fecha, mensajeHumano } from "@/lib/api";
 import type { Alerta, NivelAlerta } from "@/lib/quita";
 
-const NIVEL: Record<NivelAlerta, { etiqueta: string; caja: string; texto: string; Icono: typeof IconoAlerta }> = {
-  urgente: { etiqueta: "Urgente", caja: "bg-ilegalbg", texto: "text-ilegal", Icono: IconoAlerta },
-  importante: { etiqueta: "Importante", caja: "bg-alertabg", texto: "text-alerta", Icono: IconoAlerta },
-  aviso: { etiqueta: "Aviso", caja: "bg-hundido", texto: "text-suave", Icono: IconoInfo },
+const NIVEL: Record<NivelAlerta, { etiqueta: string; texto: string; punto: string }> = {
+  urgente: { etiqueta: "Urgente", texto: "text-ilegal", punto: "bg-ilegal" },
+  importante: { etiqueta: "Importante", texto: "text-alerta", punto: "bg-alerta" },
+  aviso: { etiqueta: "Aviso", texto: "text-suave", punto: "bg-tenue" },
 };
 
 /** Qué puede hacer la persona con cada alerta, dentro de su cuenta. */
@@ -42,15 +42,18 @@ export default function AlertasPage() {
 
   return (
     <PantallaPersona
-      className="gap-6"
+      className="gap-8"
       lateral={
         <>
           <TarjetaLateral titulo="Resumen">
-            <dl className="grid grid-cols-3 gap-2 text-center">
+            <dl className="grid grid-cols-3 divide-x divide-linea overflow-hidden rounded-lg ring-1 ring-linea ring-inset">
               {(["urgente", "importante", "aviso"] as const).map((n) => (
-                <div key={n} className={`grid gap-0.5 rounded-2xl px-2 py-3 ${NIVEL[n].caja}`}>
-                  <dd className={`cifra font-display text-[26px] leading-none font-extrabold ${NIVEL[n].texto}`}>{cuenta(n)}</dd>
-                  <dt className="text-[12px] font-medium text-suave">{NIVEL[n].etiqueta}</dt>
+                <div key={n} className="flex flex-col-reverse gap-2 px-3 py-3.5">
+                  <dt className="flex items-center gap-1.5 text-[12px] text-suave">
+                    <span aria-hidden="true" className={`h-1.5 w-1.5 flex-none rounded-full ${NIVEL[n].punto}`} />
+                    {NIVEL[n].etiqueta}
+                  </dt>
+                  <dd className={`cifra text-[28px] leading-none font-medium tracking-[-0.04em] ${cuenta(n) > 0 ? NIVEL[n].texto : "text-tenue"}`}>{cuenta(n)}</dd>
                 </div>
               ))}
             </dl>
@@ -60,28 +63,33 @@ export default function AlertasPage() {
         </>
       }
     >
-      <div className="grid gap-2">
+      <Aparecer className="grid gap-3">
+        <Antetitulo punto={urgentes > 0 ? "roja" : datos.alertas.length > 0 ? "ambar" : "verde"}>
+          {datos.alertas.length === 0 ? "Sin alertas" : `${datos.alertas.length} ${datos.alertas.length === 1 ? "alerta" : "alertas"} de tu informe`}
+        </Antetitulo>
         <h1 className="titular">Tus alertas</h1>
-        <p className="max-w-[60ch] text-[15px] text-suave">
+        <p className="max-w-[60ch] text-[15px] leading-relaxed text-suave">
           {datos.alertas.length === 0
             ? "Hoy no hay nada que se te venga encima."
             : urgentes > 0
               ? `${urgentes === 1 ? "Una necesita" : `${urgentes} necesitan`} atención hoy. Cada alerta sale de tu informe y cita la ley.`
               : "Cada alerta sale de tu informe y cita la ley. Ninguna es urgente hoy."}
         </p>
-      </div>
+      </Aparecer>
 
       {datos.alertas.length === 0 ? (
-        <Tarjeta className="grid gap-2 p-6">
-          <p className="font-semibold">Sin alertas por ahora</p>
+        <section className="grid gap-2 rounded-xl bg-panel p-6 shadow-panel">
+          <p className="font-medium">Sin alertas por ahora</p>
           <p className="text-sm text-suave">Te avisamos si una deuda se acerca a los 90 días de mora, si te cobran sobre la tasa máxima o si llega una demanda.</p>
-        </Tarjeta>
+        </section>
       ) : (
-        <Escalonado as="ul" className="grid gap-3">
-          {datos.alertas.map((a) => (
-            <TarjetaAlerta key={a.id} alerta={a} id={id} />
-          ))}
-        </Escalonado>
+        <div className="overflow-hidden rounded-xl bg-panel shadow-panel">
+          <Escalonado as="ul" className="divide-y divide-linea">
+            {datos.alertas.map((a) => (
+              <TarjetaAlerta key={a.id} alerta={a} id={id} />
+            ))}
+          </Escalonado>
+        </div>
       )}
 
       <Aparecer retraso={0.1} className="lg:hidden">
@@ -91,54 +99,58 @@ export default function AlertasPage() {
   );
 }
 
+/**
+ * Una alerta como fila de una hoja: a la izquierda (escritorio) la fecha en mono, como en una línea de tiempo;
+ * a la derecha el nivel con su punto, el título, el texto, la norma y la acción.
+ */
 function TarjetaAlerta({ alerta: a, id }: { alerta: Alerta; id: string }) {
   const n = NIVEL[a.nivel];
   const ir = accion(a, id);
+  const cuando = a.tipo === "informe_mensual" ? "Recordatorio" : "Antes del";
   return (
-    <Tarjeta as="article" className="grid gap-3 p-5">
-      <div className="flex items-start gap-3">
-        <span className={`grid h-9 w-9 flex-none place-items-center rounded-full ${n.caja} ${n.texto}`}>
-          <n.Icono className="h-[18px] w-[18px]" />
+    <article className="grid gap-4 px-5 py-6 sm:grid-cols-[132px_minmax(0,1fr)] sm:gap-6 sm:px-6">
+      <div className="flex items-center gap-3 sm:grid sm:content-start sm:gap-1.5">
+        <span className={`flex items-center gap-2 text-[13px] font-medium ${n.texto}`}>
+          <span aria-hidden="true" className={`h-2 w-2 flex-none rounded-full ${n.punto} ${a.nivel === "urgente" ? "ring-4 ring-ilegalbg" : ""}`} />
+          {n.etiqueta}
         </span>
-        <div className="grid min-w-0 gap-1">
-          <p className={`text-[13px] font-semibold ${n.texto}`}>{n.etiqueta}</p>
-          <h2 className="text-[16px] leading-snug font-semibold">{a.titulo}</h2>
-        </div>
-      </div>
-      <p className="max-w-[62ch] text-[15px] leading-relaxed text-suave">{a.texto}</p>
-
-      <div className="flex flex-wrap items-center gap-2">
         {a.fecha && (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-hundido px-2.5 py-1 text-xs font-medium">
-            <IconoReloj className="h-3.5 w-3.5" />
-            <span>
-              {a.tipo === "informe_mensual" ? "Recordatorio el " : "Antes del "}
-              <span className="cifra">{fecha(a.fecha)}</span>
-            </span>
+          <span className="flex items-center gap-1.5 font-mono text-[11px] tracking-[0.04em] text-suave uppercase sm:grid sm:gap-0.5">
+            <span className="text-tenue">{cuando}</span>
+            <span className="cifra text-texto">{fecha(a.fecha)}</span>
           </span>
         )}
-        {a.norma && <Norma norma={a.norma.norma} art={a.norma.art} />}
       </div>
 
-      {a.norma?.cita && (
-        <details className="group [&_summary::-webkit-details-marker]:hidden">
-          <summary className="-ml-2 inline-flex h-9 cursor-pointer list-none items-center gap-1 rounded-full px-2 text-sm font-medium text-suave transition-colors duration-150 hover:bg-hundido hover:text-texto">
-            Qué dice la ley
-            <IconoChevron className="h-3.5 w-3.5 transition-transform duration-150 group-open:rotate-90" />
-          </summary>
-          <blockquote className="mt-1 border-l-2 border-linea pl-3 text-sm leading-relaxed text-texto">
-            {a.norma.cita}
-            {a.norma.fuente && <span className="mt-1 block text-xs text-tenue">Fuente: {a.norma.fuente}</span>}
-          </blockquote>
-        </details>
-      )}
+      <div className="grid min-w-0 gap-3">
+        <h2 className="text-[17px] leading-snug font-medium tracking-[-0.02em]">{a.titulo}</h2>
+        <p className="max-w-[62ch] text-[15px] leading-relaxed text-suave">{a.texto}</p>
 
-      {ir && (
-        <Boton href={ir.href} variante={a.nivel === "urgente" ? "principal" : "secundario"} direccion="adelante" className="w-full sm:w-fit">
-          {ir.texto}
-          <IconoFlechaDerecha className="h-4 w-4" />
-        </Boton>
-      )}
-    </Tarjeta>
+        {a.norma && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <Norma norma={a.norma.norma} art={a.norma.art} />
+            {a.norma.cita && (
+              <details className="group basis-full [&_summary::-webkit-details-marker]:hidden">
+                <summary className="-ml-2 inline-flex h-9 cursor-pointer list-none items-center gap-1 rounded-full px-2 text-sm font-medium text-suave transition-colors duration-150 hover:bg-hundido hover:text-texto">
+                  Qué dice la ley
+                  <IconoChevron className="h-3.5 w-3.5 transition-transform duration-150 group-open:rotate-90" />
+                </summary>
+                <blockquote className="mt-1 border-l-2 border-acento/30 pl-4 text-sm leading-relaxed text-texto">
+                  {a.norma.cita}
+                  {a.norma.fuente && <span className="mt-1.5 block font-mono text-[10.5px] tracking-[0.06em] text-tenue uppercase">Fuente: {a.norma.fuente}</span>}
+                </blockquote>
+              </details>
+            )}
+          </div>
+        )}
+
+        {ir && (
+          <Boton href={ir.href} variante={a.nivel === "urgente" ? "principal" : "secundario"} direccion="adelante" className="group mt-1 w-full sm:w-fit">
+            {ir.texto}
+            <IconoFlechaDerecha className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" />
+          </Boton>
+        )}
+      </div>
+    </article>
   );
 }

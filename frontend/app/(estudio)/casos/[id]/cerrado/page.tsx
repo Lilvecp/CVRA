@@ -2,9 +2,9 @@
 
 import { useParams } from "next/navigation";
 import { Historial } from "@/components/estudio/historial";
-import { IconoCheck } from "@/components/iconos";
+import { CabeceraPanel, Entra, Punto, ROTULO } from "@/components/estudio/piezas";
 import { Transicion } from "@/components/movimiento";
-import { Aviso, Boton, CabeceraCaso, Chip, Pagina, PantallaCargando, PantallaError, Tarjeta, TituloSeccion } from "@/components/ui";
+import { Aviso, Boton, CabeceraCaso, Pagina, PantallaCargando, PantallaError, Tarjeta } from "@/components/ui";
 import { clp, cobrosDeMas, prescritoDe } from "@/lib/api";
 import { useCaso, vistaDeuda } from "@/lib/caso";
 
@@ -24,18 +24,22 @@ export default function CerradoPage() {
   const pendientes = vistas.filter((v) => v.negociable && v.deuda.id !== deuda?.id);
   const simulado = !pago?.payku_tx || pago.payku_tx.startsWith("mock_") || !!pago?.confirmado_en_demo;
 
+  const pctAcreedor = pago?.split.total_clp ? (pago.split.acreedor_clp / pago.split.total_clp) * 100 : 100;
+
   return (
     <Transicion>
       <Pagina>
-        <CabeceraCaso
-          nombre={(caso.usuario.nombre ?? caso.id).replace(/\s*\(simulado\)\s*$/i, "")}
-          rut={caso.usuario.rut}
-          id={caso.id}
-          plata={cobrosDeMas(caso)}
-          prescrito={prescritoDe(caso)}
-          paso={pago ? 3 : 2}
-          atras={`/casos/${id}`}
-        />
+        <Entra>
+          <CabeceraCaso
+            nombre={(caso.usuario.nombre ?? caso.id).replace(/\s*\(simulado\)\s*$/i, "")}
+            rut={caso.usuario.rut}
+            id={caso.id}
+            plata={cobrosDeMas(caso)}
+            prescrito={prescritoDe(caso)}
+            paso={pago ? 3 : 2}
+            atras={`/casos/${id}`}
+          />
+        </Entra>
 
         {!pago && (
           <div className="grid justify-items-start gap-3">
@@ -48,77 +52,110 @@ export default function CerradoPage() {
 
         {pago && acuerdo && deuda && (
           <section className="grid gap-6" aria-labelledby="titulo-cierre">
-            <div className="grid justify-items-start gap-3">
-              <Chip tono="defendida">
-                <IconoCheck className="h-3.5 w-3.5" />
-                {acuerdo.cuotas > 1 ? `Acuerdo cerrado, cuota 1 de ${acuerdo.cuotas} pagada` : "Acuerdo cerrado y pagado"}
-              </Chip>
-              <h2 id="titulo-cierre" className="font-display max-w-4xl text-[30px] leading-[1.1] font-extrabold tracking-[-0.035em] text-balance sm:text-[44px]">
-                {deuda.acreedor} cobraba <span className="cifra text-tenue line-through decoration-2">{clp(deuda.monto_capital_clp + deuda.gastos_cobranza_cobrados_clp)}</span>.{" "}
-                {acuerdo.cuotas > 1 ? (
-                  <>
-                    Quedó en <span className="cifra text-defendida">{acuerdo.cuotas} cuotas de {clp(Math.ceil(acuerdo.monto_clp / acuerdo.cuotas))}</span>.
-                  </>
-                ) : (
-                  <>
-                    Se cerró en <span className="cifra text-defendida">{clp(acuerdo.monto_clp)}</span>.
-                  </>
-                )}
-              </h2>
-            </div>
-
-            {(prescritas.length > 0 || pendientes.length > 0) && (
-              <dl className="grid border-y border-linea sm:grid-cols-2">
-                {prescritas.length > 0 && (
-                  <div className="grid content-start gap-1 py-5 sm:pr-6">
-                    <dt className="text-sm text-suave">Siguiente paso</dt>
-                    <dd className="font-medium">
-                      Un abogado verificado revisa {prescritas.map((v) => v.deuda.acreedor).join(" y ")}: posiblemente prescrita. El cliente no la paga ni la reconoce.
-                    </dd>
-                  </div>
-                )}
-                {pendientes.length > 0 && (
-                  <div className={`grid content-start gap-1 py-5 ${prescritas.length ? "border-t border-linea sm:border-t-0 sm:border-l sm:pl-6" : ""}`}>
-                    <dt className="text-sm text-suave">Queda por negociar</dt>
-                    <dd className="font-medium">{pendientes.map((v) => v.deuda.acreedor).join(", ")}</dd>
-                  </div>
-                )}
-              </dl>
-            )}
-
-            <Tarjeta className="grid gap-4 p-5 sm:p-6" aria-labelledby="titulo-reparto">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <TituloSeccion id="titulo-reparto">Cómo se repartió el pago</TituloSeccion>
-                <span className="text-sm text-suave">
-                  {simulado ? (
-                    "Pago de prueba, sin cobro real"
+            {/* El cierre, en el panel destacado de la pantalla: lavado azul y la cifra en azul Quita */}
+            <Entra retraso={0.04} className="relative isolate overflow-hidden rounded-xl bg-acentosuave px-6 pt-6 pb-8 sm:px-10 sm:pt-8 sm:pb-11">
+              <span aria-hidden="true" className={`pointer-events-none absolute inset-0 -z-10 ${GRILLA}`} />
+              <div className="grid max-w-4xl justify-items-start gap-5">
+                <p className={`${ROTULO} inline-flex items-center gap-2 text-acento`}>
+                  <Punto tono="defendida" />
+                  {acuerdo.cuotas > 1 ? `Acuerdo cerrado · cuota 1 de ${acuerdo.cuotas} pagada` : "Acuerdo cerrado y pagado"}
+                </p>
+                <h2 id="titulo-cierre" className="text-[30px] leading-[1.06] font-medium tracking-[-0.045em] text-balance sm:text-[46px]">
+                  {deuda.acreedor} cobraba <span className="text-tenue tabular-nums line-through decoration-[1.5px]">{clp(deuda.monto_capital_clp + deuda.gastos_cobranza_cobrados_clp)}</span>.{" "}
+                  {acuerdo.cuotas > 1 ? (
+                    <>
+                      Quedó en <span className="text-acento tabular-nums">{acuerdo.cuotas} cuotas de {clp(Math.ceil(acuerdo.monto_clp / acuerdo.cuotas))}</span>.
+                    </>
                   ) : (
                     <>
-                      Confirmado consultando a Payku, <span className="num">{pago.payku_tx}</span>
+                      Se cerró en <span className="text-acento tabular-nums">{clp(acuerdo.monto_clp)}</span>.
                     </>
                   )}
-                </span>
+                </h2>
               </div>
-              <div className="flex h-12 overflow-hidden rounded-[14px] text-sm font-medium">
-                <div
-                  className="flex min-w-0 items-center gap-2 bg-acento px-4 text-acentotexto"
-                  style={{ width: `${pago.split.total_clp ? (pago.split.acreedor_clp / pago.split.total_clp) * 100 : 100}%` }}
-                >
-                  <span className="truncate">{deuda.acreedor}</span>
-                  <span className="cifra ml-auto">{clp(pago.split.acreedor_clp)}</span>
+            </Entra>
+
+            {(prescritas.length > 0 || pendientes.length > 0) && (
+              <Entra retraso={0.08}>
+                <dl className="grid overflow-hidden rounded-xl bg-panel shadow-panel sm:grid-cols-2">
+                  {prescritas.length > 0 && (
+                    <div className="grid content-start gap-2 px-5 py-5 sm:px-6">
+                      <dt className="rotulo inline-flex items-center gap-2">
+                        <Punto tono="prescrita" />
+                        Siguiente paso
+                      </dt>
+                      <dd className="leading-relaxed">
+                        Un abogado verificado revisa {prescritas.map((v) => v.deuda.acreedor).join(" y ")}: posiblemente prescrita. El cliente no la paga ni la reconoce.
+                      </dd>
+                    </div>
+                  )}
+                  {pendientes.length > 0 && (
+                    <div className={`grid content-start gap-2 px-5 py-5 sm:px-6 ${prescritas.length ? "border-t border-linea sm:border-t-0 sm:border-l" : ""}`}>
+                      <dt className="rotulo inline-flex items-center gap-2">
+                        <Punto tono="acento" />
+                        Queda por negociar
+                      </dt>
+                      <dd className="leading-relaxed">{pendientes.map((v) => v.deuda.acreedor).join(", ")}</dd>
+                    </div>
+                  )}
+                </dl>
+              </Entra>
+            )}
+
+            <Entra retraso={0.12}>
+              <Tarjeta className="overflow-hidden" aria-labelledby="titulo-reparto">
+                <CabeceraPanel
+                  id="titulo-reparto"
+                  titulo="Cómo se repartió el pago"
+                  meta={
+                    simulado ? (
+                      "Pago de prueba, sin cobro real"
+                    ) : (
+                      <>
+                        Confirmado en Payku · <span className="normal-case">{pago.payku_tx}</span>
+                      </>
+                    )
+                  }
+                />
+                <div className="grid gap-4 px-5 pt-5 pb-5 sm:px-6">
+                  <div className="flex h-11 overflow-hidden rounded-lg text-sm font-medium">
+                    <div className="crece flex min-w-0 items-center gap-2 bg-acento px-4 text-acentotexto" style={{ width: `${pctAcreedor}%` }}>
+                      <span className="truncate">{deuda.acreedor}</span>
+                      <span className="cifra ml-auto tabular-nums">{clp(pago.split.acreedor_clp)}</span>
+                    </div>
+                    {pago.split.honorarios_estudio_clp > 0 && (
+                      <div className="cifra flex min-w-[6.5rem] flex-1 items-center justify-center bg-acentosuave px-2 text-acento tabular-nums">{clp(pago.split.honorarios_estudio_clp)}</div>
+                    )}
+                  </div>
+                  <dl className="grid text-sm">
+                    <div className="flex items-baseline justify-between gap-3 border-b border-linea py-2">
+                      <dt className="inline-flex items-center gap-2 text-suave">
+                        <span aria-hidden="true" className="h-2 w-2 rounded-[2px] bg-acento" />
+                        {deuda.acreedor}, directo
+                      </dt>
+                      <dd className="cifra font-medium tabular-nums">{clp(pago.split.acreedor_clp)}</dd>
+                    </div>
+                    {pago.split.honorarios_estudio_clp > 0 && (
+                      <div className="flex items-baseline justify-between gap-3 border-b border-linea py-2">
+                        <dt className="inline-flex items-center gap-2 text-suave">
+                          <span aria-hidden="true" className="h-2 w-2 rounded-[2px] bg-acentosuave ring-1 ring-acento/40" />
+                          Honorarios del estudio
+                        </dt>
+                        <dd className="cifra font-medium tabular-nums">{clp(pago.split.honorarios_estudio_clp)}</dd>
+                      </div>
+                    )}
+                    <div className="flex items-baseline justify-between gap-3 py-2">
+                      <dt className="rotulo">Total</dt>
+                      <dd className="cifra font-medium tabular-nums">{clp(pago.split.total_clp)}</dd>
+                    </div>
+                  </dl>
                 </div>
-                {pago.split.honorarios_estudio_clp > 0 && (
-                  <div className="cifra flex min-w-[6.5rem] flex-1 items-center justify-center bg-defendida px-2 text-white">{clp(pago.split.honorarios_estudio_clp)}</div>
-                )}
-              </div>
-              <p className="text-sm text-suave">
-                {deuda.acreedor} recibe la cuota directo.{pago.split.honorarios_estudio_clp > 0 ? " El tramo verde son los honorarios del estudio." : ""} Total {clp(pago.split.total_clp)}.
-              </p>
-            </Tarjeta>
+              </Tarjeta>
+            </Entra>
           </section>
         )}
 
-        <BandaHistorial>
+        <BandaHistorial n={datos.eventos.length}>
           <Historial datos={datos} />
         </BandaHistorial>
       </Pagina>
@@ -126,16 +163,18 @@ export default function CerradoPage() {
   );
 }
 
-function BandaHistorial({ children }: { children: React.ReactNode }) {
+/** Grilla fina azul del panel destacado (decorativa), desvanecida hacia la izquierda. */
+const GRILLA =
+  "bg-[linear-gradient(rgb(1_72_246/0.07)_1px,transparent_1px),linear-gradient(90deg,rgb(1_72_246/0.07)_1px,transparent_1px)] [background-size:22px_22px] [background-position:-1px_-1px] [mask-image:radial-gradient(60%_100%_at_100%_100%,#000_20%,transparent)]";
+
+function BandaHistorial({ children, n }: { children: React.ReactNode; n: number }) {
   return (
-    <section className="grid gap-4" aria-labelledby="titulo-historial">
-      <div className="grid gap-1">
-        <h2 id="titulo-historial" className="subtitulo">
-          Historial del caso
-        </h2>
+    <Tarjeta as="section" className="overflow-hidden" aria-labelledby="titulo-historial">
+      <CabeceraPanel id="titulo-historial" titulo="Historial del caso" meta={n === 1 ? "1 movimiento" : `${n} movimientos`} />
+      <div className="grid gap-5 px-5 pt-4 pb-6 sm:px-6">
         <p className="text-sm text-suave">Qué dato se leyó, qué regla se aplicó y qué se pagó, en orden.</p>
+        {children}
       </div>
-      <Tarjeta className="p-5 sm:p-6">{children}</Tarjeta>
-    </section>
+    </Tarjeta>
   );
 }

@@ -16,7 +16,7 @@ export default function MiLayout({ children }: LayoutProps<"/mi/[id]">) {
           <Esqueleto className="h-5 w-full rounded-full lg:hidden" />
           <Esqueleto className="h-9 w-3/4" />
           <Esqueleto className="h-16 w-48" />
-          <Esqueleto className="h-40 rounded-[28px]" />
+          <Esqueleto className="h-40 rounded-xl" />
         </div>
       }
     >

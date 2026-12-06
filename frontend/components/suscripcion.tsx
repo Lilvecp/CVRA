@@ -6,7 +6,9 @@
  *
  *   PRECIO_SUSCRIPCION        9990 (si la API trae suscripcion.monto_clp, manda ese)
  *   INCLUYE_SUSCRIPCION       lo que incluye, en cuatro frases
- *   <TarjetaSuscripcion casoId suscripcion recargar continuar? simulado? autoContinuar?>
+ *   <TarjetaSuscripcion casoId suscripcion recargar continuar? simulado? autoContinuar? className?>
+ *       Columna de acción, sin caja propia: la página la pone dentro de su tarjeta partida (o pasa
+ *       className con su propio panel). Rótulo mono con el estado arriba.
  *       sin suscripción: correo (etiqueta arriba) y "Activar por $9.990 al mes".
  *         simulado: chip "Usar correo de prueba" (llena demo+<caso><hora>@quita.cl, único para Payku).
  *       pending real: QR (escritorio) y "Inscribir mi tarjeta en Payku"; verifica cada 3 s.
@@ -14,14 +16,18 @@
  *       active: "Quita está activo"; con continuar + autoContinuar avanza solo a los 1.200 ms,
  *         pero solo si se activó en esta visita (volver atrás no debe rebotar hacia adelante).
  *   <ListaIncluye>            tarjeta con lo que incluye (estudio)
+ *
+ * Lenguaje de la portada: campos de 10 px con filete, rótulos mono, azul para la acción y lo activo;
+ * el verde solo en el punto y el texto de "activo".
  */
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useId, useRef, useState } from "react";
 import { IconoCandado, IconoCheck, IconoExterno, IconoFlechaDerecha } from "@/components/iconos";
 import { AtajoDemo } from "@/components/pago/atajo-demo";
 import { AvisoSandbox } from "@/components/pago/piezas";
+import { useReducirMovimiento } from "@/components/landing/reducir";
 import { Cambio } from "@/components/movimiento";
 import { Aviso, Boton, Girando, Tarjeta } from "@/components/ui";
 import { api, clp, ErrorApi, mensajeHumano, type Suscripcion } from "@/lib/api";
@@ -50,6 +56,7 @@ export function TarjetaSuscripcion({
   continuar,
   simulado = false,
   autoContinuar = false,
+  className = "p-5 sm:p-7",
 }: {
   casoId: string;
   suscripcion: Suscripcion | null;
@@ -60,9 +67,11 @@ export function TarjetaSuscripcion({
   simulado?: boolean;
   /** Avanza solo a `continuar` cuando se activa en esta visita. */
   autoContinuar?: boolean;
+  /** Clases del contenedor (padding, fondo). */
+  className?: string;
 }) {
   const router = useRouter();
-  const reducir = useReducedMotion();
+  const reducir = useReducirMovimiento();
   const idCampo = useId();
   const [email, setEmail] = useState("");
   const [ocupado, setOcupado] = useState(false);
@@ -159,11 +168,22 @@ export function TarjetaSuscripcion({
 
   const sinSuscripcion = estado === "nueva" || estado === "cancelled";
 
+  const rotulo = activa
+    ? { texto: "Activa", punto: "bg-defendida" }
+    : estado === "pending"
+      ? { texto: "Esperando a Payku", punto: "bg-acento" }
+      : { texto: "Activa Quita", punto: "bg-acento" };
+
   return (
-    <Tarjeta className="grid gap-5 p-5 sm:p-7" aria-labelledby={`${idCampo}-titulo`}>
+    <section className={`grid content-start gap-5 ${className}`} aria-labelledby={`${idCampo}-titulo`}>
       <h2 id={`${idCampo}-titulo`} className="sr-only">
         Activar Quita
       </h2>
+      {/* El estado en un rótulo mono, como los de la portada (decorativo: el estado real se anuncia abajo). */}
+      <p aria-hidden="true" className="rotulo flex items-center gap-2">
+        <span className={`h-1.5 w-1.5 flex-none rounded-full ${rotulo.punto}`} />
+        {rotulo.texto}
+      </p>
       <div aria-live="polite">
         <Cambio clave={estado} className="grid gap-5">
           {sinSuscripcion && (
@@ -171,7 +191,7 @@ export function TarjetaSuscripcion({
               {estado === "cancelled" && <Aviso tono="neutro" titulo="Tu suscripción anterior se canceló" motivos={["Puedes activarla de nuevo cuando quieras."]} />}
               <div className="grid gap-2">
                 <div className="flex min-h-7 flex-wrap items-center justify-between gap-2">
-                  <label htmlFor={idCampo} className="text-sm font-medium text-suave">
+                  <label htmlFor={idCampo} className="text-sm font-medium text-texto">
                     Tu correo
                   </label>
                   {simulado && (
@@ -181,7 +201,7 @@ export function TarjetaSuscripcion({
                         setEmail(correoPrueba(casoId));
                         setErrorCorreo(null);
                       }}
-                      className="inline-flex h-7 items-center rounded-full bg-acentosuave px-3 text-xs font-semibold text-acento transition-colors duration-150 hover:bg-acento hover:text-white active:scale-[0.98]"
+                      className="inline-flex h-7 items-center rounded-full bg-acentosuave px-3 text-xs font-medium text-acento transition-colors duration-150 hover:bg-acento hover:text-white active:scale-[0.98]"
                     >
                       Usar correo de prueba
                     </button>
@@ -202,7 +222,7 @@ export function TarjetaSuscripcion({
                   placeholder="nombre@correo.cl"
                   aria-invalid={errorCorreo ? true : undefined}
                   aria-describedby={errorCorreo ? `${idCampo}-error` : `${idCampo}-ayuda`}
-                  className={`h-14 w-full rounded-[14px] bg-fondo px-4 text-[17px] text-texto ring-1 transition-shadow duration-150 ring-inset outline-none placeholder:text-tenue focus-visible:ring-2 focus-visible:ring-acento ${
+                  className={`h-12 w-full rounded-[10px] bg-panel px-3.5 text-[16px] text-texto ring-1 transition-shadow duration-150 ring-inset outline-none placeholder:text-tenue hover:ring-tinta/25 focus-visible:ring-2 focus-visible:ring-acento ${
                     errorCorreo ? "ring-ilegal" : "ring-linea"
                   }`}
                 />
@@ -211,7 +231,7 @@ export function TarjetaSuscripcion({
                     {errorCorreo}
                   </p>
                 ) : (
-                  <p id={`${idCampo}-ayuda`} className="text-sm text-suave">
+                  <p id={`${idCampo}-ayuda`} className="text-[13px] text-suave">
                     Ahí te llega el comprobante de Payku.
                   </p>
                 )}
@@ -228,7 +248,7 @@ export function TarjetaSuscripcion({
           {pendienteReal && (
             <div className="grid gap-5">
               <div className="grid gap-1">
-                <p className="font-semibold">Inscribe tu tarjeta en Payku</p>
+                <p className="text-[17px] font-medium tracking-[-0.015em]">Inscribe tu tarjeta en Payku</p>
                 <p className="text-sm text-suave">Quita se activa apenas Payku confirme la inscripción. Puedes cancelar cuando quieras.</p>
               </div>
               {sus?.url_registro && (
@@ -238,10 +258,10 @@ export function TarjetaSuscripcion({
                       href={sus.url_registro}
                       target="_blank"
                       rel="noreferrer"
-                      className="flex-none rounded-[20px] bg-white p-3 ring-1 ring-linea ring-inset"
+                      className="flex-none rounded-lg bg-white p-3 ring-1 ring-linea ring-inset transition-shadow duration-150 hover:ring-tinta/25"
                       aria-label="Abrir la inscripción en Payku"
                     >
-                      <QRCodeSVG value={sus.url_registro} size={148} marginSize={0} fgColor="#0B1020" bgColor="#FFFFFF" />
+                      <QRCodeSVG value={sus.url_registro} size={132} marginSize={0} fgColor="#0B1020" bgColor="#FFFFFF" />
                     </a>
                     <p className="text-sm text-suave">Escanéalo con tu celular o usa el botón.</p>
                   </div>
@@ -250,8 +270,8 @@ export function TarjetaSuscripcion({
                   </Boton>
                 </>
               )}
-              <p role="status" className="flex items-center gap-2 text-sm font-medium text-suave">
-                <Girando className="h-3.5 w-3.5" />
+              <p role="status" className="flex items-center gap-2 text-sm text-suave">
+                <Girando className="h-3.5 w-3.5 text-acento" />
                 Esperando la confirmación de Payku…
               </p>
               <PagoSeguro />
@@ -263,7 +283,7 @@ export function TarjetaSuscripcion({
           {pendienteSimulada && (
             <div className="grid gap-4">
               {!autoFallo ? (
-                <p role="status" className="flex h-14 items-center justify-center gap-2.5 rounded-full bg-hundido text-[15px] font-semibold text-texto">
+                <p role="status" className="flex h-14 items-center justify-center gap-2.5 rounded-full bg-acentosuave text-[15px] font-medium text-acento">
                   <Girando />
                   Confirmando con Payku (simulado)…
                 </p>
@@ -279,24 +299,24 @@ export function TarjetaSuscripcion({
 
           {activa && (
             <div className="grid gap-5">
-              <div className="flex items-start gap-3">
-                <span className="grid h-10 w-10 flex-none place-items-center rounded-full bg-defendidabg text-defendida">
-                  <IconoCheck className="h-5 w-5" />
-                </span>
-                <div className="grid gap-0.5">
-                  <p className="text-[17px] font-semibold text-defendida">Quita está activo</p>
-                  <p className="text-sm text-suave">
-                    {sus?.confirmada_en_demo ? "Activada con el atajo de la demo, sin inscribir tarjeta." : "Confirmado consultando a Payku."} {clp(monto)} al mes, cancelas cuando
-                    quieras.
-                  </p>
-                </div>
+              <div className="grid gap-1.5">
+                <p className="flex items-center gap-2.5 text-[22px] leading-tight font-medium tracking-[-0.03em]">
+                  <span className="grid h-7 w-7 flex-none place-items-center rounded-full text-defendida ring-1 ring-defendida/40">
+                    <IconoCheck className="h-4 w-4" />
+                  </span>
+                  Quita está activo
+                </p>
+                <p className="text-sm text-suave">
+                  {sus?.confirmada_en_demo ? "Activada con el atajo de la demo, sin inscribir tarjeta." : "Confirmado consultando a Payku."} {clp(monto)} al mes, cancelas cuando
+                  quieras.
+                </p>
               </div>
               {continuar && (
                 <div className="grid gap-2">
                   <Boton href={continuar.href} direccion="adelante" tamano="lg" className="w-full">
                     {continuar.texto} <IconoFlechaDerecha className="h-[18px] w-[18px]" />
                   </Boton>
-                  {avanzaSolo && <AvanceAutomatico reducir={!!reducir} />}
+                  {avanzaSolo && <AvanceAutomatico reducir={reducir} />}
                 </div>
               )}
             </div>
@@ -305,13 +325,13 @@ export function TarjetaSuscripcion({
       </div>
 
       {fallo && <Aviso tono="alerta" titulo={fallo.titulo} motivos={fallo.motivos} />}
-    </Tarjeta>
+    </section>
   );
 }
 
 function PagoSeguro() {
   return (
-    <p className="flex items-center justify-center gap-1.5 text-sm text-suave">
+    <p className="flex items-center justify-center gap-1.5 text-[13px] text-suave">
       <IconoCandado className="h-4 w-4 flex-none" />
       Pago seguro con Payku
     </p>
@@ -322,7 +342,7 @@ function PagoSeguro() {
 function AvanceAutomatico({ reducir }: { reducir: boolean }) {
   return (
     <div className="grid gap-1.5" role="status">
-      <div className="h-1 overflow-hidden rounded-full bg-hundido" aria-hidden="true">
+      <div className="h-0.5 overflow-hidden rounded-full bg-hundido" aria-hidden="true">
         <motion.div
           className="h-full origin-left rounded-full bg-acento"
           initial={{ scaleX: reducir ? 1 : 0 }}
@@ -330,7 +350,7 @@ function AvanceAutomatico({ reducir }: { reducir: boolean }) {
           transition={{ duration: ESPERA_CONTINUAR_MS / 1000, ease: "linear" }}
         />
       </div>
-      <p className="text-center text-xs text-suave">Seguimos en un momento…</p>
+      <p className="rotulo text-center">Seguimos en un momento…</p>
     </div>
   );
 }
@@ -342,7 +362,7 @@ export function ListaIncluye() {
       <ul className="grid gap-3">
         {INCLUYE_SUSCRIPCION.map((t) => (
           <li key={t} className="flex items-start gap-3 text-[15px]">
-            <IconoCheck className="mt-0.5 h-[18px] w-[18px] flex-none text-defendida" />
+            <IconoCheck className="mt-0.5 h-[18px] w-[18px] flex-none text-acento" />
             {t}
           </li>
         ))}

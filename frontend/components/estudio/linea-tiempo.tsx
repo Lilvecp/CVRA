@@ -9,10 +9,11 @@
  *                                   documentos seguidos se agrupan en una sola fila
  */
 import { useState } from "react";
-import { CodigoRegla } from "@/components/estudio/reglas";
 import { TIPO_DOCUMENTO } from "@/components/estudio/documentos";
+import { CabeceraPanel, Mono, Punto } from "@/components/estudio/piezas";
+import { CodigoRegla } from "@/components/estudio/reglas";
 import { IconoEscudo } from "@/components/iconos";
-import { Chip, Tarjeta, TONO } from "@/components/ui";
+import { Tarjeta, TONO } from "@/components/ui";
 import { clp, motivoDerivacion, type Derivacion, type Evento, type Tono } from "@/lib/api";
 import { reglaHumana } from "@/lib/quita";
 
@@ -24,26 +25,33 @@ const cuando = (iso: string) => {
 
 export function CasoDerivado({ derivacion, accion }: { derivacion: Derivacion; accion?: React.ReactNode }) {
   return (
-    <Tarjeta as="section" className="grid gap-3 border-l-4 border-acento p-5 sm:p-6" aria-labelledby="titulo-derivado">
-      <div className="flex flex-wrap items-center gap-2">
-        <IconoEscudo className="h-5 w-5 text-acento" />
-        <h2 id="titulo-derivado" className="subtitulo">
-          Caso derivado desde Quita
-        </h2>
-        <Chip tono="defendida">Con consentimiento</Chip>
+    <Tarjeta as="section" className="relative grid gap-3 overflow-hidden p-5 pl-6 sm:p-6 sm:pl-7" aria-labelledby="titulo-derivado">
+      <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[2px] bg-acento" />
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="flex items-center gap-2.5">
+          <IconoEscudo className="h-5 w-5 text-acento" />
+          <h2 id="titulo-derivado" className="subtitulo">
+            Caso derivado desde Quita
+          </h2>
+        </div>
+        <span className="inline-flex items-center gap-2 text-sm text-suave">
+          <Punto tono="defendida" />
+          Con consentimiento
+        </span>
       </div>
-      <p className="text-[15px] text-suave">
-        {derivacion.pedido_por_persona ? "La persona pidió hablar con un abogado" : "La persona aceptó que la derivaran"} el {cuando(derivacion.fecha)}. Llega con su informe CMF leído y el diagnóstico con
-        cada norma.
+      <p className="text-[15px] leading-relaxed text-suave">
+        {derivacion.pedido_por_persona ? "La persona pidió hablar con un abogado" : "La persona aceptó que la derivaran"} el <span className="num text-[14px]">{cuando(derivacion.fecha)}</span>. Llega
+        con su informe CMF leído y el diagnóstico con cada norma.
       </p>
-      <ul className="flex flex-wrap gap-1.5" aria-label="Motivos de la derivación">
+      <ul className="flex flex-wrap gap-x-4 gap-y-1.5" aria-label="Motivos de la derivación">
         {derivacion.motivos.map((m) => (
-          <li key={m}>
-            <Chip tono={m === "prescripcion" ? "prescrita" : m === "demanda" ? "ilegal" : "alerta"}>{motivoDerivacion(m)}</Chip>
+          <li key={m} className="inline-flex items-center gap-2 text-sm font-medium">
+            <Punto tono={m === "prescripcion" ? "prescrita" : m === "demanda" ? "ilegal" : "alerta"} />
+            {motivoDerivacion(m)}
           </li>
         ))}
       </ul>
-      {derivacion.comentario && <blockquote className="rounded-2xl bg-fondo px-4 py-3 text-[15px] italic">“{derivacion.comentario}”</blockquote>}
+      {derivacion.comentario && <blockquote className="border-l border-linea pl-4 text-[15px] leading-relaxed italic">“{derivacion.comentario}”</blockquote>}
       {accion}
     </Tarjeta>
   );
@@ -167,48 +175,40 @@ export function LineaDeTiempo({ eventos }: { eventos: Evento[] }) {
   if (!filas.length) return null;
   const mostradas = todas ? filas : filas.slice(0, VISIBLES);
   return (
-    <Tarjeta as="section" className="grid gap-4 p-5 sm:p-6" aria-labelledby="titulo-linea">
-      <div className="grid gap-0.5">
-        <h2 id="titulo-linea" className="subtitulo">
-          Línea de tiempo
-        </h2>
-        <p className="text-sm text-suave">Todo lo que pasó en el caso, lo más nuevo arriba.</p>
-      </div>
-      <ol className="relative grid gap-4 pl-6 before:absolute before:top-1.5 before:bottom-1.5 before:left-[5px] before:w-px before:bg-linea">
-        {mostradas.map((f) => (
-          <li key={f.id} className="relative grid gap-1">
-            <span aria-hidden="true" className={`absolute top-1.5 -left-6 h-[11px] w-[11px] rounded-full ring-4 ring-panel ${f.tono === "acento" ? "bg-acento" : TONO[f.tono].punto}`} />
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-              <span className="font-medium">
-                {f.titulo}
-                {f.n > 1 && <span className="font-normal text-tenue"> · {f.n}</span>}
-              </span>
-              <time dateTime={f.ts} className="num text-[13px] text-tenue">
-                {cuando(f.ts)}
-              </time>
-            </div>
-            {f.detalle && <p className="text-sm text-suave">{f.detalle}</p>}
-            {f.chips && f.chips.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {f.chips.map((c) =>
-                  /^R\d{2}b?$/.test(c) ? (
-                    <span key={c} title={reglaHumana(c)}>
-                      <CodigoRegla codigo={c} tono="alerta" />
-                    </span>
-                  ) : (
-                    <Chip key={c}>{c}</Chip>
-                  ),
-                )}
+    <Tarjeta as="section" className="overflow-hidden" aria-labelledby="titulo-linea">
+      <CabeceraPanel id="titulo-linea" titulo="Línea de tiempo" meta="Lo más nuevo arriba" />
+      <div className="grid gap-4 px-5 pt-5 pb-5 sm:px-6">
+        <ol className="relative grid gap-5 pl-6 before:absolute before:top-1.5 before:bottom-1.5 before:left-[5px] before:w-px before:bg-linea">
+          {mostradas.map((f) => (
+            <li key={f.id} className="relative grid gap-1.5">
+              <span
+                aria-hidden="true"
+                className={`absolute top-1.5 -left-6 h-[11px] w-[11px] rounded-full ring-4 ring-panel ${f.tono === "acento" ? "bg-acento" : TONO[f.tono].punto}`}
+              />
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                <span className="leading-snug font-medium">
+                  {f.titulo}
+                  {f.n > 1 && <span className="num ml-1.5 text-xs font-normal text-tenue">×{f.n}</span>}
+                </span>
+                <time dateTime={f.ts} className="num text-xs text-tenue tabular-nums">
+                  {cuando(f.ts)}
+                </time>
               </div>
-            )}
-          </li>
-        ))}
-      </ol>
-      {filas.length > VISIBLES && (
-        <button type="button" onClick={() => setTodas((v) => !v)} className="w-fit rounded-full text-sm font-medium text-acento hover:underline">
-          {todas ? "Ver menos" : `Ver los ${filas.length} movimientos`}
-        </button>
-      )}
+              {f.detalle && <p className="text-sm leading-snug text-suave">{f.detalle}</p>}
+              {f.chips && f.chips.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {f.chips.map((c) => (/^R\d{2}b?$/.test(c) ? <CodigoRegla key={c} codigo={c} tono="alerta" /> : <Mono key={c}>{c}</Mono>))}
+                </div>
+              )}
+            </li>
+          ))}
+        </ol>
+        {filas.length > VISIBLES && (
+          <button type="button" onClick={() => setTodas((v) => !v)} className="w-fit rounded-full text-sm font-medium text-acento hover:underline">
+            {todas ? "Ver menos" : `Ver los ${filas.length} movimientos`}
+          </button>
+        )}
+      </div>
     </Tarjeta>
   );
 }

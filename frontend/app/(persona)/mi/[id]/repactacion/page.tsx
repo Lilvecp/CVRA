@@ -6,7 +6,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { YaAcepto } from "@/components/acuerdo/aceptado";
 import { EnviarPropuesta, MensajePropuesta, MontoPropuesta } from "@/components/acuerdo/propuesta";
-import { PantallaPersona, PersonaCargando, PersonaError } from "@/components/quita";
+import { Antetitulo, PantallaPersona, PersonaCargando, PersonaError } from "@/components/quita";
 import { api, ErrorApi, mensajeHumano, type CasoCompleto } from "@/lib/api";
 import type { Propuesta } from "@/lib/quita";
 
@@ -66,7 +66,10 @@ export default function Repactacion() {
   return (
     <PantallaPersona paso={2} atras={plan} className="gap-8">
       <div className="grid gap-5">
-        <h1 className="titular">Tu propuesta a {nombre}</h1>
+        <div className="grid gap-3">
+          <Antetitulo>Propuesta de repactación</Antetitulo>
+          <h1 className="titular max-w-[22ch]">Tu propuesta a {nombre}</h1>
+        </div>
         <MontoPropuesta monto={monto_clp} cuotas={cuotas} cuota={cuota_clp} cuotaMax={cuotaMax || undefined} />
       </div>
 

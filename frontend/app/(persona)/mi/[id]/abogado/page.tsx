@@ -10,9 +10,9 @@ import { useEffect, useRef, useState } from "react";
 import { IconoCheck, IconoEscudo, IconoExterno } from "@/components/iconos";
 import { Aparecer } from "@/components/movimiento";
 import { FechasQueImportan } from "@/components/panel-caso";
-import { PantallaPersona, PersonaCargando, PersonaError } from "@/components/quita";
+import { Antetitulo, PantallaPersona, PersonaCargando, PersonaError } from "@/components/quita";
 import { PanelSenal } from "@/components/senal";
-import { Aviso, Boton, Chip, Tarjeta } from "@/components/ui";
+import { Aviso, Boton, Chip } from "@/components/ui";
 import { api, clp, mensajeHumano } from "@/lib/api";
 import type { Derivacion } from "@/lib/quita";
 
@@ -21,11 +21,11 @@ type Opciones = NonNullable<Derivacion["opciones"]>;
 /** Corporaciones de Asistencia Judicial: gratis, siempre a mano (columna derecha en escritorio). */
 function AsistenciaJudicial({ opciones }: { opciones: Opciones }) {
   return (
-    <section aria-labelledby="caj" className="grid gap-3 rounded-[20px] bg-panel p-6 shadow-panel">
-      <h2 id="caj" className="text-[12px] font-semibold tracking-[0.08em] text-tenue uppercase">
+    <section aria-labelledby="caj" className="grid gap-3 rounded-xl bg-panel p-6 shadow-panel">
+      <h2 id="caj" className="rotulo">
         Asistencia judicial gratuita
       </h2>
-      <p className="text-sm text-suave">{opciones.asistencia_judicial_nota}</p>
+      <p className="text-sm leading-relaxed text-suave">{opciones.asistencia_judicial_nota}</p>
       <div className="-mx-3 grid">
         {opciones.asistencia_judicial.map((c) => (
           <a
@@ -33,13 +33,13 @@ function AsistenciaJudicial({ opciones }: { opciones: Opciones }) {
             href={c.url}
             target="_blank"
             rel="noreferrer"
-            className="flex items-center justify-between gap-4 rounded-xl px-3 py-2.5 transition-colors duration-150 hover:bg-hundido"
+            className="group flex items-center justify-between gap-4 rounded-lg px-3 py-2.5 transition-colors duration-150 hover:bg-hover"
           >
             <span className="grid gap-0.5">
-              <span className="text-[15px] font-medium">{c.nombre}</span>
-              <span className="text-[13px] text-suave">{c.zona}</span>
+              <span className="text-[15px] font-medium tracking-[-0.01em]">{c.nombre}</span>
+              <span className="font-mono text-[11px] tracking-[0.04em] text-tenue uppercase">{c.zona}</span>
             </span>
-            <IconoExterno className="h-4 w-4 flex-none text-tenue" />
+            <IconoExterno className="h-4 w-4 flex-none text-tenue transition-colors duration-150 group-hover:text-acento" />
           </a>
         ))}
       </div>
@@ -90,68 +90,87 @@ export default function AbogadoPage() {
         d.opciones && d.opciones.asistencia_judicial.length > 0 ? (
           <>
             <AsistenciaJudicial opciones={d.opciones} />
-            <p className="px-2 text-[13px] leading-relaxed text-tenue">Solo con tu sí compartimos tu caso. Nadie te cobra por adelantado.</p>
+            <p className="px-1 text-[12.5px] leading-relaxed text-tenue">Solo con tu sí compartimos tu caso. Nadie te cobra por adelantado.</p>
           </>
         ) : (
           <FechasQueImportan caso={id} />
         )
       }
     >
-      <div className="grid gap-2">
+      <Aparecer className="grid gap-3">
+        <Antetitulo punto={d.registrado ? "verde" : "acento"}>{d.registrado ? "Caso derivado" : "Solo con tu sí"}</Antetitulo>
         <h1 className="titular">Hablar con un abogado</h1>
-        <p className="max-w-[60ch] text-[15px] text-suave">{d.resumen}</p>
-      </div>
+        <p className="max-w-[60ch] text-[15px] leading-relaxed text-suave">{d.resumen}</p>
+      </Aparecer>
 
       {d.registrado ? (
-        <PanelSenal tono="verde" className="grid gap-3 p-7">
-          <p className="flex items-center gap-2 font-display text-xl font-bold text-white">
-            <IconoCheck className="h-5 w-5" /> Tu caso quedó derivado
+        <PanelSenal tono="verde" className="grid gap-3 p-7 sm:p-9">
+          <p className="flex items-center gap-2.5 text-[1.5rem] leading-tight font-medium tracking-[-0.035em] text-white">
+            <IconoCheck className="h-6 w-6 flex-none" /> Tu caso quedó derivado
           </p>
-          <p className="max-w-[56ch] text-white/85">
+          <p className="max-w-[56ch] text-[15px] leading-relaxed text-white/85">
             Un abogado lo ve en su bandeja con tu informe ya leído. Tú eliges con quién seguir: abajo están los precios y la asistencia judicial gratuita.
           </p>
         </PanelSenal>
       ) : (
         d.motivos.length > 0 && (
-          <Tarjeta className="grid gap-3 p-5">
-            <h2 className="font-semibold">Por qué te conviene un abogado</h2>
-            <ul className="grid gap-2.5">
+          <section aria-labelledby="motivos" className="grid gap-4 rounded-xl bg-panel p-6 shadow-panel sm:p-7">
+            <h2 id="motivos" className="subtitulo">
+              Por qué te conviene un abogado
+            </h2>
+            <ul className="grid divide-y divide-linea border-t border-linea">
               {d.motivos.map((m, i) => (
-                <li key={`${m.tipo}-${m.deuda_id ?? i}`} className="flex gap-2.5 text-[15px]">
-                  <IconoEscudo className="mt-0.5 h-[18px] w-[18px] flex-none text-acento" />
-                  <span>
+                <li key={`${m.tipo}-${m.deuda_id ?? i}`} className="flex gap-3 py-3.5 text-[15px] leading-relaxed">
+                  <span className="mt-0.5 grid h-7 w-7 flex-none place-items-center rounded-full bg-acentosuave text-acento">
+                    <IconoEscudo className="h-4 w-4" />
+                  </span>
+                  <span className="grid gap-1.5">
                     {m.texto}
-                    {m.norma && <span className="ml-1.5 text-xs text-tenue">({m.norma})</span>}
+                    {m.norma && (
+                      <span className="w-fit rounded-[4px] px-2 py-[5px] font-mono text-[11px] leading-none text-tinta/80 ring-1 ring-linea ring-inset">{m.norma}</span>
+                    )}
                   </span>
                 </li>
               ))}
             </ul>
-          </Tarjeta>
+          </section>
         )
       )}
 
       {!d.registrado &&
         (d.derivado ? (
-          <div className="grid gap-2">
+          <div className="grid gap-3">
             <Boton tamano="lg" cargando={enviando} onClick={() => enviar({ acepta: true })} className="w-full sm:w-fit">
               Acepto que me deriven
             </Boton>
             <p className="text-sm text-suave">Solo con tu sí compartimos tu caso con el abogado. No pagas nada por adelantado.</p>
           </div>
         ) : (
-          <Tarjeta className="grid gap-3 p-5">
-            <p className="text-[15px]">Según tu informe no hace falta un abogado ahora. Si igual quieres hablar con uno, cuéntanos qué te preocupa.</p>
+          <section aria-labelledby="pedir" className="grid gap-4 rounded-xl bg-acentosuave p-6 ring-1 ring-acento/10 ring-inset sm:p-7">
+            <Antetitulo as="h2" id="pedir" className="text-acento">
+              Si igual quieres hablar con uno
+            </Antetitulo>
+            <p className="max-w-[60ch] text-[15px] leading-relaxed text-texto">
+              Según tu informe no hace falta un abogado ahora. Si igual quieres hablar con uno, cuéntanos qué te preocupa.
+            </p>
+            <label htmlFor="comentario" className="sr-only">
+              Qué te preocupa
+            </label>
             <textarea
+              id="comentario"
               value={comentario}
               onChange={(e) => setComentario(e.target.value.slice(0, 500))}
               rows={3}
               placeholder="Por ejemplo: me llegó una carta de un juzgado"
-              className="w-full resize-none rounded-[14px] bg-fondo px-4 py-3 text-[15px] ring-1 ring-linea outline-none ring-inset placeholder:text-tenue focus-visible:ring-2 focus-visible:ring-acento"
+              className="w-full resize-none rounded-[10px] bg-panel px-4 py-3 text-[15px] leading-relaxed shadow-panel outline-none placeholder:text-tenue focus-visible:ring-2 focus-visible:ring-acento"
             />
-            <Boton cargando={enviando} onClick={() => enviar({ pide: true, ...(comentario.trim() ? { comentario: comentario.trim() } : {}) })} className="w-full sm:w-fit">
-              Quiero hablar con un abogado
-            </Boton>
-          </Tarjeta>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <Boton cargando={enviando} onClick={() => enviar({ pide: true, ...(comentario.trim() ? { comentario: comentario.trim() } : {}) })} className="w-full sm:w-fit">
+                Quiero hablar con un abogado
+              </Boton>
+              <span className="cifra font-mono text-[11px] text-suave">{comentario.length} / 500</span>
+            </div>
+          </section>
         ))}
 
       {errorEnvio && <Aviso tono="alerta" titulo={errorEnvio.titulo} motivos={errorEnvio.motivos} />}
@@ -159,33 +178,33 @@ export default function AbogadoPage() {
       {d.opciones && (
         <Aparecer retraso={0.08} className="grid gap-6">
           {d.opciones.red_quita.length > 0 && (
-            <section aria-labelledby="red" className="grid gap-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 id="red" className="subtitulo">
-                  Abogados con precio fijo
-                </h2>
-                <Chip tono="alerta">Red simulada</Chip>
+            <section aria-labelledby="red" className="grid gap-4">
+              <div className="grid gap-2">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h2 id="red" className="subtitulo">
+                    Abogados con precio fijo
+                  </h2>
+                  <Chip tono="alerta">Red simulada</Chip>
+                </div>
+                <p className="max-w-[62ch] text-sm leading-relaxed text-suave">{d.opciones.red_quita_nota}</p>
               </div>
-              <p className="text-sm text-suave">{d.opciones.red_quita_nota}</p>
-              <ul className="grid gap-3 xl:grid-cols-2">
-                {d.opciones.red_quita.map((a) => (
-                  <li key={a.id}>
-                    <Tarjeta as="article" className="grid h-full content-start gap-2 p-5">
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="grid gap-0.5">
-                          <h3 className="font-semibold">{a.nombre}</h3>
-                          <p className="text-sm text-suave">
-                            {a.servicio} · {a.region}
-                          </p>
-                        </div>
-                        <p className="grid flex-none text-right">
-                          <span className="text-xs text-tenue">Precio fijo</span>
-                          <span className="cifra font-display text-[17px] font-bold">{clp(a.precio_fijo_clp)}</span>
+              <ul className="grid overflow-hidden rounded-xl bg-panel shadow-panel xl:grid-cols-2">
+                {d.opciones.red_quita.map((a, i) => (
+                  <li key={a.id} className={`grid content-start gap-2.5 p-5 sm:p-6 ${i > 0 ? "border-t border-linea" : ""} ${i % 2 === 1 ? "xl:border-l" : ""} ${i === 1 ? "xl:border-t-0" : ""}`}>
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="grid gap-1">
+                        <h3 className="text-[16px] font-medium tracking-[-0.015em]">{a.nombre}</h3>
+                        <p className="font-mono text-[11px] tracking-[0.04em] text-tenue uppercase">
+                          {a.servicio} · {a.region}
                         </p>
                       </div>
-                      <p className="text-sm">{a.incluye}</p>
-                      <p className="text-xs text-tenue">{a.cobro}</p>
-                    </Tarjeta>
+                      <p className="grid flex-none justify-items-end gap-1 text-right">
+                        <span className="font-mono text-[10px] tracking-[0.1em] text-tenue uppercase">Precio fijo</span>
+                        <span className="cifra text-[18px] leading-none font-medium tracking-[-0.035em]! text-acento">{clp(a.precio_fijo_clp)}</span>
+                      </p>
+                    </div>
+                    <p className="text-sm leading-relaxed">{a.incluye}</p>
+                    <p className="text-xs text-tenue">{a.cobro}</p>
                   </li>
                 ))}
               </ul>

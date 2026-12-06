@@ -4,7 +4,7 @@
  * "Escuchar mi plan" (A-6): lee en voz alta, con la voz de Quita (ElevenLabs), la explicación "En simple"
  * que ya aprobó el revisor. Para quien lee poco.
  *
- *   <EscucharPlan casoId />   va dentro de la caja "En simple" (fondo tinta). Pide el audio recién al
+ *   <EscucharPlan casoId />   va dentro de la caja "En simple" (lavado azul suave). Pide el audio recién al
  *                             primer toque (POST /api/backend/plan/escuchar, mismo cuerpo que /plan) y
  *                             lo guarda para volver a oírlo sin otra llamada.
  *
@@ -108,17 +108,17 @@ export function EscucharPlan({ casoId }: { casoId: string }) {
         onClick={alTocar}
         aria-label={t.aria}
         aria-busy={estado === "cargando" || undefined}
-        className="foco-claro relative inline-flex h-10 items-center gap-2 overflow-hidden rounded-full bg-white/10 pr-4 pl-3 text-sm font-semibold text-white ring-1 ring-white/20 transition-[background-color,transform] duration-150 ring-inset hover:bg-white/[0.16] active:scale-[0.98] aria-busy:cursor-progress"
+        className="relative inline-flex h-10 items-center gap-2 overflow-hidden rounded-full bg-panel pr-4 pl-3 text-sm font-medium text-acento shadow-panel ring-1 ring-acento/15 transition-[background-color,box-shadow,transform] duration-150 ring-inset hover:ring-acento/40 active:scale-[0.98] aria-busy:cursor-progress"
       >
         {estado === "cargando" ? <Girando /> : estado === "reproduciendo" ? <Ondas /> : <IconoParlante />}
         <span>{t.boton}</span>
         {(estado === "reproduciendo" || estado === "pausa") && (
-          <span aria-hidden="true" className="absolute inset-x-3 bottom-1 h-[2px] overflow-hidden rounded-full bg-white/15">
-            <span className="block h-full origin-left rounded-full bg-acentosuave" style={{ transform: `scaleX(${avance})` }} />
+          <span aria-hidden="true" className="absolute inset-x-3 bottom-1 h-[2px] overflow-hidden rounded-full bg-acentosuave">
+            <span className="block h-full origin-left rounded-full bg-acento" style={{ transform: `scaleX(${avance})` }} />
           </span>
         )}
       </button>
-      <p role="status" aria-live="polite" className={estado === "error" ? "text-sm text-white/80" : "sr-only"}>
+      <p role="status" aria-live="polite" className={estado === "error" ? "text-sm text-suave" : "sr-only"}>
         {t.anuncio}
       </p>
     </div>
@@ -133,7 +133,7 @@ function Ondas() {
       {[0, 0.18, 0.36].map((retraso) => (
         <motion.span
           key={retraso}
-          className="block h-4 w-[3px] origin-center rounded-full bg-acentosuave"
+          className="block h-4 w-[3px] origin-center rounded-full bg-acento"
           initial={{ scaleY: 0.45 }}
           animate={reducir ? { scaleY: 0.7 } : { scaleY: [0.35, 1, 0.5, 0.85, 0.35] }}
           transition={reducir ? { duration: 0 } : { duration: 1.1, repeat: Infinity, ease: "easeInOut", delay: retraso }}

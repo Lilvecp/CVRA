@@ -1,22 +1,23 @@
 "use client";
 
 /**
- * Reglas en el estudio: el código (R07) va como Chip y al lado su nombre en castellano (reglaHumana).
- * En la persona nunca se muestran códigos; en el estudio sí, porque el abogado los usa.
+ * Reglas en el estudio: el código (R07) va como chip mono de filete fino, con un punto del tono, y al
+ * lado su nombre en castellano (reglaHumana). En la persona nunca se muestran códigos; en el estudio sí,
+ * porque el abogado los usa.
  *
  *   <CodigoRegla codigo tono?>          solo el chip ("R08")
  *   <Regla codigo tono? className?>     chip + nombre ("R08 Pago solo al acreedor del informe CMF")
  *   <ListaReglas codigos tono?>         varias, sin repetir
  */
-import { Chip } from "@/components/ui";
+import { Mono } from "@/components/estudio/piezas";
 import type { Tono } from "@/lib/api";
 import { reglaHumana } from "@/lib/quita";
 
 export function CodigoRegla({ codigo, tono = "neutro" }: { codigo: string; tono?: Tono | "acento" }) {
   return (
-    <Chip tono={tono} className="num">
+    <Mono tono={tono} title={reglaHumana(codigo)}>
       {codigo}
-    </Chip>
+    </Mono>
   );
 }
 

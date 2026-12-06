@@ -40,12 +40,27 @@ uniform vec2 u_mouse;    // 0..1, origen arriba a la izquierda
 uniform float u_mouse_on;
 uniform float u_tono;    // 0 color, 1 puntos, 2 pizarra
 uniform float u_zoom;    // >1 agranda la foto sobre el encuadre "cover"
+uniform float u_ajuste;  // 0 cover; 1 al ancho, con las nubes en u_horiz
+uniform float u_horiz;   // px del canvas donde cae el borde de arriba de las nubes (ajuste al ancho)
+
+// Ajuste al ancho: dónde empiezan las nubes en la foto (fracción del alto) y la franja de nubes que se
+// repite en espejo bajo la foto, para cubrir secciones más altas que la imagen.
+const float LINEA_NUBES = 0.6;
+const float FRANJA = 0.38;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
 float bayer2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
 float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
 
 vec2 cover(vec2 p) {
+  if (u_ajuste > 0.5) {
+    // La foto al ancho; arriba el cielo se extiende (clamp) y abajo la franja de nubes va en espejo.
+    float a = u_res.x / u_img_px.x * u_zoom;
+    vec2 tam = u_img_px * a;
+    vec2 uv = (p - vec2((u_res.x - tam.x) * u_pos.x, u_horiz - LINEA_NUBES * tam.y)) / tam;
+    if (uv.y > 1.0) uv.y = 1.0 - (FRANJA - abs(mod(uv.y - 1.0, 2.0 * FRANJA) - FRANJA));
+    return uv;
+  }
   float s = max(u_res.x / u_img_px.x, u_res.y / u_img_px.y) * u_zoom;
   vec2 size = u_img_px * s;
   vec2 off = (u_res - size) * u_pos;
@@ -88,9 +103,11 @@ void main() {
   float fila = step(0.16, f.y);
 
   if (u_tono < 0.5) {
-    vec3 sombra = vec3(0.43, 0.53, 0.57);
-    vec3 cielo = col * mix(0.955, 1.0, fila);
-    vec3 nubes = mix(mix(col, sombra, 0.34), col, dentro);
+    // Cielo corrido hacia el azul Quita (acero); las nubes conservan su crema para contrastar.
+    vec3 sombra = vec3(0.39, 0.5, 0.66);
+    vec3 azulado = mix(col, col * vec3(0.82, 0.95, 1.2) + vec3(0.0, 0.0, 0.015), 1.0 - smoothstep(0.1, 0.6, nube));
+    vec3 cielo = azulado * mix(0.955, 1.0, fila);
+    vec3 nubes = mix(mix(azulado, sombra, 0.34), azulado, dentro);
     gl_FragColor = vec4(mix(cielo, nubes, smoothstep(0.12, 0.55, nube)), 1.0);
   } else if (u_tono < 1.5) {
     // Puntos: solo nubes, grises, sobre transparente; el tamaño del punto sigue al brillo.
@@ -98,12 +115,12 @@ void main() {
     vec2 q = abs(f - 0.5);
     float punto = step(max(q.x, q.y), lado * 0.5);
     float a = punto * smoothstep(0.08, 0.5, nube) * (0.35 + 0.5 * lum) + luz * 0.15 * punto;
-    vec3 gris = vec3(0.56, 0.6, 0.67);
+    vec3 gris = vec3(0.47, 0.56, 0.8); // gris azulado, pariente del azul Quita
     gl_FragColor = vec4(gris * a, a);
   } else {
-    // Pizarra: monocromo gris azulado, con las nubes más claras.
+    // Pizarra: monocromo azul pizarra, con las nubes más claras.
     float v = floor((lum + (bayer4(celda) - 0.5) * 0.08) * 9.0 + 0.5) / 9.0;
-    vec3 base = mix(vec3(0.43, 0.49, 0.58), vec3(0.86, 0.89, 0.93), smoothstep(0.35, 0.85, v));
+    vec3 base = mix(vec3(0.33, 0.43, 0.66), vec3(0.85, 0.89, 0.97), smoothstep(0.35, 0.85, v));
     base += luz * 0.06;
     gl_FragColor = vec4(base * mix(0.9, 1.0, dentro), 1.0);
   }
@@ -130,6 +147,7 @@ export function CieloMosaico({
   src = "/portada/cielo.jpg",
   zoom = 1,
   zoomMovil,
+  horizonte,
   className = "",
 }: {
   tono?: keyof typeof TONO;
@@ -142,11 +160,24 @@ export function CieloMosaico({
   zoom?: number;
   /** Zoom bajo 640 px de ancho (por defecto, el mismo). */
   zoomMovil?: number;
+  /**
+   * px CSS (desde arriba del lienzo) donde empiezan las nubes. Con esto la foto se
+   * ajusta al ancho en vez de "cover": se ve la franja de nubes entera de lado a lado (como en wafer.ai),
+   * el cielo sigue hacia arriba y las nubes se repiten en espejo hacia abajo. Bajo 640 px usa `zoomMovil`.
+   */
+  horizonte?: number;
   className?: string;
 }) {
   const lienzo = useRef<HTMLCanvasElement>(null);
   const reducir = useReducirMovimiento();
   const [px, py] = posicion;
+  // El horizonte cambia con el layout: va por ref para no reiniciar WebGL; `aplicar` lo sube al shader.
+  const horiz = useRef(horizonte);
+  const aplicar = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    horiz.current = horizonte;
+    aplicar.current?.();
+  }, [horizonte]);
 
   useEffect(() => {
     const canvas = lienzo.current;
@@ -183,6 +214,8 @@ export function CieloMosaico({
       on: u("u_mouse_on"),
       tono: u("u_tono"),
       zoom: u("u_zoom"),
+      ajuste: u("u_ajuste"),
+      horiz: u("u_horiz"),
     };
     gl.uniform1i(u("u_img"), 0);
     gl.uniform2f(U.pos, px, py);
@@ -225,10 +258,23 @@ export function CieloMosaico({
       gl!.viewport(0, 0, canvas!.width, canvas!.height);
       gl!.uniform2f(U.res, canvas!.width, canvas!.height);
       gl!.uniform1f(U.zoom, w < 640 ? (zoomMovil ?? zoom) : zoom);
+      subirHorizonte();
       // Celda entera en px del dispositivo: juntas parejas, sin moiré.
       gl!.uniform1f(U.cell, Math.max(2, Math.round(celda * dpr)));
       if (listo) dibujar(performance.now());
     }
+
+    function subirHorizonte() {
+      const h = horiz.current;
+      const alAncho = h != null;
+      gl!.uniform1f(U.ajuste, alAncho ? 1 : 0);
+      gl!.uniform1f(U.horiz, alAncho ? h * dpr : 0);
+    }
+    aplicar.current = () => {
+      if (!vivo) return;
+      subirHorizonte();
+      if (listo) dibujar(performance.now());
+    };
 
     function dibujar(ahora: number) {
       if (!listo) return;
@@ -268,6 +314,7 @@ export function CieloMosaico({
 
     return () => {
       vivo = false;
+      aplicar.current = null;
       img.onload = null;
       cancelAnimationFrame(cuadro);
       ro.disconnect();
