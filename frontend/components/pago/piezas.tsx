@@ -5,7 +5,8 @@
  *
  *   <DestinoPago acreedor rut acreedorClp otrosCargosClp bloqueos>
  *       "Destino del pago": filas dentro de una sola tarjeta. El RUT del acreedor con check verde,
- *       "Otros cargos" solo si es mayor que 0 y, si hubo intentos bloqueados, una fila roja con la hora.
+ *       "Otros cargos" solo si es mayor que 0 y, si hubo intentos bloqueados (R08), una fila roja por intento:
+ *       a quién sí se paga (el acreedor del informe CMF, si el evento lo trae) y la hora. Nunca el RUT de destino.
  *   <ResumenAcuerdo acreedor montoClp cuotas>   lateral de escritorio: el acuerdo que se está pagando
  *   <PagoSeguro>                               candado + "Pago seguro con Payku"
  *   <QrPayku url>                              QR tinta sobre blanco para pagar desde el celular
@@ -30,7 +31,7 @@ export function DestinoPago({
   rut: string | null;
   acreedorClp: number;
   otrosCargosClp: number;
-  bloqueos: string[];
+  bloqueos: { hora: string; acreedor: string | null }[];
 }) {
   return (
     <section aria-labelledby="destino-titulo" className="grid gap-3">
@@ -60,13 +61,14 @@ export function DestinoPago({
               <span className="cifra font-medium">{clp(otrosCargosClp)}</span>
             </li>
           )}
-          {bloqueos.map((h, i) => (
-            <li key={`${h}-${i}`} className="flex items-start gap-3 bg-ilegalbg px-5 py-3.5 text-sm text-ilegal sm:px-6">
+          {bloqueos.map((b, i) => (
+            <li key={`${b.hora}-${i}`} className="flex items-start gap-3 bg-ilegalbg px-5 py-3.5 text-sm text-ilegal sm:px-6">
               <IconoAlerta className="mt-px h-[18px] w-[18px] flex-none" />
               <span className="min-w-0 flex-1">
-                <span className="font-medium">Quita bloqueó un pago a una cuenta que no es del acreedor.</span>{" "}
+                <span className="font-medium">Quita bloqueó un pago a una cuenta que no es {b.acreedor ? `de ${b.acreedor}` : "del acreedor"}.</span>{" "}
+                Solo se paga directo al acreedor de tu informe CMF.{" "}
                 <span className="whitespace-nowrap">
-                  A las <span className="num">{h}</span>.
+                  A las <span className="num">{b.hora}</span>.
                 </span>
               </span>
             </li>

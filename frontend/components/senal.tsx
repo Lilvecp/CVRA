@@ -10,8 +10,9 @@
  *       Dentro, usar <Boton variante="invertido"> y <Norma claro>.
  *   <SenalSemaforo nivel orientacion? tamano? pruebaEncendido? className?>
  *       Carcasa tinta con tres lámparas en orden real (roja, ámbar, verde). nivel null = apagado.
- *       tamano: "sm" (14 px) | "md" (28 px, por defecto) | "lg" (64 px). pruebaEncendido: al montar
- *       prende roja, ámbar y verde (220 ms cada una) y queda en el nivel (se salta con reduced motion).
+ *       tamano: "sm" (14 px) | "md" (28 px, por defecto) | "lg" (64 px). pruebaEncendido: al montar, mientras
+ *       no hay nivel, prende roja, ámbar y verde (220 ms cada una) y se apaga (se salta con reduced motion).
+ *       Con un nivel real se enciende directo esa luz, con su entrada suave: la prueba nunca tapa el valor.
  *   <Medidor pct nivel className?>
  *       Pista fina con zonas 0-30 / 30-50 / 50-100, marcas de escala en mono (hoja técnica) y un marcador
  *       de tinta con su chip mono que llega con resorte.
@@ -63,7 +64,7 @@ const MEDIDA = {
 
 const PASO_PRUEBA_MS = 220;
 
-function Lampara({ color, encendida, clase }: { color: NivelLuz; encendida: boolean; clase: string }) {
+function Lampara({ color, encendida, clase, reducir }: { color: NivelLuz; encendida: boolean; clase: string; reducir: boolean }) {
   return (
     <span className={`relative block flex-none rounded-full bg-lampara ${clase}`}>
       <motion.span
@@ -71,7 +72,7 @@ function Lampara({ color, encendida, clase }: { color: NivelLuz; encendida: bool
         style={{ background: `radial-gradient(circle at 34% 30%, rgb(255 255 255 / 0.5), transparent 58%), ${LUZ[color]}` }}
         initial={false}
         animate={encendida ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.9 }}
-        transition={encendida ? LAMPARA : { duration: 0.16, ease: [0.2, 0.8, 0.2, 1] }}
+        transition={reducir ? { duration: 0 } : encendida ? LAMPARA : { duration: 0.16, ease: [0.2, 0.8, 0.2, 1] }}
       />
     </span>
   );
@@ -100,7 +101,8 @@ export function SenalSemaforo({
     return () => timers.forEach(clearTimeout);
   }, [pruebaEncendido, reducir]);
 
-  const activa = prueba ?? nivel;
+  // El nivel real manda: la prueba solo se ve mientras no hay nivel (nunca prende otra luz antes de la correcta).
+  const activa = nivel ?? prueba;
   const m = MEDIDA[tamano];
   return (
     <div
@@ -109,7 +111,7 @@ export function SenalSemaforo({
       className={`inline-flex h-fit w-fit flex-none rounded-full bg-tinta ${orientacion === "vertical" ? "flex-col" : "flex-row"} ${m.carcasa} ${m.gap} ${className}`}
     >
       {ORDEN.map((luz) => (
-        <Lampara key={luz} color={luz} encendida={activa === luz} clase={m.lampara} />
+        <Lampara key={luz} color={luz} encendida={activa === luz} clase={m.lampara} reducir={!!reducir} />
       ))}
     </div>
   );

@@ -19,7 +19,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from app import limites
-from app.croma.cliente import citar_ley
+from app.croma.cliente import LARGO_POR_QUE, citar_ley
 from app.reglas.motor import cargar_reglas
 
 router = APIRouter(tags=["plan"])
@@ -100,7 +100,7 @@ def por_que(norma: str, art: str) -> PorQue:
             raise httpx.HTTPError("Croma falló hace menos de un minuto")
     nombre, numero = PERMITIDAS[k]
     try:
-        cita = citar_ley(nombre, numero)
+        cita = citar_ley(nombre, numero, largo=LARGO_POR_QUE)
     except httpx.HTTPError:
         with _LOCK:
             _FALLAS[k] = time.monotonic()

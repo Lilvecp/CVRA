@@ -12,6 +12,10 @@
  *   "Intentar de nuevo" solo aparece si la falla es pasajera (no con 404 ni 429).
  * - Accesible: botón real con aria-expanded/aria-controls, Escape cierra y devuelve el foco al chip,
  *   el resultado se anuncia con aria-live.
+ * - Si se sabe por qué se cita (las reglas de la opción o el tipo de alerta, `foco`), primero se muestra, resaltado,
+ *   el inciso del artículo que lo dice (p. ej. el tope de los gastos de cobranza, no las letras a) y b) del art. 37),
+ *   con "Ver el artículo completo". Si no se encuentra, el artículo entero, como antes. El texto nunca se resume:
+ *   solo se arregla la presentación (limpiarTextoLey).
  */
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useId, useRef, useState } from "react";
@@ -27,6 +31,99 @@ export interface NormaConCita {
   cita?: string | null;
   fuente?: string | null;
   disponible?: boolean;
+  /** Palabras (sin tildes ni mayúsculas) que ubican el inciso que justifica el paso. Ver focoDeReglas/focoDeAlerta. */
+  foco?: readonly string[];
+}
+
+/* ---------- Qué parte del artículo justifica el paso ---------- */
+
+const GASTOS = ["gastos de cobranza", "porcentajes indicados"];
+const CONTACTO = ["llamados telefonicos", "dias y horas"];
+/** Por regla del motor (backend/app/reglas/reglas.yaml), las palabras del inciso que la respalda. */
+const FOCO_REGLA: Record<string, readonly string[]> = {
+  R02: GASTOS, // gastos de cobranza sobre el tope
+  R03: [...GASTOS, "veinte dias"], // gastos antes de 20 días de atraso
+  R11: GASTOS, // repactar antes de que corran los gastos de cobranza y la cobranza externa
+  R04: CONTACTO, // exceso de gestiones de cobranza
+  R05: CONTACTO, // contacto en día u hora inhábil
+  R09: ["interes maximo", "exceda en mas"], // interés sobre la tasa máxima convencional
+};
+const FOCO_ALERTA: Record<string, readonly string[]> = {
+  mora_90: FOCO_REGLA.R11,
+  tasa_maxima: FOCO_REGLA.R09,
+  cobranza_abusiva: CONTACTO,
+};
+
+function unir(listas: (readonly string[] | undefined)[]): string[] | undefined {
+  const todas = Array.from(new Set(listas.flatMap((l) => l ?? [])));
+  return todas.length > 0 ? todas : undefined;
+}
+
+/** Las normas de una opción del plan, con el foco que dan sus reglas. */
+export function conFoco(normas: readonly { norma: string; art: string }[], reglas: readonly string[]): NormaConCita[] {
+  const foco = unir(reglas.map((r) => FOCO_REGLA[r]));
+  return normas.map((n) => ({ ...n, foco }));
+}
+
+export function focoDeAlerta(tipo: string): readonly string[] | undefined {
+  return FOCO_ALERTA[tipo];
+}
+
+/**
+ * Presentación del texto que entrega LeyChile, sin reescribirlo: colapsa espacios, quita el espacio antes de
+ * ; , . : y une la secuencia exacta "s e refiere" (un corte del origen). Nada más se toca.
+ */
+export function limpiarTextoLey(t: string): string {
+  return t
+    .replace(/[^\S\n]+/g, " ")
+    .replace(/ *\n */g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .replace(/ +([;,.:])/g, "$1")
+    .replace(/\bs e refiere\b/g, "se refiere")
+    .trim();
+}
+
+const plano = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+
+type Tramo = { ini: number; fin: number };
+
+/** Párrafos, incisos, letras, numerales u oraciones. Croma entrega el artículo sin saltos de línea: se corta
+ *  tras ". ; :" si sigue una mayúscula, una letra de inciso ("b) ") o un numeral ("2. ", "2) "). */
+function fragmentos(t: string): Tramo[] {
+  const corte = /([.;:])\s+(?=[A-ZÁÉÍÓÚÑ]|[a-z]\)\s|\d+[.)]\s)|\s*\n\s*/g;
+  const out: Tramo[] = [];
+  let ini = 0;
+  let m: RegExpExecArray | null;
+  while ((m = corte.exec(t))) {
+    const fin = m[1] ? m.index + 1 : m.index;
+    if (fin > ini) out.push({ ini, fin });
+    ini = m.index + m[0].length;
+  }
+  if (ini < t.length) out.push({ ini, fin: t.length });
+  return out;
+}
+
+/** El primer fragmento que contiene alguna de las palabras y los que le siguen mientras también las tengan
+ *  (hasta 4). null si no aparece o si el pasaje es el artículo entero. */
+export function pasaje(t: string, palabras: readonly string[]): Tramo | null {
+  const claves = palabras.map(plano).filter(Boolean);
+  if (claves.length === 0) return null;
+  const fr = fragmentos(t);
+  const tiene = (f: Tramo) => {
+    const p = plano(t.slice(f.ini, f.fin));
+    return claves.some((c) => p.includes(c));
+  };
+  const i = fr.findIndex(tiene);
+  if (i < 0) return null;
+  let j = i;
+  while (j + 1 < fr.length && j - i < 3 && tiene(fr[j + 1])) j++;
+  if (fr[i].ini === 0 && fr[j].fin === t.length) return null;
+  return { ini: fr[i].ini, fin: fr[j].fin };
 }
 
 /** `reintentable: false` cuando reintentar al tiro no sirve: 404 (el artículo no está entre los que cita Quita)
@@ -210,12 +307,7 @@ function Contenido({ norma, estado, reintentar }: { norma: NormaConCita; estado:
       {r.demo && (
         <p className="w-fit rounded-[4px] bg-alertabg px-1.5 py-[3px] font-mono text-[10.5px] tracking-[0.06em] text-alerta uppercase">Texto de ejemplo</p>
       )}
-      <blockquote
-        tabIndex={0}
-        className="max-h-64 overflow-y-auto border-l-2 border-acento/30 pl-4 text-sm leading-relaxed whitespace-pre-line text-texto focus-visible:outline-2 focus-visible:outline-acento"
-      >
-        {r.texto}
-      </blockquote>
+      <TextoLey texto={r.texto} foco={r.demo ? undefined : norma.foco} />
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10.5px] tracking-[0.06em] text-tenue uppercase">
         {r.fuente && <span>Fuente: {r.fuente}</span>}
         {r.fecha_consulta && <span>Consultado el {r.fecha_consulta}</span>}
@@ -231,6 +323,64 @@ function Contenido({ norma, estado, reintentar }: { norma: NormaConCita; estado:
           </a>
         )}
       </p>
+    </div>
+  );
+}
+
+const MARCA = "rounded-[2px] bg-acentosuave px-0.5 text-texto [box-decoration-break:clone] [-webkit-box-decoration-break:clone]";
+
+/** El texto del artículo. Con foco: primero el inciso que justifica el paso, resaltado, y el botón para ver
+ *  el artículo completo (con el mismo inciso resaltado en su lugar). Sin foco o sin coincidencia: el artículo. */
+function TextoLey({ texto, foco }: { texto: string; foco?: readonly string[] }) {
+  const id = useId();
+  const [completo, setCompleto] = useState(false);
+  const limpio = limpiarTextoLey(texto);
+  const tramo = foco ? pasaje(limpio, foco) : null;
+  // Croma entrega hasta 2.000 caracteres: si el texto termina a media palabra, se marca el corte (no se completa).
+  const cortado = !/[.;:)\]»"”]$/.test(limpio);
+  const corte = cortado ? <span className="text-suave"> […]</span> : null;
+  const caja =
+    "max-h-64 overflow-y-auto border-l-2 border-acento/30 pl-4 text-sm leading-relaxed whitespace-pre-line text-texto focus-visible:outline-2 focus-visible:outline-acento";
+
+  if (!tramo) {
+    return (
+      <blockquote tabIndex={0} className={caja}>
+        {limpio}
+        {corte}
+      </blockquote>
+    );
+  }
+
+  const resaltado = <mark className={MARCA}>{limpio.slice(tramo.ini, tramo.fin)}</mark>;
+  const alFinal = tramo.fin === limpio.length;
+  return (
+    <div className="grid gap-2">
+      {!completo && <p className="font-mono text-[10.5px] tracking-[0.06em] text-suave uppercase">La parte que aplica a tu caso</p>}
+      <blockquote id={id} tabIndex={0} className={caja}>
+        {completo ? (
+          <>
+            {limpio.slice(0, tramo.ini)}
+            {resaltado}
+            {limpio.slice(tramo.fin)}
+            {corte}
+          </>
+        ) : (
+          <>
+            {tramo.ini > 0 && <span className="text-suave">[…] </span>}
+            {resaltado}
+            {alFinal ? corte : <span className="text-suave"> […]</span>}
+          </>
+        )}
+      </blockquote>
+      <button
+        type="button"
+        aria-expanded={completo}
+        aria-controls={id}
+        onClick={() => setCompleto((c) => !c)}
+        className="-ml-2 inline-flex h-9 w-fit items-center rounded-full px-2 text-sm font-medium text-acento transition-colors duration-150 hover:bg-hundido focus-visible:outline-2 focus-visible:outline-acento"
+      >
+        {completo ? "Ver solo la parte que aplica" : "Ver el artículo completo"}
+      </button>
     </div>
   );
 }

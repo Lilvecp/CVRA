@@ -117,7 +117,11 @@ def _campo(d: dict, *claves: str) -> str:
     return ""
 
 
-def citar_ley(norma: str, articulo: str, tema: str = "") -> Cita:
+LARGO_CITA = 2000  # voz y cartas: basta el comienzo del artículo
+LARGO_POR_QUE = 9000  # "¿Por qué?": el artículo completo, para mostrar el inciso que aplica (art. 37 ~6.900)
+
+
+def citar_ley(norma: str, articulo: str, tema: str = "", largo: int = LARGO_CITA) -> Cita:
     if modo_demo("CROMA_API_KEY"):
         return Cita(norma=norma, articulo=articulo, texto=TEXTO_DEMO, fuente="LeyChile vía Croma (demo)",
                     fecha_consulta=_hoy(), demo=True)
@@ -134,7 +138,7 @@ def citar_ley(norma: str, articulo: str, tema: str = "") -> Cita:
     return Cita(
         norma=norma if nombre_norma == norma else f"{norma} ({nombre_norma})",
         articulo=elegido.get("name") or articulo,
-        texto=limpiar_texto_ley(elegido.get("text", ""))[:2000],
+        texto=limpiar_texto_ley(elegido.get("text", ""))[:largo],
         fuente=f"LeyChile vía Croma, versión {elegido.get('version_date', '')}".strip(", "),
         fecha_consulta=_hoy(),
         url=f"https://www.bcn.cl/leychile/navegar?idNorma={elegido['norm_id']}" if elegido.get("norm_id") else "",

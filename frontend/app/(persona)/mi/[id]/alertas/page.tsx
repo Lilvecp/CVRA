@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import { IconoFlechaDerecha } from "@/components/iconos";
 import { Aparecer, Escalonado } from "@/components/movimiento";
 import { AyudaRapida, TarjetaLateral } from "@/components/panel-caso";
-import { NormasPorQue } from "@/components/plan/por-que";
+import { focoDeAlerta, NormasPorQue } from "@/components/plan/por-que";
 import { Antetitulo, PantallaPersona, PersonaCargando, PersonaError } from "@/components/quita";
 import { Boton } from "@/components/ui";
 import { useAlertas } from "@/lib/alertas";
@@ -138,7 +138,9 @@ function TarjetaAlerta({ alerta: a, id }: { alerta: Alerta; id: string }) {
         <p className="max-w-[62ch] text-[15px] leading-relaxed text-suave">{a.texto}</p>
 
         {a.norma && (
-          <NormasPorQue normas={[{ norma: a.norma.norma, art: a.norma.art, cita: a.norma.cita, fuente: a.norma.fuente, disponible: a.norma.disponible }]} />
+          <NormasPorQue
+            normas={[{ norma: a.norma.norma, art: a.norma.art, cita: a.norma.cita, fuente: a.norma.fuente, disponible: a.norma.disponible, foco: focoDeAlerta(a.tipo) }]}
+          />
         )}
 
         {ir && (

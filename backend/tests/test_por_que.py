@@ -49,7 +49,7 @@ def test_articulo_que_no_cita_quita(client):
 def test_sin_texto_en_croma_se_dice_y_se_guarda_en_memoria(client, monkeypatch):
     llamadas = []
 
-    def citar(norma, articulo, tema=""):
+    def citar(norma, articulo, tema="", largo=2000):
         llamadas.append((norma, articulo))
         return Cita(norma=norma, articulo=articulo, texto=f"Art. {articulo} de {norma}. Texto no disponible en Croma.",
                     fuente="Referencia (sin texto en Croma)", fecha_consulta="05-12-2026")
@@ -66,7 +66,7 @@ def test_si_croma_falla_no_se_vuelve_a_pedir_durante_un_minuto(client, monkeypat
 
     llamadas = []
 
-    def citar(norma, articulo, tema=""):
+    def citar(norma, articulo, tema="", largo=2000):
         llamadas.append(norma)
         raise httpx.ConnectError("sin red")
 
@@ -76,3 +76,19 @@ def test_si_croma_falla_no_se_vuelve_a_pedir_durante_un_minuto(client, monkeypat
         assert client.get("/api/plan/por-que", params={"norma": "Ley 19.496", "art": "37"}).status_code == 502
     assert len(llamadas) == 1
     por_que._FALLAS.clear()
+
+
+def test_por_que_pide_el_articulo_completo(monkeypatch):
+    """El "¿Por qué?" muestra el inciso que aplica (art. 37: gastos de cobranza, ~6.900 letras): no se corta en 2.000."""
+    from app.croma.cliente import LARGO_CITA, LARGO_POR_QUE, Cita
+    from app.plan import por_que
+
+    pedido = {}
+
+    def citar(norma, articulo, tema="", largo=LARGO_CITA):
+        pedido["largo"] = largo
+        return Cita(norma=norma, articulo=articulo, texto="x" * 50, fuente="LeyChile vía Croma", fecha_consulta="2026-12-06")
+
+    monkeypatch.setattr(por_que, "citar_ley", citar)
+    por_que.por_que("Ley 19.496", "37")
+    assert pedido["largo"] == LARGO_POR_QUE > LARGO_CITA

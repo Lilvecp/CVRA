@@ -13,7 +13,7 @@ import { Aparecer, Cambio } from "@/components/movimiento";
 import { AvisoSandbox, DestinoPago, PagoSeguro, QrPayku, ResumenAcuerdo, SelloCheck } from "@/components/pago/piezas";
 import { PantallaPersona, PersonaCargando, PersonaError } from "@/components/quita";
 import { Aviso, Boton, Cifra, Girando } from "@/components/ui";
-import { api, clp, hora, mensajeHumano, type Pago } from "@/lib/api";
+import { api, clp, hora, mensajeHumano, type BloqueoR08, type Pago } from "@/lib/api";
 import { AtajoDemo } from "@/components/pago/atajo-demo";
 import { PideAyuda } from "@/components/pago/familiar";
 import { useCaso } from "@/lib/caso";
@@ -75,9 +75,20 @@ export default function PagoPersona() {
   const acuerdo = datos.acuerdos.find((a) => a.id === pago.acuerdo_id);
   const deuda = datos.deudas.find((d) => d.id === acuerdo?.deuda_id);
   const acreedor = deuda?.acreedor ?? "el acreedor";
+  // Solo los bloqueos R08 de este pago: desde D93 el evento dice de qué acuerdo/deuda era el intento y a quién sí
+  // se paga. Un evento sin esos campos (anterior a D93) se sigue mostrando, como antes.
   const bloqueos = datos.eventos
-    .filter((e) => e.tipo === "guardia_bloqueo" && (e.payload as { regla?: string }).regla === "R08")
-    .map((e) => hora(e.ts).slice(0, 5));
+    .filter((e) => e.tipo === "guardia_bloqueo" && (e.payload as BloqueoR08).regla === "R08")
+    .filter((e) => {
+      const p = e.payload as BloqueoR08;
+      if (p.acuerdo_id) return p.acuerdo_id === pago.acuerdo_id;
+      if (p.deuda_id) return p.deuda_id === acuerdo?.deuda_id;
+      return true;
+    })
+    .map((e) => {
+      const p = e.payload as BloqueoR08;
+      return { hora: hora(e.ts).slice(0, 5), acreedor: typeof p.acreedor === "string" && p.acreedor.trim() ? p.acreedor.trim() : null };
+    });
   const { acreedor_clp, honorarios_estudio_clp, total_clp } = pago.split;
   const cuotas = acuerdo?.cuotas ?? 1;
   const propuesta = deuda && acuerdo ? `/mi/${id}/repactacion?deuda=${deuda.id}&cuota=${Math.ceil(acuerdo.monto_clp / Math.max(cuotas, 1))}` : `/mi/${id}/plan`;

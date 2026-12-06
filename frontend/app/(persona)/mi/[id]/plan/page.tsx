@@ -15,7 +15,7 @@ import { Antetitulo, PantallaPersona, PersonaCargando } from "@/components/quita
 import { PanelSenal } from "@/components/senal";
 import { PRECIO_SUSCRIPCION } from "@/components/suscripcion";
 import { EscucharPlan } from "@/components/plan/escuchar";
-import { NormasPorQue } from "@/components/plan/por-que";
+import { conFoco, NormasPorQue } from "@/components/plan/por-que";
 import { Boton, TONO } from "@/components/ui";
 import { api, type CasoCompleto, clp, mensajeHumano, type Pago } from "@/lib/api";
 import { useCaso } from "@/lib/caso";
@@ -204,7 +204,7 @@ function ProximoPaso({ opcion, rotulo = "Tu próximo paso" }: { opcion: Opcion; 
               {montoARevisar(opcion) ? "Monto a revisar con un abogado:" : "Evitas hasta"} <span className="cifra">{clp(cifra)}</span>
             </p>
           )}
-          {opcion.normas.length > 0 && <NormasPorQue normas={opcion.normas} claro />}
+          {opcion.normas.length > 0 && <NormasPorQue normas={conFoco(opcion.normas, opcion.reglas)} claro />}
         </div>
       )}
     </div>
@@ -372,7 +372,7 @@ function FilaAccion({ opcion, id }: { opcion: Opcion; id: string }) {
           {opcion.detalle && <p className="max-w-[60ch] text-suave">{opcion.detalle}</p>}
           {explica && <p className="max-w-[60ch] text-texto">{explica}</p>}
           {opcion.ruta && <p className="max-w-[60ch] text-texto">{opcion.ruta}</p>}
-          {opcion.normas.length + (opcion.normas_ruta?.length ?? 0) > 0 && <NormasPorQue normas={[...opcion.normas, ...(opcion.normas_ruta ?? [])]} />}
+          {opcion.normas.length + (opcion.normas_ruta?.length ?? 0) > 0 && <NormasPorQue normas={[...conFoco(opcion.normas, opcion.reglas), ...(opcion.normas_ruta ?? [])]} />}
         </div>
       </details>
       {PIDE_ABOGADO.has(opcion.accion) && (

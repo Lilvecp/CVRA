@@ -77,7 +77,6 @@ export default function Semaforo() {
           <div className="grid @xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
             <CieloSemaforo
               nivel={lampara ? info.luz : null}
-              probar={revelar}
               className="h-[200px] border-b border-linea @xl:h-auto @xl:min-h-[340px] @xl:border-r @xl:border-b-0"
             />
             <div className="grid content-center gap-6 p-6 sm:p-8">

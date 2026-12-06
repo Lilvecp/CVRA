@@ -72,6 +72,19 @@ export interface Evento {
   payload: Record<string, unknown>;
 }
 
+/** Payload de un evento `guardia_bloqueo` con regla R08 (pago a un RUT que no es del acreedor). Desde D93 trae
+ *  de qué acuerdo/deuda era el intento y a quién sí se paga; los eventos anteriores no traen esos campos. */
+export interface BloqueoR08 {
+  regla?: string;
+  /** RUT de destino, ya enmascarado por el backend ("***-6"). */
+  beneficiario_rut?: string;
+  motivos?: string[];
+  acuerdo_id?: string;
+  deuda_id?: string;
+  acreedor?: string;
+  rut_acreedor?: string;
+}
+
 export interface Suscripcion {
   payku_id: string | null;
   payku_cliente: string | null;

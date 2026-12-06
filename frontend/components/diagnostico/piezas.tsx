@@ -6,7 +6,7 @@
  *   <Etapa revelar retraso? as? className?>   con revelar, entra una vez con Aparecer tras `retraso` (s);
  *                                             sin revelar, se pinta quieta (sin opacidad inicial).
  *   <CifraDiferida valor formato? retraso? className?>   Cifra que empieza a contar después de `retraso` (ms).
- *   <CieloSemaforo nivel probar? tamano? className?>   el semáforo en su poste contra el cielo de la portada
+ *   <CieloSemaforo nivel tamano? className?>   el semáforo en su poste contra el cielo de la portada (prende directo la luz del nivel)
  *                          (CieloMosaico, WebGL: uno por pantalla) con el umbral de cada lámpara en chips mono.
  *                          tamano "auto" (por defecto) = md, y lg cuando el contenedor (@container) mide 36rem o más.
  *   <GrillaSenal>          grilla fina blanca, decorativa, para el fondo de un PanelSenal (la hoja técnica).
@@ -95,14 +95,15 @@ const TORRE = {
   lg: { fila: "h-16", gap: "gap-3.5", pad: "py-4", guia: "w-5", poste: "w-2.5" },
 } as const;
 
-function Torre({ nivel, probar, tamano }: { nivel: NivelLuz | null; probar: boolean; tamano: "md" | "lg" }) {
+function Torre({ nivel, tamano }: { nivel: NivelLuz | null; tamano: "md" | "lg" }) {
   const m = TORRE[tamano];
   return (
     <div className="relative flex flex-none items-start">
       <div className="relative">
         {/* Poste: baja hasta el borde del panel (lo corta el overflow), como un semáforo de calle. */}
         <span aria-hidden="true" className={`absolute top-[calc(100%-6px)] left-1/2 h-[480px] -translate-x-1/2 bg-tinta ${m.poste}`} />
-        <SenalSemaforo nivel={nivel} tamano={tamano} pruebaEncendido={probar} className="relative shadow-[0_18px_30px_-16px_rgb(11_16_32/0.55)]" />
+        {/* Sin prueba de luces: se enciende directo la del nivel (antes verde y ámbar alcanzaban a verse antes del rojo). */}
+        <SenalSemaforo nivel={nivel} tamano={tamano} className="relative shadow-[0_18px_30px_-16px_rgb(11_16_32/0.55)]" />
       </div>
       <ul aria-hidden="true" className={`relative flex flex-col ${m.gap} ${m.pad}`}>
         {UMBRALES.map((u) => {
@@ -131,12 +132,10 @@ function Torre({ nivel, probar, tamano }: { nivel: NivelLuz | null; probar: bool
  */
 export function CieloSemaforo({
   nivel,
-  probar = false,
   tamano = "auto",
   className = "",
 }: {
   nivel: NivelLuz | null;
-  probar?: boolean;
   tamano?: "md" | "lg" | "auto";
   className?: string;
 }) {
@@ -148,14 +147,14 @@ export function CieloSemaforo({
       {tamano === "auto" ? (
         <>
           <div className="@xl:hidden">
-            <Torre nivel={nivel} probar={probar} tamano="md" />
+            <Torre nivel={nivel} tamano="md" />
           </div>
           <div className="hidden @xl:block">
-            <Torre nivel={nivel} probar={probar} tamano="lg" />
+            <Torre nivel={nivel} tamano="lg" />
           </div>
         </>
       ) : (
-        <Torre nivel={nivel} probar={probar} tamano={tamano} />
+        <Torre nivel={nivel} tamano={tamano} />
       )}
     </div>
   );
