@@ -19,7 +19,7 @@ import { conFoco, NormasPorQue } from "@/components/plan/por-que";
 import { Boton, TONO } from "@/components/ui";
 import { api, type CasoCompleto, clp, mensajeHumano, type Pago } from "@/lib/api";
 import { useCaso } from "@/lib/caso";
-import { accionDe, cifraOpcion, montoARevisar, type Opcion, proximoPaso } from "@/lib/quita";
+import { accionDe, cifraOpcion, deudasPagadas, montoARevisar, type Opcion, proximoPaso } from "@/lib/quita";
 
 export default function PlanPage() {
   const { id } = useParams<{ id: string }>();
@@ -29,8 +29,13 @@ export default function PlanPage() {
   if (cargando) return <PersonaCargando texto="Armando tu plan…" forma="lista" paso={1} />;
   if (!plan) return <ErrorDiagnostico casoId={id} fallo={fallo} sinRespuestas={sinRespuestas} onListo={recargar} paso={1} />;
 
-  const paso = proximoPaso(plan);
-  const resto = plan.opciones.filter((o) => o !== paso);
+  // Deudas con la 1ª cuota pagada: el próximo paso salta a lo que sigue y ellas quedan abajo como hechas.
+  const hechas = caso.datos ? deudasPagadas(caso.datos) : new Set<string>();
+  const paso = proximoPaso(plan, hechas);
+  const esHecha = (o: Opcion) => !!o.deuda_id && hechas.has(o.deuda_id);
+  const cerradas = (caso.datos?.deudas ?? []).filter((d) => hechas.has(d.id)).map((d) => d.acreedor);
+  // Lo pendiente primero, lo ya pagado al final.
+  const resto = plan.opciones.filter((o) => o !== paso).sort((a, b) => Number(esHecha(a)) - Number(esHecha(b)));
   const suscripcion = caso.datos?.caso.suscripcion ?? null;
   const gratis = plan.tarifa?.gratis ?? false;
   // Quien califica para la Superir no paga: sigue directo a negociar, sin pasar por la suscripción.
@@ -55,6 +60,12 @@ export default function PlanPage() {
               En simple
             </Antetitulo>
             <p className="max-w-[62ch] text-[16px] leading-relaxed text-texto">{pctConComa(plan.explicacion)}</p>
+            {cerradas.length > 0 && (
+              <p className="flex max-w-[62ch] items-start gap-2 text-[14px] leading-snug font-medium text-defendida">
+                <IconoCheck className="mt-0.5 h-3.5 w-3.5 flex-none" />
+                Ya cerraste el acuerdo con {cerradas.join(" y ")} y pagaste la 1ª cuota. Este resumen es de tu diagnóstico inicial.
+              </p>
+            )}
             {plan.revisado_por?.length ? (
               <p className="max-w-[62ch] text-[13px] leading-snug text-suave">
                 {plan.explicacion_modelo !== "inkling" && plan.explicacion_modelo !== "mistral"
@@ -125,7 +136,7 @@ export default function PlanPage() {
           <div className="overflow-hidden rounded-xl bg-panel shadow-panel">
             <Escalonado as="ul" retrasoBase={0.12} className="divide-y divide-linea">
               {resto.map((o) => (
-                <FilaAccion key={`${o.accion}-${o.deuda_id}-${o.orden}`} opcion={o} id={id} />
+                <FilaAccion key={`${o.accion}-${o.deuda_id}-${o.orden}`} opcion={o} id={id} hecha={esHecha(o)} />
               ))}
             </Escalonado>
           </div>
@@ -340,7 +351,7 @@ function PasoHecho({ id, avance }: { id: string; avance: Avance }) {
 /** Acciones del plan que se resuelven con un abogado (prescripción, revisión): llevan a /mi/[id]/abogado (C38). */
 const PIDE_ABOGADO = new Set(["no_pagar_derivar", "revisar_abogado"]);
 
-function FilaAccion({ opcion, id }: { opcion: Opcion; id: string }) {
+function FilaAccion({ opcion, id, hecha = false }: { opcion: Opcion; id: string; hecha?: boolean }) {
   const { etiqueta, queHace, tono } = accionDe(opcion.accion);
   // El detalle del backend a veces ya dice lo mismo que queHace: no repetirlo.
   const inicio = queHace.split(" ").slice(0, 4).join(" ").toLowerCase();
@@ -350,10 +361,17 @@ function FilaAccion({ opcion, id }: { opcion: Opcion; id: string }) {
     <div className="grid gap-2.5 px-5 py-5 sm:px-6">
       <div className="flex items-start justify-between gap-4">
         <div className="grid min-w-0 gap-1.5">
-          <span className={`flex items-center gap-2 text-[13px] font-medium ${colorAccion(opcion.accion)}`}>
-            <span aria-hidden="true" className={`h-1.5 w-1.5 flex-none rounded-full ${punto}`} />
-            {etiqueta}
-          </span>
+          {hecha ? (
+            <span className="flex items-center gap-2 text-[13px] font-medium text-defendida">
+              <IconoCheck className="h-3.5 w-3.5 flex-none" />
+              Hecho · acuerdo registrado y 1ª cuota pagada
+            </span>
+          ) : (
+            <span className={`flex items-center gap-2 text-[13px] font-medium ${colorAccion(opcion.accion)}`}>
+              <span aria-hidden="true" className={`h-1.5 w-1.5 flex-none rounded-full ${punto}`} />
+              {etiqueta}
+            </span>
+          )}
           <h3 className="text-[16px] leading-snug font-medium tracking-[-0.015em]">{opcion.titulo}</h3>
         </div>
         {cifraOpcion(opcion) > 0 && (

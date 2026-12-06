@@ -8,13 +8,15 @@
 //   accionDe(a) / semaforoDe(n)        nunca devuelven undefined (acciones o niveles nuevos del backend)
 //   totalProtegido(plan)               cobros de más y gastos evitables (D90)
 //   nivelLocal(ingreso, cuotas)        espejo del R10 del backend, para el hero (null si ingreso <= 0)
-//   proximoPaso(plan)                  primera "repactar" con cuota_max_clp; si no, la primera opción
+//   proximoPaso(plan, hechas?)         primera "repactar" con cuota_max_clp; si no, la primera opción.
+//                                      Salta las deudas de `hechas` (acuerdo con la 1ª cuota pagada)
+//   deudasPagadas(caso)                ids de deudas con acuerdo y 1ª cuota pagada
 //   guardarBorrador / leerBorrador     números de la portada, nunca en la URL
 //   precargarPlan(id)                  pide y guarda el plan (rápido, sin explicación; la explicación llega después)
 //   marcarCasoReciente / casoReciente  último caso, para "Volver a mi plan" desde /revisar
 //   reglaHumana(codigo)                nombre en castellano de una regla (R01..R12)
 import { useCallback, useEffect, useState } from "react";
-import { api, type Tono } from "@/lib/api";
+import { api, type CasoCompleto, type Tono } from "@/lib/api";
 import { CASO_EJEMPLO, EJEMPLO_RESPUESTAS } from "@/lib/sesion";
 
 export type NivelSemaforo = "verde" | "amarillo" | "rojo" | "sin_datos";
@@ -225,9 +227,21 @@ export function nivelLocal(ingreso: number, cuotas: number): { pct: number; nive
   return { pct, nivel: pct > 50 ? "rojo" : pct >= 30 ? "amarillo" : "verde" };
 }
 
-/** El paso que va primero: la primera repactación con cuota máxima; si no hay, la primera opción. */
-export function proximoPaso(plan: Plan): Opcion | null {
-  return plan.opciones.find((o) => o.accion === "repactar" && o.cuota_max_clp != null) ?? plan.opciones[0] ?? null;
+/**
+ * El paso que va primero: la primera repactación con cuota máxima; si no hay, la primera opción.
+ * Las opciones de deudas ya resueltas (`hechas`: acuerdo con la 1ª cuota pagada) se saltan, para que el
+ * plan avance a lo que sigue. Si todo está hecho, vuelve el paso de siempre (el plan lo muestra cumplido).
+ */
+export function proximoPaso(plan: Plan, hechas?: ReadonlySet<string>): Opcion | null {
+  const elegir = (ops: Opcion[]) => ops.find((o) => o.accion === "repactar" && o.cuota_max_clp != null) ?? ops[0] ?? null;
+  const pendientes = hechas?.size ? plan.opciones.filter((o) => !(o.deuda_id && hechas.has(o.deuda_id))) : plan.opciones;
+  return elegir(pendientes) ?? elegir(plan.opciones);
+}
+
+/** Deudas con acuerdo cuya 1ª cuota ya se pagó (pago confirmado). */
+export function deudasPagadas(caso: Pick<CasoCompleto, "acuerdos" | "pagos">): Set<string> {
+  const pagados = new Set(caso.pagos.filter((p) => p.estado === "success").map((p) => p.acuerdo_id));
+  return new Set(caso.acuerdos.filter((a) => pagados.has(a.id)).map((a) => a.deuda_id));
 }
 
 const REGLA: Record<string, string> = {
