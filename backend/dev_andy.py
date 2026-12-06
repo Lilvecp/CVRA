@@ -4,8 +4,9 @@ from app.agente.router import router as a
 from app.voz.router import router as v
 from app.ocr.router import router as o
 from app.guardia.router import router as g
+from app.plan.router import router as pl
 app = FastAPI(title="Defensor (Andy, local)")
-for r in (a, v, o, g): app.include_router(r)
+for r in (a, v, o, g, pl): app.include_router(r)
 
 
 @app.on_event("startup")
