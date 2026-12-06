@@ -25,10 +25,11 @@ NORMAS = {
     "R03": ("Ley 19.496", "37", "gastos de cobranza extrajudicial"),
     "R04": ("Ley 19.496", "37", "frecuencia de comunicaciones de cobranza"),
     "R05": ("Ley 19.496", "37", "horario de cobranza extrajudicial"),
+    "R09": ("Ley 18.010", "6", "tasa máxima convencional"),
 }
 PRESCRITAS = {"R01", "R06"}
 REVISION_PRESCRIPCION = {"R01b"}
-RECLAMABLES = {"R02", "R03", "R04", "R05"}
+RECLAMABLES = {"R02", "R03", "R04", "R05", "R09"}  # R09: el plan ya lo ofrece como reclamo (D77)
 
 # Embudo (docs/embudo.md): 1 alerta temprana → repactar antes de 90 días de mora (negociación principal);
 # 2 cobranza → reclamo SERNAC y negociar rebaja; 3 demanda o prescripción → derivar a abogado verificado.
@@ -215,7 +216,7 @@ def _documentos_deuda(caso: Caso, d, destino, hoy: date | None) -> list[dict]:
         nuevos.append(_guardar(caso, "carta_prescripcion", d.id, datos, destino))
     if reglas & RECLAMABLES:
         fallos = _fallos_para(reglas)
-        datos = redactor.datos_reclamo_sernac(caso, d.id, [c for c in citas if c["norma"].startswith("Ley 19.496")], fallos, hoy)
+        datos = redactor.datos_reclamo_sernac(caso, d.id, [c for c in citas if c["norma"].startswith(("Ley 19.496", "Ley 18.010"))], fallos, hoy)
         nuevos.append(_guardar(caso, "reclamo_sernac", d.id, datos, destino))
     return nuevos
 

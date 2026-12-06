@@ -5,6 +5,7 @@ Determinista: las opciones, montos y normas salen de las reglas, nunca de un LLM
 puede reescribir el resumen en lenguaje simple (explicar=True) y no puede agregar normas.
 Copy según docs/marca.md: nunca prometer borrar o eliminar deudas ni DICOM.
 """
+import re
 from datetime import date
 
 from pydantic import BaseModel
@@ -125,9 +126,12 @@ def _opciones_deuda(d: Deuda, propios: list[dict], hoy: date) -> list[Opcion]:
         if h.get("exceso_clp") and h["regla"] in ("R02", "R03", "R09"):
             norma = Norma(norma="Ley 18.010", art="6") if h["regla"] == "R09" else Norma(norma="Ley 19.496", art="37")
             que = "intereses sobre la tasa máxima convencional" if h["regla"] == "R09" else "gastos de cobranza sobre el tope legal"
+            # R09: la tasa y el certificado CMF que la respalda, tal como los escribió el motor (D77).
+            tasa = re.match(r".*?corriente \([^)]*\)\.", h.get("texto", "")) if h["regla"] == "R09" else None
             ops.append(Opcion(**base, accion="reclamar_exceso", ahorro_estimado_clp=int(h["exceso_clp"]),
                               titulo=f"{d.acreedor}: te cobran {_clp(h['exceso_clp'])} de más",
-                              detalle=f"Son {que}. Reclamamos el exceso con el cálculo y, si no lo corrigen, va al SERNAC.",
+                              detalle=(f"{tasa.group(0)} " if tasa else "")
+                              + f"Son {que}. Reclamamos el exceso con el cálculo y, si no lo corrigen, va al SERNAC.",
                               reglas=[h["regla"]], normas=[norma]))
 
     dias = _dias_mora(d, hoy)
