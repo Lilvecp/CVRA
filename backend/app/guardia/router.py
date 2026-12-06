@@ -1,5 +1,6 @@
 """POST /api/guardia/verificar: corre R08 y R12 antes de crear el pago Payku.
 POST /api/guardia/revisar: revisa un aviso o mensaje (R12, R08, cobranza ilegal), sin pago.
+POST /api/guardia/revisar-link: lee una página con Firecrawl (anti-SSRF) y la revisa igual.
 GET  /detector: página móvil del detector (QR para el juez). Pensada para ser pública:
      /api/guardia/revisar no guarda el texto, lo corta a 3.000 caracteres y limita peticiones por IP.
 """
@@ -64,6 +65,42 @@ async def revisar_imagen(foto: UploadFile = File(...)) -> Revision:
     return r
 
 
+class SolicitudLink(BaseModel):
+    url: str = Field(max_length=2048)
+
+
+# Tope por IP y global propio en app/limites.py (LINK, D78): cada link gasta crédito de Firecrawl.
+@router.post("/api/guardia/revisar-link", response_model=Revision, dependencies=[Depends(limites.LINK)])
+def revisar_link(s: SolicitudLink) -> Revision:
+    """Link de un aviso o página: Firecrawl saca el texto principal y se revisa igual. No se guarda."""
+    from app.guardia import firecrawl
+    try:
+        url = firecrawl.validar_url(s.url)
+    except firecrawl.LinkBloqueado as e:
+        raise HTTPException(400, str(e)) from e
+    except firecrawl.LinkInvalido as e:
+        raise HTTPException(422, str(e)) from e
+    clave = firecrawl.clave()
+    if not clave:
+        raise HTTPException(503, "La lectura de links necesita la clave de Firecrawl. Pega el texto del aviso.")
+    try:
+        texto = firecrawl.leer_link(url, clave)
+    except firecrawl.LecturaFallida as e:
+        raise HTTPException(502, str(e)) from e
+    if not texto:
+        raise HTTPException(422, "No encontramos texto en esa página.")
+    r = revisar_propuesta(texto)
+    r.fuente = url
+    r.texto_leido = texto[:600]
+    return r
+
+
 @router.get("/detector", include_in_schema=False)
 def detector():
     return FileResponse(Path(__file__).parent / "detector.html")
+
+
+@router.get("/detector/ejemplo-aviso", include_in_schema=False)
+def ejemplo_aviso():
+    """Aviso falso marcado como ejemplo, para probar «Pegar link» en la demo (Firecrawl lo lee desde la URL pública)."""
+    return FileResponse(Path(__file__).parent / "ejemplo_aviso.html")
