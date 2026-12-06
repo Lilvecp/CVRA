@@ -48,7 +48,7 @@ Un juez pasa por la mesa y tenemos **3 minutos** (no 2). Los 3 mejores del track
 | --- | --- | --- | --- |
 | 1. Pitch con presentación de apoyo y **link público** | Deck de Canva con link de solo ver. En Canva: Compartir → "Cualquier persona con el enlace" y probarlo en incógnito | Valentin | Falta abrir el acceso |
 | 2. **Flujo principal de principio a fin**: en vivo si dura menos de 1 minuto; si no, un caso real donde ya funcionó | En vivo en /empezar: ejemplo → semáforo → plan → repactación → primera cuota pagada con Payku. Respaldo: una pestaña con un caso ya pagado | Camilo (C-14, C-9), Renato (Render despierto) | El análisis tarda ~15 s: **C-14 pasa a ser lo más importante** |
-| 3. **Por qué es técnicamente complejo**, sin código | Bloque de 40 s con la lámina 6: ley convertida en 13 reglas con 659 tests, OCR de documentos reales, IA con barandas y citas oficiales, ofertas y pagos validados por el motor | Valentin | Guion listo |
+| 3. **Por qué es técnicamente complejo**, sin código | Bloque de 40 s con la lámina 6: ley convertida en 13 reglas con más de 700 tests, 0 falsas alarmas en 240 deudas y 0 cifras inventadas en 1.199 textos, OCR de documentos reales, IA con barandas y citas oficiales, ofertas y pagos validados por el motor | Valentin | Guion listo |
 
 Guion de 3 minutos (se ensaya en 2:45) en `docs/demo-y-pitch.md` y en las notas del deck. Historia elegida: **Gabriela**. Lo nuevo para cada uno:
 - **Camilo:** medir con cronómetro el recorrido completo en la URL pública, desde "Usar un ejemplo" hasta "pago confirmado". Meta: menos de 60 s. Dejar listo un caso ya pagado para el respaldo.
@@ -139,7 +139,7 @@ Recorrido real en https://quitainfra.vercel.app contra Render, como lo haría un
 | Impacto | 35% | 7,5 | Embudo completo construido: prevenir (semáforo, simulador, revisión de contrato), alertar, proteger (detector de texto, foto, link y audio) y derivar con consentimiento. Validación con abogado y jueza | Ningún número propio todavía (sondeo sin n, contador sin correr) y la demo usa un caso inventado |
 | Creatividad | 25% | 8 | El juez prueba Quita en su celular (`/voz` y detector), demandas colectivas del SERNAC contra tu acreedor, "Escuchar mi plan", anti abogados chantas | El guion todavía dice "en el track Payku cubrimos tres problemas" (suena a lámina del track) y la portada dice en el código que imita a wafer.ai |
 | Funcionalidad | 25% | 7,5 | Flujo completo en local, 11 pasos del humo, `/voz` y detector vivos en Render | Front sin URL pública, claves de Inkling y Firecrawl sin verificar en Render, prueba de punta a punta sin hacer, video de respaldo con pantallas viejas |
-| Complejidad técnica | 15% | 9 | Motor R01–R13 con 659 tests, dos LLM que se vigilan, guardia anti-mula y anti-inyección, Payku con webhook, voz con herramientas del motor | Nada importante: hay que mostrarla con el diagrama |
+| Complejidad técnica | 15% | 9 | Motor R01–R13 con más de 700 tests, dos LLM que se vigilan, guardia anti-mula y anti-inyección, Payku con webhook, voz con herramientas del motor | Nada importante: hay que mostrarla con el diagrama |
 
 **Para llegar a 9:** URL pública que funcione en el celular del juez, un número propio con su n, un informe real en la demo, un guion de 2 minutos ensayado con las pantallas nuevas y cero pantallas de error durante las mesas.
 
