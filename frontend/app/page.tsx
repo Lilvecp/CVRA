@@ -1,33 +1,36 @@
-// Portada de Quita (spec 8.1). Server Component: compone las islas cliente de components/landing.
-import { BandaSoloParaTi } from "@/components/landing/banda";
-import { BandaCifras } from "@/components/landing/cifras";
-import { Guardia } from "@/components/landing/guardia";
+// Portada de Quita. Server Component: compone las islas cliente de components/landing.
+// Orden: anuncio → héroe sobre el cielo → cinta de sponsors → secciones blancas (cómo funciona, planes,
+// la ley, el agente, la prueba con tus números) → llamado final → pie con "quita" de puntos.
+import { Agente } from "@/components/landing/agente";
+import { Anuncio, BarraPortada } from "@/components/landing/barra";
+import { ComoFunciona } from "@/components/landing/diagnostico";
+import { LlamadoFinal } from "@/components/landing/final";
+import { Formas } from "@/components/landing/formas";
 import { HeroPortada } from "@/components/landing/hero";
-import { LeyDecide } from "@/components/landing/ley";
+import { LeyPrimero } from "@/components/landing/ley";
+import { Marquesina } from "@/components/landing/marquesina";
 import { Pie } from "@/components/landing/pie";
-import { Precio } from "@/components/landing/precio";
-import { Ruta } from "@/components/landing/ruta";
+import { Prueba } from "@/components/landing/prueba";
 import { Transicion } from "@/components/movimiento";
-import { BarraPublica } from "@/components/navegacion";
 
 export default function Portada() {
   return (
-    <>
-      <BarraPublica />
+    <div className="bg-white">
+      <Anuncio />
+      <BarraPortada />
       <Transicion>
-        <div>
-          <main>
-            <HeroPortada />
-            <BandaCifras />
-            <Ruta />
-            <LeyDecide />
-            <BandaSoloParaTi />
-            <Guardia />
-            <Precio />
-          </main>
-          <Pie />
-        </div>
+        <main>
+          <HeroPortada />
+          <Marquesina />
+          <ComoFunciona />
+          <Formas />
+          <LeyPrimero />
+          <Agente />
+          <Prueba />
+          <LlamadoFinal />
+        </main>
+        <Pie />
       </Transicion>
-    </>
+    </div>
   );
 }

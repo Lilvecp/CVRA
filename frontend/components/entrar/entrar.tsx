@@ -177,7 +177,7 @@ export function Entrar({ rolInicial, next, sesion }: { rolInicial: Rol; next: st
           </motion.div>
           <div className="relative flex h-full items-start justify-between gap-4 p-5 lg:hidden">
             <Link href="/" aria-label="Quita, ir al inicio" className="foco-claro rounded-lg p-1">
-              <LogoQuita variante="todo-blanco" className="h-7 w-auto" />
+              <LogoQuita variante="todo-blanco" className="h-10 w-auto" />
             </Link>
             <span className="pt-1.5">
               <DatosSimulados />
@@ -194,7 +194,7 @@ export function Entrar({ rolInicial, next, sesion }: { rolInicial: Rol; next: st
         <main className="flex flex-1 flex-col px-5 pt-2 pb-8 sm:px-10 lg:min-h-[100dvh] lg:px-14 lg:pt-10 xl:px-20">
           <div className="hidden items-center justify-between gap-4 lg:flex">
             <Link href="/" aria-label="Quita, ir al inicio" className="-ml-1 rounded-lg p-1">
-              <LogoQuita className="h-8 w-auto" />
+              <LogoQuita className="h-11 w-auto" />
             </Link>
             <DatosSimulados />
           </div>

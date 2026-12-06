@@ -4,7 +4,7 @@
  * Barra pública (solo portada y no encontrado): logo, "Revisar un mensaje", "Soy estudio" y "Entrar"
  * (o "Ir a mi cuenta" si ya hay sesión). Dentro de la app cada rol tiene su riel lateral: components/carcasa.tsx.
  *
- *   <LogoQuita variante? ("color" | "blanco" | "todo-blanco") className?>  por defecto 28 px de alto
+ *   <LogoQuita variante? ("color" | "blanco" | "todo-blanco") className?>  por defecto 36 px de alto
  *   <DatosSimulados />  chip ámbar
  */
 import { motion, useScroll, useTransform } from "motion/react";
@@ -25,7 +25,7 @@ const LOGO = {
  */
 export function LogoQuita({
   variante = "color",
-  className = "h-7 w-auto",
+  className = "h-9 w-auto",
 }: {
   variante?: "color" | "blanco" | "todo-blanco";
   className?: string;

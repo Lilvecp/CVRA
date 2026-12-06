@@ -9,6 +9,6 @@ export const SECCION = "py-20 md:py-28";
 /** H2 de la portada: letra de ruta, apretada. */
 export const H2 = "font-display text-[2rem] leading-[1.05] font-extrabold tracking-[-0.03em] text-balance sm:text-[2.5rem]";
 
-/** Ancla del hero y primer campo del formulario (el CTA del precio vuelve aquí). */
-export const ID_HERO = "inicio";
+/** Ancla de la prueba con tus números y su primer campo (los llamados de la portada vienen aquí). */
+export const ID_HERO = "prueba";
 export const ID_PRIMER_CAMPO = "hero-ingreso";
