@@ -127,6 +127,7 @@ RUTAS_CON_RED = {
     "/api/casos/desde-ocr",
     "/api/casos/{caso_id}/documentos",
     "/api/casos/{caso_id}/acuerdos/{acuerdo_id}/documento",
+    "/api/casos/{caso_id}/propuesta-repactacion",
     "/api/voz/citas",
     "/api/voz/fallos",
     "/api/voz/llamadas",

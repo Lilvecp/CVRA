@@ -124,15 +124,17 @@ async def crear_desde_ocr(
     trace_id: Trace,
     informe: UploadFile | None = File(None),
     capturas: list[UploadFile] = File(default=[]),
+    dicom: UploadFile | None = File(None),
     nombre: str = Form("Cliente nuevo"),
     rut: str = Form("12.345.678-5"),
     telefono: str = Form("+56900000000"),
     techo_clp: int | None = Form(None),
 ) -> Caso:
-    """Informe CMF + capturas -> OCR de Andy -> caso en el store de Renato, diagnosticado."""
+    """Informe CMF + DICOM opcional + capturas -> OCR de Andy -> caso en el store de Renato, diagnosticado."""
     archivo = (await informe.read(), informe.filename or "informe.pdf") if informe else None
     imagenes = [(await c.read(), c.filename or "captura.png") for c in capturas]
-    ocr = await anyio.to_thread.run_sync(leer_caso, archivo, imagenes)
+    dic = (await dicom.read(), dicom.filename or "informe_dicom.pdf") if dicom else None
+    ocr = await anyio.to_thread.run_sync(leer_caso, archivo, imagenes, dic)
     deudas = deudas_desde_ocr(ocr)
     if not deudas:
         raise HTTPException(422, "El OCR no encontró deudas en el informe.")
@@ -283,6 +285,38 @@ async def documento_acuerdo(request: Request, caso_id: str, acuerdo_id: str, tra
         store.evento(caso, "carta_generada", "agente_llm", trace_id,
                      {k: doc[k] for k in ("id", "tipo", "deuda_id")})
         return _salida(doc)
+
+    return await candado(request.app, publicar)
+
+
+class PropuestaIn(BaseModel):
+    deuda_id: str | None = None
+    cuotas: int | None = None
+    cuota_max_clp: int | None = None  # la que trae la opción "repactar" de POST /api/plan
+
+
+@router.post("/api/casos/{caso_id}/propuesta-repactacion", status_code=201)
+async def propuesta_repactacion(request: Request, caso_id: str, trace_id: Trace, p: PropuestaIn | None = None) -> dict:
+    """Etapa 1, paso 3 de la demo: propuesta de repactación al acreedor (documento + texto corto).
+
+    Andy la redacta y la valida con R07 antes de escribir nada; queda en los documentos del caso.
+    Después el front registra el acuerdo con POST /api/casos/{id}/acuerdos y paga con /pagos.
+    """
+    p = p or PropuestaIn()
+    candado = request.app.state.en_candado
+    caso, copia = await candado(request.app, lambda: (store.caso(caso_id), caso_para_andy(caso_id)))
+    try:
+        doc = await anyio.to_thread.run_sync(
+            orquestador.propuesta_repactacion, copia, p.deuda_id, p.cuotas, p.cuota_max_clp, casos_r.hoy())
+    except ValueError as e:
+        raise HTTPException(409, str(e)) from None
+
+    def publicar():
+        _comprobar_caso(caso)
+        _DOCUMENTOS.setdefault(caso_id, []).append(doc)
+        store.evento(caso, "carta_generada", "agente_llm", trace_id,
+                     {k: doc[k] for k in ("id", "tipo", "deuda_id")})
+        return {**_salida(doc).model_dump(), "propuesta": doc["propuesta"], "texto_corto": doc["texto_corto"]}
 
     return await candado(request.app, publicar)
 
