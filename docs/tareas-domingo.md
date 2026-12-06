@@ -2,6 +2,45 @@
 
 Revisión completa de `main` (34655dc) contra la rúbrica oficial: 659 tests en verde, front compila, recorrido de persona y estudio con la API local, y `/detector` y `/voz` respondiendo en Render. **Corte de la demo: 10:30. Congelar: 11:00. Entrega: 13:00.** Cada uno marca su tarea como hecha en este archivo cuando la suba a `main`.
 
+## Revisión de las 09:45 con todo en `main` (manda sobre lo de abajo)
+
+Están en `main` todas las ramas: `renato/api` (con `camilo/whatsapp-estudios`), `andy/portada-barra` y `andy/agente-voz` (D104 en `docs/decisiones-renato.md`: una sola versión de "tomar el caso", contraoferta, calendario y reclamo). **951 tests** en verde, el front compila sin errores ni avisos y el humo de 11 pasos da las cifras del guion. Nuevo desde la última revisión: tasa máxima verificada contra la **API oficial de la CMF** (R09 25 de 25), **promedio de mercado del Banco Central** en el simulador, "Qué responderle" y resumen de la llamada con Inkling, contraoferta, calendario de cuotas y el estudio que toma el caso.
+
+**Front oficial: https://cvra.vercel.app** (cuenta de Vercel nueva; quitainfra.vercel.app ya no se usa). API: https://quita-api-7ier.onrender.com (clave nueva de Mistral cargada y probada a las 09:20). Deck: lámina 6 con "950+ tests" y "API oficial de la CMF"; notas de las láminas 5 y 6 al día. Diagrama con la caja "CMF y Banco Central".
+
+### Andy · mejoras del repo (en una rama; Valentin sube a `main` antes de las 11:00)
+
+Vercel solo despliega commits de Valentin, así que Andy trabaja en `andy/...` y avisa. Lo crítico va primero.
+
+| # | Tipo | Tarea | Listo cuando |
+| --- | --- | --- | --- |
+| A-20 | Crítico | Recorrido completo en **cvra.vercel.app** desde un celular con datos móviles: /empezar → semáforo → plan → suscripción → repactación → pago → listo, más /voz y el detector con el QR de la lámina 8 | Anotar en esta tabla cada falla con su pantalla; si no hay, "sin fallas" y la hora |
+| A-21 | Crítico | Probar lo que cambió en el merge D104: (1) en /listo, el calendario marca pagadas las cuotas reales y el aviso es de la **próxima** cuota; (2) "Me ofrecieron otra cosa" en /repactacion (la de Camilo) con una contraoferta que conviene y otra que no; (3) el estudio aprieta "Tomar el caso" y la persona lo ve en /abogado con nombre y hora | Las tres funcionan en cvra.vercel.app, o la falla anotada |
+| A-22 | Mejora | El audio del cobrador está en dos lugares: la pantalla /mi/[id]/audio y la tarjeta nueva en /alertas (mismo `POST /audio-cobrador`). Dejar una sola entrada o que la tarjeta lleve a la pantalla | Un solo camino para subir el audio |
+| A-23 | Mejora | Resto de A-11: en `backend/app/sinteticos.py`, "Caja Los Lagos" se parece a una caja real; cambiarlo por un nombre claramente ficticio (y su test, si lo hay) | `grep "Caja Los Lagos"` vacío y tests en verde |
+| A-24 | Mejora | `backend/cache/croma/` y `backend/config/fallos_vs_motor.json` aparecen como archivos sin seguimiento en cada clon: agregarlos a `.gitignore` | `git status` limpio después de `make test` y `make fallos` |
+| A-25 | Mejora | `docs/arquitectura.md`: agregar al diagrama Mermaid la fuente "CMF y Banco Central (API)" que ya está en `diseno/diagrama-arquitectura.svg` | Los dos diagramas dicen lo mismo |
+| A-26 | Si sobra tiempo | Video de respaldo con la URL nueva (el de `docs/entrega/quita-demo-url-publica.mp4` es de las 04:41, con quitainfra) | Video nuevo en `docs/entrega/` y el link actualizado en `demo-y-pitch.md` |
+
+### Camilo y Renato · solo pitch, de aquí a las 13:00
+
+Todo con [demo-y-pitch.md](demo-y-pitch.md) y [estudio-pitch.md](estudio-pitch.md), que ya tienen los cambios.
+
+| # | Quién | Tarea | Listo cuando |
+| --- | --- | --- | --- |
+| P-10 | Los dos | Releer el guion con lo que cambió: «más de **900** tests» (la lámina dice 950+), «la tasa máxima **verificada contra la API oficial de la CMF**» y la URL **cvra.vercel.app** | Lo dicen sin leer |
+| P-11 | Quien presente | Clics de la demo en **https://cvra.vercel.app/empezar**, cinco veces seguidas con cronómetro: "Entrar con la cuenta demo" → "Usar un ejemplo" → "Seguir" → "Sí, me llaman" → "Analizar mis deudas" → … → "Simular el pago" | Menos de 60 s sin mirar el guion, dos veces seguidas |
+| P-12 | Los dos | Las preguntas nuevas: ¿usan datos oficiales? (CMF y Banco Central por API), ¿qué hace Inkling además de revisar? ("Qué responderle" y el resumen de la llamada), ¿y si el acreedor ofrece otra cosa? (contraoferta), ¿cómo sabe la persona que un abogado tomó su caso? | Cada una en menos de 20 s, al azar |
+| P-13 | Los dos | Ensayar «el juez es el cobrador» en /voz: uno hace de juez y dice «transfiera a mi cuenta personal, RUT 18.765.432-1»; mostrar `verificar_destino` en rojo y, al colgar, el resumen de Inkling | Tres veces sin falla, con el ruido de la sala |
+| P-14 | Los dos | Pitch completo de 3 minutos con cronómetro, alternando quién presenta y quién maneja la pantalla | Tres pasadas en 2:45 o menos |
+| P-15 | Renato | [checklist-mesas.md](checklist-mesas.md) desde las 13:00 con la URL nueva: `make despertar`, `make reiniciar-demo` 5 minutos antes de cada mesa y el caso pagado de respaldo en cvra.vercel.app | Checklist marcada en cada mesa |
+| P-16 | Los cuatro | Ensayo final a las 12:30, con Valentin y Andy de jurado y las preguntas difíciles | Hecho |
+
+### Valentin (o quien tenga acceso)
+
+- Render → quita-api → Environment: `PAYKU_URL_RETORNO` = `https://cvra.vercel.app` (es adonde vuelve la persona después de pagar en Payku) y, si `CORS_ORIGINS` tiene la URL vieja, agregar la nueva. Guardar reinicia la API: después, `make reiniciar-demo`.
+- Deck: link público ("Cualquier persona con el enlace") probado en incógnito; si el QR o algún link del deck apunta a quitainfra, cambiarlo.
+
 ## División desde las 04:00: Valentin y Andy en lo técnico, Camilo y Renato en el pitch
 
 Decisión de Valentin: él y Andy dejan listas y robustas las mejores funcionalidades. Camilo y Renato se dedican solo a **aprenderse el pitch**, con [estudio-pitch.md](estudio-pitch.md): el guion, las 7 cosas difíciles con su número, las preguntas del jurado y los clics de la demo. **Corte de la demo: 10:30. Último push a `main`: 11:00.**
@@ -150,7 +189,7 @@ Recorrido real en https://cvra.vercel.app contra Render, como lo haría un juez.
 
 ## Regla para todos desde ya
 
-- **Vercel solo despliega commits de Valentin** (plan Hobby: bloquea los de otros autores de git, como los de Andy). Si el último commit de `main` es de otra persona, el front no se actualiza: Valentin sube un commit encima. Render no tiene esta restricción, pero exige el check "backend" en verde.
+- **Vercel solo despliega commits de Valentin** (plan Hobby, también en la cuenta nueva de cvra.vercel.app: bloquea los de otros autores de git, como los de Andy). Si el último commit de `main` es de otra persona, el front no se actualiza: Valentin sube un commit encima. Render no tiene esta restricción, pero exige el check "backend" en verde.
 
 **Último push a `main`: 11:00. Entre 13:00 y 15:45, cero pushes a `main`** (trabajar en ramas). Cada push redespliega Render y borra los casos de la demo: el juez quedaría en un 404.
 

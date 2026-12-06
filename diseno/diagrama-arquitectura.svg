@@ -26,6 +26,11 @@
   <text class="s" x="890" y="169">LeyChile y fallos PJUD: el artículo</text>
   <text class="s" x="890" y="187">vigente y el rol de cada cita</text>
 
+  <rect class="caja" x="570" y="110" width="260" height="88" rx="10"/>
+  <text class="t" x="590" y="145">CMF y Banco Central</text>
+  <text class="s" x="590" y="169">APIs oficiales: tasa máxima y</text>
+  <text class="s" x="590" y="187">promedio de mercado por mes</text>
+
   <rect class="caja" x="1220" y="110" width="350" height="88" rx="10"/>
   <text class="t" x="1240" y="145">Mistral redacta · Inkling revisa</text>
   <text class="s" x="1240" y="169">Toda cifra en $ debe venir del motor;</text>
@@ -63,7 +68,7 @@
   <text class="ws" x="592" y="408">· Prescripción y reconocimiento</text>
   <text class="ws" x="592" y="436">· Gastos de cobranza y</text>
   <text class="ws" x="604" y="456">Ley 21.320 (horario, frecuencia)</text>
-  <text class="ws" x="592" y="484">· Tasa máxima convencional</text>
+  <text class="ws" x="592" y="484">· Tasa máxima (API de la CMF)</text>
   <text class="ws" x="592" y="512">· Carga financiera y mora</text>
   <text class="ws" x="592" y="540">· Acuerdos: nunca sobre una</text>
   <text class="ws" x="604" y="560">deuda posiblemente prescrita</text>
@@ -76,7 +81,7 @@
   <text class="t" x="890" y="266">Prevenir: semáforo y plan</text>
   <text class="s" x="890" y="290">Carga financiera (R10), mora 1–89</text>
   <text class="s" x="890" y="310">días (R11), opciones con su norma</text>
-  <text class="s" x="890" y="330">y simulador antes de un crédito</text>
+  <text class="s" x="890" y="330">y simulador con el promedio BCCh</text>
 
   <rect class="caja" x="870" y="360" width="310" height="110" rx="10"/>
   <text class="t" x="890" y="396">Alertar a tiempo</text>
@@ -134,6 +139,7 @@
   <path class="a" d="M1395 470 V486"/>
   <path class="a" d="M1180 675 H1216"/>
   <path class="ad" d="M1015 198 V226"/>
+  <path class="ad" d="M700 198 V226"/>
   <path class="ad" d="M1395 198 V226"/>
   <text class="l" x="1025" y="218">«¿Por qué?» y citas</text>
   <text class="l" x="1405" y="218">textos revisados</text>
