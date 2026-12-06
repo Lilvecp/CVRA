@@ -1,0 +1,134 @@
+"""Prevención (D85): el semáforo verde también sirve.
+
+- En el plan con semáforo verde: `prevencion`, cuánto puede sumar en cuotas antes de pasar a amarillo (30%,
+  R10) y qué pasa si se atrasa (gastos de cobranza desde los 20 días, art. 37 Ley 19.496).
+- POST /api/prevencion/simular-credito: un crédito nuevo (monto, cuotas y valor de la cuota o CAE) → cuota,
+  costo total, tasa implícita, si supera la tasa máxima convencional del mes (config/tmc.json, como R09) y el
+  semáforo antes y después.
+
+Todo determinista, sin red ni modelo.
+"""
+from __future__ import annotations
+
+from datetime import date
+from decimal import Decimal
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field, model_validator
+
+from app import limites
+from app.agente.reglas_adapter import UF_CLP
+from app.plan.opciones import NormaRef, Semaforo, _clp, _pct, semaforo
+from app.reglas import motor
+
+# --- Simulador -------------------------------------------------------------------
+
+
+class SimulacionIn(BaseModel):
+    monto_clp: int = Field(gt=0, le=1_000_000_000)
+    cuotas: int = Field(ge=1, le=120)
+    valor_cuota_clp: int | None = Field(default=None, gt=0)
+    cae_pct: float | None = Field(default=None, ge=0, le=500, description="CAE anual informada por el banco.")
+    ingreso_mensual_clp: int | None = Field(default=None, gt=0)
+    cuotas_mensuales_clp: int | None = Field(default=None, ge=0)
+    fecha: date | None = None
+
+    @model_validator(mode="after")
+    def _cuota_o_cae(self):
+        if self.valor_cuota_clp is None and self.cae_pct is None:
+            raise ValueError("Indica el valor de la cuota o la CAE.")
+        return self
+
+
+class TasaMaxima(BaseModel):
+    tmc_anual_pct: float
+    corriente_anual_pct: float
+    certificado: str | None
+    tramo: str | None
+
+
+class Simulacion(BaseModel):
+    valor_cuota_clp: int
+    costo_total_clp: int
+    intereses_y_costos_clp: int
+    tasa_anual_pct: float  # implícita en la cuota (o la CAE si no hay cuota)
+    tasa_maxima: TasaMaxima | None
+    supera_tmc: bool | None
+    semaforo_antes: Semaforo | None
+    semaforo_despues: Semaforo | None
+    texto: str
+    normas: list[NormaRef]
+
+
+def cuota_frances(monto: int, tasa_mensual: float, n: int) -> int:
+    if tasa_mensual <= 0:
+        return -(-monto // n)
+    return round(monto * tasa_mensual / (1 - (1 + tasa_mensual) ** -n))
+
+
+def tasa_mensual_implicita(monto: int, cuota: int, n: int) -> float:
+    """Tasa mensual i tal que el valor presente de n cuotas iguales es el monto (bisección)."""
+    if cuota * n <= monto:
+        return 0.0
+    bajo, alto = 0.0, 1.0
+    for _ in range(200):
+        medio = (bajo + alto) / 2
+        if cuota_frances(monto, medio, n) < cuota:  # cuota a esa tasa menor que la real: la tasa es más alta
+            bajo = medio
+        else:
+            alto = medio
+    return (bajo + alto) / 2
+
+
+def _num(x: float) -> str:
+    return f"{x:.2f}".replace(".", ",")
+
+
+def simular(s: SimulacionIn, hoy: date) -> Simulacion:
+    if s.valor_cuota_clp:
+        cuota = s.valor_cuota_clp
+        anual = tasa_mensual_implicita(s.monto_clp, cuota, s.cuotas) * 12 * 100
+    else:
+        anual = float(s.cae_pct)
+        cuota = cuota_frances(s.monto_clp, anual / 12 / 100, s.cuotas)
+    total = cuota * s.cuotas
+    tramo = motor.tramo_tmc(s.fecha or hoy, Decimal(s.monto_clp) / Decimal(UF_CLP))
+    tm = TasaMaxima(tmc_anual_pct=float(tramo["tmc_anual_pct"]), corriente_anual_pct=float(tramo["corriente_anual_pct"]),
+                    certificado=tramo.get("certificado"), tramo=tramo.get("literal")) if tramo else None
+    supera = None if tm is None else round(anual, 2) > tm.tmc_anual_pct
+    antes = semaforo(s.ingreso_mensual_clp, s.cuotas_mensuales_clp) if s.ingreso_mensual_clp else None
+    despues = (semaforo(s.ingreso_mensual_clp, (s.cuotas_mensuales_clp or 0) + cuota)
+               if s.ingreso_mensual_clp else None)
+
+    partes = [f"Pagarías {s.cuotas} cuota{'s' if s.cuotas > 1 else ''} de {_clp(cuota)}: {_clp(total)} en total, "
+              f"{_clp(total - s.monto_clp)} más de lo que te prestan."]
+    origen = "la tasa implícita en la cuota" if s.valor_cuota_clp else "la CAE"
+    if tm is None:
+        partes.append("No tenemos la tasa máxima convencional para esa fecha: revísala en la CMF.")
+    elif supera:
+        partes.append(f"Ojo: {origen} es {_num(anual)}% anual y la tasa máxima convencional es {_num(tm.tmc_anual_pct)}% "
+                      f"(CMF, certificado {tm.certificado}). El interés no puede superarla (art. 6 de la Ley 18.010): "
+                      "pide el desglose de intereses, seguros y comisiones antes de firmar.")
+    else:
+        partes.append(f"{origen[0].upper() + origen[1:]} es {_num(anual)}% anual, bajo la tasa máxima convencional de "
+                      f"{_num(tm.tmc_anual_pct)}% (CMF, certificado {tm.certificado}).")
+    if despues and antes:
+        partes.append(f"Tu carga pasaría de {_pct(antes.carga_pct)} a {_pct(despues.carga_pct)} de tu ingreso"
+                      + (f": semáforo {despues.nivel}." if despues.nivel != antes.nivel else "."))
+    return Simulacion(valor_cuota_clp=cuota, costo_total_clp=total, intereses_y_costos_clp=total - s.monto_clp,
+                      tasa_anual_pct=round(anual, 2), tasa_maxima=tm, supera_tmc=supera, semaforo_antes=antes,
+                      semaforo_despues=despues, texto=" ".join(partes),
+                      normas=[NormaRef(norma="Ley 18.010", art="6")])
+
+
+router = APIRouter(prefix="/api/prevencion", tags=["prevencion"])
+
+
+@router.post("/simular-credito", response_model=Simulacion, dependencies=[Depends(limites.TEXTO)])
+def endpoint_simular(s: SimulacionIn) -> Simulacion:
+    from app.casos import hoy
+
+    try:
+        return simular(s, hoy())
+    except (ValueError, ZeroDivisionError) as e:
+        raise HTTPException(400, str(e)) from e
