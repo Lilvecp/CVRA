@@ -1,0 +1,124 @@
+{
+  "casos": 10000,
+  "deudas": 24984,
+  "semilla": 42,
+  "fecha": "2026-12-06",
+  "reglas": [
+    {
+      "regla": "R01",
+      "deudas_con_el_problema": 4468,
+      "detectadas": 4468,
+      "deteccion_pct": 100.0,
+      "disparos": 4468,
+      "precision_pct": 100.0
+    },
+    {
+      "regla": "R01b",
+      "deudas_con_el_problema": 2056,
+      "detectadas": 2056,
+      "deteccion_pct": 100.0,
+      "disparos": 2056,
+      "precision_pct": 100.0
+    },
+    {
+      "regla": "R02",
+      "deudas_con_el_problema": 3933,
+      "detectadas": 3933,
+      "deteccion_pct": 100.0,
+      "disparos": 3933,
+      "precision_pct": 100.0
+    },
+    {
+      "regla": "R03",
+      "deudas_con_el_problema": 1602,
+      "detectadas": 1602,
+      "deteccion_pct": 100.0,
+      "disparos": 1602,
+      "precision_pct": 100.0
+    },
+    {
+      "regla": "R04",
+      "deudas_con_el_problema": 2953,
+      "detectadas": 2953,
+      "deteccion_pct": 100.0,
+      "disparos": 2953,
+      "precision_pct": 100.0
+    },
+    {
+      "regla": "R05",
+      "deudas_con_el_problema": 2953,
+      "detectadas": 2953,
+      "deteccion_pct": 100.0,
+      "disparos": 2953,
+      "precision_pct": 100.0
+    },
+    {
+      "regla": "R06",
+      "deudas_con_el_problema": 1976,
+      "detectadas": 1976,
+      "deteccion_pct": 100.0,
+      "disparos": 1976,
+      "precision_pct": 100.0
+    },
+    {
+      "regla": "R09",
+      "deudas_con_el_problema": 2553,
+      "detectadas": 2214,
+      "deteccion_pct": 86.7,
+      "disparos": 2214,
+      "precision_pct": 100.0
+    }
+  ],
+  "falsas_alarmas_en_deudas_limpias": {
+    "deudas": 2982,
+    "con_hallazgo": 0
+  },
+  "pagares_a_dias_de_prescribir_marcados_como_prescritos": {
+    "deudas": 2461,
+    "marcados": 0
+  },
+  "ms_por_caso": {
+    "mediana": 0.02,
+    "p95": 0.06
+  },
+  "cobros_de_mas_clp": 1816970329,
+  "posiblemente_prescrito_clp": 14163862000,
+  "segundos_total": 0.84,
+  "casos_limite": [
+    {
+      "caso": "Pagaré vencido hace 12 meses menos 1 día",
+      "regla": "R01",
+      "debe_disparar": false,
+      "disparo": false,
+      "ok": true
+    },
+    {
+      "caso": "Pagaré vencido hace 12 meses más 1 día",
+      "regla": "R01",
+      "debe_disparar": true,
+      "disparo": true,
+      "ok": true
+    },
+    {
+      "caso": "Pagaré con demanda notificada, vencido hace 2 años",
+      "regla": "R01",
+      "debe_disparar": false,
+      "disparo": false,
+      "ok": true
+    },
+    {
+      "caso": "Gastos de cobranza justo en el tope",
+      "regla": "R02",
+      "debe_disparar": false,
+      "disparo": false,
+      "ok": true
+    },
+    {
+      "caso": "Gastos de cobranza $1.000 sobre el tope",
+      "regla": "R02",
+      "debe_disparar": true,
+      "disparo": true,
+      "ok": true
+    }
+  ]
+}

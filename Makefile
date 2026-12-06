@@ -1,6 +1,6 @@
 PY := backend/.venv/bin
 
-.PHONY: setup api test demo humo reiniciar-demo despertar auditoria evaluacion fallos contador front front-next api-sin-red front-build front-sin-red
+.PHONY: setup api test demo humo reiniciar-demo despertar auditoria evaluacion fallos contador front front-next api-sin-red front-build front-sin-red escala
 
 setup:
 	python3 -m venv backend/.venv
@@ -23,6 +23,10 @@ auditoria:
 # Evaluación del motor con verdad conocida: detección y precisión por regla, casos límite y ms por caso. Sin red.
 evaluacion:
 	cd backend && .venv/bin/python scripts/evaluacion_motor.py --n $(or $(N),100) --semilla $(or $(SEMILLA),42)
+
+# Prueba de escala: 10.000 casos sintéticos con la misma evaluación, sin pisar el JSON de 100 casos.
+escala:
+	cd backend && .venv/bin/python scripts/evaluacion_motor.py --n $(or $(N),10000) --semilla $(or $(SEMILLA),42) --salida config/evaluacion_escala.json
 
 # El motor contra el juez: fallos reales de prescripción de pagarés (Croma + Mistral). Necesita red y claves.
 fallos:
