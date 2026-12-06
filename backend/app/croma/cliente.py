@@ -3,8 +3,11 @@
 Croma no filtra por número de artículo: se busca por texto y se confirma el artículo en el resultado.
 Sin CROMA_API_KEY devuelve citas de demo marcadas como tales (nunca se presentan como texto legal real).
 """
+import hashlib
+import json
 import re
 from datetime import date
+from pathlib import Path
 
 import httpx
 from pydantic import BaseModel
@@ -40,7 +43,37 @@ def _hoy() -> str:
     return date.today().strftime("%d-%m-%Y")
 
 
+# Caché en disco para la demo sin internet: respuesta de Croma por (ruta, consulta, límite).
+# Primero se lee el disco: con wifi caído la demo no espera timeouts. Solo contiene texto legal público
+# y fallos de PJUD (la consulta es la norma o el tema, sin datos de la persona), por eso va al repo.
+# CROMA_CACHE=0 la desactiva; CROMA_CACHE=refrescar vuelve a pedir y sobrescribe.
+CACHE_DIR = Path(__file__).resolve().parents[2] / "cache" / "croma"
+
+
+def _ruta_cache(ruta: str, consulta: str, limite: int) -> Path:
+    clave = hashlib.sha1(f"{ruta}|{consulta}|{limite}".encode()).hexdigest()[:20]
+    return CACHE_DIR / f"{clave}.json"
+
+
 def _post(ruta: str, consulta: str, limite: int) -> list[dict]:
+    modo = env("CROMA_CACHE", "1")
+    archivo = _ruta_cache(ruta, consulta, limite)
+    if modo == "1" and archivo.exists():
+        return json.loads(archivo.read_text())["resultados"]
+    try:
+        resultados = _post_red(ruta, consulta, limite)
+    except (httpx.HTTPError, OSError):
+        if modo != "0" and archivo.exists():
+            return json.loads(archivo.read_text())["resultados"]
+        raise
+    if modo != "0":
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        archivo.write_text(json.dumps({"ruta": ruta, "consulta": consulta, "limite": limite,
+                                       "resultados": resultados}, ensure_ascii=False))
+    return resultados
+
+
+def _post_red(ruta: str, consulta: str, limite: int) -> list[dict]:
     r = httpx.post(
         env("CROMA_BASE_URL", "https://api.croma.run") + ruta,
         json={"query": consulta, "limit": limite, "per_page": min(limite, 50)},
