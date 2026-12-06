@@ -46,6 +46,7 @@ TipoEvento = Literal[
     "alerta_emitida",
     "caso_derivado",
     "texto_revisado",  # C-11: un texto de un LLM pasó el segundo revisor (reglas y, si respondió, Inkling)
+    "caso_tomado",  # un estudio tomó el caso derivado (D97)
 ]
 Actor = Literal["sistema", "agente_llm", "agente_voz", "usuario"]
 
@@ -179,6 +180,9 @@ class Derivacion(BaseModel):
     # WhatsApp que la persona dejó para que el estudio la contacte (opcional, con su consentimiento).
     # Formato +569XXXXXXXX. Solo sale en la ficha del caso, nunca en la bandeja.
     telefono_contacto: str | None = None
+    # Qué estudio tomó el caso y cuándo (POST /api/casos/{id}/tomar, D97). La persona lo ve en /mi/[id]/abogado.
+    tomado_por: str | None = None
+    tomado_en: datetime | None = None
 
 
 class Caso(BaseModel):

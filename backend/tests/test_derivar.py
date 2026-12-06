@@ -148,3 +148,32 @@ def test_pedido_por_la_persona_sigue_derivado_al_volver(client):
     r = client.post(f"/api/casos/{cid}/derivar").json()
     assert r["derivado"] is True and r["registrado"] is True
     assert [m["tipo"] for m in r["motivos"]] == ["persona"]
+
+
+def test_estudio_toma_el_caso_y_la_persona_lo_ve(client):
+    """D97: el estudio toma el caso derivado; queda en la derivación (la persona lo lee en /completo) y en la timeline."""
+    assert client.post("/api/casos/cas_01/tomar", json={"estudio": "Estudio Rivas"}).status_code == 409  # sin derivar
+    client.post("/api/casos/cas_01/derivar", json={"acepta": True})
+    r = client.post("/api/casos/cas_01/tomar", json={"estudio": "  Estudio   Rivas "})
+    assert r.status_code == 200 and r.json()["tomado_por"] == "Estudio Rivas"
+    d = client.get("/api/casos/cas_01/completo").json()["caso"]["derivacion"]
+    assert d["tomado_por"] == "Estudio Rivas" and d["tomado_en"]
+    # Idempotente: otro estudio no lo pisa y no se repite el evento.
+    assert client.post("/api/casos/cas_01/tomar", json={"estudio": "Otro"}).json()["tomado_por"] == "Estudio Rivas"
+    assert sum(e["tipo"] == "caso_tomado" for e in client.get("/api/casos/cas_01/timeline").json()) == 1
+    # Volver a la pantalla de derivación no borra la toma.
+    client.post("/api/casos/cas_01/derivar")
+    assert client.get("/api/casos/cas_01/completo").json()["caso"]["derivacion"]["tomado_por"] == "Estudio Rivas"
+
+
+def test_tomar_sin_nombre_usa_el_de_la_red(client):
+    client.post("/api/casos/cas_01/derivar", json={"acepta": True})
+    assert client.post("/api/casos/cas_01/tomar").json()["tomado_por"] == "Un estudio de la red Quita"
+    assert client.post("/api/casos/no_existe/tomar").status_code == 404
+
+
+def test_volver_a_aceptar_no_quita_la_toma(client):
+    client.post("/api/casos/cas_01/derivar", json={"acepta": True})
+    client.post("/api/casos/cas_01/tomar", json={"estudio": "Estudio Rivas"})
+    client.post("/api/casos/cas_01/derivar", json={"acepta": True, "comentario": "otra vez"})
+    assert client.get("/api/casos/cas_01/completo").json()["caso"]["derivacion"]["tomado_por"] == "Estudio Rivas"

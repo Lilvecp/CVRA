@@ -13,9 +13,10 @@ import { useState } from "react";
 import { TIPO_DOCUMENTO } from "@/components/estudio/documentos";
 import { CabeceraPanel, Mono, Punto } from "@/components/estudio/piezas";
 import { CodigoRegla } from "@/components/estudio/reglas";
-import { IconoEscudo, IconoWhatsApp } from "@/components/iconos";
+import { IconoCheck, IconoEscudo, IconoWhatsApp } from "@/components/iconos";
 import { Boton, Tarjeta, TONO } from "@/components/ui";
-import { clp, motivoDerivacion, type Derivacion, type Evento, type Tono } from "@/lib/api";
+import { api, clp, mensajeHumano, motivoDerivacion, type Derivacion, type Evento, type Tono } from "@/lib/api";
+import { leerSesionCliente } from "@/lib/sesion";
 import { reglaHumana } from "@/lib/quita";
 import { enlaceWhatsApp, telefonoLegible } from "@/lib/whatsapp";
 
@@ -35,7 +36,51 @@ const enLista = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")
  * Los motivos llegan uno por deuda (el mismo tipo se repite): se muestra cada tipo una vez, con sus acreedores
  * si se conocen (`acreedores[tipo]`) o, si no, cuántas deudas tiene.
  */
-export function CasoDerivado({ derivacion, accion, acreedores = {} }: { derivacion: Derivacion; accion?: React.ReactNode; acreedores?: Partial<Record<string, string[]>> }) {
+/** "6 dic, 08:20" en hora de Chile. */
+function horaChile(iso: string): string {
+  const f = new Date(iso);
+  const z = { timeZone: "America/Santiago" } as const;
+  return `${f.toLocaleDateString("es-CL", { ...z, day: "numeric", month: "short" }).replace(".", "")}, ${f.toLocaleTimeString("es-CL", { ...z, hour: "2-digit", minute: "2-digit", hour12: false })}`;
+}
+
+/** El estudio toma el caso (D97): la persona lo ve en /mi/[id]/abogado. Idempotente en la API. */
+function TomarCaso({ casoId, derivacion, alTomar }: { casoId: string; derivacion: Derivacion; alTomar?: () => void }) {
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (derivacion.tomado_en) {
+    return (
+      <p className="inline-flex items-center gap-2 text-sm font-medium text-defendida" role="status">
+        <IconoCheck className="h-4 w-4" />
+        Tomado por {derivacion.tomado_por ?? "un estudio"} · <span className="num text-[13px]">{horaChile(derivacion.tomado_en)}</span>. La persona ya lo ve en su cuenta.
+      </p>
+    );
+  }
+  const tomar = async () => {
+    setEnviando(true);
+    setError(null);
+    try {
+      const estudio = leerSesionCliente()?.nombre ?? undefined;
+      await api(`/casos/${encodeURIComponent(casoId)}/tomar`, { method: "POST", body: estudio ? { estudio } : {} });
+      alTomar?.();
+    } catch (e) {
+      setError(mensajeHumano(e).titulo);
+    } finally {
+      setEnviando(false);
+    }
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <Boton variante="principal" onClick={tomar} cargando={enviando}>
+        Tomar el caso
+      </Boton>
+      <span className="text-sm text-suave" aria-live="polite">
+        {error ?? "La persona ve en su cuenta que un estudio tomó su caso."}
+      </span>
+    </div>
+  );
+}
+
+export function CasoDerivado({ derivacion, accion, acreedores = {}, casoId, alTomar }: { derivacion: Derivacion; accion?: React.ReactNode; acreedores?: Partial<Record<string, string[]>>; casoId?: string; alTomar?: () => void }) {
   const tipos = derivacion.motivos.reduce((m, t) => m.set(t, (m.get(t) ?? 0) + 1), new Map<string, number>());
   return (
     <Tarjeta as="section" className="relative grid gap-3 overflow-hidden p-5 pl-6 sm:p-6 sm:pl-7" aria-labelledby="titulo-derivado">
@@ -88,6 +133,7 @@ export function CasoDerivado({ derivacion, accion, acreedores = {} }: { derivaci
       ) : (
         <p className="text-sm text-suave">No dejó un WhatsApp: puede escribirle ella al estudio.</p>
       )}
+      {casoId && <TomarCaso casoId={casoId} derivacion={derivacion} alTomar={alTomar} />}
       {accion}
     </Tarjeta>
   );
@@ -183,6 +229,8 @@ function texto(e: Evento): Omit<Fila, "id" | "ts" | "n"> {
       const motivos = Array.isArray(p.motivos) ? (p.motivos as string[]).map(motivoDerivacion) : [];
       return { tipo: e.tipo, titulo: "Caso derivado a un abogado", chips: motivos, tono: "acento" };
     }
+    case "caso_tomado":
+      return { tipo: e.tipo, titulo: "Un estudio tomó el caso", chips: s("estudio") ? [s("estudio")!] : [], tono: "defendida" };
     default:
       return { tipo: e.tipo, titulo: "Movimiento del caso", tono: "neutro" };
   }

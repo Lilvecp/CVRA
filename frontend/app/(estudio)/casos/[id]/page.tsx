@@ -238,6 +238,8 @@ export default function CasoPage() {
           <CasoDerivado
             derivacion={caso.derivacion}
             acreedores={{ prescripcion: acreedoresPrescripcion }}
+            casoId={id}
+            alTomar={recargar}
             accion={derivadaPrescrita && <AbrirDemanda casoId={id} docs={docs} deudaId={derivadaPrescrita.deuda.id} />}
           />
         )}

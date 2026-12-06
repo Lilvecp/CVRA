@@ -227,7 +227,10 @@ async def endpoint_derivar(request: Request, caso_id: str, s: SolicitudDerivar |
             r.registrado = True
             c.derivacion = Derivacion(fecha=datetime.now(timezone.utc), motivos=[m.tipo for m in ms],
                                       pedido_por_persona=s.pide, comentario=s.comentario,
-                                      telefono_contacto=s.telefono)
+                                      telefono_contacto=s.telefono,
+                                      # Si un estudio ya lo había tomado, volver a aceptar no se lo quita (D97).
+                                      tomado_por=previa.tomado_por if previa else None,
+                                      tomado_en=previa.tomado_en if previa else None)
             r.telefono_contacto = s.telefono
             store.evento(c, "caso_derivado", "usuario" if s.pide else "sistema", "derivar",
                          {"motivos": sorted({m.tipo for m in ms}), "abogados_ofrecidos": len(r.opciones.red_quita),
@@ -238,3 +241,38 @@ async def endpoint_derivar(request: Request, caso_id: str, s: SolicitudDerivar |
         return await en_candado(request.app, hacer)
     except NoEncontrado as e:
         raise HTTPException(404, str(e)) from e
+
+
+# --- El estudio toma el caso (D97) --------------------------------------------------------------------------
+ESTUDIO_POR_DEFECTO = "Un estudio de la red Quita"
+
+
+class SolicitudTomar(BaseModel):
+    estudio: str | None = Field(default=None, max_length=80, description="Nombre del estudio que toma el caso.")
+
+
+class Toma(BaseModel):
+    caso_id: str
+    tomado_por: str
+    tomado_en: datetime
+
+
+@router.post("/api/casos/{caso_id}/tomar", response_model=Toma, dependencies=[Depends(limites.PLAN)])
+def endpoint_tomar(caso_id: str, s: SolicitudTomar | None = None) -> Toma:
+    """El estudio toma un caso derivado. Idempotente: el primero que lo toma queda registrado y se repite tal cual.
+    Sin derivación (sin consentimiento de la persona) no hay nada que tomar: 409."""
+    from app.main import store
+
+    try:
+        c = store.caso(caso_id)
+    except NoEncontrado as e:
+        raise HTTPException(404, str(e)) from e
+    d = c.derivacion
+    if d is None:
+        raise HTTPException(409, "Este caso no está derivado: la persona no aceptó ir a un abogado.")
+    if d.tomado_en is None:
+        nombre = " ".join((s.estudio if s and s.estudio else "").split()) or ESTUDIO_POR_DEFECTO
+        c.derivacion = d.model_copy(update={"tomado_por": nombre, "tomado_en": datetime.now(timezone.utc)})
+        store.evento(c, "caso_tomado", "usuario", "tomar", {"estudio": nombre})
+        d = c.derivacion
+    return Toma(caso_id=caso_id, tomado_por=d.tomado_por or ESTUDIO_POR_DEFECTO, tomado_en=d.tomado_en)

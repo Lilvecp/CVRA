@@ -6,7 +6,8 @@
  *   2. Documentos del estudio: GET /casos/{id}/documentos con tipo demanda, carta o reclamo. Esos solo se
  *      generan desde la ficha del estudio (POST /casos/{id}/documentos); la propuesta y el acuerdo de la
  *      persona no cuentan. Se consulta cada 5 s hasta que aparecen o se sale de la pantalla.
- * La API no registra qué estudio tomó el caso ni cuándo: esa etapa no se muestra hasta que exista.
+ *   Entre ambos: el estudio tomó el caso (Caso.derivacion.tomado_por/tomado_en, POST /casos/{id}/tomar, D97).
+ *   Se consulta /completo cada 5 s hasta que aparece.
  */
 import { useEffect, useState } from "react";
 import { TIPO_DOCUMENTO } from "@/components/estudio/documentos";
@@ -48,21 +49,36 @@ function Paso({ hecho, titulo, children }: { hecho: boolean; titulo: string; chi
 
 export function EstadoDerivacion({ casoId }: { casoId: string }) {
   const [enviado, setEnviado] = useState<string | null>(null);
+  const [tomado, setTomado] = useState<{ por: string; en: string } | null>(null);
   const [docs, setDocs] = useState<Documento[] | null>(null);
   // Acreedor de cada deuda: hay una demanda por deuda y sin el nombre se verían repetidas.
   const [acreedores, setAcreedores] = useState<Record<string, string>>({});
 
   useEffect(() => {
     let vivo = true;
-    api<CasoCompleto>(`/casos/${encodeURIComponent(casoId)}/completo`)
-      .then((c) => {
-        if (!vivo) return;
-        setEnviado(c.caso.derivacion?.fecha ?? null);
-        setAcreedores(Object.fromEntries(c.deudas.map((d) => [d.id, d.acreedor])));
-      })
-      .catch(() => null); // sin la fecha, el paso igual dice que se envió (la API respondió registrado)
+    let reloj: ReturnType<typeof setTimeout> | undefined;
+    const revisar = async () => {
+      if (!document.hidden) {
+        try {
+          const c = await api<CasoCompleto>(`/casos/${encodeURIComponent(casoId)}/completo`);
+          if (!vivo) return;
+          const d = c.caso.derivacion;
+          setEnviado(d?.fecha ?? null);
+          setAcreedores(Object.fromEntries(c.deudas.map((x) => [x.id, x.acreedor])));
+          if (d?.tomado_en) {
+            setTomado({ por: d.tomado_por ?? "Un estudio", en: d.tomado_en });
+            return; // listo: no se vuelve a consultar
+          }
+        } catch {
+          // sin la fecha, el paso igual dice que se envió (la API respondió registrado); se reintenta
+        }
+      }
+      if (vivo) reloj = setTimeout(revisar, CADA_MS);
+    };
+    revisar();
     return () => {
       vivo = false;
+      clearTimeout(reloj);
     };
   }, [casoId]);
 
@@ -103,6 +119,13 @@ export function EstadoDerivacion({ casoId }: { casoId: string }) {
         <Paso hecho titulo="Enviado a los estudios">
           <p className="text-sm leading-relaxed text-suave">
             {fechaEnvio ? `El ${fechaEnvio} tu ficha llegó a la bandeja de los estudios.` : "Tu ficha está en la bandeja de los estudios."}
+          </p>
+        </Paso>
+        <Paso hecho={!!tomado} titulo={tomado ? `${tomado.por} tomó tu caso` : "Un estudio toma tu caso"}>
+          <p className="text-sm leading-relaxed text-suave" aria-live="polite">
+            {tomado
+              ? `El ${cuando(tomado.en) ?? "día de hoy"} un abogado empezó a revisar tu ficha. Te contactan por el medio que dejaste.`
+              : "Cuando un estudio lo tome, lo verás aquí con su nombre. Esta pantalla se actualiza sola."}
           </p>
         </Paso>
         <Paso hecho={!!docs} titulo={docs ? "Un estudio preparó documentos para tu caso" : "Documentos del estudio"}>
