@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quita · Wireframes de la etapa 1 para Camilo</title>
+<style>
+:root{--fondo:#f2f3f5;--panel:#fff;--hundido:#ebecef;--texto:#121826;--suave:#5f6675;--tenue:#8a909c;--linea:#e6e7ea;
+--acento:#3D5AFE;--tinta:#0B1020;--defendida:#0a7d55;--defendidabg:#e3f4ec;--ilegal:#c42b2b;--ilegalbg:#fcebea;
+--prescrita:#6a35d4;--prescritabg:#efeafc;--alerta:#b25a00;--alertabg:#fdf0e1;--neutro:#3d4a6b;--neutrobg:#e9ecf2}
+*{box-sizing:border-box}
+body{margin:0;background:#dfe1e6;color:var(--texto);font:14px/1.45 Inter,system-ui,-apple-system,sans-serif}
+header{padding:28px 32px 8px;max-width:1900px}
+h1{font:600 26px/1.2 Fraunces,Georgia,serif;letter-spacing:-.02em;margin:0 0 6px}
+header p{margin:4px 0;color:var(--suave);max-width:980px}
+code{font:12px ui-monospace,Menlo,monospace;background:#eef0f4;padding:1px 4px;border-radius:4px}
+.flujo{display:flex;gap:28px;padding:20px 32px 48px;overflow-x:auto;align-items:flex-start}
+.paso{flex:0 0 360px}
+.paso h2{font-size:13px;font-weight:600;margin:0 0 10px;color:var(--suave);text-transform:uppercase;letter-spacing:.06em}
+.tel{width:360px;min-height:740px;background:var(--fondo);border-radius:36px;border:10px solid var(--tinta);overflow:hidden;display:flex;flex-direction:column}
+.barra{display:flex;align-items:center;gap:8px;padding:14px 18px 6px}
+.logo{display:flex;align-items:center;gap:6px;font:600 18px Fraunces,Georgia,serif;letter-spacing:-.03em}
+.sim{margin-left:auto;font-size:11px;color:var(--alerta);background:var(--alertabg);border-radius:6px;padding:2px 6px}
+.cuerpo{padding:8px 16px 16px;display:flex;flex-direction:column;gap:12px;flex:1}
+.t1{font-size:24px;font-weight:600;letter-spacing:-.02em;line-height:1.15;margin:6px 0 0}
+.sub{color:var(--suave);margin:0}
+.card{background:var(--panel);border-radius:16px;padding:14px}
+.fila{display:flex;align-items:center;gap:10px}
+.fila+.fila{border-top:1px solid var(--linea);margin-top:10px;padding-top:10px}
+.ico{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;flex:0 0 32px}
+.ok{background:var(--defendidabg);color:var(--defendida)}
+.gris{background:var(--hundido);color:var(--suave)}
+.campo{background:var(--hundido);border-radius:12px;padding:10px 12px}
+.campo small{display:block;color:var(--suave);font-size:12px}
+.campo b{font-size:18px;font-weight:600}
+.seg{display:flex;background:var(--hundido);border-radius:12px;padding:3px}
+.seg span{flex:1;text-align:center;padding:7px;border-radius:9px;color:var(--suave)}
+.seg .on{background:var(--panel);color:var(--texto);font-weight:600;box-shadow:0 1px 2px #0001}
+.btn{display:block;text-align:center;border-radius:14px;padding:14px;font-weight:600;background:var(--acento);color:#fff}
+.btn.sec{background:var(--panel);color:var(--texto);border:1px solid var(--linea)}
+.mt{margin-top:auto}
+.grande{font-size:64px;font-weight:600;letter-spacing:-.04em;line-height:1;color:var(--ilegal)}
+.barras{display:flex;gap:3px;margin:12px 0 6px}
+.barras i{height:8px;flex:1;border-radius:4px;background:var(--hundido)}
+.barras .v{background:var(--defendida)}.barras .a{background:var(--alerta)}.barras .r{background:var(--ilegal)}
+.esc{display:flex;justify-content:space-between;font-size:11px;color:var(--tenue)}
+.monto{font-size:34px;font-weight:600;letter-spacing:-.03em}
+.op{background:var(--panel);border-radius:16px;padding:12px 14px}
+.op h3{font-size:14px;margin:0 0 4px;font-weight:600;line-height:1.3}
+.op p{margin:0;color:var(--suave);font-size:12.5px}
+.op .pie{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.norma{font-size:11px;background:var(--hundido);border-radius:6px;padding:2px 6px;color:var(--suave)}
+.porque{font-size:11px;color:var(--acento);font-weight:600}
+.ahorro{margin-left:auto;font-weight:600;color:var(--defendida)}
+.tag{font-size:11px;font-weight:600}
+.morado{color:var(--prescrita)}.rojo{color:var(--ilegal)}.azul{color:var(--acento)}.cafe{color:var(--alerta)}.neutro{color:var(--neutro)}
+.simple{background:var(--tinta);color:#fff;border-radius:16px;padding:12px 14px;font-size:13px}
+.simple b{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#9fb0ff;margin-bottom:4px}
+.nohacer{font-size:12.5px;color:var(--suave);margin:0;padding-left:18px}
+.burbuja{background:#dcf8c6;border-radius:14px 14px 4px 14px;padding:10px 12px;font-size:12.5px}
+.valida{display:flex;gap:8px;align-items:center;background:var(--defendidabg);color:var(--defendida);border-radius:12px;padding:8px 10px;font-size:12.5px;font-weight:600}
+.alerta{background:var(--ilegalbg);color:var(--ilegal);border-radius:14px;padding:12px 14px}
+.alerta b{display:block;font-size:16px}
+.alerta p{margin:6px 0 0;color:var(--texto);font-size:12.5px}
+textarea{width:100%;height:96px;border:0;border-radius:12px;background:var(--hundido);padding:10px;font:13px Inter,system-ui,sans-serif;resize:none}
+.notas{margin-top:12px;background:#fff;border-radius:12px;padding:12px 14px;font-size:12.5px;border-left:4px solid var(--acento)}
+.notas b{display:block;margin-bottom:4px}
+.notas ul{margin:4px 0 0;padding-left:18px}
+.notas li{margin:2px 0}
+</style>
+</head>
+<body>
+<header>
+<h1>Etapa 1 · el recorrido único de la demo (75 s)</h1>
+<p>Para Camilo. Cada pantalla trae debajo el endpoint y los campos exactos de la API en <code>main</code> (probados con el caso de la demo y cubiertos por <code>test_recorrido_etapa_1_plan_propuesta_acuerdo_y_pago</code>). Los textos y cifras son los que devuelve la API hoy: no hay que inventarlos en el front.</p>
+<p>Estilo: el de tu front (fondo gris, tarjetas blancas, colores de estado en texto). Lo único de marca que cambia: el botón principal en azul Quita <code>#3D5AFE</code> y el logo Respiro de <code>docs/marca/quita-icono.svg</code>. Todo con el aviso "Datos simulados" visible.</p>
+</header>
+
+<div class="flujo">
+
+<section class="paso">
+<h2>1 · Inicio (10 s)</h2>
+<div class="tel">
+ <div class="barra"><div class="logo"><svg width="22" height="22" viewBox="0 0 56 56" fill="none" stroke-width="6" stroke-linecap="round"><path d="M6 22 H38 a8 8 0 1 0 -8 -8" stroke="#0B1020"/><path d="M6 34 H48 a8 8 0 1 1 -8 8" stroke="#3D5AFE"/><path d="M6 48 H26" stroke="#0B1020"/></svg>Quita</div><span class="sim">Datos simulados</span></div>
+ <div class="cuerpo">
+  <p class="t1">¿Cuánto de tu sueldo se va en deudas?</p>
+  <p class="sub">Diagnóstico gratis en 1 minuto. La ley, de tu lado.</p>
+  <div class="card">
+   <div class="fila"><span class="ico ok">✓</span><div><b>Informe "Conoce tu deuda" de la CMF</b><br><small class="sub">informe_cmf.pdf</small></div></div>
+   <div class="fila"><span class="ico ok">✓</span><div><b>Informe DICOM</b> <small class="sub">opcional</small><br><small class="sub">dicom.pdf</small></div></div>
+   <div class="fila"><span class="ico gris">+</span><div><b>Capturas de cobranza</b> <small class="sub">opcional</small></div></div>
+  </div>
+  <div class="campo"><small>¿Cuánto ganas al mes?</small><b>$900.000</b></div>
+  <div class="campo"><small>¿Cuánto pagas en cuotas al mes?</small><b>$520.000</b></div>
+  <div><small class="sub">¿Te están llamando cobradores?</small><div class="seg"><span class="on">Sí</span><span>No</span></div></div>
+  <span class="btn mt">Ver mi semáforo</span>
+ </div>
+</div>
+<div class="notas"><b>API</b>
+<ul><li><code>POST /api/casos/desde-ocr</code> multipart: <code>informe</code>, <code>dicom</code>, <code>capturas[]</code>, <code>nombre</code> → <code>caso.id</code></li>
+<li>En la demo, subir los dos PDF de ejemplo: sin clave de Mistral el OCR devuelve el caso simulado con la deuda de Comercial Valle Sur que se puede repactar.</li>
+<li>Las 3 respuestas no se guardan en el caso: van directo al paso 2.</li></ul></div>
+</section>
+
+<section class="paso">
+<h2>2 · Semáforo (15 s)</h2>
+<div class="tel">
+ <div class="barra"><div class="logo">‹ Tu semáforo</div><span class="sim">Datos simulados</span></div>
+ <div class="cuerpo">
+  <div class="card">
+   <small class="sub">De tu sueldo se va en cuotas</small>
+   <div class="grande">57,8%</div>
+   <div class="barras"><i class="v"></i><i class="v"></i><i class="v"></i><i class="a"></i><i class="a"></i><i class="r"></i><i class="r"></i><i></i><i></i><i></i></div>
+   <div class="esc"><span>0%</span><span>30%</span><span>50%</span><span>100%</span></div>
+   <p style="margin:10px 0 0"><b class="rojo">Rojo.</b> Destinas 57.8% de tu ingreso a cuotas: más de la mitad. Es el grupo de mayor riesgo según la CMF.</p>
+  </div>
+  <div class="card">
+   <small class="sub">Plata que la ley te protege</small>
+   <div class="monto">$945.181</div>
+   <p class="sub" style="font-size:12.5px">Entre deudas posiblemente prescritas, cobros sobre lo que permite la ley y gastos de cobranza que puedes evitar.</p>
+  </div>
+  <div class="card"><div class="fila"><span class="ico" style="background:var(--ilegalbg);color:var(--ilegal)">!</span><div><b>Tienda Rubí te cobra $78.090 de más</b><br><small class="sub">Ley 19.496 art. 37</small></div></div></div>
+  <span class="btn mt">Ver mi plan · 4 acciones</span>
+ </div>
+</div>
+<div class="notas"><b>API</b>
+<ul><li><code>POST /api/plan</code> con <code>{caso_id, ingreso_mensual_clp, cuotas_mensuales_clp, lo_llaman, explicar: true}</code></li>
+<li><code>semaforo.nivel</code> (verde &lt; 30, amarillo 30–50, rojo &gt; 50), <code>semaforo.carga_pct</code>, <code>semaforo.texto</code></li>
+<li>El monto grande: hoy sale en <code>resumen</code> ("hasta $945.181"); Andy agrega <code>total_protegido_clp</code> a las 00:00. Animarlo contando hacia arriba.</li>
+<li>El cobro ilegal destacado: la opción con <code>accion == "reclamar_exceso"</code>.</li></ul></div>
+</section>
+
+<section class="paso">
+<h2>3 · Plan de opciones (15 s)</h2>
+<div class="tel">
+ <div class="barra"><div class="logo">‹ Tu plan</div><span class="sim">Datos simulados</span></div>
+ <div class="cuerpo" style="gap:10px">
+  <div class="simple"><b>En simple</b>No pagues ni reconozcas por escrito a Banco Austral: posiblemente está prescrita y un abogado debe revisarla. Reclama el exceso de Tienda Rubí y repacta con Comercial Valle Sur antes de que pase a cobranza.</div>
+  <div class="op"><span class="tag morado">No pagar · abogado</span><h3>Banco Austral: posiblemente prescrita, no pagues ni la reconozcas</h3><p>El pagaré venció hace más de un año y no hay demanda notificada.</p><div class="pie"><span class="norma">Ley 18.092 art. 98</span><span class="porque">¿Por qué?</span><span class="ahorro">$850.000</span></div></div>
+  <div class="op"><span class="tag rojo">Reclamar</span><h3>Tienda Rubí: te cobran $78.090 de más</h3><p>Gastos de cobranza sobre el tope legal. Si no lo corrigen, va al SERNAC.</p><div class="pie"><span class="norma">Ley 19.496 art. 37</span><span class="porque">¿Por qué?</span><span class="ahorro">$78.090</span></div></div>
+  <div class="op" style="outline:2px solid var(--acento)"><span class="tag azul">Repactar</span><h3>Comercial Valle Sur SpA: repactar antes de los 90 días de mora (llevas 63)</h3><p>Cuotas que te alcancen, sin gastos de cobranza.</p><div class="pie"><span class="norma">Ley 19.496 art. 37</span><span class="porque">¿Por qué?</span><span class="ahorro">$17.091</span></div><span class="btn" style="margin-top:10px;padding:10px">Proponer repactación</span></div>
+  <div class="op"><span class="tag neutro">Superir</span><h3>Evalúa la renegociación ante la Superintendencia de Insolvencia</h3></div>
+  <div class="card" style="padding:10px 14px"><b style="font-size:13px">No hagas esto</b><ul class="nohacer"><li>No reconozcas por escrito una deuda que puede estar prescrita</li><li>No pagues por adelantado a quien promete borrarte de DICOM</li></ul></div>
+ </div>
+</div>
+<div class="notas"><b>API (misma respuesta de <code>/api/plan</code>)</b>
+<ul><li><code>explicacion</code> → caja "En simple" (Inkling la redacta desde las 00:00; si viene vacía, ocultarla).</li>
+<li><code>opciones[]</code> en su orden: <code>accion</code>, <code>titulo</code>, <code>detalle</code>, <code>ahorro_estimado_clp</code>, <code>normas[].norma</code> + <code>art</code>, <code>deuda_id</code>, <code>cuota_max_clp</code>.</li>
+<li>Color por <code>accion</code>: no_pagar_derivar → prescrita, reclamar_exceso → ilegal, repactar → acento, revisar_abogado → alerta, superir → neutro.</li>
+<li>"¿Por qué?" abre el texto del artículo: endpoint de Croma que hace Renato a las 00:15. Si no está, se oculta.</li>
+<li><code>no_hacer[]</code>: <code>titulo</code> y <code>detalle</code>, plegable.</li></ul></div>
+</section>
+
+<section class="paso">
+<h2>4 · Repactación y pago (20 s)</h2>
+<div class="tel">
+ <div class="barra"><div class="logo">‹ Propuesta</div><span class="sim">Datos simulados</span></div>
+ <div class="cuerpo">
+  <div class="card">
+   <small class="sub">Propuesta a Comercial Valle Sur SpA</small>
+   <div class="monto">$189.900</div>
+   <p class="sub" style="margin-top:2px">36 cuotas de $5.275 · sin gastos de cobranza</p>
+  </div>
+  <div class="valida">✓ Validada por la ley antes de enviarla (R07)</div>
+  <small class="sub">Mensaje listo para WhatsApp o correo</small>
+  <div class="burbuja">Estimados Comercial Valle Sur SpA: les escribe Quita en representación de Demo. Proponemos repactar la deuda de $189.900 en 36 cuotas de $5.275, sin gastos de cobranza ni recargos…</div>
+  <div class="fila" style="gap:8px"><span class="btn sec" style="flex:1;padding:10px">Copiar</span><span class="btn sec" style="flex:1;padding:10px">Ver documento</span></div>
+  <span class="btn mt">El acreedor aceptó · pagar 1ª cuota con Payku</span>
+  <small class="sub" style="text-align:center">En la demo, la aceptación es simulada.</small>
+ </div>
+</div>
+<div class="notas"><b>API</b>
+<ul><li><code>POST /api/casos/{id}/propuesta-repactacion</code> con <code>{deuda_id, cuota_max_clp}</code> de la opción repactar → <code>propuesta.{monto_clp, cuotas, cuota_clp}</code>, <code>texto_corto</code>, <code>id</code> del documento. 409 si la deuda ya no está en etapa 1.</li>
+<li>"Ver documento": <code>GET /api/casos/{id}/documentos/{doc_id}</code> (HTML).</li>
+<li>Al aceptar: <code>POST /api/casos/{id}/acuerdos</code> con <code>{deuda_id, monto_clp, cuotas}</code> y después tu flujo de pago que ya existe (<code>/pagos</code> → página de Payku → cierre).</li>
+<li>Ojo: con semáforo rojo la cuota sale en $5.275 × 36. Si se ve raro en la mesa, probar 420.000 de cuotas (amarillo) y ver qué da. Lo decide Andy.</li></ul></div>
+</section>
+
+<section class="paso">
+<h2>5 · Y si te llega esto… (15 s)</h2>
+<div class="tel">
+ <div class="barra"><div class="logo">‹ Revisar un mensaje</div><span class="sim">Datos simulados</span></div>
+ <div class="cuerpo">
+  <p class="t1" style="font-size:20px">¿Te llegó un mensaje de cobranza o un aviso que promete borrarte de DICOM?</p>
+  <textarea readonly>Abogado te borra de DICOM en 48 horas, sin juicio. Paga $150.000 a la cuenta RUT 12.345.678-9</textarea>
+  <span class="btn">Revisar</span>
+  <div class="alerta"><b>Posible estafa</b>
+   <p>Promete borrarte de DICOM: nadie puede hacerlo a cambio de un pago. DICOM se limpia solo al pagar la deuda o cuando vence el plazo legal (Ley 19.628, art. 18).</p>
+   <p><b style="display:inline;font-size:12.5px">También:</b> patrón típico de falso cobrador (amenaza judicial, cuenta personal).</p></div>
+  <div class="card" style="font-size:12.5px"><b>Qué hacer</b><br>No pagues nada todavía. Pide contrato escrito, nombre y RUT del abogado, y verifica que esté habilitado en el Poder Judicial.</div>
+ </div>
+</div>
+<div class="notas"><b>API</b>
+<ul><li><code>POST /api/guardia/revisar</code> con <code>{texto}</code> → <code>posible_chanta</code>, <code>alertas[].{regla, severidad, texto}</code>, <code>consejo</code>.</li>
+<li>Es la misma lógica que la página del QR de Andy para los jueces: aquí va dentro de la app, como cierre de la demo.</li>
+<li>Copy: nunca "te borramos de DICOM" ni "te quitamos la deuda" (R12, docs/marca.md).</li></ul></div>
+</section>
+
+</div>
+</body>
+</html>
