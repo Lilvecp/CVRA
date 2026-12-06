@@ -1,6 +1,6 @@
 PY := backend/.venv/bin
 
-.PHONY: setup api test demo humo reiniciar-demo despertar auditoria evaluacion fallos contador front front-next api-sin-red front-build front-sin-red escala
+.PHONY: setup api test demo humo reiniciar-demo despertar auditoria evaluacion fallos fallos-reales contador front front-next api-sin-red front-build front-sin-red escala
 
 setup:
 	python3 -m venv backend/.venv
@@ -31,6 +31,13 @@ escala:
 # El motor contra el juez: fallos reales de prescripción de pagarés (Croma + Mistral). Necesita red y claves.
 fallos:
 	cd backend && .venv/bin/python scripts/fallos_vs_motor.py -n $(or $(N),40)
+
+# Cosechador de sentencias reales por tema contra el motor (Croma + Mistral). Necesita red y claves.
+# make fallos-reales TEMA=r01-pagare|r02-r03-gastos|todos [N=40] [CONCURRENCIA=4] [MAX_CREDITOS=800]
+# Caché local (ignorada por git) en backend/cache/fallos/; salida en backend/config/fallos_reales/.
+fallos-reales:
+	@test -n "$(TEMA)" || (echo "Uso: make fallos-reales TEMA=r01-pagare|r02-r03-gastos|todos [N=40]"; exit 2)
+	cd backend && .venv/bin/python scripts/fallos_reales.py --tema $(TEMA) -n $(or $(N),40) --concurrencia $(or $(CONCURRENCIA),4) --max-creditos $(or $(MAX_CREDITOS),800)
 
 # Contador con informes CMF reales (D80): solo el agregado, nada por persona. Necesita MISTRAL_API_KEY.
 contador:

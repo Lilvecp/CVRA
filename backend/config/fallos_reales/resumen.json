@@ -1,0 +1,64 @@
+{
+  "fecha": "2026-12-06",
+  "sentencias_leidas": 9,
+  "usables": 3,
+  "motor_decide": 3,
+  "coinciden": 3,
+  "derivados_a_abogado": 0,
+  "temas": {
+    "r01-pagare": {
+      "descripcion": "R01 y R01b: prescripción de la acción cambiaria o ejecutiva de un pagaré (arts. 98 y 100 Ley 18.092).",
+      "fecha": "2026-12-06",
+      "sentencias_leidas": 3,
+      "usables": 3,
+      "descartes": {},
+      "saltadas_sin_leer": {},
+      "metricas": {
+        "motor_decide": 3,
+        "coinciden": 3,
+        "coinciden_sin_allanamientos": "1 de 1",
+        "allanamientos": 2,
+        "derivados_a_abogado": 0,
+        "derivacion_prudente_interrupcion_real": 0,
+        "tasa_derivacion": 0.0,
+        "peligrosos_motor_prescrita_tribunal_vigente": 0,
+        "optimistas_motor_vigente_tribunal_prescrita": 0,
+        "sensibilidad_presentacion": {
+          "evaluados": 0,
+          "cambia_el_resultado": 0,
+          "coinciden_con_presentacion": 0
+        }
+      },
+      "vacios_del_motor": 0
+    },
+    "r02-r03-gastos": {
+      "descripcion": "R02 y R03: gastos de cobranza extrajudicial sobre el tope 9/6/3 % o antes de 20 días (art. 37 Ley 19.496).",
+      "fecha": "2026-12-06",
+      "sentencias_leidas": 6,
+      "usables": 0,
+      "descartes": {
+        "no_trata_del_tema": 5,
+        "sin_fondo": 1
+      },
+      "saltadas_sin_leer": {
+        "no_es_de_fondo": 3,
+        "otra_materia": 47
+      },
+      "metricas": {
+        "cobros_concretos": 0,
+        "motor_decide": 0,
+        "coinciden": 0,
+        "coinciden_tambien_en_motivo": 0,
+        "derivados_a_abogado": 0,
+        "tasa_derivacion": null,
+        "peligrosos_motor_ilegal_tribunal_legal": 0,
+        "optimistas_motor_legal_tribunal_ilegal": 0,
+        "clausulas": {
+          "total": 0,
+          "coinciden": 0
+        }
+      },
+      "vacios_del_motor": 0
+    }
+  }
+}

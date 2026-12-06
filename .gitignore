@@ -12,3 +12,6 @@ node_modules/
 backend/data/
 *.db
 backend/salida/
+
+# Cosechador de fallos reales: textos completos de sentencias (con nombres) y extracciones. Nunca al repo.
+backend/cache/fallos/

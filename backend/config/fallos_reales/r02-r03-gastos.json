@@ -1,0 +1,106 @@
+{
+  "tema": "r02-r03-gastos",
+  "descripcion": "R02 y R03: gastos de cobranza extrajudicial sobre el tope 9/6/3 % o antes de 20 días (art. 37 Ley 19.496).",
+  "fecha": "2026-12-06",
+  "semilla": 42,
+  "fuente": "PJUD vía Croma (texto del endpoint de un fallo), hechos extraídos por Mistral",
+  "consultas": [
+    {
+      "tribunal": "apelaciones",
+      "query": "gastos cobranza extrajudicial 19.496 policía local",
+      "filtros": {}
+    },
+    {
+      "tribunal": "apelaciones",
+      "query": "gastos cobranza veinte días atraso",
+      "filtros": {}
+    },
+    {
+      "tribunal": "apelaciones",
+      "query": "honorarios cobranza extrajudicial 19.496",
+      "filtros": {}
+    },
+    {
+      "tribunal": "apelaciones",
+      "query": "cobro de gastos de cobranza antes de veinte días de atraso",
+      "filtros": {}
+    },
+    {
+      "tribunal": "apelaciones",
+      "query": "gastos cobranza unidades fomento porcentaje consumidor",
+      "filtros": {}
+    },
+    {
+      "tribunal": "apelaciones",
+      "query": "cobranza extrajudicial ley del consumidor",
+      "filtros": {}
+    },
+    {
+      "tribunal": "apelaciones",
+      "query": "gastos de cobranza",
+      "filtros": {}
+    },
+    {
+      "tribunal": "apelaciones",
+      "query": "cargo cobranza consumidor denuncia",
+      "filtros": {}
+    },
+    {
+      "tribunal": "suprema",
+      "query": "gastos cobranza extrajudicial",
+      "filtros": {}
+    },
+    {
+      "tribunal": "suprema",
+      "query": "honorarios cobranza extrajudicial",
+      "filtros": {}
+    },
+    {
+      "tribunal": "suprema",
+      "query": "gastos de cobranza",
+      "filtros": {}
+    },
+    {
+      "tribunal": "civil",
+      "query": "gastos de cobranza extrajudicial artículo 37 Ley 19.496",
+      "filtros": {}
+    },
+    {
+      "tribunal": "civil",
+      "query": "demanda colectiva SERNAC gastos de cobranza extrajudicial",
+      "filtros": {}
+    },
+    {
+      "tribunal": "civil",
+      "query": "gastos cobranza extrajudicial 19.496 tope",
+      "filtros": {}
+    }
+  ],
+  "creditos_croma_usados": 8,
+  "sentencias_leidas": 6,
+  "usables": 0,
+  "descartes": {
+    "no_trata_del_tema": 5,
+    "sin_fondo": 1
+  },
+  "saltadas_sin_leer": {
+    "no_es_de_fondo": 3,
+    "otra_materia": 47
+  },
+  "metricas": {
+    "cobros_concretos": 0,
+    "motor_decide": 0,
+    "coinciden": 0,
+    "coinciden_tambien_en_motivo": 0,
+    "derivados_a_abogado": 0,
+    "tasa_derivacion": null,
+    "peligrosos_motor_ilegal_tribunal_legal": 0,
+    "optimistas_motor_legal_tribunal_ilegal": 0,
+    "clausulas": {
+      "total": 0,
+      "coinciden": 0
+    }
+  },
+  "vacios_del_motor": [],
+  "filas": []
+}
