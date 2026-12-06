@@ -23,7 +23,7 @@ Decisión de Valentin: él y Andy dejan listas y robustas las mejores funcionali
 | # | Quién | Tarea | Por qué sube la nota |
 | --- | --- | --- | --- |
 | T-1 | Andy | Mezclar `andy/agente-voz` (4 commits: detector y /voz con la marca nueva) y probar el QR del detector con un celular con datos móviles (A-15, A-17) | Es lo que el juez abre al final |
-| T-2 | Valentin | Cargar la TMC de nov. y dic. de 2023 con `scripts/tmc_cmf.py` en el Mac (tiene red) y volver a correr `make evaluacion` | R09 pasa de 23/25 a 25/25 y la lámina 6 queda con todo en 100% |
+| T-2 | Valentin | Cargar la TMC de nov. y dic. de 2023 con `scripts/tmc_cmf.py --certificado …` en el Mac (tiene red y la clave de Firecrawl; hoy `config/tmc.json` parte en ene. de 2024) y volver a correr `make evaluacion` | R09 pasa de 23/25 a 25/25 y la lámina 6 queda con todo en 100% |
 | T-3 | Valentin | `make auditoria` con las claves reales de Mistral y Croma en el Mac | Permite decir "0 cifras inventadas en 100 casos" con la IA real, no solo con el texto fijo |
 | T-4 | Valentin | Número propio: `make contador DIR=…` con los informes reales que consigan | Impacto (35%): el único número que todavía no es nuestro |
 | T-5 | Andy | Video de respaldo nuevo con el flujo completo en la URL pública (lo graba quien maneje la pantalla) | Requisito 2 del formato si falla la red |
