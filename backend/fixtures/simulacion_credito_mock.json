@@ -1,0 +1,24 @@
+{
+  "nota": "Simulación FICTICIA de un crédito de consumo de 'Banco Ejemplo' (banco inventado), la misma de simulacion_credito_ejemplo.png. Sin datos de nadie. Cuentas: monto bruto = líquido + seguros + gastos notariales + impuesto (3.000.000 + 150.000 + 1.500 + 25.212 = 3.176.712); cuota con 1,89% mensual sobre el bruto en 36 cuotas = 122.440; costo total = 36 × 122.440 = 4.407.840.",
+  "simulacion": {
+    "institucion": "Banco Ejemplo",
+    "producto": "Crédito de Consumo",
+    "fecha_simulacion": "2026-12-06",
+    "monto_liquido_clp": 3000000,
+    "monto_bruto_clp": 3176712,
+    "cuotas": 36,
+    "valor_cuota_clp": 122440,
+    "tasa_interes_mensual_pct": 1.89,
+    "cae_pct": 26.98,
+    "costo_total_clp": 4407840,
+    "seguros": [
+      {"nombre": "Seguro de desgravamen", "costo_clp": 54000, "mensual": false},
+      {"nombre": "Seguro de cesantía", "costo_clp": 96000, "mensual": false}
+    ],
+    "total_seguros_clp": 150000,
+    "impuesto_timbres_clp": 25212,
+    "gastos_notariales_clp": 1500,
+    "otros_cargos": [],
+    "fuente": {"archivo": "simulacion_credito_ejemplo.png", "pagina": 1, "confianza": 1.0}
+  }
+}

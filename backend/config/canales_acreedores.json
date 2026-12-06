@@ -1,0 +1,210 @@
+{
+ "nota": "Canal oficial de cada acreedor para enviar una propuesta de repactación, sacado con Firecrawl (scripts/canales_firecrawl.py) del sitio del propio acreedor. El valor y la cita aparecen literal en url_fuente el día consultado; el propósito sale del texto de la página alrededor del valor. Los acreedores ficticios de la demo no tienen canal: la propuesta dice que se envíe por el canal que aparece en el contrato.",
+ "ficticios": [
+  "Banco Andino",
+  "Banco Austral",
+  "Tienda Rubí",
+  "Comercial Valle Sur SpA",
+  "Cobranzas Rápidas SpA",
+  "Caja Los Robles"
+ ],
+ "acreedores": [
+  {
+   "clave": "bancoestado",
+   "acreedor": "BancoEstado",
+   "alias": [
+    "Banco Estado",
+    "Banco del Estado de Chile",
+    "BancoEstado S.A."
+   ],
+   "dominios": [
+    "bancoestado.cl"
+   ],
+   "tipo": "telefono",
+   "valor": "+56 9 5894 2219",
+   "cita": "Escribiéndonos por WhatsApp al +56 9 5894 2219 opción Ordenar Deuda Morosa",
+   "proposito": "repactacion",
+   "url_fuente": "https://www.bancoestado.cl/content/bancoestado-public/cl/es/home/home/productos-/normalizacion-de-creditos---bancoestado-personas.html",
+   "consultado": "2026-12-06"
+  },
+  {
+   "clave": "santander",
+   "acreedor": "Banco Santander",
+   "alias": [
+    "Santander",
+    "Banco Santander Chile",
+    "Banco Santander-Chile"
+   ],
+   "dominios": [
+    "santander.cl"
+   ],
+   "tipo": "formulario",
+   "valor": "https://banco.santander.cl/personas/ordenatusdeudas",
+   "cita": "Gestiones rápidas Ordena tus deudas",
+   "proposito": "repactacion",
+   "url_fuente": "https://banco.santander.cl/personas/ordenatusdeudas",
+   "consultado": "2026-12-06"
+  },
+  {
+   "clave": "bci",
+   "acreedor": "Bci",
+   "alias": [
+    "Banco Bci",
+    "Banco de Crédito e Inversiones",
+    "BCI"
+   ],
+   "dominios": [
+    "bci.cl"
+   ],
+   "tipo": "telefono",
+   "valor": "+569 3140 2222",
+   "cita": "Para esto, debes comentarnos tu situación en particular y te podremos ayudar. Puedes hacerlo a través de uno de nuestros ejecutivos Normaliza, consultando a través del Chat en línea de bci.cl/normaliza o vía WhatsApp al +569 3140 2222. Toda alternativa está sujeta a previa evaluación.",
+   "proposito": "repactacion",
+   "url_fuente": "https://www.bci.cl/corporativo/preguntas-frecuentes/es-posible-pedir-una-rebaja-de-intereses-y-gastos-de-cobranza",
+   "consultado": "2026-12-06"
+  },
+  {
+   "clave": "bancochile",
+   "acreedor": "Banco de Chile",
+   "alias": [
+    "Banco Chile",
+    "BancoChile"
+   ],
+   "dominios": [
+    "bancochile.cl"
+   ],
+   "tipo": "telefono",
+   "valor": "600 637 37 37",
+   "cita": "Teléfono fijo 600 637 37 37",
+   "proposito": "atencion",
+   "url_fuente": "https://sitiospublicos.bancochile.cl/personas/centro-de-ayuda",
+   "consultado": "2026-12-06"
+  },
+  {
+   "clave": "scotiabank",
+   "acreedor": "Scotiabank",
+   "alias": [
+    "Scotiabank Chile",
+    "Banco Scotiabank"
+   ],
+   "dominios": [
+    "scotiabankchile.cl",
+    "scotiabank.cl"
+   ],
+   "tipo": "telefono",
+   "valor": "600 600 1100",
+   "cita": "Centro de Experiencia 600 600 1100",
+   "proposito": "atencion",
+   "url_fuente": "https://www.scotiabankchile.cl/Personas/boton-de-pago",
+   "consultado": "2026-12-06"
+  },
+  {
+   "clave": "itau",
+   "acreedor": "Itaú",
+   "alias": [
+    "Banco Itaú",
+    "Banco Itaú Chile",
+    "Itaú Corpbanca",
+    "Itau"
+   ],
+   "dominios": [
+    "itau.cl"
+   ],
+   "tipo": "telefono",
+   "valor": "600 6860 888",
+   "cita": "¿En qué te podemos ayudar? 600 6860 888 Llámanos",
+   "proposito": "atencion",
+   "url_fuente": "https://solucionesdepago.itau.cl/",
+   "consultado": "2026-12-06"
+  },
+  {
+   "clave": "falabella",
+   "acreedor": "Banco Falabella",
+   "alias": [
+    "Falabella",
+    "CMR Falabella",
+    "CMR",
+    "Promotora CMR Falabella"
+   ],
+   "dominios": [
+    "bancofalabella.cl"
+   ],
+   "tipo": "formulario",
+   "valor": "https://www.bancofalabella.cl/facilidades-de-pago",
+   "cita": "Crédito de Consumo Crédito Hipotecario Crédito Automotriz Crédito de Refinanciamiento Facilidades de pago",
+   "proposito": "repactacion",
+   "url_fuente": "https://www.bancofalabella.cl/atraso-pago-cmr",
+   "consultado": "2026-12-06"
+  },
+  {
+   "clave": "ripley",
+   "acreedor": "Banco Ripley",
+   "alias": [
+    "Ripley",
+    "Tarjeta Ripley"
+   ],
+   "dominios": [
+    "bancoripley.cl"
+   ],
+   "tipo": "telefono",
+   "valor": "800 20 32 20",
+   "cita": "¿Dónde puedo refinanciar mi deuda? Llamando al 800 20 32 20 o acercándote a",
+   "proposito": "repactacion",
+   "url_fuente": "https://www.bancoripley.cl/pdf/folleto-refinanciamiento.pdf",
+   "consultado": "2026-12-06"
+  },
+  {
+   "clave": "cencosud",
+   "acreedor": "Tarjeta Cencosud Scotiabank",
+   "alias": [
+    "Cencosud",
+    "Tarjeta Cencosud",
+    "Cencosud Scotiabank",
+    "Scotiabank Cencosud"
+   ],
+   "dominios": [
+    "tarjetacencosud.cl",
+    "cencosudscotiabank.cl"
+   ],
+   "tipo": "telefono",
+   "valor": "600 373 0000",
+   "cita": "Contacta a un ejecutivo al 600 373 0000",
+   "proposito": "repactacion",
+   "url_fuente": "https://www.tarjetacencosud.cl/publico/comun/landing/consolida-tu-deuda",
+   "consultado": "2026-12-06"
+  },
+  {
+   "clave": "tricot",
+   "acreedor": "Tricot",
+   "alias": [
+    "Tarjeta Tricot"
+   ],
+   "dominios": [
+    "tricot.cl"
+   ],
+   "tipo": "formulario",
+   "valor": "https://www.tricot.cl/contacto.html",
+   "cita": "Servicios Contacto",
+   "proposito": "atencion",
+   "url_fuente": "https://www.tricot.cl/acesso-usuario",
+   "consultado": "2026-12-06"
+  },
+  {
+   "clave": "lapolar",
+   "acreedor": "La Polar",
+   "alias": [
+    "Tarjeta La Polar",
+    "Empresas La Polar"
+   ],
+   "dominios": [
+    "lapolar.cl"
+   ],
+   "tipo": "telefono",
+   "valor": "+56 9 9885 7500",
+   "cita": "Whatsapp compras: +56 9 3188 8318 Whatsapp tarjeta: +56 9 9885 7500",
+   "proposito": "atencion",
+   "url_fuente": "https://www.lapolar.cl/",
+   "consultado": "2026-12-06"
+  }
+ ]
+}

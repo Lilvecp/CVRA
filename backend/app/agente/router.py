@@ -94,3 +94,18 @@ def propuesta_repactacion(caso_id: str, deuda_id: str | None = None, cuotas: int
         return orquestador.propuesta_repactacion(_caso(caso_id), deuda_id, cuotas, cuota_max_clp)
     except ValueError as e:
         raise HTTPException(409, str(e)) from None
+
+
+from fastapi import Query  # noqa: E402
+
+from app.agente import canal as canal_acreedor  # noqa: E402
+
+
+@router.get("/api/agente/canal")
+def canal_del_acreedor(acreedor: str = Query(..., min_length=1, max_length=200)):
+    """Canal oficial del acreedor para enviar la propuesta (config/canales_acreedores.json, sin red), con su fuente.
+
+    Acreedor ficticio o desconocido: canal null y el texto dice que se envíe por el canal del contrato.
+    """
+    return {"acreedor": acreedor, "canal": canal_acreedor.canal_oficial(acreedor),
+            "texto": canal_acreedor.instruccion_envio(acreedor)}
