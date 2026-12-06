@@ -4,6 +4,7 @@ Salen de revisar `main` completo (515 tests en verde con `andy/agente-voz` integ
 
 ## Lo que encontramos
 
+- **Actualización 01:00:** se integraron `camilo/rutas-nuevas` (pantallas de alertas, abogado y crédito de la persona) y el commit 4cdaba7 de Andy. Falta que el caso derivado se vea en la vista del estudio (C-4).
 - **El backend tiene más que el front.** Alertas (D83), derivar a un abogado (D84), simulador de crédito (D85), "¿Por qué?", línea de tiempo y documentos existen en la API, pero ninguna pantalla los muestra o los llama. Las "tres puertas" del pitch (prevenir, alertar, derivar) hoy no se ven en la demo.
 - **La vista del estudio es la más incompleta.** El caso del abogado solo muestra el diagnóstico y "Proponer un acuerdo". Le faltan el borrador de demanda de prescripción (su entregable principal), las alertas, la línea de tiempo y la marca de que el caso llegó derivado con consentimiento.
 - **Cifras que no calzan.** La bandeja dice "Plata defendida" y el caso dice "Plata protegida", y ambas suman lo posiblemente prescrito ($973.090 en cas_01). El semáforo dice "$123.090 en cobros de más", pero solo lista el de $78.090 (falta el de Retail Ejemplo, $45.000). El guion usa $78.090.
@@ -15,11 +16,11 @@ Salen de revisar `main` completo (515 tests en verde con `andy/agente-voz` integ
 | --- | --- | --- | --- |
 | C-1 | Alta | Publicar el front en Vercel | `BACKEND_URL=https://quita-api-7ier.onrender.com` y `BACKEND_API_KEY`. Avisar la URL en el grupo para el README y el formulario de entrega |
 | C-2 | Alta | Estudio: borrador de demanda en el caso | En `/casos/[id]`, cuando la deuda es posiblemente prescrita, cambiar "Proponer un acuerdo" por "Borrador de demanda": `POST /api/casos/{id}/documentos` (ya genera `demanda_prescripcion`, `reclamo_sernac` y `carta_prescripcion`) y abrir con `GET …/documentos/{doc_id}`. Agregar `casos/:id/documentos` a `PERMITIDAS.POST` del proxy |
-| C-3 | Alta | Persona: botón "Conectar con un abogado" | En el plan, la opción `no_pagar_derivar` hoy solo tiene texto. Llamar `POST /api/casos/{id}/derivar` (ya permitido en el proxy) y mostrar las opciones (red simulada que pasa R12 y la Corporación de Asistencia Judicial). Después, el caso tiene que aparecer marcado en `/estudio` |
+| C-3 | Hecho (01:00, `camilo/rutas-nuevas`) | Persona: botón "Conectar con un abogado" | En el plan, la opción `no_pagar_derivar` hoy solo tiene texto. Llamar `POST /api/casos/{id}/derivar` (ya permitido en el proxy) y mostrar las opciones (red simulada que pasa R12 y la Corporación de Asistencia Judicial). Después, el caso tiene que aparecer marcado en `/estudio` |
 | C-4 | Media | Estudio: casos derivados y línea de tiempo | En Resumen y Casos, un filtro "Derivados" con el motivo (`Caso.derivacion`). En el caso, la línea de tiempo con `eventos` de `/completo` (ya llega, no se muestra) |
-| C-5 | Media | Alertas en el semáforo | `GET /api/casos/{id}/alertas` (ya permitido): demanda notificada, 90 días de mora, "no reconozcas esta deuda", tasa máxima. Cada una con su norma |
+| C-5 | Hecho (01:00, `camilo/rutas-nuevas`) | Alertas en el semáforo | `GET /api/casos/{id}/alertas` (ya permitido): demanda notificada, 90 días de mora, "no reconozcas esta deuda", tasa máxima. Cada una con su norma |
 | C-6 | Media | Cifras coherentes | Un solo nombre ("Plata protegida") en estudio y persona. En el semáforo, listar todos los cobros de más que suman el total (falta Retail $45.000) |
-| C-7 | Baja | Simulador de crédito | Con semáforo verde, `POST /api/prevencion/simular-credito` (ya permitido) |
+| C-7 | Hecho (01:00, `camilo/rutas-nuevas`) | Simulador de crédito | Con semáforo verde, `POST /api/prevencion/simular-credito` (ya permitido) |
 
 ## Renato · reglas y backend
 
