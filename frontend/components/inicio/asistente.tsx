@@ -130,6 +130,8 @@ export function Asistente() {
   const [corriendo, setCorriendo] = useState(false);
   const casoId = useRef<string | null>(null);
   const vivo = useRef(true);
+  /** /empezar?ejemplo=1 (la cuenta demo): el ejemplo del guion se analiza solo apenas el asistente está listo. */
+  const autoEjemplo = useRef(false);
 
   useEffect(() => {
     vivo.current = true;
@@ -142,7 +144,17 @@ export function Asistente() {
   useEffect(() => {
     const b = leerBorrador();
     /* eslint-disable react-hooks/set-state-in-effect */
-    if (b && b.ingreso_mensual_clp > 0) {
+    if (new URLSearchParams(window.location.search).get("ejemplo") === "1") {
+      // Lo mismo que tocar "Usar un ejemplo" → "Seguir" → "Sí, me llaman" con los informes de ejemplo.
+      setIngreso(EJEMPLO_NUMEROS.ingreso);
+      setCuotas(EJEMPLO_NUMEROS.cuotas);
+      setNumerosEjemplo(true);
+      setEjemplo(true);
+      setLoLlaman(true);
+      setFlujo(["numeros", "cobradores", "informe", "analisis"]);
+      setPaso("analisis");
+      autoEjemplo.current = true;
+    } else if (b && b.ingreso_mensual_clp > 0) {
       setIngreso(b.ingreso_mensual_clp);
       setCuotas(b.cuotas_mensuales_clp);
       setNumerosEjemplo(!!b.ejemplo);
@@ -158,6 +170,15 @@ export function Asistente() {
     setListo(true);
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
+
+  // Con el estado del ejemplo ya puesto (mismo render que `listo`), arranca el análisis una sola vez.
+  useEffect(() => {
+    if (!listo || !autoEjemplo.current) return;
+    autoEjemplo.current = false;
+    window.history.replaceState(null, "", "/empezar");
+    empezarAnalisis();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listo]);
 
   const indice = flujo.indexOf(paso);
 
