@@ -36,8 +36,8 @@ Revisión completa de `main` (34655dc) contra la rúbrica oficial: 656 tests en 
 
 | # | Tipo | Tarea | Detalle |
 | --- | --- | --- | --- |
-| R-1 | Crítico | Render en verde | Revisar que el último deploy de `main` instaló las dependencias nuevas, que Inkling y Firecrawl responden (revisor y "Pegar link") y correr `make humo URL=https://quita-api-7ier.onrender.com KEY=…` |
-| R-5 | Crítico | Demo limpia antes de cada mesa | `make reiniciar-demo` a las 13:30 y entre mesas si alguien la ensucia. Cada push a `main` reinicia los casos |
+| R-1 | Crítico | Render en verde | La prueba de humo en Render pasó los 11 pasos, incluido el pago simulado. Queda comprobar las dependencias del último despliegue de `main` y la respuesta de Inkling (revisor) y Firecrawl («Pegar link»). |
+| R-5 | Crítico | Demo limpia antes de cada mesa | **Pendiente mientras seguimos desarrollando.** Avisar al grupo antes de correr `make reiniciar-demo` a las 13:30. Entre mesas, repetir si hace falta. Cada despliegue de `main` reinicia los casos. |
 | R-6 | Mejora | Contador de uso del detector | Un contador agregado y anónimo (solo cuántas revisiones y cuántas marcadas como chanta o ilegal, nada del contenido) para decir en el pitch "hoy X personas del evento revisaron un mensaje". Impacto medido en vivo |
 | R-7 | Mejora | Tests de lo nuevo de Andy | Casos borde de `revisar-audio`, `ocr/contrato` y colectivas (sin red, con mocks), para que el juez que lea el repo vea todo cubierto |
 | R-8 | Mejora | Endpoint de métricas para la lámina | Total de reglas, tests y normas citadas, servido por la API, para que la lámina técnica no tenga números escritos a mano |
