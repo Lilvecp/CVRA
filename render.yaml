@@ -1,4 +1,4 @@
-# Despliegue del backend en Render (D69). Blueprint: Render > New > Blueprint > este repo.
+# Despliegue del backend en Render (D70). Blueprint: Render > New > Blueprint > este repo.
 # Las claves van con sync: false: Render las pide al crear el servicio y no quedan en el repo.
 services:
   - type: web

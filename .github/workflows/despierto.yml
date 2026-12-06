@@ -1,4 +1,4 @@
-# Mantiene despierto el backend en el plan free de Render (D69): Render lo duerme tras 15 min sin tráfico.
+# Mantiene despierto el backend en el plan free de Render (D70): Render lo duerme tras 15 min sin tráfico.
 # La URL sale de la variable del repo QUITA_API_URL; si no está, usa la del blueprint.
 name: Backend despierto
 
