@@ -1,6 +1,6 @@
 {
-  "_nota": "Caso de demo SIMULADO para desarrollar sin claves. Misma forma que la salida de Mistral OCR (DeudaIn). Fecha de referencia del demo: 2026-12-06.",
-  "usuario": { "rut": "12.345.678-5", "telefono": "+56900000000", "nombre": "Usuario Demo" },
+  "_nota": "Caso de demo SIMULADO para desarrollar sin claves. Misma forma que la salida de Mistral OCR (DeudaIn). Fecha de referencia del demo: 2026-12-06. Es el caso de ejemplo de la vista del estudio (Patricia R., cas_01) y es OTRO caso que el de /empezar → \"Usar un ejemplo\": por eso sus cifras son otras ($123.090 en cobros de más).",
+  "usuario": { "rut": "12.345.678-5", "telefono": "+56900000000", "nombre": "Patricia R." },
   "techo_clp": 900000,
   "deudas": [
     {

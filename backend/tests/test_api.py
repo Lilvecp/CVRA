@@ -19,6 +19,9 @@ def test_demo_sembrado(client):
     assert r["caso"]["plata_defendida_clp"] == 78_090 + 850_000 + 45_000
     reglas = sorted(h["regla"] for h in r["hallazgos"])
     assert reglas == ["R01", "R02", "R03", "R04", "R05"]
+    # R-13: nombre de pila, no "Usuario Demo"; es otro caso que el de /empezar y mantiene su cifra
+    assert r["caso"]["usuario"]["nombre"] == "Patricia R."
+    assert r["caso"]["cobros_de_mas_clp"] == 123_090
 
 
 def test_flujo_acuerdo_pago_confirmacion(client):
@@ -148,6 +151,11 @@ def test_sinteticos_para_la_bandeja(client):
     assert sum(f["posiblemente_prescritas"] for f in filas) > 10
     assert sum(f["interrupciones_r01b"] for f in filas) > 0
     assert sum(len(f["plazos_por_vencer"]) for f in filas) > 0
+    assert sum(f["intereses_sobre_tmc"] for f in filas) > 0
+    # tasas creíbles (D91): ninguna sobre 45% anual, aunque R09 se siga disparando
+    tasas = [d["tasa_interes_anual_pct"] for f in filas
+             for d in client.get(f"/api/casos/{f['caso_id']}/completo").json()["deudas"] if d["tasa_interes_anual_pct"]]
+    assert tasas and max(tasas) <= 45
     # sin RUT reales de personas
     assert all(c["usuario"]["rut"].startswith("SIM-") for c in client.get("/api/casos").json() if c["simulado"])
     # misma semilla, mismos casos
@@ -155,6 +163,20 @@ def test_sinteticos_para_la_bandeja(client):
     assert [f["plata_en_juego_clp"] for f in otra] == [f["plata_en_juego_clp"] for f in filas]
     bandeja = client.get("/api/estudio/casos").json()
     assert len(bandeja) == 201 and sum(not f["simulado"] for f in bandeja) == 1
+
+
+def test_caso_de_la_cuenta_demo_con_tasas_creibles(client, monkeypatch):
+    """cas_24 (Camila I.) es el caso de "Entrar con la cuenta demo" (frontend/lib/sesion.ts). D91."""
+    monkeypatch.setenv("FECHA_REFERENCIA", "2026-12-06")
+    assert client.post("/api/demo/sinteticos?n=99").status_code == 201  # lo mismo que pide el front
+    c = client.get("/api/casos/cas_24/completo").json()
+    assert c["caso"]["usuario"]["nombre"] == "Camila I. (simulado)"
+    assert [(d["acreedor"], d["tasa_interes_anual_pct"]) for d in c["deudas"]] == [("Caja Los Lagos", 32.8), ("Tienda Rubí", 34.2)]
+    assert sorted((h["regla"], h["exceso_clp"]) for h in c["hallazgos"]) == [("R09", 127_887), ("R09", 387_132)]
+    plan = client.post("/api/plan", json={"caso_id": "cas_24", "ingreso_mensual_clp": 900_000,
+                                          "cuotas_mensuales_clp": 520_000, "lo_llaman": True}).json()
+    assert plan["total_protegido_clp"] == 676_899
+    assert any(o["accion"] == "repactar" and o["acreedor"] == "Caja Los Lagos" for o in plan["opciones"])
 
 
 def test_cliente_no_puede_marcar_un_caso_como_simulado(client):
