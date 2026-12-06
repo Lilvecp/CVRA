@@ -126,3 +126,13 @@ export function usePlan(casoId: string) {
 
   return { plan, error, respuestas, recargar: cargar };
 }
+
+/** Si el caso viene del recorrido de la persona (hay respuestas en la sesión), volver al plan; si no, al estudio. */
+export function useVolver(casoId: string, porDefecto: string) {
+  const [destino, setDestino] = useState(porDefecto);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (sessionStorage.getItem(clave(casoId, "respuestas"))) setDestino(`/mi/${casoId}/plan`);
+  }, [casoId]);
+  return destino;
+}
