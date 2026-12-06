@@ -129,7 +129,7 @@ export function PantallaPersona({
       >
         {conRiel && (
           <aside className="hidden lg:block">
-            <div className="sticky top-24 grid gap-10">
+            <div className="sticky top-8 grid gap-10">
               {paso !== undefined && <RutaPasos actual={paso} orientacion="vertical" />}
               {lateral}
             </div>

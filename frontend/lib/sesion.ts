@@ -55,7 +55,7 @@ export function esRutaEstudio(ruta: string): boolean {
   return /^\/(estudio|casos)(\/|$)/.test(ruta);
 }
 
-/** ¿Esta ruta pide sesión de cualquier rol? (/mi/* y /empezar) */
+/** ¿Esta ruta es de la persona? (/mi/* y /empezar) */
 export function esRutaPersona(ruta: string): boolean {
   return /^\/(mi|empezar)(\/|$)/.test(ruta);
 }
@@ -67,7 +67,9 @@ export function esRutaPersona(ruta: string): boolean {
 export function destinoSeguro(rol: Rol, next: string | null | undefined): string {
   if (!next || !next.startsWith("/") || next.startsWith("//") || next.includes("\\")) return INICIO[rol];
   if (next.startsWith("/entrar") || next.startsWith("/salir")) return INICIO[rol];
+  // Cada rol vuelve solo a sus pantallas: las vistas no se mezclan.
   if (rol === "persona" && esRutaEstudio(next)) return INICIO.persona;
+  if (rol === "estudio" && esRutaPersona(next)) return INICIO.estudio;
   return next;
 }
 

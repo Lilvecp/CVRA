@@ -1,8 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Onest, Overpass } from "next/font/google";
 import { Movimiento } from "@/components/movimiento";
-import { Navegacion } from "@/components/navegacion";
-import { Suspense } from "react";
 import "./globals.css";
 
 // Overpass (letra de carretera) para titulares y cifras; Onest para leer; Geist Mono solo para RUT e ids.
@@ -25,9 +23,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="es" className={`${display.variable} ${cuerpo.variable} ${mono.variable} h-full antialiased`}>
       <body className="min-h-full">
         <Movimiento>
-          <Suspense fallback={<div className="h-16" aria-hidden="true" />}>
-            <Navegacion />
-          </Suspense>
           {children}
         </Movimiento>
       </body>
