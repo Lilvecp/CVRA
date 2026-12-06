@@ -63,8 +63,8 @@ def test_caso_demo_no_reconocer_cobranza_y_recordatorio(client):
 
 
 def test_cada_alerta_queda_una_sola_vez_en_la_timeline(client):
-    _alertas(client, "cas_01")
-    _alertas(client, "cas_01")
+    for _ in range(2):
+        assert client.get("/api/casos/cas_01/alertas").status_code == 200
     eventos = [e for e in client.get("/api/casos/cas_01/timeline").json() if e["tipo"] == "alerta_emitida"]
     ids = [e["payload"]["alerta"] for e in eventos]
     assert ids and len(ids) == len(set(ids))
@@ -72,3 +72,17 @@ def test_cada_alerta_queda_una_sola_vez_en_la_timeline(client):
 
 def test_caso_inexistente_404(client):
     assert client.get("/api/casos/cas_no_existe/alertas").status_code == 404
+
+
+def test_fecha_simulada_no_deja_eventos(client):
+    for dia in ("2027-01-10", "2027-02-10", "2027-03-10"):
+        _alertas(client, "cas_01", hoy=dia)
+    assert not [e for e in client.get("/api/casos/cas_01/timeline").json() if e["tipo"] == "alerta_emitida"]
+
+
+def test_sin_modo_demo_se_ignora_la_fecha_del_cliente(client, monkeypatch):
+    import app.main as m
+    monkeypatch.setattr(m, "MODO_DEMO", False)
+    monkeypatch.setattr(m, "API_KEY", "k")
+    r = client.get("/api/casos/cas_01/alertas", params={"hoy": "2030-01-01"}, headers={"X-Api-Key": "k"})
+    assert r.status_code == 200 and r.json()["hoy"] != "2030-01-01"

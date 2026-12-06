@@ -160,9 +160,12 @@ router = APIRouter(tags=["alertas"])
 
 @router.get("/api/casos/{caso_id}/alertas", response_model=AlertasCaso, dependencies=[Depends(limites.POR_QUE)])
 async def endpoint_alertas(request: Request, caso_id: str, hoy: date | None = Query(default=None)) -> AlertasCaso:
-    from app.main import en_candado, store
+    from app.main import MODO_DEMO, en_candado, store
 
-    dia = hoy or casos.hoy()
+    # `hoy` es para la demo y los tests: fuera de MODO_DEMO se ignora. Y solo con la fecha real las alertas
+    # quedan en la timeline, para que nadie llene el caso de eventos probando fechas (revisión de seguridad).
+    simulada = hoy is not None and MODO_DEMO
+    dia = hoy if simulada else casos.hoy()
 
     def leer():
         c = store.caso(caso_id)
@@ -186,5 +189,6 @@ async def endpoint_alertas(request: Request, caso_id: str, hoy: date | None = Qu
                 store.evento(c, "alerta_emitida", "sistema", "alertas",
                              {"alerta": a.id, "tipo": a.tipo, "nivel": a.nivel, "deuda_id": a.deuda_id})
 
-    await en_candado(request.app, registrar)
+    if not simulada:
+        await en_candado(request.app, registrar)
     return AlertasCaso(caso_id=caso_id, hoy=dia, alertas=alertas)
