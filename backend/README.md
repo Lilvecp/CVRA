@@ -38,7 +38,7 @@ Si ya había datos guardados, se cargan en vez de sembrar de nuevo; `POST /api/d
 | GET | `/api/casos/{id}/timeline` | Línea de tiempo con `trace_id` |
 | GET | `/api/estudio/casos?dias_alerta=90` | Bandeja del estudio: prescritas, R01b, plazos por vencer, plata en juego |
 | POST | `/api/demo/sinteticos?n=100&semilla=42` | Agrega casos SIMULADOS para la bandeja (solo `MODO_DEMO=1`) |
-| POST | `/api/demo/reiniciar` | Vuelve al caso simulado (solo `MODO_DEMO=1`) |
+| POST | `/api/demo/reiniciar` | Vuelve al caso simulado (solo `MODO_DEMO=1`). En Render (`RENDER=true`, o `DEMO_SEMBRAR_BANDEJA=1`) también vuelven los 99 simulados de la bandeja, igual que al arrancar (D93) |
 | POST | `/api/casos/desde-ocr` | Multipart `informe` + `capturas` (+ `nombre`, `rut`, `telefono`, `techo_clp`): OCR de Andy → caso → reglas → guardia R08 sobre las capturas |
 | POST · GET | `/api/casos/{id}/documentos` | Redactar (demanda, carta, reclamo SERNAC con citas de Croma) · listar |
 | GET | `/api/casos/{id}/documentos/{doc_id}?formato=html\|pdf` | Ver un documento (PDF solo si WeasyPrint está instalado) |

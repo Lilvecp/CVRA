@@ -12,6 +12,7 @@ Cifras del fixture (sep-nov 2026, Cobranzas Rápidas SpA por Tienda Rubí, perso
   12/10: 4, 26/10: 3, 09/11: 4) y 1 lapso de menos de 2 días (06/10 y 07/10).
 - dias_sobre_frecuencia = 25 (días con gestión dentro de esas semanas o de ese lapso).
 """
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -51,8 +52,10 @@ def test_resumen_y_hallazgos_cuentan_exacto():
     assert r["resumen"] == {"total": 35, "fuera_de_horario": 15, "dias_sobre_frecuencia": 25}
     assert Counter(h["regla"] for h in r["hallazgos"]) == {"R05": 15, "R04": 8}
     textos = [h["texto"] for h in r["hallazgos"]]
-    assert "Hubo 5 gestiones por mensajes o correo en la semana del 2026-08-31; el máximo es 2." in textos
-    assert any("miércoles 2026-09-09 a las 23:10" in t for t in textos)
+    # Fechas en formato chileno (D93); el año solo aparece si no es el actual.
+    assert any(re.fullmatch(r"Hubo 5 gestiones por mensajes o correo en la semana del 31 ago( 2026)?; "
+                            r"la ley permite 2 por semana\.", t) for t in textos)
+    assert any(re.search(r"miércoles 9 sept( 2026)? a las 23:10", t) for t in textos)
     assert all(h["deuda_id"] == "deu_02" for h in r["hallazgos"])
 
 

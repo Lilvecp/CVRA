@@ -140,8 +140,9 @@ def cifras_del_guion(p: dict) -> None:
 
 
 def reiniciar(url: str, clave: str) -> None:
-    """Deja solo cas_01 y comprueba que la demo da las cifras del guion. No crea casos: el plan del ejemplo
-    se pide sin caso_id (el mismo informe de ejemplo que usa el front)."""
+    """Deja cas_01 (y en Render los 99 casos de prueba de la bandeja, D93) y comprueba que la demo da las
+    cifras del guion. No crea casos: el plan del ejemplo se pide sin caso_id (el mismo informe de ejemplo
+    que usa el front)."""
     base = url_segura(url)
     con_clave = {"X-Api-Key": clave}
     c = httpx.Client(base_url=base, timeout=httpx.Timeout(30, connect=90), follow_redirects=False)
@@ -162,9 +163,12 @@ def reiniciar(url: str, clave: str) -> None:
     cid = paso("Reiniciar la demo", lambda: esperar(
         c.post("/api/demo/reiniciar", headers=con_clave, timeout=httpx.Timeout(120, connect=90)), 200).json()["caso"]["id"])
     paso(f"El caso de la demo ({cid}) existe", lambda: esperar(c.get(f"/api/casos/{cid}/completo", headers=con_clave), 200))
+    simulados = paso("Bandeja del estudio", lambda: sum(
+        1 for f in esperar(c.get("/api/estudio/casos", headers=con_clave), 200).json() if f.get("simulado")))
     paso("Plan del ejemplo con las cifras del guion (57,8%, $95.181, Tienda Rubí $78.090, $850.000 aparte)",
          lambda: cifras_del_guion(esperar(c.post("/api/plan", headers=con_clave, json=EJEMPLO), 200).json()))
-    print(f"\nDemo reiniciada en {url}: queda solo {cid} y las cifras calzan con el guion")
+    bandeja = f"{cid} y {simulados} casos de prueba en la bandeja" if simulados else f"solo {cid}"
+    print(f"\nDemo reiniciada en {url}: queda {bandeja}, y las cifras calzan con el guion")
 
 
 def main() -> None:

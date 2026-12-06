@@ -48,6 +48,35 @@ def test_cerca_de_los_90_dias_con_fecha_limite(client):
     assert "mora_90" not in _alertas(client, cid, hoy="2026-10-20")  # 23 días: todavía no
 
 
+def test_con_acuerdo_y_pago_no_avisa_los_90_dias(client):
+    """Ya repactó: /listo y /alertas no deben seguir diciendo "te acercas a los 90 días · Ver cómo repactar"."""
+    cid = _caso(client, BASE | {"fecha_vencimiento": "2026-09-27"})  # 70 días al 6 dic
+    assert "mora_90" in _alertas(client, cid)
+    deuda = client.get(f"/api/casos/{cid}/completo").json()["deudas"][0]["id"]
+    a = client.post(f"/api/casos/{cid}/acuerdos", json={"deuda_id": deuda, "monto_clp": 500_000, "cuotas": 5})
+    assert a.status_code == 201, a.text
+    assert "mora_90" not in _alertas(client, cid)
+    p = client.post(f"/api/casos/{cid}/pagos", json={"acuerdo_id": a.json()["id"], "beneficiario_rut": "97.000.000-3"})
+    client.post(f"/api/casos/{cid}/pagos/{p.json()['id']}/simular-confirmacion")
+    assert "mora_90" not in _alertas(client, cid)
+
+
+def test_cobranza_abusiva_con_fecha_chilena_y_frase_clara(client):
+    """Antes: "Hubo 4 llamadas o visitas en la semana del 2026-11-23; el máximo es 1. Y un contacto más." """
+    a = _alertas(client, "cas_01")["cobranza_abusiva"]
+    assert not re.search(r"\d{4}-\d{2}-\d{2}", a["texto"])
+    assert re.search(r"semana del 30 nov( 2026)?; la ley permite 1 por semana\.", a["texto"])
+    assert re.search(r"Además, contacto por llamada el martes 1 dic( 2026)? a las 21:30", a["texto"])
+    assert "Y un contacto más" not in a["texto"]
+    # con tres o más infracciones se dice cuántas más, no "contactos"
+    llamadas = [{"fecha_hora": f"2026-11-{d}T{h}:00", "medio": "llamada", "fuente": "relato"}
+                for d, h in (("23", "10:00"), ("24", "21:30"), ("25", "22:00"), ("26", "11:00"))]
+    cid = _caso(client, BASE | {"fecha_vencimiento": "2026-06-01", "contactos": llamadas})
+    t = _alertas(client, cid)["cobranza_abusiva"]["texto"]
+    assert t.startswith("Hubo 4 llamadas o visitas en la semana del 23 nov")
+    assert t.endswith("Además, hay 2 infracciones más de horario o frecuencia con este acreedor.")
+
+
 def test_tasa_maxima_usa_el_texto_del_motor(client):
     cid = _caso(client, BASE | {"fecha_vencimiento": "2026-12-02", "fecha_pacto": "2026-12-02",
                                 "tasa_interes_anual_pct": 63.70, "intereses_cobrados_clp": 637_000})

@@ -9,6 +9,8 @@ os.environ["PYTHON_DOTENV_DISABLED"] = "1"
 os.environ.pop("VOZ_WEBHOOK_SECRET", None)
 os.environ["MODO_DEMO"] = "1"
 os.environ.pop("API_KEY", None)
+# La bandeja de 99 simulados al arrancar (D93) es para Render: los tests esperan solo cas_01 tras reiniciar.
+os.environ["DEMO_SEMBRAR_BANDEJA"] = "0"
 
 # Sin Payku real en los tests: se usa el pago simulado, o un Payku falso en test_payku_cliente.py.
 for _k in ("PAYKU_TOKEN_PUBLICO", "PAYKU_TOKEN_PRIVADO", "PAYKU_PLAN_ID"):

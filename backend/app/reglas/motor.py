@@ -28,6 +28,14 @@ RUTA_FERIADOS = RUTA_CONFIG / "feriados.json"
 RUTA_TMC = RUTA_CONFIG / "tmc.json"
 
 DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+# Meses abreviados como los escribe el front (Intl es-CL, "short"): "23 nov".
+MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"]
+
+
+def fecha_corta(d: date, hoy: date | None = None) -> str:
+    """Fecha para leer, en formato chileno: "23 nov". Con el año si no es el de `hoy`: "23 nov 2025"."""
+    año = "" if hoy is not None and d.year == hoy.year else f" {d.year}"
+    return f"{d.day} {MESES[d.month - 1]}{año}"
 
 
 # --- Carga de datos ----------------------------------------------------------
@@ -253,7 +261,7 @@ def _r03_r02(deuda: Deuda, uf: int, nuevo: Nuevo) -> list[Hallazgo]:
     ]
 
 
-def _r04(deuda: Deuda, nuevo: Nuevo) -> list[Hallazgo]:
+def _r04(deuda: Deuda, nuevo: Nuevo, hoy: date | None = None) -> list[Hallazgo]:
     r04 = cargar_reglas()["R04"]
     p = r04["parametros"]
     zona = cargar_reglas()["R05"]["parametros"]["zona_horaria"]
@@ -267,7 +275,7 @@ def _r04(deuda: Deuda, nuevo: Nuevo) -> list[Hallazgo]:
             otros[local.isocalendar()[:2]].append(local)
 
     def lunes(clave: tuple[int, int]) -> str:
-        return date.fromisocalendar(clave[0], clave[1], 1).isoformat()
+        return fecha_corta(date.fromisocalendar(clave[0], clave[1], 1), hoy)
 
     hallazgos = []
     for clave, fechas in sorted(directos.items()):
@@ -300,8 +308,8 @@ def _r04(deuda: Deuda, nuevo: Nuevo) -> list[Hallazgo]:
                     nuevo(
                         r04,
                         texto=r04["texto_lapso"].format(
-                            fecha_a=a.date().isoformat(),
-                            fecha_b=b.date().isoformat(),
+                            fecha_a=fecha_corta(a.date(), hoy),
+                            fecha_b=fecha_corta(b.date(), hoy),
                             dias_minimos_entre_otros=p["dias_minimos_entre_otros"],
                         ),
                     )
@@ -309,7 +317,7 @@ def _r04(deuda: Deuda, nuevo: Nuevo) -> list[Hallazgo]:
     return hallazgos
 
 
-def _r05(deuda: Deuda, nuevo: Nuevo) -> list[Hallazgo]:
+def _r05(deuda: Deuda, nuevo: Nuevo, hoy: date | None = None) -> list[Hallazgo]:
     r05 = cargar_reglas()["R05"]
     p = r05["parametros"]
     inicio, fin = _hora(p["hora_inicio"]), _hora(p["hora_fin"])
@@ -327,7 +335,7 @@ def _r05(deuda: Deuda, nuevo: Nuevo) -> list[Hallazgo]:
                     r05,
                     texto=plantilla.format(
                         medio=c.medio,
-                        fecha=f"{DIAS[local.weekday()]} {local.date().isoformat()}",
+                        fecha=f"{DIAS[local.weekday()]} {fecha_corta(local.date(), hoy)}",
                         hora=local.strftime("%H:%M"),
                         hora_inicio=p["hora_inicio"],
                         hora_fin=p["hora_fin"],
@@ -441,8 +449,8 @@ def diagnosticar_deuda(
         *_r01(deuda, hoy, nuevo),
         *_r06(deuda, hoy, nuevo),
         *_r03_r02(deuda, uf, nuevo),
-        *_r04(deuda, nuevo),
-        *_r05(deuda, nuevo),
+        *_r04(deuda, nuevo, hoy),
+        *_r05(deuda, nuevo, hoy),
         *_r09(deuda, uf, nuevo),
     ]
 
@@ -498,10 +506,12 @@ def verificar_beneficiario(deuda: Deuda, rut_destino: str) -> Validacion:
     permitidos = {r for r in (parsear_rut(deuda.rut_acreedor), parsear_rut(deuda.rut_cobrador)) if r}
     if destino in permitidos:
         return Validacion(ok=True, reglas=["R08"])
+    # Se nombra el acreedor correcto con su RUT (de empresa, sale en el informe CMF); el destino va enmascarado (D51).
     return Validacion(
         ok=False,
         reglas=["R08"],
-        motivos=[f"El RUT {enmascarar_rut(rut_destino)} no es el acreedor ni el cobrador del informe CMF."],
+        motivos=[f"El RUT {enmascarar_rut(rut_destino)} no es de {deuda.acreedor} (RUT {deuda.rut_acreedor}, el acreedor "
+                 "del informe CMF) ni de su cobrador. Solo se paga directo al acreedor."],
     )
 
 

@@ -208,6 +208,11 @@ def preparar_pago(s: Store, caso: Caso, datos: PagoIn, trace_id: str) -> PlanPag
                 "regla": "R08",
                 "beneficiario_rut": motor.enmascarar_rut(datos.beneficiario_rut),
                 "motivos": verificacion.motivos,
+                # Para que el aviso diga a quién sí se paga y de qué acuerdo era el intento (D93).
+                "acuerdo_id": acuerdo.id,
+                "deuda_id": deuda.id,
+                "acreedor": deuda.acreedor,
+                "rut_acreedor": deuda.rut_acreedor,
             },
         )
         raise Rechazado(verificacion)
@@ -394,6 +399,11 @@ def confirmar_suscripcion(s: Store, caso: Caso, estado: str, trace_id: str, demo
         s.evento(caso, "suscripcion_confirmada", "sistema", trace_id,
                  {"payku_id": sus.payku_id, "estado": estado, "confirmado_en_demo": True,
                   "payku_real": bool(sus.payku_id and not sus.payku_id.startswith("mock_"))})
+    elif not demo and (sus.confirmada_en_demo or (sus.estado == "active" and estado == "pending")):
+        # Carrera (D81, D93): la verificación leyó "pendiente" en Payku sin candado y, mientras tanto, el
+        # atajo de la demo (o Payku) la activó. Una confirmada en demo ya no la mueve Payku, y una activa
+        # nunca vuelve a pendiente (Payku responde "pending" a cualquier estado que no conoce).
+        pass
     elif sus.estado != estado:
         sus.estado = estado  # type: ignore[assignment]
         s.evento(caso, "suscripcion_confirmada", "sistema", trace_id, {"payku_id": sus.payku_id, "estado": estado})

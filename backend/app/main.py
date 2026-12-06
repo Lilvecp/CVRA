@@ -76,6 +76,37 @@ def sembrar_demo() -> Caso:
     return casos.diagnosticar_caso(store, caso, "seed", fecha)
 
 
+# D93: la bandeja del estudio arranca llena (cas_01 + 99 simulados, cas_24 = Camila I., la cuenta demo de
+# persona), igual que si el front hubiera pedido POST /api/demo/sinteticos?n=99. Por defecto solo en Render
+# (RENDER=true, sin disco: cada deploy borra el estado); en local y en los tests queda apagado salvo
+# DEMO_SEMBRAR_BANDEJA=1, para no cambiar los casos que esperan los tests ni `make demo`.
+SEMBRAR_BANDEJA = os.getenv("DEMO_SEMBRAR_BANDEJA", "1" if os.getenv("RENDER") == "true" else "0") == "1"
+BANDEJA_DEMO_N, BANDEJA_DEMO_SEMILLA = 99, 42  # lo que pide el front (entrar.tsx, lib/api.ts, casos.tsx)
+
+
+def agregar_sinteticos(n: int, semilla: int, trace_id: str) -> set[str]:
+    """n casos SIMULADOS ya diagnosticados (D54). El mismo camino para el endpoint y el arranque."""
+    fecha = casos.hoy()
+    ids = set()
+    for datos in sinteticos.generar(n, fecha, semilla):
+        caso = casos.crear_caso(store, datos, trace_id, simulado=True)
+        casos.diagnosticar_caso(store, caso, trace_id, fecha)
+        ids.add(caso.id)
+    return ids
+
+
+def sembrar_bandeja_demo() -> int:
+    """Idempotente: agrega los 99 simulados solo si no hay ninguno y el único caso correlativo es cas_01
+    (los de internet tienen id aleatorio y no cuentan). Así quedan los mismos ids que genera el front
+    (cas_02..cas_100) y el front, que solo los pide si falta cas_24 o la bandeja no tiene simulados, no
+    los duplica. Devuelve cuántos agregó."""
+    if any(c.simulado for c in store.casos.values()):
+        return 0
+    if {cid for cid in store.casos if cid.removeprefix("cas_").isdigit()} != {"cas_01"}:
+        return 0
+    return len(agregar_sinteticos(BANDEJA_DEMO_N, BANDEJA_DEMO_SEMILLA, "seed"))
+
+
 @asynccontextmanager
 async def lifespan(app_: FastAPI):
     global persistencia
@@ -89,10 +120,14 @@ async def lifespan(app_: FastAPI):
         persistencia = Persistencia(DB_PATH)
         persistencia.cargar(store)
         puente.reconstruir_casos_publicos()
-    if MODO_DEMO and not store.casos:
-        store.reiniciar()  # un estado vacío puede conservar el contador de un caso ya borrado
-        sembrar_demo()
-        if persistencia:
+    if MODO_DEMO and (not store.casos or SEMBRAR_BANDEJA):
+        antes = store.version
+        if not store.casos:
+            store.reiniciar()  # un estado vacío puede conservar el contador de un caso ya borrado
+            sembrar_demo()
+        if SEMBRAR_BANDEJA:
+            sembrar_bandeja_demo()  # D93: no-op si ya hay simulados (p. ej. cargados de SQLite)
+        if persistencia and store.version != antes:
             persistencia.guardar(store)
     try:
         yield
@@ -527,21 +562,20 @@ def generar_sinteticos(trace_id: Trace, n: int = Query(100, ge=1, le=500), semil
     simulados = sum(1 for c in store.casos.values() if c.simulado)
     if simulados + n > MAX_SIMULADOS:
         raise HTTPException(status_code=409, detail=f"Ya hay {simulados} casos simulados (máximo {MAX_SIMULADOS}).")
-    fecha = casos.hoy()
-    ids = set()
-    for datos in sinteticos.generar(n, fecha, semilla):
-        caso = casos.crear_caso(store, datos, trace_id, simulado=True)
-        casos.diagnosticar_caso(store, caso, trace_id, fecha)
-        ids.add(caso.id)
+    ids = agregar_sinteticos(n, semilla, trace_id)
     return [f for f in casos.bandeja(store) if f.caso_id in ids]
 
 
 @app.post("/api/demo/reiniciar", dependencies=[Depends(solo_demo)])
 def reiniciar_demo() -> CasoCompleto:
-    """Borra todo y vuelve a cargar el caso simulado (queda como cas_01)."""
+    """Borra todo y vuelve a cargar el caso simulado (queda como cas_01). Con SEMBRAR_BANDEJA (Render, D93)
+    también vuelven los 99 simulados de la bandeja: queda igual que recién desplegado."""
     puente.limpiar_documentos()
     store.reiniciar()
-    return casos.completo(store, sembrar_demo())
+    caso = sembrar_demo()
+    if SEMBRAR_BANDEJA:
+        sembrar_bandeja_demo()
+    return casos.completo(store, caso)
 
 
 # --- Parte de Andy: OCR, guardia, voz y documentos (vía app/puente.py, D65) ---

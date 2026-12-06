@@ -138,6 +138,43 @@ def test_atajo_de_demo_con_payku_real_activa_y_la_verificacion_no_lo_deshace(cli
     assert len(ev) == 1 and ev[0]["payload"]["confirmado_en_demo"] is True and ev[0]["payload"]["payku_real"] is True
 
 
+def test_carrera_verificar_y_atajo_de_demo_no_vuelve_a_pendiente(client, monkeypatch):
+    """Producción: la verificación consulta Payku sin candado; mientras Payku responde "pendiente", el atajo
+    de la demo activa la suscripción. Antes la respuesta vieja la devolvía a pending con
+    confirmada_en_demo=true."""
+    from app import casos
+    from app.eventos.store import store
+
+    _suscribir(client)
+
+    def payku_lento(self, suscripcion_id):
+        # Llega el atajo de la demo mientras Payku todavía responde (la llamada corre sin candado, D64).
+        casos.confirmar_suscripcion(store, store.caso("cas_01"), "active", "otra-peticion", demo=True)
+        return {"id": suscripcion_id, "status": "register"}
+
+    monkeypatch.setattr(PaykuFalso, "obtener_suscripcion", payku_lento)
+    r = client.post("/api/casos/cas_01/suscripcion/verificar").json()
+    assert r["estado"] == "active" and r["confirmada_en_demo"] is True
+    sus = client.get("/api/casos/cas_01").json()["suscripcion"]
+    assert sus["estado"] == "active" and sus["confirmada_en_demo"] is True
+
+
+def test_activa_por_payku_no_vuelve_a_pendiente(client):
+    """Una suscripción activa nunca vuelve a pending, aunque Payku responda algo que no conocemos."""
+    from app import casos
+    from app.eventos.store import store
+
+    _suscribir(client)
+    PaykuFalso.estado = "active"
+    assert client.post("/api/casos/cas_01/suscripcion/verificar").json()["estado"] == "active"
+    # Respuesta vieja o desconocida de Payku ("raro" → pending) aplicada después: se ignora.
+    sus = casos.confirmar_suscripcion(store, store.caso("cas_01"), "pending", "tarde")
+    assert sus.estado == "active"
+    # Una cancelación real sí se aplica.
+    PaykuFalso.estado = "cancel"
+    assert client.post("/api/casos/cas_01/suscripcion/verificar").json()["estado"] == "cancelled"
+
+
 def test_atajo_de_demo_no_reactiva_una_cancelada_ni_corre_en_produccion(client, monkeypatch):
     _suscribir(client)
     monkeypatch.setenv("PAYKU_BASE_URL", "https://app.payku.cl/api")

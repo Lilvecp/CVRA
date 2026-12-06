@@ -179,6 +179,56 @@ def test_caso_de_la_cuenta_demo_con_tasas_creibles(client, monkeypatch):
     assert any(o["accion"] == "repactar" and o["acreedor"] == "Caja Los Lagos" for o in plan["opciones"])
 
 
+def test_render_arranca_con_la_bandeja_llena_sin_duplicar(monkeypatch):
+    """D93: en Render (sin disco) cada deploy borra el estado. Al arrancar quedan cas_01 + los 99 simulados
+    que pedía el front, con los mismos ids (cas_24 = cuenta demo de persona), y nada se duplica."""
+    import app.main as m
+    from app.eventos.store import store
+    monkeypatch.setattr(m, "SEMBRAR_BANDEJA", True)
+    monkeypatch.setenv("FECHA_REFERENCIA", "2026-12-06")
+
+    def simulados(c):
+        return sum(f["simulado"] for f in c.get("/api/estudio/casos").json())
+
+    store.reiniciar()  # como un deploy nuevo
+    with TestClient(m.app) as c:
+        assert len(c.get("/api/estudio/casos").json()) == 100 and simulados(c) == 99
+        # el front solo pide los sintéticos si cas_24 da 404 (entrar.tsx, lib/api.ts): ya no
+        assert c.get("/api/casos/cas_24/completo").json()["caso"]["usuario"]["nombre"] == "Camila I. (simulado)"
+        assert c.get("/api/casos/cas_01/completo").json()["caso"]["usuario"]["nombre"] == "Patricia R."
+    with TestClient(m.app) as c:  # otro arranque con el mismo estado: no agrega otros 99
+        assert simulados(c) == 99
+        # make reiniciar-demo deja lo mismo que un deploy recién hecho
+        assert c.post("/api/demo/reiniciar").json()["caso"]["id"] == "cas_01"
+        assert simulados(c) == 99 and len(c.get("/api/estudio/casos").json()) == 100
+    assert m.sembrar_bandeja_demo() == 0  # idempotente
+    store.reiniciar()
+    m.sembrar_demo()
+    m.agregar_sinteticos(1, 7, "t")  # ya hay simulados (alguien generó a mano): no se tocan
+    assert m.sembrar_bandeja_demo() == 0
+
+
+def test_fuera_de_render_no_se_siembra_la_bandeja(client):
+    """Local y tests (D93): reiniciar deja solo cas_01, como antes."""
+    bandeja = client.get("/api/estudio/casos").json()
+    assert [f["caso_id"] for f in bandeja] == ["cas_01"]
+
+
+def test_r08_dice_a_quien_si_se_paga(client):
+    """El bloqueo de R08 nombra al acreedor correcto y deja el destino enmascarado (D51)."""
+    a = client.post("/api/casos/cas_01/acuerdos", json={"deuda_id": "deu_01", "monto_clp": 620_000}).json()
+    r = client.post("/api/casos/cas_01/pagos", json={"acuerdo_id": a["id"], "beneficiario_rut": "15.111.222-6"})
+    assert r.status_code == 422
+    deuda = next(d for d in client.get("/api/casos/cas_01/completo").json()["deudas"] if d["id"] == "deu_01")
+    motivo = r.json()["validacion"]["motivos"][0]
+    assert "***-6" in motivo and "15.111.222" not in motivo
+    assert deuda["acreedor"] in motivo and deuda["rut_acreedor"] in motivo
+    ev = [e for e in client.get("/api/casos/cas_01/timeline").json()
+          if e["tipo"] == "guardia_bloqueo" and e["payload"].get("regla") == "R08"][-1]["payload"]
+    assert ev["beneficiario_rut"] == "***-6" and ev["acuerdo_id"] == a["id"] and ev["deuda_id"] == "deu_01"
+    assert (ev["acreedor"], ev["rut_acreedor"]) == (deuda["acreedor"], deuda["rut_acreedor"])
+
+
 def test_cliente_no_puede_marcar_un_caso_como_simulado(client):
     c = client.post("/api/casos", json={"usuario": {"rut": "1-9", "telefono": "+56911111111"}, "simulado": True}).json()
     assert c["simulado"] is False

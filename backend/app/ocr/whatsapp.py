@@ -42,6 +42,12 @@ _R04 = {"maximo_otros_por_semana": 2, "dias_minimos_entre_otros": 2}
 _R05 = {"dias_habiles": [0, 1, 2, 3, 4, 5], "hora_inicio": "08:00", "hora_fin": "20:00"}
 _ARTICULO = {"norma": "Ley 19496", "art": "37 (Ley 21320)"}
 _DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+_MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"]
+
+
+def _fecha_corta(d: date) -> str:
+    """Igual que motor.fecha_corta: "23 nov", con el año si no es el actual."""
+    return f"{d.day} {_MESES[d.month - 1]}" + ("" if d.year == date.today().year else f" {d.year}")
 _FERIADOS = Path(__file__).resolve().parents[2] / "config" / "feriados.json"
 
 
@@ -195,23 +201,23 @@ def _hallazgos_locales(cs: list[Contacto], deuda_id: str) -> list[dict]:
     base = {"deuda_id": deuda_id, "salida": "infraccion_cobranza", "severidad": "media", "articulo": _ARTICULO}
     out: list[dict] = []
     for clave, fechas in _semanas(cs).items():
-        lunes = date.fromisocalendar(clave[0], clave[1], 1).isoformat()
+        lunes = _fecha_corta(date.fromisocalendar(clave[0], clave[1], 1))
         if len(fechas) > r04["maximo_otros_por_semana"]:
             out.append({**base, "regla": "R04", "texto": (
-                f"Hubo {len(fechas)} gestiones por mensajes o correo en la semana del {lunes}; el máximo es "
-                f"{r04['maximo_otros_por_semana']}.")})
+                f"Hubo {len(fechas)} gestiones por mensajes o correo en la semana del {lunes}; la ley permite "
+                f"{r04['maximo_otros_por_semana']} por semana.")})
             continue
         for a, b in zip(fechas, fechas[1:]):
             if (b - a).days < r04["dias_minimos_entre_otros"]:
                 out.append({**base, "regla": "R04", "texto": (
-                    f"Hubo gestiones por mensajes o correo el {a.isoformat()} y el {b.isoformat()}, con menos de "
+                    f"Hubo gestiones por mensajes o correo el {_fecha_corta(a)} y el {_fecha_corta(b)}, con menos de "
                     f"{r04['dias_minimos_entre_otros']} días entre ellas.")})
     for c in cs:
         fuera, feriado = _fuera_de_horario(c, r05, feriados)
         if not fuera:
             continue
         f = date.fromisoformat(c.fecha)
-        cuando = f"{_DIAS[f.weekday()]} {c.fecha}"
+        cuando = f"{_DIAS[f.weekday()]} {_fecha_corta(f)}"
         texto = (f"Contacto por {c.medio} el {cuando} a las {c.hora}, día feriado." if feriado else
                  f"Contacto por {c.medio} el {cuando} a las {c.hora}, fuera del horario permitido "
                  f"(lunes a sábado, {r05['hora_inicio']} a {r05['hora_fin']}).")

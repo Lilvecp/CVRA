@@ -9,7 +9,8 @@ una falla). La primera vez que aparece una alerta queda como evento `alerta_emit
    días: se manda a un abogado hoy.
 2. no reconozcas esta deuda: posiblemente prescrita (R01, R06); un abono o pedir repactar puede interrumpir
    la prescripción (art. 2518 CC, R01b).
-3. te acercas a los 90 días de mora: repactar antes de que pase a cobranza externa (R11).
+3. te acercas a los 90 días de mora: repactar antes de que pase a cobranza externa (R11). No sale si la
+   deuda ya tiene un acuerdo registrado (y su pago).
 4. cobro sobre la tasa máxima (R09) y cobranza fuera de horario o de frecuencia (R04, R05).
 5. recordatorio mensual de subir el informe de la CMF.
 """
@@ -74,8 +75,10 @@ def _etapa_1(d: Deuda, dias: int) -> bool:
     return dias < MORA_MAX and not d.cobrador and not d.gastos_cobranza_cobrados_clp
 
 
-def calcular(caso: Caso, deudas: list[Deuda], hallazgos: list[Hallazgo], desde: date, hoy: date) -> list[Alerta]:
-    """Las alertas del caso, sin citas (sin red). `desde`: fecha del último informe subido."""
+def calcular(caso: Caso, deudas: list[Deuda], hallazgos: list[Hallazgo], desde: date, hoy: date,
+             con_acuerdo: frozenset[str] | set[str] = frozenset()) -> list[Alerta]:
+    """Las alertas del caso, sin citas (sin red). `desde`: fecha del último informe subido. `con_acuerdo`:
+    deudas con un acuerdo registrado (y, con él, su pago): ya se repactaron, no se avisa de los 90 días."""
     por_deuda: dict[str, list[Hallazgo]] = {}
     for h in hallazgos:
         por_deuda.setdefault(h.deuda_id, []).append(h)
@@ -102,7 +105,8 @@ def calcular(caso: Caso, deudas: list[Deuda], hallazgos: list[Hallazgo], desde: 
                        "Antes de responderle al cobrador, habla con un abogado."),
                 norma=NormaAlerta(norma="Código Civil", art="2518")))
         dias = (hoy - d.fecha_vencimiento).days
-        if AVISO_DESDE_DIAS <= dias < MORA_MAX and _etapa_1(d, dias) and not reglas & {"R01", "R06"}:
+        if (AVISO_DESDE_DIAS <= dias < MORA_MAX and _etapa_1(d, dias) and not reglas & {"R01", "R06"}
+                and d.id not in con_acuerdo):
             limite = d.fecha_vencimiento + timedelta(days=MORA_MAX)
             alertas.append(Alerta(
                 id=f"mora_90:{d.id}", tipo="mora_90", nivel="importante", **base, fecha=limite,
@@ -119,8 +123,14 @@ def calcular(caso: Caso, deudas: list[Deuda], hallazgos: list[Hallazgo], desde: 
                     texto=h.texto, norma=NormaAlerta(norma="Ley 18.010", art="6")))
         abusivos = [h for h in hs if h.regla in ("R04", "R05")]
         if abusivos:
+            # Cada hallazgo es una infracción (una semana sobre el máximo o un contacto fuera de horario), no
+            # un contacto: con una más se dice cuál; con varias, cuántas (el detalle está en el diagnóstico).
             mas = len(abusivos) - 1
-            extra = "" if not mas else (" Y un contacto más." if mas == 1 else f" Y {mas} contactos más.")
+            if mas == 1:
+                segunda = abusivos[1].texto
+                extra = f" Además, {segunda[:1].lower()}{segunda[1:]}"
+            else:
+                extra = f" Además, hay {mas} infracciones más de horario o frecuencia con este acreedor." if mas else ""
             alertas.append(Alerta(
                 id=f"cobranza_abusiva:{d.id}", tipo="cobranza_abusiva", nivel="importante", **base,
                 titulo=f"{d.acreedor}: cobranza fuera de horario o sobre la frecuencia permitida",
@@ -169,7 +179,10 @@ async def endpoint_alertas(request: Request, caso_id: str, hoy: date | None = Qu
 
     def leer():
         c = store.caso(caso_id)
-        return calcular(c, store.deudas_de(c), store.hallazgos_de(c), _ultimo_informe(store, c, dia), dia)
+        # Un pago siempre cuelga de un acuerdo de la misma deuda: con los acuerdos basta.
+        con_acuerdo = {store.acuerdos[i].deuda_id for i in c.acuerdos if i in store.acuerdos}
+        return calcular(c, store.deudas_de(c), store.hallazgos_de(c), _ultimo_informe(store, c, dia), dia,
+                        con_acuerdo)
 
     try:
         alertas = await en_candado(request.app, leer)
