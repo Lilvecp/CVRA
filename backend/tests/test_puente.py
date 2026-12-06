@@ -181,3 +181,12 @@ def test_propuesta_de_repactacion_fuera_de_etapa_1_es_409(client):
     deuda = caso["deudas"][0] if isinstance(caso["deudas"][0], str) else caso["deudas"][0]["id"]
     r = client.post(f"/api/casos/{caso['id']}/propuesta-repactacion", json={"deuda_id": deuda})
     assert r.status_code == 409
+
+
+def test_webhook_elevenlabs_sin_firma_se_rechaza_en_render(client, monkeypatch):
+    """En Render (RENDER=true) el webhook nunca acepta eventos sin firma, aunque falten las claves (D70)."""
+    monkeypatch.setenv("MODO_DEMO", "1")
+    monkeypatch.delenv("ELEVENLABS_WEBHOOK_SECRET", raising=False)
+    monkeypatch.delenv("ELEVENLABS_API_KEY", raising=False)
+    monkeypatch.setenv("RENDER", "true")
+    assert client.post("/api/webhooks/elevenlabs", json={}).status_code == 401
