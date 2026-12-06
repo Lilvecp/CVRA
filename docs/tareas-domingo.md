@@ -18,6 +18,33 @@ Guion de 3 minutos (se ensaya en 2:45) en `docs/demo-y-pitch.md` y en las notas 
 - **Andy:** el detector pasa a las preguntas y al QR del cierre; ya no entra en la demo en vivo.
 - **Valentin:** abrir el link público del deck, ensayar los 3 minutos con cronómetro y regrabar el video de respaldo con el flujo completo.
 
+## Revisión con todo en `main` (7055bdc): lo que queda por persona
+
+Recorrido completo en https://quitainfra.vercel.app contra Render, con las cuatro ramas ya mezcladas: /empezar → "Usar un ejemplo" → semáforo → plan → suscripción → propuesta → acuerdo → pago → listo, más la bandeja del estudio, `/revisar` y el detector de Render.
+
+**Funciona y calza con el guion:**
+- El semáforo carga en unos 12 s y muestra 57,8%, $95.181 y Tienda Rubí con $78.090. Los $850.000 aparecen aparte.
+- El plan trae "En simple" revisado desde la caché. Banco Austral dice "A revisar con un abogado · $850.000", en morado y sin "Evitas" (R-10 y C-16 en línea).
+- La suscripción se crea en Payku sandbox con QR y aviso de sandbox. "Simular la inscripción" lleva a la propuesta.
+- La propuesta es de $189.900 en 12 cuotas de $15.825. El pago muestra el RUT del acreedor y "Quita bloqueó un pago a una cuenta que no es del acreedor" (R08). "Simular el pago" da "Comercial Valle Sur SpA recibió tu pago".
+- La bandeja del estudio tiene 100 casos y los filtros cuentan bien.
+
+**Puerta de la demo (decidido):** el presentador abre **https://quitainfra.vercel.app/empezar**. Esa URL pide entrar; "Entrar con la cuenta demo" vuelve a /empezar y de ahí se sigue con "Usar un ejemplo". No entrar desde la portada, porque la cuenta demo lleva al caso de Camila (cas_24), que tiene otras cifras.
+
+| Quién | # | Tipo | Tarea | Por qué |
+| --- | --- | --- | --- | --- |
+| Andy | A-15 | Crítico | Detector de Render con la marca nueva. Sigue con el ícono morado, "Quita" en otra letra y fondo lila | Es lo que el juez abre con el QR. `/revisar` de Vercel pide cuenta, así que el QR tiene que seguir apuntando a Render |
+| Andy | A-17 | Crítico | QR de la lámina 9 apuntando a `quita-api-7ier.onrender.com/detector`, probado con un celular con datos móviles | El juez lo escanea al final de los 3 minutos |
+| Camilo | C-17 | Crítico | La propuesta dice "les escribe Quita en representación de **Demo**". En `frontend/components/inicio/asistente.tsx:206`, mandar el nombre de la sesión (Camila) en vez de "Demo" | Se lee en voz alta en la demo y suena a prueba |
+| Camilo | C-18 | Crítico | Cronometrar el flujo completo con los clics del guion, desde "Usar un ejemplo" hasta "recibió tu pago". Hoy son unos 12 s de análisis más 7 pantallas | El formato pide "en vivo si dura menos de 1 minuto". Si pasa de 60 s, el respaldo es la pestaña con un caso ya pagado |
+| Camilo | C-19 | Mejora | Revisar en el computador de la mesa que los contadores (precio de $9.990, cuota de $15.825) terminen en menos de 1 s | En la prueba se vio $1.824 y $5.044 a mitad de conteo. Puede ser porque la pestaña no estaba visible, pero conviene confirmarlo |
+| Renato | R-12 | Crítico | `make reiniciar-demo` y Render despierto desde las 13:15. **Cero pushes a `main` desde las 11:00** | Cada push borra los casos, incluido el pagado del respaldo |
+| Renato | R-13 | Mejora | El caso cas_01 de la bandeja se llama "Usuario Demo" y muestra $123.090, distinto del flujo en vivo ($95.181) | Si el juez pasa de la persona al estudio, ve otro caso con otra cifra. Basta con un nombre de pila y decir que es otro caso |
+| Valentin | V-9 | Crítico | Deck de Canva con el diseño de la página (fondo claro, paneles blancos, azul #0148F6, cielo de mosaico en portada y cierre) | Que el deck y la app se vean como una sola marca |
+| Valentin | V-10 | Crítico | Link público del deck ("Cualquier persona con el enlace"), probado en incógnito | Requisito 1 del formato |
+| Valentin | V-11 | Crítico | Tres ensayos de 3 minutos con la URL pública y video de respaldo nuevo con el flujo completo | Requisitos 2 y 3 del formato |
+| Todos | | Regla | La historia es de Gabriela (persona real, de prensa). La demo es "un caso de ejemplo como el de Gabriela": nunca decir que son sus datos | Usar datos inventados con el nombre de una persona real es un riesgo |
+
 ## Revisión de las 03:00 en la URL pública: 8,25 / 10
 
 Recorrido real en https://quitainfra.vercel.app contra Render, como lo haría un juez.
