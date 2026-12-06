@@ -36,7 +36,7 @@ HONORARIOS_ESTUDIO_PCT = float(os.getenv("HONORARIOS_ESTUDIO_PCT", "0"))
 
 # Payku real (docs/decisiones-camilo.md). Sin PAYKU_TOKEN_PUBLICO se usa el pago simulado (D35).
 # PAYKU_URL_PUBLICA: URL pública del backend para el webhook (C10); PAYKU_URL_RETORNO: a dónde vuelve el pagador.
-# En Render, sin PAYKU_URL_PUBLICA se usa la URL pública que Render le da al servicio (D70).
+# En Render, sin PAYKU_URL_PUBLICA se usa la URL pública que Render le da al servicio (D71).
 PAYKU_URL_PUBLICA = (
     os.getenv("PAYKU_URL_PUBLICA") or os.getenv("RENDER_EXTERNAL_URL") or "http://localhost:8000"
 ).rstrip("/")
