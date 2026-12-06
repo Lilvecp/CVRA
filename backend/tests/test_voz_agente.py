@@ -259,3 +259,24 @@ def test_propuesta_repactacion_rechaza_otras_etapas(cliente):
     assert r.status_code == 409 and "etapa 1" in r.json()["detail"]
     r = cliente.post("/api/agente/casos/cas_api/propuesta-repactacion", params={"cuotas": 48})
     assert r.status_code == 409
+
+
+def test_citar_fallo_apelaciones_evita_rechazados_y_exige_cobranza(monkeypatch):
+    from app.croma import cliente
+    monkeypatch.setenv("CROMA_API_KEY", "x")
+    monkeypatch.setenv("DEFENSOR_MOCK", "0")
+    falsos = [
+        {"case_number": "1-2026", "court": "C.A. de Chillán", "outcome": "RECHAZADA", "case_title": "A/BANCO",
+         "excerpt": "cobranza hostigamiento", "ruling_date": "2026-07-10"},
+        {"case_number": "2-2026", "court": "C.A. de La Serena", "outcome": "ACOGIDA", "case_title": "B/ISAPRE",
+         "excerpt": "salud", "ruling_date": "2026-03-13"},
+        {"case_number": "3-2024", "court": "C.A. de Talca", "outcome": "ACOGIDA", "case_title": "C/COBRANZAS SPA",
+         "excerpt": "llamados de cobranza reiterados", "ruling_date": "2024-05-02"},
+    ]
+    rutas = []
+    monkeypatch.setattr(cliente, "_post", lambda ruta, q, n: rutas.append(ruta) or falsos)
+    c = cliente.citar_fallo("cobranza acoso", palabras=["cobranza"], tribunal="apelaciones")
+    assert c.rol == "3-2024" and c.norma == "C.A. de Talca" and "verificar si fue apelado" in c.fuente
+    assert rutas[-1] == "/cl/pjud/appeals-court-rulings-search/v1"
+    cliente.citar_fallo("x")  # por defecto sigue en la Suprema
+    assert rutas[-1] == "/cl/pjud/supreme-court-rulings-search/v1"

@@ -82,8 +82,9 @@ def _ley_cache(norma: str, articulo: str, tema: str):
 
 
 @lru_cache(maxsize=64)
-def _fallo_cache(tema: str):
-    return croma.citar_fallo(tema)
+def _fallo_cache(tema: str, tribunal: str = "suprema"):
+    palabras = ["cobranza", "cobranzas"] if tribunal != "suprema" else None  # el fallo tiene que tratar de cobranza
+    return croma.citar_fallo(tema, palabras=palabras, tribunal=tribunal)
 
 
 def citar_ley(norma: str, articulo: str, tema: str = ""):
@@ -93,8 +94,8 @@ def citar_ley(norma: str, articulo: str, tema: str = ""):
     return c
 
 
-def citar_fallo(tema: str):
-    c = _fallo_cache(tema)
+def citar_fallo(tema: str, tribunal: str = "suprema"):
+    c = _fallo_cache(tema, tribunal)
     if c.demo:
         _fallo_cache.cache_clear()
     return c
@@ -103,23 +104,24 @@ def citar_fallo(tema: str):
 def _precargar_citas(reglas: set[str]) -> None:
     """Pide en paralelo todas las citas y fallos que usará el caso; después se leen desde la caché."""
     trabajos = [(citar_ley, NORMAS[r]) for r in reglas if r in NORMAS]
-    trabajos += [(citar_fallo, (tema,)) for tema, disparan in FALLOS.values() if reglas & disparan]
+    trabajos += [(citar_fallo, (tema, tribunal)) for tema, disparan, tribunal in FALLOS.values() if reglas & disparan]
     with ThreadPoolExecutor(max_workers=8) as pool:
         list(pool.map(lambda t: t[0](*t[1]), trabajos))
 
 
-FALLOS = {  # tema de búsqueda en PJUD según la regla que se reclama
-    "gastos": ("gastos de cobranza extrajudicial Ley 19.496 artículo 37", {"R02", "R03"}),
-    "hostigamiento": ("cobranza extrajudicial hostigamiento llamadas", {"R04", "R05"}),
+FALLOS = {  # tema de búsqueda en PJUD según la regla que se reclama, y tribunal
+    "gastos": ("gastos de cobranza extrajudicial Ley 19.496 artículo 37", {"R02", "R03"}, "suprema"),
+    # Los recursos de protección por hostigamiento se acogen en las Cortes de Apelaciones.
+    "hostigamiento": ("recurso de protección cobranza extrajudicial acoso llamados telefónicos acoge", {"R04", "R05"}, "apelaciones"),
 }
 
 
 def _fallos_para(reglas: set[str]) -> list:
     """Un fallo por tipo de infracción, sin repetir el mismo rol."""
     fallos, roles = [], set()
-    for tema, disparan in FALLOS.values():
+    for tema, disparan, tribunal in FALLOS.values():
         if reglas & disparan:
-            f = citar_fallo(tema)
+            f = citar_fallo(tema, tribunal)
             if f.rol not in roles or not f.rol:
                 roles.add(f.rol)
                 fallos.append(f)

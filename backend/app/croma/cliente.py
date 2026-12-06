@@ -13,6 +13,12 @@ from app.config import env, modo_demo
 
 RUTA_LEYES = "/cl/leychile/articles-search/v1"
 RUTA_FALLOS = "/cl/pjud/supreme-court-rulings-search/v1"
+# tribunal → ruta de búsqueda. Las Cortes de Apelaciones resuelven los recursos de protección por hostigamiento.
+RUTAS_TRIBUNAL = {
+    "suprema": RUTA_FALLOS,
+    "apelaciones": "/cl/pjud/appeals-court-rulings-search/v1",
+    "civil": "/cl/pjud/civil-court-rulings-search/v1",
+}
 
 TEXTO_DEMO = "[Texto de demo: en vivo aquí va el texto vigente que entrega Croma desde LeyChile.]"
 FALLO_DEMO = "[Extracto de demo: en vivo aquí va el fallo que entrega Croma desde PJUD.]"
@@ -37,7 +43,7 @@ def _hoy() -> str:
 def _post(ruta: str, consulta: str, limite: int) -> list[dict]:
     r = httpx.post(
         env("CROMA_BASE_URL", "https://api.croma.run") + ruta,
-        json={"query": consulta, "limit": limite},
+        json={"query": consulta, "limit": limite, "per_page": min(limite, 50)},
         headers={"Authorization": f"Bearer {env('CROMA_API_KEY')}"},
         timeout=30,
     )
@@ -115,27 +121,43 @@ def _puntaje(fallo: dict, palabras: list[str]) -> float:
     return puntos + (0.5 if fallo.get("document_status") == "kept" else 0) + (fallo.get("case_year") or 0) / 10000
 
 
-def citar_fallo(tema: str, palabras: list[str] | None = None) -> Cita:
+_NOMBRE_TRIBUNAL = {"suprema": "Corte Suprema", "apelaciones": "Corte de Apelaciones", "civil": "Juzgado civil"}
+
+
+def _resultado_favorable(fallo: dict) -> float:
+    """En apelaciones y juzgados civiles hay de todo: se prefiere lo acogido y se evita citar lo rechazado."""
+    resultado = (fallo.get("outcome") or "").upper()
+    if "RECHAZ" in resultado or "INADMISIB" in resultado:
+        return -100
+    return 3 if "ACOG" in resultado or "CONFIRM" in resultado else 0
+
+
+def citar_fallo(tema: str, palabras: list[str] | None = None, tribunal: str = "suprema") -> Cita:
     if modo_demo("CROMA_API_KEY"):
-        return Cita(norma="Corte Suprema", rol="demo", texto=FALLO_DEMO, fuente="PJUD vía Croma (demo)",
+        return Cita(norma=_NOMBRE_TRIBUNAL.get(tribunal, "Corte Suprema"), rol="demo", texto=FALLO_DEMO, fuente="PJUD vía Croma (demo)",
                     fecha_consulta=_hoy(), demo=True)
-    resultados = _post(RUTA_FALLOS, tema, 20)
+    resultados = _post(RUTAS_TRIBUNAL.get(tribunal, RUTA_FALLOS), tema, 20 if tribunal == "suprema" else 50)
+    if tribunal != "suprema":
+        # Sin rechazados, y con al menos una palabra clave en carátula, descriptores o extracto (pertinencia mínima).
+        exigidas = [p.lower() for p in (palabras or [])]
+        resultados = [r for r in resultados if _resultado_favorable(r) > -100
+                      and (not exigidas or _puntaje(r, exigidas) >= 1)]
     if not resultados:
-        return Cita(norma="Corte Suprema", rol="", texto=FALLO_DEMO, fuente="Sin resultado en Croma",
+        return Cita(norma=_NOMBRE_TRIBUNAL.get(tribunal, "Corte Suprema"), rol="", texto=FALLO_DEMO, fuente="Sin resultado en Croma",
                     fecha_consulta=_hoy(), demo=True)
     # Croma ordena por texto; reordenamos por pertinencia al tema (descriptores pesan doble).
     claves = [p.lower() for p in (palabras or re.findall(r"[\wáéíóúñ]{5,}", tema.lower())) if p.lower() not in _VACIAS]
-    f = max(resultados, key=lambda r: _puntaje(r, claves))
+    f = max(resultados, key=lambda r: _puntaje(r, claves) + (_resultado_favorable(r) if tribunal != "suprema" else 0))
     fecha = f.get("ruling_date") or ""
     if fecha:
         fecha = date.fromisoformat(fecha).strftime("%d-%m-%Y")
     caratula = f.get("case_title") or "Carátula anonimizada"
     extracto = " ".join((f.get("excerpt") or "").split())[:600]
     return Cita(
-        norma="Corte Suprema",
+        norma="Corte Suprema" if tribunal == "suprema" else (f.get("court") or "Poder Judicial"),
         rol=f.get("case_number", ""),
         texto=f"{caratula}, sentencia de {fecha} ({f.get('appeal_type', '')}, {f.get('outcome', '')}). {extracto}".strip(),
-        fuente="PJUD vía Croma",
+        fuente="PJUD vía Croma" + ("" if tribunal == "suprema" else " (primera o segunda instancia: verificar si fue apelado)"),
         fecha_consulta=_hoy(),
         url=f.get("document_url") or "",
         croma_id=str(f.get("id", "")),
