@@ -57,6 +57,30 @@ async def ocr_notificacion(archivo: UploadFile = File(...), deuda_id: str = Form
         raise HTTPException(502, "No pudimos leer la notificación. Prueba con otra foto o súbela en PDF.") from e
 
 
+# Revisar la simulación antes de firmar (prevención): foto o PDF de la simulación de un crédito o avance.
+from app.ocr import simulacion  # noqa: E402
+
+
+@router.post("/simulacion-credito", dependencies=_TOPE_OCR)
+async def ocr_simulacion_credito(archivo: UploadFile = File(...), ingreso_mensual_clp: int | None = Form(None),
+                                 cuotas_mensuales_clp: int | None = Form(None)):
+    """Foto (JPG, PNG, WEBP) o PDF de la simulación, máx 6 MB -> {simulacion, incoherencias, para_simulador,
+    explicacion, explicacion_modelo, ...}. Mistral solo lee; las cuentas y la coherencia son deterministas."""
+    datos = await archivo.read(simulacion.MAX_BYTES + 1)
+    if len(datos) > simulacion.MAX_BYTES:
+        raise HTTPException(413, "El archivo supera 6 MB.")
+    nombre = archivo.filename or "simulacion"
+    try:
+        return await anyio.to_thread.run_sync(
+            lambda: simulacion.analizar(datos, nombre, ingreso_mensual_clp, cuotas_mensuales_clp))
+    except simulacion.ArchivoIlegible as e:
+        raise HTTPException(422, str(e)) from e
+    except simulacion.ArchivoInvalido as e:
+        raise HTTPException(415, str(e)) from e
+    except Exception as e:  # noqa: BLE001 — Mistral caído o respuesta ilegible
+        raise HTTPException(502, "No pudimos leer la simulación. Prueba con otra foto o súbela en PDF.") from e
+
+
 @router.post("", response_model=ResultadoOCR)
 async def ocr(informe: UploadFile | None = File(None), capturas: list[UploadFile] = File(default=[]),
               dicom: UploadFile | None = File(None)):

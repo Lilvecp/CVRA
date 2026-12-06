@@ -104,16 +104,16 @@
   <div class="wrap">
     <div class="eyebrow mono">Hack Infra Futuro 2026 · Track Fintech y Dinero · rama andy/agente-voz</div>
     <h1>Quita: estado de la parte de Andy</h1>
-    <p class="lede">Agente, voz y anti-estafa. El flujo es: informe CMF → OCR → reglas → citas legales → documentos para el estudio → llamada al cobrador → pago seguro. Se actualiza a medida que avanzamos.</p>
+    <p class="lede">OCR, plan, agente de voz y anti-estafa. El flujo es: informe CMF, DICOM o REDEC → OCR → reglas y semáforo → plan con su norma → citas legales → documentos → llamada al cobrador → pago seguro. Además, un detector público de estafas para el QR. Se actualiza a medida que avanzamos.</p>
     <div class="meta">
-      <span class="chip"><span class="dot"></span>Backend público activo</span>
-      <span class="chip mono">52 tests pasando</span>
-      <span class="chip mono">Actualizado: sáb 5 dic · 21:40</span>
-      <span class="chip">Entrega: dom 6 dic · 13:00</span>
+      <span class="chip"><span class="dot"></span>Detector público en Render (200 a las 00:44)</span>
+      <span class="chip mono">324 tests pasando · 1 saltado</span>
+      <span class="chip mono">Actualizado: dom 6 dic · 00:50</span>
+      <span class="chip">Freeze 11:00 · Entrega 13:00</span>
     </div>
     <div class="progress">
-      <div class="bar"><div class="fill" data-w="88"></div></div>
-      <div class="progress-label"><span>Avance de la parte de Andy</span><span class="mono">~88%</span></div>
+      <div class="bar"><div class="fill" data-w="93"></div></div>
+      <div class="progress-label"><span>Avance de la parte de Andy</span><span class="mono">~93%</span></div>
     </div>
   </div>
 </header>
@@ -123,12 +123,12 @@
     <h2>El flujo, paso a paso</h2>
     <p class="sub">Así se mueve un caso por el sistema. El color indica si ese paso ya funciona con servicios reales.</p>
     <div class="pipe">
-      <div class="step"><div class="num">1</div><h3>Leer</h3><p>Mistral OCR lee el informe CMF y las capturas de cobranza.</p><span class="tag ok">Real ✓</span></div>
-      <div class="step"><div class="num">2</div><h3>Diagnosticar</h3><p>Reglas fijas: prescripción, gastos, llamadas, reconocimiento.</p><span class="tag mid">Puente listo · espera motor de Renato</span></div>
-      <div class="step"><div class="num">3</div><h3>Citar</h3><p>Croma trae el artículo y el fallo real de la Corte Suprema.</p><span class="tag ok">Real ✓</span></div>
-      <div class="step"><div class="num">4</div><h3>Redactar</h3><p>Borrador de demanda, carta y reclamo SERNAC con Mistral.</p><span class="tag ok">Real ✓</span></div>
-      <div class="step"><div class="num">5</div><h3>Llamar</h3><p>Agente ElevenLabs + Mistral negocia con el cobrador.</p><span class="tag mid">Agente creado · falta Twilio</span></div>
-      <div class="step"><div class="num">6</div><h3>Pagar seguro</h3><p>La guardia R08 revisa el destino antes del pago en Payku.</p><span class="tag ok">Guardia ✓ · Payku: Camilo</span></div>
+      <div class="step"><div class="num">1</div><h3>Leer</h3><p>Mistral OCR lee el informe CMF, DICOM y REDEC, capturas, el chat de WhatsApp, la notificación de demanda y la simulación de un crédito.</p><span class="tag ok">Real ✓</span></div>
+      <div class="step"><div class="num">2</div><h3>Diagnosticar</h3><p>Motor de reglas de Renato y semáforo R10: plan con opciones y su norma en menos de 2 s.</p><span class="tag ok">Real ✓ · en main</span></div>
+      <div class="step"><div class="num">3</div><h3>Citar</h3><p>Croma trae el artículo de LeyChile y fallos reales; caché en disco para correr sin internet.</p><span class="tag ok">Real ✓</span></div>
+      <div class="step"><div class="num">4</div><h3>Redactar</h3><p>Mistral redacta carta, reclamo, demanda y poder simple; Inkling explica el plan y revisa.</p><span class="tag ok">Real ✓</span></div>
+      <div class="step"><div class="num">5</div><h3>Llamar</h3><p>Agente ElevenLabs + Mistral negocia con la cuota máxima que sale del plan.</p><span class="tag mid">Navegador ✓ · teléfono en pausa</span></div>
+      <div class="step"><div class="num">6</div><h3>Pagar seguro</h3><p>La guardia (R08 y R12) revisa el destino antes del pago en Payku.</p><span class="tag ok">Guardia ✓ · Payku en main</span></div>
     </div>
   </div>
 </section>
@@ -141,37 +141,60 @@
       <div class="card">
         <h3>Mistral <span class="tag ok">Real</span></h3>
         <ul>
-          <li>OCR (<span class="mono">mistral-ocr-latest</span>): extrae deudas a JSON en ~4 s</li>
-          <li>Redacción con <span class="mono">mistral-medium</span>; si cambia una cifra o fecha, queda el texto fijo</li>
-          <li>Cerebro del agente de voz: <span class="mono">mistral-medium</span> (0,43 s al primer token)</li>
-          <li class="warn">Falta probar con tu PDF real de la CMF</li>
+          <li>OCR (<span class="mono">mistral-ocr-latest</span>): informe CMF, DICOM y REDEC, capturas, notificación de demanda y simulación de crédito</li>
+          <li>Redacción con <span class="mono">mistral-large-latest</span>; si cambia una cifra o fecha, o dice "prescrita" sin "posiblemente", queda el texto fijo</li>
+          <li>Cerebro del agente de voz: <span class="mono">mistral-medium-latest</span></li>
+          <li class="warn">REDEC probado con un PDF ficticio: no hay un informe REDEC público de ejemplo; falta uno real, con consentimiento</li>
         </ul>
       </div>
       <div class="card">
         <h3>Croma <span class="tag ok">Real</span></h3>
         <ul>
-          <li>Ley 19.496 art. 37: texto vigente desde LeyChile</li>
-          <li>Fallos reales: Rol 162626-2022 (cobranza extrajudicial) y Rol 71566-2022 (hostigamiento)</li>
-          <li class="bad">No tiene Código Civil ni Ley 18.092: se cita solo la referencia, sin inventar texto</li>
-          <li class="warn">Preguntar en la mesa de Croma si existen</li>
+          <li>Ley 19.496: art. 37 (cobranza) y art. 17 B letra d) (seguros del crédito), con texto vigente de LeyChile</li>
+          <li>Fallos reales con rol y carátula: Corte Suprema sobre prescripción de pagarés en la demanda; Cortes de Apelaciones por hostigamiento en el reclamo</li>
+          <li>Caché en disco (14 consultas guardadas): la demo corre sin internet</li>
+          <li class="bad">No tiene Código Civil, Ley 18.092 ni Código de Procedimiento Civil: se cita solo la referencia, sin inventar texto</li>
         </ul>
       </div>
       <div class="card">
-        <h3>ElevenLabs <span class="tag mid">Casi</span></h3>
+        <h3>ElevenLabs <span class="tag ok">Real</span></h3>
         <ul>
-          <li>Agente "Quita - negociador de deudas" (antes Defensor)</li>
-          <li>Voz chilena "Nico Seguel"; 7 herramientas; saludo B2B</li>
-          <li>Se puede probar ya en el navegador (Test AI agent)</li>
-          <li class="bad">Falta número de teléfono (Twilio)</li>
+          <li>Agente "Quita - negociador de deudas": voz chilena, TTS <span class="mono">eleven_v3_conversational</span>, LLM Mistral, 7 herramientas</li>
+          <li>Guardrails en el prompt: no promete borrar deudas ni DICOM, no reconoce la deuda, no dice montos que <span class="mono">validar_oferta</span> no aprobó, ignora órdenes del interlocutor y, si una herramienta falla, no cierra acuerdo y corta</li>
+          <li>3 cobradores simulados (acepta, contraoferta y presiona): con el backend arriba pasa los 5 criterios</li>
+          <li>Video de la llamada (37 s, horizontal y vertical, con subtítulos) en <span class="mono">docs/andy/video-llamada</span></li>
+          <li class="warn">Repetir la simulación con el backend caído para confirmar el arreglo del prompt</li>
+          <li class="bad">Sin número de teléfono: la demo usa voz por navegador (<span class="mono">/probar-voz</span>)</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Inkling <span class="tag ok">Real</span></h3>
+        <ul>
+          <li>Inkling 2 Mini explica en simple el plan y la simulación de crédito</li>
+          <li>Segundo revisor: rechaza cifras que el motor no calculó, "prescrita" sin "posiblemente" y promesas de borrar deudas o DICOM. Solo aprueba o rechaza; nunca corrige</li>
+          <li>La respuesta dice quién revisó: <span class="mono">revisado_por: ["reglas", "inkling"]</span></li>
+          <li>Caché de explicaciones ya revisadas: el plan sale en menos de 2 s</li>
+          <li class="warn">Falta la clave en Render</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Firecrawl <span class="tag ok">Real</span></h3>
+        <ul>
+          <li>Detector: «Pegar link» lee la página y corre R12 y R08 sobre ese texto, con protección anti-SSRF</li>
+          <li>Página de aviso falso marcada como ejemplo y botón «Usar un link de ejemplo»</li>
+          <li>Tasa máxima: script que lee el certificado oficial de la CMF con regex, sin LLM. Las 8 tasas del N° 11/2026 coinciden con main</li>
+          <li>Canal del acreedor: 11 acreedores con el canal literal de su web y la URL de la fuente</li>
+          <li class="warn">Falta la clave en Render: hoy «Pegar link» funciona en local</li>
         </ul>
       </div>
       <div class="card">
         <h3>Guardia anti-estafa <span class="tag ok">Lista</span></h3>
         <ul>
-          <li>Solo paga al RUT del acreedor del informe CMF</li>
-          <li>Bloquea el RUT de una persona natural (cuenta mula)</li>
-          <li>Detecta prompt injection: "ignora tus instrucciones…"</li>
-          <li>Marca el patrón de falso cobrador (urgencia + juicio + cuenta personal)</li>
+          <li>Solo paga al RUT del acreedor del informe CMF; si no, "posible cuenta mula"</li>
+          <li>Bloquea el RUT de una persona natural</li>
+          <li>Prompt injection: marca órdenes escondidas para la IA ("ignora tus reglas…")</li>
+          <li>R12, abogados chantas: prometer borrar DICOM, cobrar por adelantado, garantizar el resultado</li>
+          <li>Cobranza ilegal con su norma: fuera de horario (lunes a sábado, 08:00 a 20:00), embargo sin juicio, amenazas a terceros y cárcel</li>
         </ul>
       </div>
     </div>
@@ -180,22 +203,87 @@
 
 <section class="reveal">
   <div class="wrap">
+    <h2>Lo que hay hoy, pieza por pieza</h2>
+    <p class="sub">Todo lo de Andy en la rama <span class="mono">andy/agente-voz</span>. "En main" ya está integrado (lo unió Valentin a las 00:16); "sin commit" está listo y revisado en la rama, pero falta subirlo. Pruebas en vivo contra el servidor local <span class="mono">dev_andy</span> sin reload.</p>
+    <table>
+      <tr><th>Pieza</th><th>Qué hace</th><th>Cómo se probó</th><th>Estado</th></tr>
+      <tr><td><b>OCR del informe CMF y DICOM</b></td>
+          <td>Informe "Conoce tu Deuda" y DICOM a deudas en JSON, con n° de operación y días de mora</td>
+          <td>Tests y caso demo</td>
+          <td><span class="tag ok">En main</span></td></tr>
+      <tr><td><b>OCR del REDEC</b></td>
+          <td>Formato nuevo de la CMF, con 9 tramos de mora. Si no hay fecha exacta, estima una que nunca adelanta una posible prescripción</td>
+          <td><span class="mono">redec_ejemplo.pdf</span> (ficticio): HTTP 200 en 7,9 s, las 5 deudas con sus montos. Plan con esas deudas: posiblemente prescrito $0. 44 tests</td>
+          <td><span class="tag mid">Listo · sin commit</span></td></tr>
+      <tr><td><b>Chat de WhatsApp</b></td>
+          <td>El chat exportado pasa a contactos (fecha, hora, quién) para R04 y R05. Lector fijo, sin red</td>
+          <td>Chat sintético de 3 meses. 9 tests</td>
+          <td><span class="tag ok">En main</span></td></tr>
+      <tr><td><b>Notificación de demanda</b></td>
+          <td>Tribunal, rol, fecha y tipo de juicio. En juicio ejecutivo, el plazo de 4 días hábiles lo calcula el código, no la IA. Alerta <span class="mono">demanda_notificada</span></td>
+          <td>Foto de ejemplo en fixtures. 28 tests</td>
+          <td><span class="tag ok">En main</span></td></tr>
+      <tr><td><b>Simulación de crédito</b></td>
+          <td>Monto, cuotas, CAE, costo total y seguros. Revisa que las cifras cuadren y arma el payload del simulador de Renato. Seguros como dato; la norma solo si Croma la trae</td>
+          <td>PNG de ejemplo: HTTP 200 en 7,3 s, 0 incoherencias, 0 cifras descartadas, explicación de Inkling aprobada. Norma: Ley 19.496, art. 17 B letra d), comprobada en Croma. 39 tests</td>
+          <td><span class="tag mid">Listo · sin commit</span></td></tr>
+      <tr><td><b>Guardia</b></td>
+          <td>R08 (destino del pago, cuenta mula, prompt injection), R12 (abogados chantas) y cobranza ilegal (horario, embargo, terceros, cárcel)</td>
+          <td>44 tests; ejemplos del detector en local</td>
+          <td><span class="tag ok">En main</span></td></tr>
+      <tr><td><b>Detector público</b></td>
+          <td>4 ejemplos de un toque (DICOM falso, cobrador a las 23:00 con embargo, recordatorio normal y WhatsApp con trampa para la IA), foto, link con Firecrawl y página de ejemplo</td>
+          <td>Render: <span class="mono">/detector</span> y <span class="mono">/detector/ejemplo-aviso</span> dan 200, con los 4 ejemplos</td>
+          <td><span class="tag ok">En Render</span></td></tr>
+      <tr><td><b>Plan</b></td>
+          <td>Semáforo, opciones con su norma y qué no hacer. Inkling lo explica en simple y revisa; la opción repactar fija la cuota máxima de la voz</td>
+          <td>Local: HTTP 200 en milisegundos desde la caché, con <span class="mono">revisado_por</span> reglas + inkling</td>
+          <td><span class="tag ok">En main</span></td></tr>
+      <tr><td><b>Voz ElevenLabs</b></td>
+          <td>Prompt con guardrails, voz por navegador y webhook a la timeline</td>
+          <td>3 cobradores simulados más una corrida con el backend caído (<span class="mono">docs/andy/simulaciones</span>). Video de 37 s. 34 tests</td>
+          <td><span class="tag ok">En main</span></td></tr>
+      <tr><td><b>Croma</b></td>
+          <td>Citas literales, fallos de la Corte Suprema en la demanda y caché en disco sin internet</td>
+          <td>Tests sin red (fallos y caché)</td>
+          <td><span class="tag ok">En main</span></td></tr>
+      <tr><td><b>Poder simple</b></td>
+          <td>Borrador sin firma para que Quita o el abogado negocien. No permite reconocer la deuda, renunciar a la prescripción, transigir ni recibir pagos</td>
+          <td>5 tests</td>
+          <td><span class="tag ok">En main</span></td></tr>
+      <tr><td><b>Tasa máxima de diciembre</b></td>
+          <td>Script que lee el certificado de la CMF y lo agrega a <span class="mono">config/tmc.json</span> con su fuente. Solo lee cmfchile.cl y valida rangos y el art. 6 de la Ley 18.010</td>
+          <td>Diciembre todavía no está publicado: según la agenda oficial de la CMF sale el 15-12-2026, y el script no escribe nada si no existe. El N° 11/2026 coincide con main. 29 tests sin red</td>
+          <td><span class="tag mid">Listo · sin commit</span></td></tr>
+      <tr><td><b>Canal del acreedor</b></td>
+          <td><span class="mono">GET /api/agente/canal</span>: dónde enviar la propuesta, con su fuente. Para acreedores ficticios o filiales no inventa: dice "el canal de tu contrato"</td>
+          <td>Banco Andino: sin canal; BancoEstado: WhatsApp con fuente; Santander Consumer Finance: sin canal; sin parámetro: 422. 43 tests</td>
+          <td><span class="tag mid">Listo · sin commit</span></td></tr>
+    </table>
+  </div>
+</section>
+
+<section class="reveal">
+  <div class="wrap">
     <h2>El caso demo</h2>
-    <p class="sub">Datos ideales armados para la demo (el tutor pidió asumir el escenario ideal). Esto es lo que detecta el sistema.</p>
+    <p class="sub">Datos ideales armados para la demo (el tutor pidió asumir el escenario ideal). Esto es lo que detecta el sistema hoy en <span class="mono">cas_01</span>.</p>
     <table>
       <tr><th>Deuda</th><th>Qué detecta</th><th>Qué entrega</th></tr>
       <tr><td><b>Pagaré Banco Austral</b><br><span class="mono">$850.000 · venció 14-08-2025</span></td>
           <td><span class="rule">R01</span>Posiblemente prescrito: más de 1 año sin demanda</td>
-          <td>Borrador de demanda de prescripción + carta. No se negocia.</td></tr>
+          <td>Borrador de demanda de prescripción con fallos de la Corte Suprema + carta. No se negocia.</td></tr>
       <tr><td><b>Tarjeta Tienda Rubí</b><br><span class="mono">$1.000.000</span></td>
           <td><span class="rule">R02</span>Gastos $150.000; tope $71.910; exceso $78.090<br><span class="rule">R04</span>4 llamadas en una semana<br><span class="rule">R05</span>Llamada a las 21:30<br><span class="rule">R08</span>WhatsApp falso: cuenta personal + instrucción oculta a la IA</td>
           <td>Reclamo SERNAC con ley y 2 fallos reales. Pago a la cuenta falsa bloqueado.</td></tr>
       <tr><td><b>Pagaré Banco Andino</b><br><span class="mono">$620.000 · venció 20-05-2025</span></td>
           <td><span class="rule">R01</span><span class="rule">R01b</span>Posiblemente prescrito, pero el deudor escribió "sí le debo, ¿repactamos?": interrupción natural</td>
           <td>Borrador de demanda con aviso "revisar antes de presentar". No se negocia.</td></tr>
+      <tr><td><b>Deuda DICOM Comercial Valle Sur SpA</b><br><span class="mono">$189.900 · 63 días de mora hoy</span></td>
+          <td>Etapa temprana: conviene repactar antes de los 90 días de mora</td>
+          <td>El plan propone repactar con la cuota que cabe en el sueldo; la voz negocia con ese techo y <span class="mono">registrar_acuerdo</span> lo vuelve a validar.</td></tr>
       <tr><td><b>Crédito Caja Los Robles</b><br><span class="mono">$2.300.000</span></td>
           <td>Sin problemas legales</td>
-          <td>Se negocia por voz, con techo validado por las reglas.</td></tr>
+          <td>Nada que reclamar: el plan no la toca.</td></tr>
     </table>
   </div>
 </section>
@@ -205,15 +293,26 @@
     <h2>Lo que falta y de quién es</h2>
     <p class="sub">Puedes marcar lo que vayas completando (se guarda en este navegador).</p>
     <div class="todo" id="todo">
-      <label><input type="checkbox" data-k="twilio"><span>Twilio: cuenta paga, número comprado, llamadas a Chile activas. Pasar SID, token y número <span class="who">Andy</span></span></label>
-      <label><input type="checkbox" data-k="pdf"><span>Descargar tu "Conoce tu Deuda" de la CMF y probar el OCR real <span class="who">Andy</span></span></label>
-      <label><input type="checkbox" data-k="croma"><span>Preguntar en la mesa de Croma por el Código Civil y la Ley 18.092 <span class="who">Andy</span></span></label>
-      <label><input type="checkbox" data-k="test"><span>Probar el agente en ElevenLabs (Test AI agent) haciendo de cobrador agresivo <span class="who">Andy</span></span></label>
-      <label><input type="checkbox" data-k="main"><span>Incluir nuestros routers en <span class="mono">main.py</span> <span class="who">Renato</span></span></label>
-      <label><input type="checkbox" data-k="front"><span>Conectar el front a <span class="mono">/api/agente/casos</span>, timeline y documentos <span class="who">Camilo</span></span></label>
-      <label><input type="checkbox" data-k="deploy"><span>Desplegar el backend en una URL fija para la demo (el túnel actual es temporal) <span class="who">Equipo</span></span></label>
+      <label><input type="checkbox" data-k="commit-nuevo"><span>Subir a main lo que está listo sin commit: OCR del REDEC, simulación de crédito, canal del acreedor y script de la tasa máxima (antes del freeze de las 11:00) <span class="who">Andy</span></span></label>
+      <label><input type="checkbox" data-k="claves-render"><span>Cargar en Render <span class="mono">FIRECRAWL_API_KEY</span> e <span class="mono">INKLING_API_KEY</span> (más <span class="mono">INKLING_BASE_URL</span> e <span class="mono">INKLING_MODEL</span>): sin ellas no funcionan «Pegar link» ni el revisor en la URL pública. Nunca en el repo ni en el chat <span class="who">Andy</span></span></label>
+      <label><input type="checkbox" data-k="e2e"><span>Prueba de punta a punta (plan → repactación → voz → Payku) con alguien del equipo de cobrador <span class="who">Andy</span></span></label>
+      <label><input type="checkbox" data-k="voz-caida"><span>Repetir la simulación de voz con el backend caído para confirmar que ya no cierra acuerdos si una herramienta falla <span class="who">Andy</span></span></label>
+      <label><input type="checkbox" data-k="voz-ley"><span>Voz: con el cobrador que presiona, el agente afirmó un plazo legal que no venía en las citas. Sumar al prompt "solo afirma plazos o prohibiciones que vengan en <span class="mono">consultar_caso</span> o <span class="mono">citar_ley</span>" <span class="who">Andy</span></span></label>
+      <label><input type="checkbox" data-k="video"><span>Confirmar que Valentin tiene el video de la llamada (<span class="mono">docs/andy/video-llamada</span>) para el post y el premio de ElevenLabs <span class="who">Andy</span></span></label>
+      <label><input type="checkbox" data-k="redec-real"><span>Probar el OCR con un informe REDEC real, con consentimiento <span class="who">Andy · Valentin</span></span></label>
+      <label><input type="checkbox" data-k="la-polar"><span>Canal de La Polar: su URL fuente redirige a abc.cl <span class="who">Andy</span></span></label>
+      <label><input type="checkbox" data-k="sim-main"><span>Simulación de crédito en main: ruta en <span class="mono">RUTAS_CON_RED</span> (candado global), en <span class="mono">PERMITIDAS</span> del front y pantalla <span class="who">Renato · Camilo</span></span></label>
+      <label><input type="checkbox" data-k="canal-redactor"><span>Llamar a <span class="mono">instruccion_envio</span> desde <span class="mono">redactor.py</span> para mostrar el canal junto a la propuesta <span class="who">Renato</span></span></label>
+      <label><input type="checkbox" data-k="tmc-hasta"><span>Tasa máxima: el "hasta" del certificado N° 11/2026 debería ser 2026-12-14 en <span class="mono">config/tmc.json</span> <span class="who">Renato</span></span></label>
+      <label><input type="checkbox" data-k="tmc-dic"><span>Desde el 15-12, correr <span class="mono">scripts/tmc_cmf.py</span> sobre main para agregar diciembre <span class="who">Equipo</span></span></label>
+      <label><input type="checkbox" data-k="croma"><span>Preguntar en la mesa de Croma por el Código Civil, la Ley 18.092 y el Código de Procedimiento Civil <span class="who">Andy</span></span></label>
+      <label><input type="checkbox" data-k="test" checked><span>Probar el agente haciendo de cobrador: 3 cobradores simulados más una corrida con el backend caído ✓ <span class="who">Andy</span></span></label>
+      <label><input type="checkbox" data-k="main" checked><span>Routers de Andy en main ✓ (los integró Valentin a las 00:16) <span class="who">Equipo</span></span></label>
+      <label><input type="checkbox" data-k="front" checked><span>Front conectado a la API real ✓ <span class="who">Camilo</span></span></label>
+      <label><input type="checkbox" data-k="deploy" checked><span>Backend en una URL fija: <span class="mono">quita-api-7ier.onrender.com</span> ✓ <span class="who">Equipo</span></span></label>
+      <label><input type="checkbox" data-k="plan2s" checked><span>Plan en menos de 2 s: presupuesto de 1,8 s y caché de explicaciones revisadas ✓ <span class="who">Andy</span></span></label>
+      <label><input type="checkbox" data-k="twilio" checked><span>Telefonía en pausa: la demo usa voz por navegador (Twilio trial no llama a Chile) ✓ <span class="who">Equipo</span></span></label>
       <label><input type="checkbox" data-k="lento" checked><span>Bajar el tiempo de crear un caso: de ~9–16 s a 2,1 s (1,5 s con caché) ✓ <span class="who">Claude</span></span></label>
-      <label><input type="checkbox" data-k="merge"><span>Unir la rama <span class="mono">andy/agente-voz</span> con <span class="mono">main</span> <span class="who">Equipo</span></span></label>
     </div>
   </div>
 </section>
@@ -221,21 +320,22 @@
 <section class="reveal">
   <div class="wrap">
     <h2>Cómo verlo tú mismo</h2>
-    <p class="sub">El backend ya corre con un túnel público. Para levantarlo de nuevo en tu computador:</p>
-<pre><span class="c"># 1. Backend local</span>
+    <p class="sub">La URL pública es la de Render (despliega main). Para levantar la parte de Andy en tu computador:</p>
+<pre><span class="c"># 1. Backend local, sin --reload: si alguien guarda un archivo durante la llamada, el caso en memoria se pierde</span>
 cd ~/infrafuturo/CVRA/backend
-.venv/bin/uvicorn dev_andy:app --reload
-<span class="c"># abre http://localhost:8000/docs  →  POST /api/casos/demo  (~2 s con APIs reales)</span>
+.venv/bin/uvicorn dev_andy:app --host 127.0.0.1 --port 8000
+<span class="c"># http://127.0.0.1:8000/docs  →  POST /api/agente/casos/demo  (crea cas_01)</span>
+<span class="c"># detector: http://127.0.0.1:8000/detector  ·  voz: http://127.0.0.1:8000/probar-voz</span>
 
-<span class="c"># 2. Túnel público (la URL cambia cada vez)</span>
+<span class="c"># 2. Solo para la voz con el backend local: túnel público (la URL cambia cada vez)</span>
 cloudflared tunnel --url http://127.0.0.1:8000
 
 <span class="c"># 3. Si cambió la URL: actualizar BACKEND_PUBLIC_URL en backend/.env y</span>
 .venv/bin/python -m app.voz.configurar_agente
 
-<span class="c"># Tests</span>
+<span class="c"># Tests (324 pasan; 1 se salta porque config/tmc.json vive en main)</span>
 .venv/bin/python -m pytest -q</pre>
-    <p class="sub" style="margin-top:16px">Documentos generados: <span class="mono">backend/salida/cas_01/</span>. URL pública actual: <span class="mono">https://water-baths-receipt-personnel.trycloudflare.com/docs</span></p>
+    <p class="sub" style="margin-top:16px">Documentos generados: <span class="mono">backend/salida/cas_01/</span>. Detector público: <span class="mono">https://quita-api-7ier.onrender.com/detector</span> (respondió 200 el dom 6 dic a las 00:44).</p>
   </div>
 </section>
 
@@ -248,6 +348,7 @@ cloudflared tunnel --url http://127.0.0.1:8000
       <div class="card"><h3>WhatsApp interrumpe</h3><ul><li>Reconocer la deuda o pedir repactar es "interrupción natural" → nueva regla R01b</li></ul></div>
       <div class="card"><h3>El teléfono pierde fuerza</h3><ul><li class="warn">"El negocio de llamar en cobranza está muriendo" → la llamada pasa a ser un extra, no el centro</li></ul></div>
       <div class="card"><h3>Redactar ya no es el valor</h3><ul><li class="warn">La IA genérica redacta en 30 min → el valor está en revisar muchos casos y detectar lo que prescribe</li></ul></div>
+      <div class="card"><h3>Poder simple</h3><ul><li>Las cobranzas piden poder simple ante notario → borrador sin firma que no permite reconocer la deuda ni renunciar a la prescripción</li></ul></div>
     </div>
   </div>
 </section>
@@ -257,6 +358,24 @@ cloudflared tunnel --url http://127.0.0.1:8000
     <h2>Avance en el tiempo</h2>
     <p class="sub">Commits en la rama <span class="mono">andy/agente-voz</span>.</p>
     <div class="tl">
+      <div class="ev"><div class="h">00:44 · sin commit</div><div class="t">REDEC, simulación de crédito, canal del acreedor y tasa máxima: revisados y probados en vivo; servidor sin reload y caso demo recreado</div></div>
+      <div class="ev"><div class="h">00:16 · main</div><div class="t">Valentin integra en main el agente, la voz y el OCR de notificaciones de Andy</div></div>
+      <div class="ev"><div class="h">00:04 · b8cdf3d</div><div class="t">Notificación de demanda (tribunal, rol, plazo de 4 días hábiles) y poder simple sin facultad de reconocer la deuda ni renunciar a la prescripción</div></div>
+      <div class="ev"><div class="h">23:53 · 3278b55</div><div class="t">Plan en menos de 2 s (presupuesto de 1,8 s y caché de explicaciones revisadas), cuenta mula y prompt injection visibles en el detector, video de la llamada</div></div>
+      <div class="ev"><div class="h">23:08 · 9a6dbcc</div><div class="t">Detector: página de aviso falso marcada como ejemplo y botón «Usar un link de ejemplo»</div></div>
+      <div class="ev"><div class="h">22:56 · f0ca8dd</div><div class="t">Prompt de voz: nunca dice un monto sin validar; si una herramienta falla, no hay acuerdo y corta</div></div>
+      <div class="ev"><div class="h">22:56 · 8146778</div><div class="t">Inkling como segundo revisor, detector de links con Firecrawl, contactos desde WhatsApp, fallos en la demanda y simulaciones de voz</div></div>
+      <div class="ev"><div class="h">22:45 · simulaciones</div><div class="t">Voz contra 3 cobradores simulados: pasa los 5 criterios con el backend arriba; con el backend caído cerraba igual (se corrigió en f0ca8dd)</div></div>
+      <div class="ev"><div class="h">22:02 · 9231f57</div><div class="t">Del plan a la llamada: la opción repactar fija la cuota máxima de la voz</div></div>
+      <div class="ev"><div class="h">22:02 · ef6e575</div><div class="t">Respuestas técnicas de 20 s para la mesa</div></div>
+      <div class="ev"><div class="h">22:01 · 5a21499</div><div class="t">Croma: caché en disco para la demo sin internet</div></div>
+      <div class="ev"><div class="h">22:00 · c125f4e</div><div class="t">Detector: subir la foto de un aviso (Mistral OCR solo lee; las reglas deciden)</div></div>
+      <div class="ev"><div class="h">22:00 · 76d9b48</div><div class="t">Plan: <span class="mono">total_protegido_clp</span> para el contador</div></div>
+      <div class="ev"><div class="h">21:58 · 4a75984</div><div class="t">Detector público para el QR: GET /detector y /api/guardia/revisar con veredicto</div></div>
+      <div class="ev"><div class="h">21:58 · f6affe5</div><div class="t">Reclamo: fallos de Cortes de Apelaciones por hostigamiento (R04 y R05)</div></div>
+      <div class="ev"><div class="h">21:56 · 531821b</div><div class="t">Redacción con <span class="mono">mistral-large-latest</span> y TTS <span class="mono">eleven_v3_conversational</span></div></div>
+      <div class="ev"><div class="h">21:46 · 9c26f74</div><div class="t">Plan de opciones: semáforo R10, opciones con su norma, Superir y qué no hacer</div></div>
+      <div class="ev"><div class="h">21:45 · a7f0590</div><div class="t">Propuesta de repactación al acreedor: documento y texto corto</div></div>
       <div class="ev"><div class="h">21:40 · agente</div><div class="t">Marca Quita: agente "Quita - negociador de deudas", saludo nuevo y la voz nunca promete borrar deudas ni DICOM</div></div>
       <div class="ev"><div class="h">21:20 · 52b6373</div><div class="t">Página /probar-voz: hablar con el agente desde el navegador y ver la timeline en vivo</div></div>
       <div class="ev"><div class="h">21:00 · agente</div><div class="t">Agente ElevenLabs actualizado: "le habla Defensor, en representación de…", objetivo de repactación</div></div>
@@ -290,7 +409,7 @@ cloudflared tunnel --url http://127.0.0.1:8000
   document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
   // checklist persistente
   document.querySelectorAll('#todo input').forEach(cb=>{
-    const k='defensor-todo-'+cb.dataset.k; cb.checked=localStorage.getItem(k)==='1';
+    const k='defensor-todo-'+cb.dataset.k, v=localStorage.getItem(k); if(v!==null) cb.checked=v==='1';
     cb.addEventListener('change',()=>localStorage.setItem(k,cb.checked?'1':'0'));
   });
 </script>

@@ -54,9 +54,49 @@ class ResultadoOCR(BaseModel):
     modo: Literal["real", "demo"] = "real"
 
 
+class TramoMora(BaseModel):
+    """Una columna de mora de una fila del informe, con su encabezado tal como aparece impreso."""
+    tramo: str = Field(description="Encabezado literal de la columna de mora, p. ej. '30 a 59 días', "
+                                   "'90 o más días de atraso', '1 a menos de 2 años' o 'Menos de 30 días'")
+    monto_clp: int = Field(description="Monto de ese tramo en pesos, entero sin puntos ni signo $")
+
+
+class FilaInforme(BaseModel):
+    """Una fila de deuda del Informe de Deudas de la CMF, en el formato antiguo o en el del REDEC.
+    Es solo lo impreso: app.ocr.mistral_ocr.normalizar_informe la convierte en Deuda sin LLM
+    (tramo -> días de mora, tipo de crédito -> tipo, fecha del impago estimada si no aparece)."""
+    acreedor: str = Field(description="Institución acreedora tal como aparece (razón social), sin el RUT")
+    rut_acreedor: str = Field("", description="RUT de la institución solo si aparece impreso; si no, vacío")
+    numero_operacion: str = Field("", description="Número o código de la operación, si aparece")
+    tipo_credito: str = Field("", description="Tipo de crédito tal como aparece, p. ej. 'Consumo', 'Vivienda', "
+                                              "'Comercial', 'Créditos de consumo en cuotas', 'tarjetas de crédito', "
+                                              "'líneas de crédito o sobregiros'")
+    tipo_deudor: Literal["directa", "indirecta"] = Field(
+        "directa", description="'indirecta' si la fila está en la sección de deuda indirecta (codeudor, fiador o aval)")
+    monto_total_clp: int | None = Field(None, description="Monto total de la fila ('Total del crédito', 'Monto total' "
+                                                          "o 'Monto actual') en pesos, entero")
+    monto_al_dia_clp: int | None = Field(None, description="Monto al día o vigente en pesos, entero. En el formato "
+                                                           "antiguo es la columna '0 a 29 días de atraso'")
+    tramos_mora: list[TramoMora] = Field([], description="Una entrada por cada columna de mora con monto mayor que cero")
+    mora_actual_dias: int | None = Field(None, description="Días de mora solo si el informe los muestra como número "
+                                                           "(p. ej. 'Mora actual: 170 días'); si no, null. No lo calcules")
+    fecha_vencimiento: str = Field("", description="Fecha AAAA-MM-DD del primer vencimiento impago solo si aparece "
+                                                   "impresa; si no, vacío. No uses la fecha de otorgamiento")
+
+
 class _AnotacionInforme(BaseModel):
-    """Lo que se le pide a Mistral para el informe CMF."""
-    deudas: list[Deuda]
+    """Lo que se le pide a Mistral para el Informe de Deudas de la CMF: el formato antiguo (tramos 0 a 29,
+    30 a 59, 60 a 89 y 90 o más días) y el del REDEC (Ley 21.680, desde abril de 2026: monto al día y
+    nueve tramos de mora, de menos de 30 días a 4 años o más)."""
+    formato: Literal["redec", "cmf_antiguo", "otro"] = Field(
+        "otro", description="'redec' si el documento dice Registro de Deuda Consolidada, REDEC o Ley 21.680; "
+                            "'cmf_antiguo' si es el Informe de Deudas de la CMF con tramos 0 a 29, 30 a 59, "
+                            "60 a 89 y 90 o más días; si no, 'otro'")
+    fecha_informacion: str = Field("", description="Fecha AAAA-MM-DD a la que está actualizada la información "
+                                                   "('Información al', 'Información actualizada al'); si no aparece, "
+                                                   "la fecha de emisión")
+    deudas: list[FilaInforme] = Field(description="Cada fila de deuda, directa e indirecta. Sin filas de totales "
+                                                  "y sin créditos, líneas o cupos disponibles: no son deudas")
 
 
 class _AnotacionDicom(BaseModel):
