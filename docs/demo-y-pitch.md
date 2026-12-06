@@ -17,7 +17,7 @@ Reglas: no leer las láminas, no decir siglas (OCR, R07, function calling) salvo
 ## Demo en vivo: el recorrido único (50 s dentro del pitch)
 
 1. **Inicio (10 s).** Sube el informe CMF y el DICOM de ejemplo y responde las tres preguntas: gana $900.000 y paga $520.000 en cuotas.
-2. **Semáforo (10 s).** Rojo, 57,8% del sueldo en cuotas. Abajo, la plata que la ley le protege ($945.181) y un cobro ilegal de $78.090.
+2. **Semáforo (10 s).** Rojo, 57,8% del sueldo en cuotas. Abajo, la plata que la ley le protege ($95.181) y, aparte, $850.000 de una deuda posiblemente prescrita que no debe pagar; más un cobro ilegal de $78.090. Las tres cifras salen del motor (`total_protegido_clp` y `total_posiblemente_prescrito_clp`): decir las que muestre la pantalla.
 3. **Plan (10 s).** Las opciones con su ley: no pagar la deuda posiblemente prescrita, reclamar el exceso y repactar antes de los 90 días.
 4. **Repactación y pago (15 s).** La propuesta sale validada por la ley; el acreedor acepta (simulado) y se paga la primera cuota con Payku.
 5. **Y si te llega esto (5 s).** Un aviso de "te borramos de DICOM por $150.000" marcado como posible estafa.
@@ -38,6 +38,9 @@ La bandeja del abogado, la demanda de prescripción y la llamada de voz quedan p
 | ¿Qué fue lo más difícil? | Que nada reconozca una deuda prescrita (eso interrumpe la prescripción): reglas con tests, validación de cada acuerdo y frases prohibidas en la voz. |
 | ¿Por qué no usar ChatGPT o Claude directo? | Redactan, pero no revisan 100 informes, no calculan plazos ni interrupciones con tests, no citan fallos verificados ni cierran el pago. |
 | ¿Validaron con abogados? | Sí, con un abogado de un estudio que defiende deudores y con una jueza de cobranza laboral, que ve juicios de cobranza todos los días (sin nombres ni juzgado: así lo pidieron). Cambiamos el producto por eso: la prescripción se alega con demanda, así que el entregable para el abogado es el borrador de demanda; el plazo se cuenta desde que la deuda es exigible (con cláusula de aceleración, el motor pide revisión); la tasa máxima subió de prioridad porque hay que alegarla; y las citas vienen de Croma con rol y enlace, nunca del LLM. Seguimos validando con el civilista del estudio. |
+| ¿No existe ya ChaoDeudas? | ChaoDeudas (Equifax y Alprestamo) es un canal de los acreedores: muestra los descuentos que ellos ofrecen para recuperar su plata. No revisa si te cobran de más, no detecta deudas posiblemente prescritas y no negocia por ti. Quita está del lado del deudor y no le cobra nada a los acreedores. |
+| ¿Y cuando la CMF abra los datos? | Desde marzo de 2026 el informe de la CMF sale del REDEC. Como asesor crediticio inscrito en la Ley Fintec, Quita podría leerlo con el consentimiento de la persona, sin que suba un PDF. Hoy lo sube ella. |
+| ¿Cómo evitan que alguien manipule al agente? | Un mensaje del cobrador puede traer instrucciones escondidas para la IA (prompt injection): la guardia las detecta y las marca. Y la plata solo va al RUT del acreedor que sale en el informe CMF: si piden pagar a otra cuenta, se bloquea como posible cuenta mula. |
 | ¿Qué pasa si se equivoca y el deudor reconoce una deuda prescrita? | El LLM no decide eso. El motor marca "posiblemente prescrita", `validar_oferta` rechaza cualquier acuerdo sobre ella y un filtro bloquea las frases de reconocimiento. Mostramos el test y el log del bloqueo. |
 | ¿Por qué un motor de reglas y no solo un LLM? | Porque una regla legal mal aplicada le cuesta plata al deudor. Las reglas son datos con tests; el LLM solo conversa y redacta. |
 | ¿Quién paga? | La persona: $9.990 al mes por Payku, con diagnóstico gratis. Después, empleadores y cajas por sus trabajadores. Los abogados verificados no pagan por recibir casos. |
