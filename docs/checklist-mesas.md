@@ -3,8 +3,8 @@
 Tareas R-12, R-5 y R-9 de `docs/tareas-domingo.md`. Todo desde la raíz del repo. La clave de Render (`KEY`) se pone al escribir el comando y nunca se pega en el chat ni en un archivo.
 
 - API: https://quita-api-7ier.onrender.com
-- Front: https://quitainfra.vercel.app/empezar
-- Caso pagado de respaldo: `https://quitainfra.vercel.app/mi/<id>/listo` (Camilo, C-18). **Hay que rehacerlo después de cada `reiniciar-demo`** (ver el paso 3).
+- Front: https://cvra.vercel.app/empezar
+- Caso pagado de respaldo: `https://cvra.vercel.app/mi/<id>/listo` (Camilo, C-18). **Hay que rehacerlo después de cada `reiniciar-demo`** (ver el paso 3).
 
 ## Antes de las 13:00
 
@@ -28,7 +28,7 @@ Tareas R-12, R-5 y R-9 de `docs/tareas-domingo.md`. Todo desde la raíz del repo
    make reiniciar-demo URL=https://quita-api-7ier.onrender.com KEY=<API_KEY>
    ```
    Tiene que terminar con `✓ [3]` y "las cifras calzan con el guion": queda solo `cas_01` y el plan del ejemplo da 57,8%, $95.181, Tienda Rubí $78.090 y $850.000 posiblemente prescrito aparte. Si dice `FALLÓ [n] ...`, el número indica el paso que falló. En ese caso, avisar en el grupo y no presentar con esa URL hasta aclararlo.
-3. [ ] Rehacer el caso pagado de respaldo: correr el guion una vez en https://quitainfra.vercel.app/empezar hasta "pago confirmado" y dejar esa pestaña abierta. Esto también calienta el front.
+3. [ ] Rehacer el caso pagado de respaldo: correr el guion una vez en https://cvra.vercel.app/empezar hasta "pago confirmado" y dejar esa pestaña abierta. Esto también calienta el front.
 4. [ ] Abrir una pestaña nueva en `/empezar` para el juez.
 
 ## Durante la mesa

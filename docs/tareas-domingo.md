@@ -10,7 +10,7 @@ Decisión de Valentin: él y Andy dejan listas y robustas las mejores funcionali
 
 | Parte | Estado |
 | --- | --- |
-| Flujo /empezar → semáforo → plan → suscripción Payku (sandbox) → propuesta → pago → listo | En línea en https://quitainfra.vercel.app, en unos 18 s de máquina |
+| Flujo /empezar → semáforo → plan → suscripción Payku (sandbox) → propuesta → pago → listo | En línea en https://cvra.vercel.app, en unos 18 s de máquina |
 | Motor R01–R13 con más de 700 tests y evaluación con verdad conocida (`make evaluacion`) | Real. 100 casos y 240 deudas: 0 falsas alarmas en 24 deudas limpias, 0 de 22 pagarés marcados como prescritos antes de tiempo, precisión 100% en cada regla. R09 detecta 25 de 25: la TMC de 2023 y la de febrero de 2025 se completaron desde la API oficial de la CMF |
 | "En simple" (Mistral redacta, Inkling revisa, más chequeo determinista) | Real, con caché revisada para la demo |
 | Citas de Croma en los chips de norma | Real |
@@ -81,7 +81,7 @@ Mientras Camilo y Renato dormían. 715 tests en verde y el front compila.
 
 ## Revisión con todo en `main` (7055bdc): lo que queda por persona
 
-Recorrido completo en https://quitainfra.vercel.app contra Render, con las cuatro ramas ya mezcladas: /empezar → "Usar un ejemplo" → semáforo → plan → suscripción → propuesta → acuerdo → pago → listo, más la bandeja del estudio, `/revisar` y el detector de Render.
+Recorrido completo en https://cvra.vercel.app contra Render, con las cuatro ramas ya mezcladas: /empezar → "Usar un ejemplo" → semáforo → plan → suscripción → propuesta → acuerdo → pago → listo, más la bandeja del estudio, `/revisar` y el detector de Render.
 
 **Funciona y calza con el guion:**
 - El semáforo carga en unos 12 s y muestra 57,8%, $95.181 y Tienda Rubí con $78.090. Los $850.000 aparecen aparte.
@@ -90,7 +90,7 @@ Recorrido completo en https://quitainfra.vercel.app contra Render, con las cuatr
 - La propuesta es de $189.900 en 12 cuotas de $15.825. El pago muestra el RUT del acreedor y "Quita bloqueó un pago a una cuenta que no es del acreedor" (R08). "Simular el pago" da "Comercial Valle Sur SpA recibió tu pago".
 - La bandeja del estudio tiene 100 casos y los filtros cuentan bien.
 
-**Puerta de la demo (decidido):** el presentador abre **https://quitainfra.vercel.app/empezar**. Esa URL pide entrar; "Entrar con la cuenta demo" vuelve a /empezar y de ahí se sigue con "Usar un ejemplo". Desde la portada también sirve (6 dic, Andy): "Entrar con la cuenta demo" sin ruta de vuelta abre el ejemplo del guion y lo analiza solo ($95.181, Tienda Rubí $78.090); ya no lleva al caso de Camila.
+**Puerta de la demo (decidido):** el presentador abre **https://cvra.vercel.app/empezar**. Esa URL pide entrar; "Entrar con la cuenta demo" vuelve a /empezar y de ahí se sigue con "Usar un ejemplo". Desde la portada también sirve (6 dic, Andy): "Entrar con la cuenta demo" sin ruta de vuelta abre el ejemplo del guion y lo analiza solo ($95.181, Tienda Rubí $78.090); ya no lleva al caso de Camila.
 
 | Quién | # | Tipo | Tarea | Por qué |
 | --- | --- | --- | --- | --- |
@@ -108,7 +108,7 @@ Recorrido completo en https://quitainfra.vercel.app contra Render, con las cuatr
 
 ## Revisión de las 03:00 en la URL pública: 8,25 / 10
 
-Recorrido real en https://quitainfra.vercel.app contra Render, como lo haría un juez.
+Recorrido real en https://cvra.vercel.app contra Render, como lo haría un juez.
 
 | Criterio | Peso | Nota | Qué cambió |
 | --- | --- | --- | --- |
@@ -172,12 +172,12 @@ Primero lo que el juez ve en los primeros 20 segundos, después el resto.
 
 **C-9 hecha (Camilo, 02:15–02:35)** en la URL pública. Persona: semáforo, plan, propuesta, sesión de voz real (ElevenLabs responde), negociación simulada, QR de Payku sandbox y listo. Estudio: bandeja, cas_01, borrador de demanda y carta (unos 12 s, los redacta Mistral). Fallas: (1) "Activar por $9.990" daba "Payku no respondió": Payku rechaza el RUT `SIM-0023` de los casos simulados (C51, corregido; complementa el correo único de Valentin); (2) dos pushes a `main` en 3 minutos borraron los casos a mitad de la prueba y el front seguía con el plan viejo apuntando a deudas que ya no existen (C52, corregido con C-13). Plan B sin red: `docs/plan-b-sin-red.md`.
 
-1. ~~**Front público** (Andy, A-10)~~ Hecho: https://quitainfra.vercel.app.
+1. ~~**Front público** (Andy, A-10)~~ Hecho: https://cvra.vercel.app.
 2. **Guion de 2 minutos** (Valentin): el organizador confirmó 1 a 2 minutos; se ensaya en 1:50.
 
 ## Revisión de las 02:20 en la URL pública (lo que ve el juez)
 
-Recorrido completo en https://quitainfra.vercel.app como persona, más landing, detector y deck. Todas las ramas están mezcladas en `main` (la última fue `renato/api`). Lo crítico va primero en la tabla de cada uno.
+Recorrido completo en https://cvra.vercel.app como persona, más landing, detector y deck. Todas las ramas están mezcladas en `main` (la última fue `renato/api`). Lo crítico va primero en la tabla de cada uno.
 
 | Hallazgo | Por qué importa | Quién |
 | --- | --- | --- |
@@ -221,7 +221,7 @@ Recorrido completo en https://quitainfra.vercel.app como persona, más landing, 
 
 | # | Tipo | Tarea | Detalle |
 | --- | --- | --- | --- |
-| A-10 | Hecho | Front publicado en Vercel: https://quitainfra.vercel.app | Cada push a main redespliega. Falta revisarlo en celular |
+| A-10 | Hecho | Front publicado en Vercel: https://cvra.vercel.app | Cada push a main redespliega. Falta revisarlo en celular |
 | A-1 | Crítico | Claves en Render | Junto con R-1: si el revisor o "Pegar link" fallan en Render, revisar los nombres de las variables |
 | A-3 | Crítico | Un informe real en la demo | Un informe REDEC real de un integrante, con su permiso, como primer paso |
 | A-8 | Crítico | Contador con informes reales | `make contador DIR=…` (consentimiento, solo el agregado). Cifra a Valentin antes de las 10:00 |
@@ -247,4 +247,4 @@ Recorrido completo en https://quitainfra.vercel.app como persona, más landing, 
 
 ## Ya hecho (sábado noche y madrugada)
 
-Front público en https://quitainfra.vercel.app. README y diagrama del embudo, cifra grande (cobros de más, lo posiblemente prescrito aparte), pantallas de alertas, abogado y simulador, borrador de demanda y casos derivados en el estudio, cifras coherentes, ayuda de un familiar con Payku, plata defendida en dos partes en la API, "Quita API" en /docs, voz pública `/voz` con QR, audios de cobradores en el detector, "Escuchar mi plan", demandas colectivas del SERNAC con Firecrawl, revisión de contrato con Inkling, OCR de REDEC y simulación de crédito, y limpieza de referencias a herramientas internas.
+Front público en https://cvra.vercel.app. README y diagrama del embudo, cifra grande (cobros de más, lo posiblemente prescrito aparte), pantallas de alertas, abogado y simulador, borrador de demanda y casos derivados en el estudio, cifras coherentes, ayuda de un familiar con Payku, plata defendida en dos partes en la API, "Quita API" en /docs, voz pública `/voz` con QR, audios de cobradores en el detector, "Escuchar mi plan", demandas colectivas del SERNAC con Firecrawl, revisión de contrato con Inkling, OCR de REDEC y simulación de crédito, y limpieza de referencias a herramientas internas.
