@@ -27,7 +27,7 @@ def _vista(caso: casos.Caso) -> dict:
 
 @router.post("/api/agente/casos/demo")
 def crear_demo(caso_id: str = "cas_01"):
-    """Caso de la demo (fixtures/ocr_mock.json + dicom_mock.json), sin claves. Incluye una deuda de etapa 1."""
+    """Caso de la demo (fixtures/ocr_mock_andy.json + dicom_mock.json), sin claves. Incluye una deuda de etapa 1."""
     ocr = _mock()
     ocr.deudas = unir_dicom(ocr.deudas, _mock_dicom())
     return _vista(orquestador.analizar(ocr, caso_id=caso_id))
@@ -70,6 +70,20 @@ def documento_acuerdo(caso_id: str, acuerdo_id: str, pago: dict | None = None):
     if not any(a["id"] == acuerdo_id for a in caso.acuerdos):
         raise HTTPException(404, "Acuerdo no existe")
     return orquestador.documento_acuerdo(caso, acuerdo_id, pago)
+
+
+@router.post("/api/agente/casos/{caso_id}/poder-simple")
+def poder_simple(caso_id: str, deuda_id: str | None = None, mandatario_nombre: str | None = None,
+                 mandatario_rut: str | None = None):
+    """Borrador de poder simple (sin firma) para que Quita o el abogado negocien la deuda a nombre de la persona.
+
+    Queda en caso.documentos; se ve en GET /api/agente/casos/{id}/documentos/{doc_id}.
+    """
+    caso = _caso(caso_id)
+    try:
+        return orquestador.poder_simple(caso, deuda_id, {"nombre": mandatario_nombre, "rut": mandatario_rut})
+    except KeyError as e:
+        raise HTTPException(404, str(e)) from None
 
 
 @router.post("/api/agente/casos/{caso_id}/propuesta-repactacion")

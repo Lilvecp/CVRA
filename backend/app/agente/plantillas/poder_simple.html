@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "macros.html" import bloque_cita %}
+{% block titulo %}Poder simple{% endblock %}
+{% block contenido %}
+<div class="destacado">
+  <b>Borrador. Revísalo con el abogado antes de firmar; algunos trámites piden firma ante notario.</b>
+</div>
+
+{% if deuda.posiblemente_prescrita %}
+<div class="destacado">
+  <b>Esta deuda está posiblemente prescrita.</b> Reconocerla, abonar o pedir una repactación puede interrumpir
+  la prescripción. Por eso, para esta deuda el poder solo permite pedir y recibir información: si conviene
+  negociarla, lo decide el abogado.
+</div>
+{% endif %}
+
+<p class="meta">{{ documento.ciudad }}, {{ documento.fecha }}</p>
+
+<h1>Poder simple para {% if deuda.posiblemente_prescrita %}pedir información sobre{% else %}negociar{% endif %} una deuda</h1>
+<p class="meta">Acreedor {{ deuda.acreedor }} · Operación {{ deuda.operacion }}</p>
+
+<p>
+  Yo, <b>{{ cliente.nombre }}</b>, RUT <span class="num">{{ cliente.rut }}</span>, en adelante el mandante, otorgo
+  poder simple a <b>{{ mandatario.nombre }}</b>, RUT <span class="num">{{ mandatario.rut or "____________________" }}</span>,
+  en adelante el mandatario, para que me represente ante el acreedor que se indica, solo respecto de la siguiente
+  obligación:
+</p>
+
+<table class="datos">
+  <tr><th>Acreedor</th><td>{{ deuda.acreedor }}{% if deuda.rut_acreedor %} · RUT <span class="num">{{ deuda.rut_acreedor }}</span>{% endif %}</td></tr>
+  <tr><th>Tipo</th><td>{{ deuda.tipo }}</td></tr>
+  <tr><th>N° de operación</th><td>{{ deuda.operacion }}</td></tr>
+</table>
+
+<h2>Facultades</h2>
+<p>El mandatario podrá, a nombre del mandante:</p>
+<ol class="peticiones">
+  {% for f in facultades %}<li>{{ f }}</li>{% endfor %}
+</ol>
+
+<h2>Lo que este poder no permite</h2>
+<p>El mandatario <b>no</b> tiene facultad para:</p>
+<ol class="peticiones">
+  {% for e in exclusiones %}<li>{{ e }}</li>{% endfor %}
+</ol>
+<p>
+  Cualquier propuesta o comunicación del mandatario se entiende hecha sin reconocimiento de la obligación ni de
+  otras deudas del mandante.
+</p>
+
+{% if citas %}
+<h2>Normas</h2>
+{% for c in citas %}{{ bloque_cita(c) }}{% endfor %}
+{% endif %}
+
+<p>
+  Este poder rige desde su firma y hasta que el mandante lo revoque por escrito. Se otorga en {{ documento.ciudad }},
+  el {{ documento.fecha }}.
+</p>
+
+<div class="firmas">
+  <div><div class="linea-firma">{{ cliente.nombre }}<span>Mandante · RUT {{ cliente.rut }}</span></div></div>
+  <div><div class="linea-firma">{{ mandatario.nombre }}<span>Mandatario · RUT {{ mandatario.rut or "____________________" }}</span></div></div>
+</div>
+{% endblock %}

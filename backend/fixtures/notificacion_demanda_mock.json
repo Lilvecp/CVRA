@@ -1,0 +1,13 @@
+{
+  "nota": "Notificación ficticia para la demo y los tests (sin datos de nadie). Juicio ejecutivo notificado el jueves 3 de diciembre de 2026: con el feriado del 8 de diciembre, el plazo de 4 días hábiles vence el miércoles 9.",
+  "notificacion": {
+    "tribunal": "1° Juzgado Civil de Santiago",
+    "rol": "C-4821-2026",
+    "fecha_notificacion": "2026-12-03",
+    "fecha_requerimiento": "",
+    "tipo_juicio": "ejecutivo",
+    "demandante": "Banco Ficticio S.A.",
+    "monto_demandado_clp": 1850000,
+    "fuente": {"archivo": "notificacion_demanda_ejemplo.jpg", "pagina": 1, "confianza": 1.0}
+  }
+}

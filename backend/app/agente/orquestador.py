@@ -25,10 +25,11 @@ NORMAS = {
     "R03": ("Ley 19.496", "37", "gastos de cobranza extrajudicial"),
     "R04": ("Ley 19.496", "37", "frecuencia de comunicaciones de cobranza"),
     "R05": ("Ley 19.496", "37", "horario de cobranza extrajudicial"),
+    "R09": ("Ley 18.010", "6", "tasa máxima convencional"),
 }
 PRESCRITAS = {"R01", "R06"}
 REVISION_PRESCRIPCION = {"R01b"}
-RECLAMABLES = {"R02", "R03", "R04", "R05"}
+RECLAMABLES = {"R02", "R03", "R04", "R05", "R09"}  # R09: el plan ya lo ofrece como reclamo (D77)
 
 # Embudo (docs/embudo.md): 1 alerta temprana → repactar antes de 90 días de mora (negociación principal);
 # 2 cobranza → reclamo SERNAC y negociar rebaja; 3 demanda o prescripción → derivar a abogado verificado.
@@ -215,17 +216,19 @@ def _documentos_deuda(caso: Caso, d, destino, hoy: date | None) -> list[dict]:
         nuevos.append(_guardar(caso, "carta_prescripcion", d.id, datos, destino))
     if reglas & RECLAMABLES:
         fallos = _fallos_para(reglas)
-        datos = redactor.datos_reclamo_sernac(caso, d.id, [c for c in citas if c["norma"].startswith("Ley 19.496")], fallos, hoy)
+        datos = redactor.datos_reclamo_sernac(caso, d.id, [c for c in citas if c["norma"].startswith(("Ley 19.496", "Ley 18.010"))], fallos, hoy)
         nuevos.append(_guardar(caso, "reclamo_sernac", d.id, datos, destino))
     return nuevos
 
 
 def _guardar(caso: Caso, plantilla: str, deuda_id: str, datos: dict, destino) -> dict:
     html = redactor.render(plantilla, datos)
-    ruta = destino / f"{plantilla}_{deuda_id}.html"
+    doc_id = casos.nuevo_id("doc")
+    destino.mkdir(parents=True, exist_ok=True)
+    ruta = destino / f"{plantilla}_{deuda_id}_{doc_id}.html"
     ruta.write_text(html, encoding="utf-8")
     pdf = redactor.a_pdf(html, ruta.with_suffix(".pdf"))
-    doc = {"id": casos.nuevo_id("doc"), "tipo": plantilla, "deuda_id": deuda_id,
+    doc = {"id": doc_id, "tipo": plantilla, "deuda_id": deuda_id,
            "html": str(ruta), "pdf": str(ruta.with_suffix(".pdf")) if pdf else "",
            # etapa 3: la persona no presenta la demanda; se deriva a un abogado verificado.
            "derivar_a_abogado": plantilla in ("demanda_prescripcion", "carta_prescripcion")}
@@ -373,6 +376,23 @@ def propuesta_repactacion(caso: Caso, deuda_id: str | None = None, cuotas: int |
     doc["texto_corto"] = redactor.texto_corto_propuesta(caso, d.id, propuesta)
     doc["propuesta"] = propuesta
     return doc
+
+
+def poder_simple(caso: Caso, deuda_id: str | None = None, mandatario: dict | None = None,
+                 hoy: date | None = None) -> dict:
+    """Borrador de poder simple para que Quita o el abogado negocien esa deuda a nombre de la persona.
+
+    Las cobranzas piden poder simple ante notario (abogado, 5 dic). El art. 2116 CC (mandato) solo se cita si
+    Croma trae su texto literal; si no, el documento va sin norma.
+    """
+    d = caso.deuda(deuda_id or caso.deuda_objetivo or (caso.deudas[0].id if caso.deudas else None))
+    try:
+        cita = citar_ley("Código Civil", "2116", "mandato")
+        citas = [] if cita.demo else [cita.model_dump()]  # el texto de demo no es la norma real
+    except Exception:  # noqa: BLE001 — sin red, el poder sale igual, sin norma
+        citas = []
+    datos = redactor.datos_poder_simple(caso, d.id, citas, mandatario, hoy)
+    return _guardar(caso, "poder_simple", d.id, datos, SALIDA_DIR / caso.id)
 
 
 def documento_acuerdo(caso: Caso, acuerdo_id: str, pago: dict | None = None) -> dict:
