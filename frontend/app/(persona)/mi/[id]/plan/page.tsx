@@ -54,9 +54,11 @@ export default function PlanPage() {
             <p className="max-w-[62ch] text-[16px] leading-relaxed text-texto">{pctConComa(plan.explicacion)}</p>
             {plan.revisado_por?.length ? (
               <p className="max-w-[62ch] text-[13px] leading-snug text-suave">
-                {plan.revisado_por.includes("inkling")
-                  ? "Lo redactó una IA y lo revisó otra (Inkling) contra las reglas. Ninguna cifra ni norma sale de la IA."
-                  : "Lo redactó una IA y lo revisamos contra las reglas. Ninguna cifra ni norma sale de la IA."}
+                {plan.explicacion_modelo !== "inkling" && plan.explicacion_modelo !== "mistral"
+                  ? "Revisado contra las reglas del motor: ninguna cifra ni norma sale de una IA."
+                  : plan.revisado_por.includes("inkling")
+                    ? "Lo redactó una IA y lo revisó otra (Inkling) contra las reglas. Ninguna cifra ni norma sale de la IA."
+                    : "Lo redactó una IA y lo revisamos contra las reglas. Ninguna cifra ni norma sale de la IA."}
               </p>
             ) : null}
             <EscucharPlan key={plan.explicacion} casoId={id} />

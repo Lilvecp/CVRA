@@ -52,7 +52,7 @@ export interface Plan {
   no_hacer: Opcion[];
   resumen: string;
   explicacion: string;
-  /** Quién redactó "En simple" ("inkling" | "mistral" | "") y quién la revisó (["reglas"] o ["reglas", "inkling"]). */
+  /** Quién redactó "En simple" ("inkling" | "mistral" | "equipo" | "") y quién la revisó (["reglas"] o ["reglas", "inkling"]). */
   explicacion_modelo?: string;
   revisado_por?: string[];
   total_protegido_clp?: number;
