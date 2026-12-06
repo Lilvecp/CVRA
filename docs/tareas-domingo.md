@@ -1,4 +1,4 @@
-# Tareas del domingo 6 dic (revisión de las 02:00)
+# Tareas del domingo 6 dic (revisiones de las 02:00 y 02:20)
 
 Revisión completa de `main` (34655dc) contra la rúbrica oficial: 658 tests en verde, front compila, recorrido de persona y estudio con la API local, y `/detector` y `/voz` respondiendo en Render. **Corte de la demo: 10:30. Congelar: 11:00. Entrega: 13:00.** Cada uno marca su tarea como hecha en este archivo cuando la suba a `main`.
 
@@ -11,7 +11,7 @@ Revisión completa de `main` (34655dc) contra la rúbrica oficial: 658 tests en 
 | Funcionalidad | 25% | 7,5 | Flujo completo en local, 11 pasos del humo, `/voz` y detector vivos en Render | Front sin URL pública, claves de Inkling y Firecrawl sin verificar en Render, prueba de punta a punta sin hacer, video de respaldo con pantallas viejas |
 | Complejidad técnica | 15% | 9 | Motor R01–R13 con 658 tests, dos LLM que se vigilan, guardia anti-mula y anti-inyección, Payku con webhook, voz con herramientas del motor | Nada importante: hay que mostrarla con el diagrama |
 
-**Para llegar a 9:** URL pública que funcione en el celular del juez, un número propio con su n, un informe real en la demo y un guion de 90 s ensayado con las pantallas nuevas.
+**Para llegar a 9:** URL pública que funcione en el celular del juez, un número propio con su n, un informe real en la demo, un guion de 2 minutos ensayado con las pantallas nuevas y cero pantallas de error durante las mesas.
 
 ## Crítico ahora (antes de las 06:00)
 
@@ -19,15 +19,33 @@ Revisión completa de `main` (34655dc) contra la rúbrica oficial: 658 tests en 
 2. **Render verificado** (Renato, R-1): claves de Inkling y Firecrawl activas, `make humo` en verde, `/voz` y detector desde un celular con datos móviles.
 3. **Prueba de punta a punta en la URL pública** (Camilo, C-9), partiendo de una demo recién reiniciada.
 4. **Número propio** (Valentin y Andy): sondeo con n y contador con informes reales.
-5. **Guion nuevo de 90 s** (Valentin) con la cifra grande y las pantallas nuevas.
+5. **Guion nuevo de 2 minutos** (Valentin) con la cifra grande y las pantallas nuevas. El organizador confirmó 1 a 2 minutos: ensayar en 1:50.
+
+## Revisión de las 02:20 en la URL pública (lo que ve el juez)
+
+Recorrido completo en https://quitainfra.vercel.app como persona, más landing, detector y deck. Todas las ramas están mezcladas en `main` (la última fue `renato/api`). Lo crítico va primero en la tabla de cada uno.
+
+| Hallazgo | Por qué importa | Quién |
+| --- | --- | --- |
+| Cada push a `main` redespliega Render y borra los casos. Un link a un caso viejo muestra "No encontramos lo que buscas", y "Volver a mi plan" también da 404 | Si alguien empuja durante las mesas, el juez queda en una página de error sin salida | Renato (R-9), Camilo (C-13), todos |
+| Del botón "Analizar mis deudas" al semáforo pasan unos 15 s, y después el conteo tarda otros 4 s. A mitad de la animación se ve 15,6% junto al texto "57,8%", la marca en otro lugar y $25.698 | En 2 minutos de pitch, 20 s de espera es mucho, y una cifra que no cuadra en pantalla resta credibilidad | Camilo (C-14) |
+| El ícono de Alertas dice 3 y la tarjeta dice "Ver las 4 alertas" | Un juez atento lo nota | Camilo (C-15) |
+| El plan muestra "Evitas hasta $850.000" en la deuda posiblemente prescrita de Banco Austral | Contradice la regla del producto: lo posiblemente prescrito nunca se cuenta como ahorro | Renato (R-10) y Camilo (C-16) |
+| Landing: la tarjeta "Negocia por voz" dice "Un agente llama al acreedor" y muestra "Twilio" | La voz es por navegador y no llamamos a nadie. Prometer algo que no hace resta en funcionalidad | Andy (A-14) |
+| Detector público: ícono morado y "Quita" con otra letra (marca vieja). El resultado queda bajo el pliegue en celular, y los fragmentos marcados se cortan a mitad de palabra | Es lo que el juez abre con el QR | Andy (A-15) |
+| La persona de la demo es "Camila" y el caso de voz es "Andrés V." | Dos nombres para la misma historia confunden | Andy (A-16) |
+| `test_voz_usa_el_techo_y_el_r07_de_renato` falla en local si `backend/.env` trae `VOZ_WEBHOOK_SECRET` (en CI pasa) | Un juez que clona el repo y corre `make test` ve un test rojo | Renato (R-11) |
+| `docs/demo-y-pitch.md` todavía dice 90 segundos y `docs/entrega/demo-semaforo.png` tiene el texto viejo | La entrega tiene que calzar con lo que mostramos | Valentin (V-1, V-7) |
 
 ## Valentin · pitch, número propio y entrega
 
 | # | Tipo | Tarea | Detalle |
 | --- | --- | --- | --- |
-| V-1 | Crítico | Guion de 90 s nuevo | Abrir con una persona y un monto, no con la lámina del track. Cifra grande: $95.181 que la ley le protege en el caso de la demo, con los $78.090 de Tienda Rubí; lo posiblemente prescrito aparte. Mostrar las tres puertas como hechas (simulador, alertas, abogado) y cerrar con el QR de `/voz` o del detector |
+| V-1 | Crítico | Guion de 2 minutos | Pasar `docs/demo-y-pitch.md` de 90 s a 2 min (ensayar en 1:50), igual que las notas del deck. Abrir con una persona y un monto, no con la lámina del track. Cifra grande: $95.181 que la ley le protege en el caso de la demo, con los $78.090 de Tienda Rubí; lo posiblemente prescrito aparte. Mostrar las tres puertas como hechas (simulador, alertas, abogado) y cerrar con el QR de `/voz` o del detector |
 | V-2 | Crítico | Número propio | Difundir el sondeo en las mesas y el escenario desde las 08:00 y sacar la cifra con `docs/andy/kit-valentin/cifra-propia.py` antes de las 10:30. Decir n y "muestra por conveniencia" |
-| V-3 | Crítico | Deck | Diagrama nuevo (`diseno/diagrama-arquitectura.png`), cifra grande, lámina de qué es real y qué es simulado |
+| V-3 | Crítico | Deck | Avance 02:30: portada con captura real del semáforo y nombres del equipo, logos de Mistral, Croma, ElevenLabs, Firecrawl, Velum y Payku en la lámina técnica, imagen de objetos (sin personas) en la lámina de cifras y nombres en el cierre. Falta: pasar a la letra del deck los textos nuevos (en Canva, "copiar estilo" desde un título), borrar la lámina 10 en blanco, diagrama nuevo y lámina de qué es real y qué es simulado |
+| V-7 | Crítico | Confirmar el caso de Gabriel Osorio | Leer la nota de The Clinic (22 jul 2026) y confirmar el nombre, el banco, el monto y la cita antes de decirlo en el escenario. Si algo no calza, cambiar la lámina 2 |
+| V-8 | Mejora | Capturas de la entrega | Reemplazar `docs/entrega/demo-semaforo.png` (texto viejo) con una captura actual del semáforo |
 | V-4 | Crítico | Publicación en LinkedIn | Requisito de entrega. Borrador en `docs/demo-y-pitch.md`; actualizar la cifra y agregar la URL pública |
 | V-5 | Mejora | Tres ensayos con juez falso | 08:00–10:00, con cronómetro y las preguntas difíciles ("¿qué es simulado?", "¿por qué pagaría alguien apretado?", "¿Ley Fintec?") |
 | V-6 | Mejora | Cita real | Pedir a 3 a 5 personas del evento que prueben el detector con un mensaje suyo y anotar una frase anónima para el pitch |
@@ -38,6 +56,9 @@ Revisión completa de `main` (34655dc) contra la rúbrica oficial: 658 tests en 
 | --- | --- | --- | --- |
 | R-1 | Crítico | Render en verde | La prueba de humo en Render pasó los 11 pasos, incluido el pago simulado. Queda comprobar las dependencias del último despliegue de `main` y la respuesta de Inkling (revisor) y Firecrawl («Pegar link»). |
 | R-5 | Crítico | Demo limpia antes de cada mesa | **Pendiente mientras seguimos desarrollando.** Avisar al grupo antes de correr `make reiniciar-demo` a las 13:30. Entre mesas, repetir si hace falta. Cada despliegue de `main` reinicia los casos. |
+| R-9 | Crítico | Nadie empuja a `main` durante las mesas | Cada despliegue borra los casos. Acordar en el grupo: último push a `main` a las 11:00, y entre 13:00 y 15:45 cero pushes (trabajar en ramas). Si se puede, que la API cree el caso de demo al arrancar, para que nunca quede vacía |
+| R-10 | Crítico | Sin ahorro en lo posiblemente prescrito | La opción R01 del plan trae `ahorro_estimado_clp` = $850.000 y el front lo muestra como "Evitas hasta". Dejarlo en `null` (o un campo aparte como monto a revisar) para las opciones de deuda posiblemente prescrita, con un test |
+| R-11 | Mejora | Tests aislados del `.env` | En `backend/tests/conftest.py`, sacar también `VOZ_WEBHOOK_SECRET` del entorno, como ya se hace con `API_KEY` y `PAYKU_*` |
 | R-6 | Mejora | Contador de uso del detector | Un contador agregado y anónimo (solo cuántas revisiones y cuántas marcadas como chanta o ilegal, nada del contenido) para decir en el pitch "hoy X personas del evento revisaron un mensaje". Impacto medido en vivo |
 | R-7 | Mejora | Tests de lo nuevo de Andy | Casos borde de `revisar-audio`, `ocr/contrato` y colectivas (sin red, con mocks), para que el juez que lea el repo vea todo cubierto |
 | R-8 | Mejora | Endpoint de métricas para la lámina | Total de reglas, tests y normas citadas, servido por la API, para que la lámina técnica no tenga números escritos a mano |
@@ -53,6 +74,9 @@ Revisión completa de `main` (34655dc) contra la rúbrica oficial: 658 tests en 
 | A-11 | Mejora | Portada sin referencias a otra marca | Quitar del código los comentarios "al estilo de wafer.ai" y cambiar la cinta de logos a "Sponsors de Hack Infra Futuro 2026" (hoy dice "con el apoyo de" y se puede leer como aliados de Quita). Cambiar "track Plata" por el nombre oficial "Fintech y Dinero" y "Caja Los Lagos" por un nombre claramente ficticio |
 | A-12 | Mejora | Celular primero | Revisar `/voz`, `/revisar` y el semáforo en un celular real (pantalla chica, micrófono, datos móviles): es donde el juez los va a probar |
 | A-13 | Mejora | Video de respaldo nuevo | El de `docs/entrega/` muestra pantallas viejas. Regrabar 60 s con el front nuevo y la cifra grande |
+| A-14 | Crítico | Landing sin promesas que no hacemos | En `frontend/components/landing/agente.tsx`, la tarjeta "Negocia por voz" dice "Un agente llama al acreedor" y muestra el chip "Twilio". Cambiarla a lo que hace: negociación por voz en el navegador con el tope del motor. Revisar también los espacios en blanco que dejan las animaciones al bajar y la letra del logo del pie (distinta a la del logo) |
+| A-15 | Crítico | Detector con la marca nueva | En `quita-api-7ier.onrender.com/detector`: logo y letra de Quita actuales (hoy tiene ícono morado y otra letra), bajar solo al resultado en celular y no cortar los fragmentos marcados a mitad de palabra. Es lo que el juez abre con el QR |
+| A-16 | Mejora | Un solo nombre para la persona | La demo usa "Camila" y el caso de voz "Andrés V.". Elegir uno y usarlo en el front, la voz y el guion |
 
 ## Camilo · prueba de punta a punta y pantallas
 
@@ -61,6 +85,10 @@ Revisión completa de `main` (34655dc) contra la rúbrica oficial: 658 tests en 
 | C-9 | Crítico | Prueba de punta a punta | En la URL pública, desde una demo recién reiniciada: entrar como persona → "Usar un ejemplo" → semáforo → plan → repactación → voz por navegador → pago Payku → listo. Después, como estudio: caso derivado y borrador de demanda. Anotar cada falla aquí con su pantalla |
 | C-10 | Crítico | Plan B sin red | Que la demo funcione con `?api=off` o con la API local si el wifi del evento falla. Probarlo una vez |
 | C-11 | Mejora | Lo que el juez ve en la vista del estudio | Que el borrador de demanda se abra en un clic desde el caso derivado y que la línea de tiempo muestre "Revisado por Inkling" y los bloqueos R08 |
+| C-13 | Crítico | Página amable cuando el caso no existe | Si `/mi/{id}/...` no encuentra el caso (Render se reinició), mostrar "Tu caso de demo se reinició" con un botón a `/empezar`, no el 404 genérico. Lo mismo para "Volver a mi plan" |
+| C-14 | Crítico | Semáforo más rápido y sin cifras cruzadas | Hoy son unos 15 s de análisis y 4 s de conteo. En modo demo, bajar el análisis a 4 a 5 s y que el porcentaje, la marca de la barra y la cifra grande lleguen juntos al valor final (hoy se ve 15,6% al lado del texto "57,8%") |
+| C-15 | Mejora | Mismo número de alertas | El ícono del menú dice 3 y la tarjeta "Ver las 4 alertas". Que salgan de la misma lista |
+| C-16 | Crítico | Plan: lo posiblemente prescrito sin "Evitas" | En `frontend/app/(persona)/mi/[id]/plan/page.tsx` (líneas 168 y 255), si la opción es de deuda posiblemente prescrita, mostrar "Monto a revisar con un abogado" en vez de "Evitas hasta". Va con R-10 |
 | C-12 | Mejora | Pago con Payku en vivo | Si el sandbox responde rápido, mostrar el QR real en vez del atajo y decir que es sandbox |
 
 ## Ya hecho (sábado noche y madrugada)
