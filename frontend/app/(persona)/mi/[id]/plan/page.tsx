@@ -16,6 +16,7 @@ import { PanelSenal } from "@/components/senal";
 import { PRECIO_SUSCRIPCION } from "@/components/suscripcion";
 import { EscucharPlan } from "@/components/plan/escuchar";
 import { conFoco, NormasPorQue } from "@/components/plan/por-que";
+import { ArmarReclamo } from "@/components/plan/reclamo";
 import { Boton, TONO } from "@/components/ui";
 import { api, type CasoCompleto, clp, mensajeHumano, type Pago } from "@/lib/api";
 import { useCaso } from "@/lib/caso";
@@ -83,7 +84,7 @@ export default function PlanPage() {
           <PanelSenal aria-labelledby="proximo-paso" className="grid gap-7 p-7 sm:p-9">
             <GrillaSenal />
             <ProximoPaso opcion={paso} rotulo={hecho ? (hecho.pagado ? "Paso cumplido" : "Paso en marcha") : undefined} />
-            {hecho ? <PasoHecho id={id} avance={hecho} /> : <AccionPaso id={id} opcion={paso} estado={estadoSuscripcion} precio={precio} />}
+            {hecho ? <PasoHecho id={id} avance={hecho} /> : <AccionPaso id={id} opcion={paso} estado={estadoSuscripcion} precio={precio} datos={caso.datos} />}
           </PanelSenal>
         </MorphProximoPaso>
       ) : (
@@ -125,7 +126,7 @@ export default function PlanPage() {
           <div className="overflow-hidden rounded-xl bg-panel shadow-panel">
             <Escalonado as="ul" retrasoBase={0.12} className="divide-y divide-linea">
               {resto.map((o) => (
-                <FilaAccion key={`${o.accion}-${o.deuda_id}-${o.orden}`} opcion={o} id={id} />
+                <FilaAccion key={`${o.accion}-${o.deuda_id}-${o.orden}`} opcion={o} id={id} datos={caso.datos} />
               ))}
             </Escalonado>
           </div>
@@ -211,7 +212,7 @@ function ProximoPaso({ opcion, rotulo = "Tu próximo paso" }: { opcion: Opcion; 
   );
 }
 
-function AccionPaso({ id, opcion, estado, precio }: { id: string; opcion: Opcion; estado: "activa" | "inactiva" | "cargando"; precio: number }) {
+function AccionPaso({ id, opcion, estado, precio, datos }: { id: string; opcion: Opcion; estado: "activa" | "inactiva" | "cargando"; precio: number; datos: CasoCompleto | null }) {
   if (opcion.accion !== "repactar" || opcion.cuota_max_clp == null) {
     const { queHace } = accionDe(opcion.accion);
     const abogado = PIDE_ABOGADO.has(opcion.accion);
@@ -219,6 +220,7 @@ function AccionPaso({ id, opcion, estado, precio }: { id: string; opcion: Opcion
     return (
       <div className="grid gap-4 border-t border-white/20 pt-6">
         {queHace && <p className="max-w-[58ch] text-[15px] leading-relaxed text-white">{queHace}</p>}
+        {opcion.accion === "reclamar_exceso" && <ArmarReclamo opcion={opcion} datos={datos} claro />}
         {abogado && (
           <Boton href={`/mi/${id}/abogado`} direccion="adelante" variante="invertido" tamano="lg" className="w-full sm:w-fit">
             Hablar con un abogado
@@ -340,7 +342,7 @@ function PasoHecho({ id, avance }: { id: string; avance: Avance }) {
 /** Acciones del plan que se resuelven con un abogado (prescripción, revisión): llevan a /mi/[id]/abogado (C38). */
 const PIDE_ABOGADO = new Set(["no_pagar_derivar", "revisar_abogado"]);
 
-function FilaAccion({ opcion, id }: { opcion: Opcion; id: string }) {
+function FilaAccion({ opcion, id, datos }: { opcion: Opcion; id: string; datos: CasoCompleto | null }) {
   const { etiqueta, queHace, tono } = accionDe(opcion.accion);
   // El detalle del backend a veces ya dice lo mismo que queHace: no repetirlo.
   const inicio = queHace.split(" ").slice(0, 4).join(" ").toLowerCase();
@@ -375,6 +377,7 @@ function FilaAccion({ opcion, id }: { opcion: Opcion; id: string }) {
           {opcion.normas.length + (opcion.normas_ruta?.length ?? 0) > 0 && <NormasPorQue normas={[...conFoco(opcion.normas, opcion.reglas), ...(opcion.normas_ruta ?? [])]} />}
         </div>
       </details>
+      {opcion.accion === "reclamar_exceso" && <ArmarReclamo opcion={opcion} datos={datos} />}
       {PIDE_ABOGADO.has(opcion.accion) && (
         <Link
           href={`/mi/${id}/abogado`}
