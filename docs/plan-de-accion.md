@@ -2,7 +2,7 @@
 
 Horas de Chile. Demo de punta a punta a las 04:00 del domingo; entrega domingo 13:00. Valentin y Camilo parten por lo visual y toman además Payku y los documentos; Renato y Andy llevan el núcleo del sistema.
 
-## Estado (revisado el sáb 5 dic, 21:55, al integrar la etapa 1 de Andy en main)
+## Estado (revisado el sáb 5 dic, 22:05: todas las ramas están integradas en main)
 
 Lo actualiza quien integra las ramas en `main`. Las tareas que no aparecen todavía no empiezan. En [plan/index.html](plan/index.html) las marcadas como hechas ya vienen tickeadas.
 
@@ -33,8 +33,9 @@ Del organizador (docs/transcripciones/organizador-2026-12-05.md): evaluación el
 | Renato | 06:00 | Casos borde y README técnico | Hecho | 100 casos sintéticos, GitHub Actions, make demo y timeline. |
 | Andy | 18:30 | OCR del informe y capturas | Hecho | OCR del informe CMF, capturas y DICOM. |
 | Andy | 20:00 | Agente con function calling | Hecho | Agente con citas de Croma y documentos. |
-| Andy | 22:00 | Plan de opciones y repactación | Hecho | Plan de opciones (POST /api/plan) y propuesta de repactación (POST /api/agente/casos/{id}/propuesta-repactacion) en main con tests. |
+| Andy | 22:00 | Plan de opciones y repactación | Hecho | Plan de opciones (POST /api/plan) y propuesta de repactación en main. Probado en vivo: semáforo rojo 57,8%, 5 opciones con su norma y 4 cosas que no hacer. |
 | Andy | 00:30 | Transcripción al panel | Hecho | Webhook de ElevenLabs y /probar-voz con la timeline en vivo. |
+| Andy | 02:00 | Prueba de punta a punta | Falta | Correr el recorrido único completo (plan → repactación → voz → Payku) con alguien del equipo de cobrador. |
 | Andy | 06:00 | Guardrails y plan B de voz | Hecho | Filtro de salida de la voz y voz por navegador (WebRTC). |
 | Andy | 07:00 | Guardia de pagos anti-estafa | Hecho | R08 y R12 antes de cada pago. |
 | Todos | 08:00 | Tres ensayos con juez falso | Falta | El pitch es de 1 a 2 min por mesa, no 3. Ensayar la demo en vivo. |
@@ -54,7 +55,11 @@ Salen de [evaluacion-2026-12-05.md](evaluacion-2026-12-05.md). Lo más urgente s
 | Camilo | 03:45–04:00 | Contador de plata protegida | Número grande en la pantalla del caso que sube cuando el motor detecta un cobro ilegal o una mejor repactación. |  |  |
 | Renato | 01:00–02:00 | Desplegar el backend | URL pública (Render, Railway o Fly) con MODO_DEMO, base persistente y PAYKU_URL_PUBLICA para el webhook (C10). |  | URL a Camilo y Andy |
 | Renato | 06:15–07:30 | Contador con informes reales | Script que pasa 10 a 20 informes CMF reales por el motor sin guardar datos personales y saca el agregado: deudas, % con cobro ilegal o posible prescripción y $ en exceso (docs/validacion.md). | Informes de Valentin | Cifra para el pitch 08:00 |
-| Andy | 02:15–03:00 | QR detector de chantas | Página móvil pública: el juez pega un mensaje o aviso de cobranza y ve si es chanta (R12), falso cobrador (R08) o cobro ilegal, con su norma. Usa /api/guardia/revisar. | Backend desplegado | QR para la mesa |
+| Andy | 22:15–23:15 | QR detector de chantas (adelantado) | Página móvil servida por el mismo backend en /detector (así no depende de Vercel): el juez pega un mensaje o sube la foto de un aviso de cobranza y ve si es chanta (R12), falso cobrador (R08) o cobro ilegal, con su norma. /api/guardia/revisar pasa a ruta pública con límite por IP (anotar la decisión en decisiones-renato.md). |  | URL y QR a Valentin para la lámina 8 |
+| Andy | 23:15–23:45 | Plata protegida en el plan | Campo total_protegido_clp en la respuesta de POST /api/plan (suma de ahorro y exceso por opción, sin contar lo posiblemente prescrito como ahorro seguro). Es el número grande del contador de Camilo. |  | Aviso a Camilo |
+| Andy | 23:45–01:00 | Del plan a la llamada | Que la opción repactar del plan alimente la voz: el agente negocia con cuota_max_clp como techo y registrar_acuerdo lo valida. Así la demo va semáforo → plan → llamada → pago sin saltos. |  |  |
+| Andy | 01:00–02:00 | Demo sin internet | Caché en disco de las citas de Croma y de la redacción de Mistral para el caso de la demo, y prueba con el wifi apagado: si la red del evento falla, la demo igual corre. |  |  |
+| Andy | 07:00–07:30 | Respuestas técnicas y video de la llamada | Tres respuestas de 20 s para la mesa: por qué no alucina (las reglas deciden, Croma cita), qué pasa si el cobrador miente o presiona, y cómo se protege el pago. Grabar la llamada de voz como respaldo. |  | Video a Valentin |
 | Andy | 03:00–03:30 | Inkling de Velum (opcional) | Solo si Velum tiene premio o mención: que la explicación del plan la redacte Inkling 2 Mini. Si no, seguir con Mistral. |  |  |
 | Valentin | 04:30–05:00 | QR y cifras propias en el deck | Poner en la lámina 8 el QR de la página de Andy y en la lámina 2 o 3 el número propio (encuesta o contador de Renato). | URL del QR de Andy, agregado de Renato | Deck final |
 | Camilo | 23:30–01:00 | Pantallas de la etapa 1 contra la API real | 3 preguntas → `POST /api/plan` (caso_id, ingreso_mensual_clp, cuotas_mensuales_clp, lo_llaman) → semáforo y opciones; la opción repactar trae cuota_max_clp para `POST /api/agente/casos/{id}/propuesta-repactacion`. | Wireframes de Valentin |  |
