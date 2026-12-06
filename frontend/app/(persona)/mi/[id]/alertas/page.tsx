@@ -3,6 +3,7 @@
 // Alertas con fecha y norma (C37, D83): GET /casos/:id/alertas. Deterministas, desde el informe y el motor;
 // ordenadas urgente → importante → aviso. Las que piden abogado llevan a /mi/[id]/abogado.
 import { useParams } from "next/navigation";
+import { AudioCobrador } from "@/components/alertas/audio-cobrador";
 import { IconoFlechaDerecha } from "@/components/iconos";
 import { Aparecer, Escalonado } from "@/components/movimiento";
 import { AyudaRapida, TarjetaLateral } from "@/components/panel-caso";
@@ -102,6 +103,11 @@ export default function AlertasPage() {
           </Escalonado>
         </div>
       )}
+
+      {/* Audio del cobrador (D75): si la llamada rompe R04/R05, la alerta nueva aparece arriba sin recargar. */}
+      <Aparecer retraso={0.05}>
+        <AudioCobrador casoId={id} />
+      </Aparecer>
 
       <Aparecer retraso={0.1} className="lg:hidden">
         <p className="text-xs text-tenue">Revisado al {fecha(datos.hoy)}. Las alertas no reemplazan a un abogado: te dicen qué mirar y para cuándo.</p>
