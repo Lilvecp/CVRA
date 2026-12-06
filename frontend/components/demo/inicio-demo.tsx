@@ -52,12 +52,13 @@ export function InicioDemo() {
         <LogoQuita className="h-10 w-auto" />
         <div className="grid gap-3">
           <p className="rotulo flex items-center gap-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-acento" /> Demo guiada · guion v2
+            <span className="h-1.5 w-1.5 rounded-full bg-acento" /> Demo guiada · guion v6 · 1 minuto
           </p>
           <h1 className="font-display text-[clamp(30px,5vw,44px)] leading-[1.05] font-medium tracking-[-0.02em]">Avanza con la flecha →</h1>
           <p className="max-w-[58ch] text-[16px] leading-relaxed text-suave">
             Cada → hace sola los clics reales del flujo con la cuenta demo (mismos botones, mismo backend) y oscurece todo menos lo que el juez tiene
-            que mirar. En la voz se detiene con un timer; la siguiente → sigue.
+            que mirar. Son 11 flechas en un minuto (0:45 a 1:45): →8, →9 y →10 se aprietan sin hablar. Abajo a la derecha, el tiempo contra la meta de
+            cada paso.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
@@ -90,6 +91,7 @@ export function InicioDemo() {
           <li><Tecla>→</Tecla> o <Tecla>PageDown</Tecla> siguiente paso (sirve el control remoto)</li>
           <li><Tecla>←</Tecla> vuelve a mostrar lo que está marcado</li>
           <li><Tecla>H</Tecla> quita o pone lo oscuro</li>
+          <li><Tecla>V</Tecla> abre la voz (solo en las preguntas)</li>
           <li><Tecla>Esc</Tecla> sale de la demo guiada</li>
         </ul>
         <p className="text-[13.5px] leading-snug text-tenue">
@@ -109,7 +111,7 @@ export function InicioDemo() {
               <span className="num pt-px font-mono text-[13px] text-tenue">{String(i + 1).padStart(2, "0")}</span>
               <span className="grid gap-0.5">
                 <span className="font-medium">
-                  {t.nombre} <span className="font-normal text-tenue">· {t.quien}</span>
+                  {t.nombre} <span className="font-normal text-tenue">· {t.quien}{t.meta ? ` · hasta ${Math.floor(t.meta / 60)}:${String(t.meta % 60).padStart(2, "0")}` : ""}</span>
                 </span>
                 <span className="text-[14px] leading-snug text-suave">{t.dice}</span>
               </span>

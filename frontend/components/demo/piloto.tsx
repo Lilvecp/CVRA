@@ -15,7 +15,7 @@
  * El estado vive en sessionStorage ("quita:piloto"), así una recarga retoma el tramo.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { META_VOZ_S, TRAMOS, VOZ_URL, type Accion } from "@/components/demo/tramos";
+import { META_DEMO_S, META_VOZ_S, TRAMOS, VOZ_URL, type Accion } from "@/components/demo/tramos";
 import { salirCliente } from "@/lib/sesion";
 
 const CLAVE = "quita:piloto";
@@ -247,9 +247,10 @@ export function PilotoDemo() {
       salir();
       return;
     }
-    // Si el tramo quedó a medias (un botón que no apareció), sigue desde la acción siguiente.
+    // Si el tramo quedó a medias (un botón que no apareció), sigue desde la acción siguiente. Un tramo sin acciones
+    // (→8 del guion v6, que se aprieta sin hablar) no está a medias: se corre igual y cuenta como una flecha.
     const tramo = TRAMOS[e.tramo];
-    if (e.accion >= tramo.acciones.length) {
+    if (tramo.acciones.length > 0 && e.accion >= tramo.acciones.length) {
       fijar({ ...e, tramo: e.tramo + 1, accion: 0 });
       void correrTramo({ ...e, tramo: e.tramo + 1, accion: 0 });
       return;
@@ -288,6 +289,9 @@ export function PilotoDemo() {
         salir();
       } else if (ev.key === "h" || ev.key === "H") {
         setOscuro((o) => !o);
+      } else if (ev.key === "v" || ev.key === "V") {
+        // La voz no va en el pitch (guion v6): se abre a mano en las preguntas.
+        setVoz((v) => (v ? null : Date.now()));
       }
     }
     window.addEventListener("keydown", tecla, true);
@@ -359,6 +363,10 @@ export function PilotoDemo() {
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   };
   const vozS = voz ? Math.max(0, ahora - voz) / 1000 : 0;
+  // Guion v6: cada tramo tiene su segundo meta; se pone ámbar si van más de 2 s atrasados.
+  const transcurrido = ahora - estado.inicio;
+  const metaS = TRAMOS[Math.max(0, hecho - 1)]?.meta ?? META_DEMO_S;
+  const atrasados = hecho > 0 && transcurrido / 1000 > metaS + 2;
 
   return (
     <div data-piloto="">
@@ -424,8 +432,9 @@ export function PilotoDemo() {
 
       <div className="fixed right-4 bottom-4 z-[9995] flex max-w-[min(440px,calc(100vw-32px))] items-center gap-3 rounded-full bg-tinta/90 py-2 pr-2 pl-4 text-[13px] text-white shadow-[0_8px_30px_rgb(0_0_0/0.3)] backdrop-blur">
         <span className={`h-2 w-2 flex-none rounded-full ${error ? "bg-ilegal" : ocupado ? "animate-pulse bg-alerta" : "bg-defendida"}`} />
-        <span className="num font-mono text-[12px] text-white/70">
-          {hecho}/{total} · {reloj(ahora - estado.inicio)}
+        <span className="num font-mono text-[12px] whitespace-nowrap text-white/70">
+          {hecho}/{total} · <span className={atrasados ? "text-alerta" : ""}>{reloj(transcurrido)}</span>
+          {hecho > 0 && <span className="text-white/45"> / {reloj(metaS * 1000)}</span>}
         </span>
         <span className="min-w-0 truncate">{error ?? (ocupado ? "Avanzando…" : proximo ? `→ ${proximo}` : "Fin · → o Esc para salir")}</span>
         <button type="button" onClick={siguiente} disabled={ocupado} aria-label="Siguiente" className="grid h-8 w-8 flex-none place-items-center rounded-full bg-white/15 text-[15px] hover:bg-white/25 disabled:opacity-40">
