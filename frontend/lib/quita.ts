@@ -8,13 +8,15 @@
 //   accionDe(a) / semaforoDe(n)        nunca devuelven undefined (acciones o niveles nuevos del backend)
 //   totalProtegido(plan)               cobros de más y gastos evitables (D90)
 //   nivelLocal(ingreso, cuotas)        espejo del R10 del backend, para el hero (null si ingreso <= 0)
-//   proximoPaso(plan)                  primera "repactar" con cuota_max_clp; si no, la primera opción
+//   proximoPaso(plan, hechas?)         primera "repactar" con cuota_max_clp; si no, la primera opción.
+//                                      Salta las deudas de `hechas` (acuerdo con la 1ª cuota pagada)
+//   deudasPagadas(caso)                ids de deudas con acuerdo y 1ª cuota pagada
 //   guardarBorrador / leerBorrador     números de la portada, nunca en la URL
 //   precargarPlan(id)                  pide y guarda el plan (rápido, sin explicación; la explicación llega después)
 //   marcarCasoReciente / casoReciente  último caso, para "Volver a mi plan" desde /revisar
 //   reglaHumana(codigo)                nombre en castellano de una regla (R01..R12)
 import { useCallback, useEffect, useState } from "react";
-import { api, type Tono } from "@/lib/api";
+import { api, type CasoCompleto, type Tono } from "@/lib/api";
 import { CASO_EJEMPLO, EJEMPLO_RESPUESTAS } from "@/lib/sesion";
 
 export type NivelSemaforo = "verde" | "amarillo" | "rojo" | "sin_datos";
@@ -134,6 +136,50 @@ export interface SimulacionCredito {
   semaforo_despues: Plan["semaforo"] | null;
   texto: string;
   normas: NormaRef[];
+  /** Tabla de desarrollo (D97): cuota por cuota. */
+  tabla?: FilaTabla[];
+}
+
+/* ---------- Transparencia del crédito (D97): tabla de desarrollo, CAE y contraoferta ---------- */
+
+export interface FilaTabla {
+  numero: number;
+  /** ISO (aaaa-mm-dd), o null si no hay fecha de inicio. */
+  fecha: string | null;
+  saldo_inicial_clp: number;
+  interes_clp: number;
+  capital_clp: number;
+  costos_clp: number;
+  cuota_clp: number;
+  saldo_final_clp: number;
+}
+
+export interface FichaCredito {
+  capital_clp: number;
+  cuotas: number;
+  valor_cuota_clp: number;
+  costos_mensuales_clp: number;
+  costo_total_clp: number;
+  sobre_capital_clp: number;
+  intereses_clp: number;
+  costos_clp: number;
+  tasa_mensual_pct: number;
+  tasa_anual_pct: number;
+  cae_pct: number;
+  tasa_maxima: SimulacionCredito["tasa_maxima"];
+  supera_tmc: boolean | null;
+  tabla: FilaTabla[];
+}
+
+/** POST /casos/{id}/ofertas/comparar: la contraoferta del acreedor contra lo que se debe y la propuesta de Quita. */
+export interface Comparacion {
+  veredicto: "no_negocies" | "no_firmes" | "revisa" | "conviene";
+  titulo: string;
+  motivos: string[];
+  debes_clp: number;
+  oferta: FichaCredito;
+  propuesta: FichaCredito | null;
+  pagas_de_mas_vs_propuesta_clp: number | null;
 }
 
 export interface Respuestas {
@@ -229,9 +275,21 @@ export function nivelLocal(ingreso: number, cuotas: number): { pct: number; nive
   return { pct, nivel: pct > 50 ? "rojo" : pct >= 30 ? "amarillo" : "verde" };
 }
 
-/** El paso que va primero: la primera repactación con cuota máxima; si no hay, la primera opción. */
-export function proximoPaso(plan: Plan): Opcion | null {
-  return plan.opciones.find((o) => o.accion === "repactar" && o.cuota_max_clp != null) ?? plan.opciones[0] ?? null;
+/**
+ * El paso que va primero: la primera repactación con cuota máxima; si no hay, la primera opción.
+ * Las opciones de deudas ya resueltas (`hechas`: acuerdo con la 1ª cuota pagada) se saltan, para que el
+ * plan avance a lo que sigue. Si todo está hecho, vuelve el paso de siempre (el plan lo muestra cumplido).
+ */
+export function proximoPaso(plan: Plan, hechas?: ReadonlySet<string>): Opcion | null {
+  const elegir = (ops: Opcion[]) => ops.find((o) => o.accion === "repactar" && o.cuota_max_clp != null) ?? ops[0] ?? null;
+  const pendientes = hechas?.size ? plan.opciones.filter((o) => !(o.deuda_id && hechas.has(o.deuda_id))) : plan.opciones;
+  return elegir(pendientes) ?? elegir(plan.opciones);
+}
+
+/** Deudas con acuerdo cuya 1ª cuota ya se pagó (pago confirmado). */
+export function deudasPagadas(caso: Pick<CasoCompleto, "acuerdos" | "pagos">): Set<string> {
+  const pagados = new Set(caso.pagos.filter((p) => p.estado === "success").map((p) => p.acuerdo_id));
+  return new Set(caso.acuerdos.filter((a) => pagados.has(a.id)).map((a) => a.deuda_id));
 }
 
 const REGLA: Record<string, string> = {
@@ -264,6 +322,16 @@ const CLAVE_ULTIMO = "quita:ultimo";
 export function guardarRespuestas(casoId: string, r: Respuestas) {
   sessionStorage.setItem(clave(casoId, "respuestas"), JSON.stringify(r));
   sessionStorage.removeItem(clave(casoId, "plan"));
+}
+
+/** D98: después de subir un informe nuevo, el plan y las propuestas guardados ya no sirven (otros montos). */
+export function olvidarPlanGuardado(casoId: string): void {
+  try {
+    for (const k of Object.keys(sessionStorage))
+      if (k === clave(casoId, "plan") || k.startsWith(clave(casoId, "propuesta"))) sessionStorage.removeItem(k);
+  } catch {
+    // sin almacenamiento: no hay nada guardado que olvidar.
+  }
 }
 
 /**

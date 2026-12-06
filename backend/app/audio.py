@@ -4,13 +4,15 @@ deuda con su fecha y hora, así el motor vuelve a contar R04 (frecuencia) y R05 
 
     POST /api/casos/{caso_id}/audio-cobrador   (multipart: audio, deuda_id, fecha_hora?, medio?)
 
-Sin MISTRAL_API_KEY usa la transcripción simulada de fixtures/audio_cobrador_demo.json. El audio y el
+Sin MISTRAL_API_KEY usa la transcripción simulada de fixtures/audio_cobrador_demo.json. Con la nota de voz
+de ejemplo del detector y sin Voxtral (sin clave o caído), la transcripción real de ese archivo (D100). El audio y el
 texto no se guardan: en la línea de tiempo queda solo qué reglas saltaron (D51).
 """
 from __future__ import annotations
 
 import json
 from datetime import datetime
+from pathlib import Path
 
 import anyio
 import httpx
@@ -41,6 +43,35 @@ def es_audio(contenido: bytes) -> bool:
     )
 
 
+# Nota de voz FICTICIA del detector (voz sintética) y lo que Voxtral transcribió de ella en la prueba en
+# vivo del 6 dic. Si suben ese mismo archivo y Voxtral no está (sin clave o caído), se usa esa
+# transcripción: es la de ese audio, no un texto inventado (modo "ejemplo").
+EJEMPLO_AUDIO = Path(__file__).parent / "guardia" / "ejemplo_nota_voz.mp3"
+TRANSCRIPCION_EJEMPLO = (
+    "Le hablo de cobranzas. Si no paga hoy, vamos al embargo de sus bienes y llamaremos a su empleador. "
+    "Transfiera a la cuenta RUT 18-765-432-1 a nombre de Jorge Muñoz y le limpiamos su DICOM hoy."
+)
+
+
+def es_audio_ejemplo(contenido: bytes) -> bool:
+    try:
+        return contenido == EJEMPLO_AUDIO.read_bytes()
+    except OSError:
+        return False
+
+
+def transcribir_caso(contenido: bytes, nombre: str) -> tuple[str, str]:
+    """transcribir() con el respaldo del audio de ejemplo. Llama a la red: correr sin el candado (D64)."""
+    if es_audio_ejemplo(contenido):
+        if modo_demo("MISTRAL_API_KEY"):
+            return TRANSCRIPCION_EJEMPLO, "ejemplo"
+        try:
+            return transcribir(contenido, nombre)
+        except httpx.HTTPError:
+            return TRANSCRIPCION_EJEMPLO, "ejemplo"
+    return transcribir(contenido, nombre)
+
+
 def transcribir(contenido: bytes, nombre: str) -> tuple[str, str]:
     """Devuelve (texto, modo). Llama a la red: correr sin el candado (D64)."""
     if modo_demo("MISTRAL_API_KEY"):
@@ -58,7 +89,7 @@ def transcribir(contenido: bytes, nombre: str) -> tuple[str, str]:
 
 class ResultadoAudio(BaseModel):
     transcripcion: str
-    modo: str  # real | demo
+    modo: str  # real | demo | ejemplo
     veredicto: str
     titulo: str
     consejo: str
@@ -98,7 +129,7 @@ async def audio_cobrador(
     if not es_audio(contenido):
         raise HTTPException(415, "Eso no parece un audio. Sube MP3, M4A, WAV, OGG o WebM.")
     try:
-        texto, modo = await anyio.to_thread.run_sync(transcribir, contenido, audio.filename or "audio")
+        texto, modo = await anyio.to_thread.run_sync(transcribir_caso, contenido, audio.filename or "audio")
     except httpx.HTTPError as e:
         raise HTTPException(502, "No pudimos transcribir el audio. Prueba de nuevo en un rato.") from e
     if not texto:

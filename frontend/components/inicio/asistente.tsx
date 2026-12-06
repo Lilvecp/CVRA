@@ -3,8 +3,8 @@
 /**
  * Asistente /empezar (spec 8.2). Una pregunta por pantalla, en una sola URL (AnimatePresence
  * mode="wait"). Lee el borrador de la portada en un efecto; si no hay números, empieza por "Tus números".
- * Crea el caso con POST /casos/desde-ocr (mismo contrato de siempre), guarda las respuestas, precarga el
- * plan y pasa al semáforo con nav-forward.
+ * Crea el caso con POST /casos/desde-ocr (mismo contrato de siempre) o, sin informe, con POST /casos/manual
+ * y las deudas que escribió la persona (D100); guarda las respuestas, precarga el plan y pasa al semáforo.
  */
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
@@ -13,12 +13,13 @@ import { useEffect, useRef, useState } from "react";
 import { IconoAtras, IconoCandado, IconoCerrar, IconoChevron, IconoColgar, IconoFlechaDerecha, IconoTelefono } from "@/components/iconos";
 import { FilasAnalisis, type EstadoFila } from "@/components/inicio/analisis";
 import { Desplegable, FilaArchivo, ZonaInforme } from "@/components/inicio/informe";
+import { cuerpoManual, deudaVacia, DeudasAMano, problemas, type DeudaEscrita } from "@/components/inicio/manual";
 import { EJEMPLO_NUMEROS, frasePct, PlacasNumeros } from "@/components/inicio/placas";
 import { SALIDA, Transicion } from "@/components/movimiento";
 import { Antetitulo } from "@/components/quita";
 import { SenalSemaforo } from "@/components/senal";
 import { Aviso, Boton, Chip, Esqueleto } from "@/components/ui";
-import { ErrorApi, mensajeHumano, type Caso } from "@/lib/api";
+import { api, ErrorApi, mensajeHumano, type Caso } from "@/lib/api";
 import { guardarBorrador, guardarRespuestas, leerBorrador, marcarCasoReciente, nivelLocal, olvidarBorrador, precargarPlan } from "@/lib/quita";
 import { CASO_EJEMPLO, leerSesionCliente } from "@/lib/sesion";
 
@@ -51,6 +52,10 @@ class ErrorInforme extends Error {
 type Fallo = { etapa: "informe" | "plan"; titulo: string; motivos: string[] };
 
 function falloDeInforme(e: unknown): Fallo {
+  // Deudas escritas a mano: el backend dice en castellano qué corregir (RUT, fecha futura).
+  if (e instanceof ErrorApi && e.status === 400) return { etapa: "informe", titulo: "Revisa tus deudas", motivos: [e.message] };
+  if (e instanceof ErrorApi && e.status === 422) return { etapa: "informe", titulo: "Revisa tus deudas", motivos: ["Algún dato no se pudo leer. Revisa montos y fechas."] };
+  if (e instanceof ErrorApi) return { etapa: "informe", ...mensajeHumano(e, "general") };
   const status = e instanceof ErrorInforme ? e.status : 0;
   if (status === 422) return { etapa: "informe", titulo: "No encontramos deudas en ese archivo", motivos: ["¿Es el informe Conoce tu Deuda de la CMF? Prueba con otro PDF."] };
   if (status === 429) return { etapa: "informe", ...mensajeHumano(new ErrorApi(429, ""), "informe") };
@@ -131,6 +136,8 @@ export function Asistente() {
   const [dicom, setDicom] = useState<File | null>(null);
   const [capturas, setCapturas] = useState<File[]>([]);
   const [ejemplo, setEjemplo] = useState(false);
+  const [manual, setManual] = useState(false);
+  const [deudas, setDeudas] = useState<DeudaEscrita[]>(() => [deudaVacia()]);
 
   const [filas, setFilas] = useState<EstadoFila[]>(["pendiente", "pendiente", "pendiente", "pendiente", "pendiente"]);
   const [nDeudas, setNDeudas] = useState<number | null>(null);
@@ -247,6 +254,7 @@ export function Asistente() {
   const marcar = (i: number, estado: EstadoFila) => setFilas((f) => f.map((x, j) => (j === i ? estado : x)));
 
   async function crearCaso(): Promise<Caso & { deudas?: unknown }> {
+    if (manual) return api<Caso & { deudas?: unknown }>("/casos/manual", { method: "POST", body: cuerpoManual(deudas, leerSesionCliente()?.nombre?.trim() ?? "") });
     const datos = new FormData();
     const usarEjemplo = ejemplo && !informe;
     datos.append("informe", informe ?? PDF_EJEMPLO(), informe?.name ?? "informe_cmf.pdf");
@@ -347,8 +355,10 @@ export function Asistente() {
     casoId.current = null;
   }
 
+  const faltan = manual ? problemas(deudas) : [];
+
   const textosAnalisis = [
-    "Leyendo tu informe de la CMF",
+    manual ? "Ordenando las deudas que escribiste" : "Leyendo tu informe de la CMF",
     filas[1] === "lista" ? (nDeudas ? `Encontramos ${nDeudas} ${nDeudas === 1 ? "deuda" : "deudas"}` : "Ordenamos tus deudas") : "Contando tus deudas",
     "Calculando cuánto de tu sueldo se va en cuotas",
     "Revisando cobros contra lo que permite la ley",
@@ -612,10 +622,34 @@ export function Asistente() {
                 <>
                   <div className="grid gap-3">
                     <Antetitulo>{ROTULO.informe}</Antetitulo>
-                    <Titulo enfocar={navegado}>Tu informe de deudas</Titulo>
-                    <p className="text-[15px] leading-relaxed text-suave">Con él vemos a quién le debes, cuánto y qué te protege la ley.</p>
+                    <Titulo enfocar={navegado}>{manual ? "Tus deudas" : "Tu informe de deudas"}</Titulo>
+                    <p className="text-[15px] leading-relaxed text-suave">
+                      {manual
+                        ? "Escribe lo que sepas de cada una. Con eso vemos qué te protege la ley; después puedes subir el informe para afinar."
+                        : "Con él vemos a quién le debes, cuánto y qué te protege la ley."}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setManual((m) => !m);
+                        casoId.current = null;
+                      }}
+                      className="w-fit rounded-md py-1 text-[15px] font-medium text-acento underline decoration-acento/30 underline-offset-4 transition-colors duration-150 hover:decoration-acento"
+                    >
+                      {manual ? "Mejor subo el informe de la CMF" : "No tengo el informe: escribo mis deudas"}
+                    </button>
                   </div>
 
+                  {manual ? (
+                    <DeudasAMano
+                      lista={deudas}
+                      onChange={(l) => {
+                        setDeudas(l);
+                        casoId.current = null;
+                      }}
+                    />
+                  ) : (
+                    <>
                   <div className="grid gap-3">
                     <ZonaInforme archivo={informe} onElegir={elegirInforme} />
 
@@ -681,13 +715,22 @@ export function Asistente() {
                       </div>
                     </Desplegable>
                   </div>
+                    </>
+                  )}
 
                   <p className="flex items-start gap-2.5 border-t border-linea pt-5 text-[13px] leading-relaxed text-tenue">
                     <IconoCandado className="mt-px h-4 w-4 flex-none" />
                     Solo usamos lo que subes, para tu diagnóstico. Quita no consulta DICOM por su cuenta.
                   </p>
 
-                  <Boton tamano="lg" onClick={empezarAnalisis} disabled={!informe && !ejemplo} className="group w-full">
+                  {manual && faltan.length > 0 && deudas.some((d) => d.acreedor || d.capital || d.desde) && (
+                    <ul className="grid gap-0.5 text-sm text-suave">
+                      {faltan.slice(0, 3).map((f) => (
+                        <li key={f}>{f}</li>
+                      ))}
+                    </ul>
+                  )}
+                  <Boton tamano="lg" onClick={empezarAnalisis} disabled={manual ? faltan.length > 0 : !informe && !ejemplo} className="group w-full">
                     Analizar mis deudas
                     <IconoFlechaDerecha className="h-[18px] w-[18px] transition-transform duration-200 group-hover:translate-x-0.5" />
                   </Boton>
@@ -729,7 +772,7 @@ export function Asistente() {
                           <Boton onClick={() => void analizar()}>Reintentar</Boton>
                           {fallo.etapa === "informe" && (
                             <Boton variante="secundario" onClick={cambiarArchivo}>
-                              Cambiar archivo
+                              {manual ? "Corregir mis deudas" : "Cambiar archivo"}
                             </Boton>
                           )}
                         </div>

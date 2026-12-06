@@ -5,7 +5,8 @@
  *
  *   <MontoPropuesta monto cuotas cuota cuotaMax?>   cifra grande, cuotas, sello (entra como timbre
  *                                                   cuando la cifra terminó de contar) y "Cabe en tu sueldo".
- *   <MensajePropuesta texto documento>              burbuja propia con "Copiar" y "Ver documento".
+ *   <MensajePropuesta texto documento? titulo?>     burbuja propia con "Copiar" y "Ver documento" (si hay
+ *                                                   documento). También la usa el reclamo al SERNAC.
  *   <EnviarPropuesta llamada acreedor texto>        "Que Quita negocie por voz" y "La envío yo por WhatsApp".
  *
  * Lenguaje de la portada: Onest 500 en cifras y textos fuertes, el dato clave (la cuota) en azul, la
@@ -63,13 +64,13 @@ export function MontoPropuesta({ monto, cuotas, cuota, cuotaMax }: { monto: numb
   );
 }
 
-export function MensajePropuesta({ texto, documento }: { texto: string; documento: string }) {
+export function MensajePropuesta({ texto, documento, titulo = "El mensaje" }: { texto: string; documento?: string; titulo?: string }) {
   const { copiado, fallo, copiar } = useCopiar();
   const listo = copiado === "burbuja";
   return (
     <section aria-labelledby="el-mensaje" className="grid gap-3">
       <h2 id="el-mensaje" className="subtitulo">
-        El mensaje
+        {titulo}
       </h2>
       <Aparecer retraso={0.12}>
         <blockquote className="ml-auto max-w-[min(100%,34rem)] rounded-xl rounded-br-[4px] bg-acentosuave px-4 py-3.5 text-[15px] leading-relaxed whitespace-pre-line text-texto ring-1 ring-acento/10">
@@ -81,10 +82,12 @@ export function MensajePropuesta({ texto, documento }: { texto: string; document
           {listo ? <IconoCheck className="h-4 w-4 text-defendida" /> : <IconoCopiar className="h-4 w-4" />}
           {listo ? "Copiado" : "Copiar"}
         </Boton>
-        <Boton variante="secundario" href={documento} externo>
-          <IconoDocumento className="h-4 w-4" />
-          Ver documento
-        </Boton>
+        {documento && (
+          <Boton variante="secundario" href={documento} externo>
+            <IconoDocumento className="h-4 w-4" />
+            Ver documento
+          </Boton>
+        )}
       </div>
       {fallo && <p className="text-right text-sm text-alerta">No pudimos copiar. Mantén presionado el mensaje para copiarlo.</p>}
       <span className="sr-only" aria-live="polite">
