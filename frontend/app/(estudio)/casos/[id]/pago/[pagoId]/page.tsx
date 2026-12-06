@@ -163,9 +163,9 @@ export default function PagoPage() {
                   <div className="grid gap-2">
                     <p className={`${ROTULO} inline-flex items-center gap-2 text-white/85`}>
                       <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-luzverde" />
-                      Pago confirmado
+                      {simulado ? "Pago simulado" : "Pago confirmado"}
                     </p>
-                    <h2 className="text-[26px] leading-tight font-medium tracking-[-0.04em] text-balance sm:text-[30px]">{deuda?.acreedor ?? "El acreedor"} recibió el pago</h2>
+                    <h2 className="text-[26px] leading-tight font-medium tracking-[-0.04em] text-balance sm:text-[30px]">{simulado ? "Pago registrado en la demo" : "Payku confirmó el pago"}</h2>
                     <p className="text-white/85">{simulado ? "Pago de prueba: se confirmó sin cobro real." : "Se confirmó consultando a Payku, no por un aviso."}</p>
                   </div>
                   <div>
