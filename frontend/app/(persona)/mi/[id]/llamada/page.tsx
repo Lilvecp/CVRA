@@ -121,7 +121,11 @@ function Negociacion() {
 
   const conversacion = useConversation({
     onMessage: ({ message, source }) => setLineas((l) => [...l, { de: source === "ai" ? "quita" : "cobrador", texto: message }]),
-    onError: (m) => setError(errorDeVoz(m)),
+    // El SDK entrega un texto técnico: va a la consola (para diagnosticar) y la persona ve qué hacer.
+    onError: (m) => {
+      console.error("[Quita voz]", m);
+      setError({ titulo: "La llamada se cortó", motivos: ["Puedes volver a llamar o ver la misma negociación simulada."] });
+    },
     onDisconnect: () => setFase((f) => (f === "en_curso" ? "terminada" : f)),
   });
 
@@ -389,7 +393,7 @@ function Negociacion() {
 
       {error && (
         <Aviso tono="alerta" titulo={error.titulo} motivos={error.motivos}>
-          {fase === "lista" && propuesta && (
+          {(fase === "lista" || (fase === "terminada" && !acuerdo)) && propuesta && (
             <button
               type="button"
               onClick={verSimulada}
