@@ -18,6 +18,24 @@ Guion de 3 minutos (se ensaya en 2:45) en `docs/demo-y-pitch.md` y en las notas 
 - **Andy:** el detector pasa a las preguntas y al QR del cierre; ya no entra en la demo en vivo.
 - **Valentin:** abrir el link público del deck, ensayar los 3 minutos con cronómetro y regrabar el video de respaldo con el flujo completo.
 
+## Avance de la madrugada (Andy, 03:00–04:00, todo en `main`)
+
+Mientras Camilo y Renato dormían. 715 tests en verde y el front compila.
+
+| Tarea | Qué quedó | Para quien vuelve |
+| --- | --- | --- |
+| C-17 | La propuesta, la carta en PDF, la voz y el guion de la llamada dicen "en representación de Camila". Sin nombre real dicen "su cliente", nunca "Demo" ni "Cliente nuevo" | Camilo: nada |
+| C-18 | Cronometrado con Chrome headless en la URL pública: **17,8 s de máquina** desde /empezar hasta "recibió tu pago" (análisis 3,8 s). Con la narración cabe en 60 s | Faltaban dos clics en el guion: "Seguir" después de "Usar un ejemplo" y "Usar el atajo de la demo" antes de cada "Simular…". Ya están en `docs/demo-y-pitch.md` |
+| C-19 | Los contadores terminan en menos de 1 s, y si la pestaña no está visible o hay movimiento reducido saltan al valor final. En la URL pública se vio "$154.102" a mitad del conteo de $189.900 | Camilo: revisarlo en el computador de la mesa |
+| R-13 y tasas | cas_01 se llama Patricia R. Ninguna tasa sintética pasa de cerca de 45%. Camila (cas_24, la de "Entrar con la cuenta demo") ahora da $676.899, no $2.617.763 | Renato: revisar D91 en `docs/decisiones-renato.md` |
+| En simple | Sin "Te tuteo" ni descargos dentro del texto: prompt nuevo más un filtro determinista con tests. Audios de "Escuchar mi plan" regenerados para que suene sin red | Renato: nada |
+| R-12 y R-5 | `make despertar URL=…` (ping a /api/salud cada 10 min). `make reiniciar-demo` ahora revisa que el ejemplo dé $95.181 y Tienda Rubí $78.090. Checklist en `docs/checklist-mesas.md` | Renato: seguirla desde las 13:00 |
+| ¿Por qué? | Los chips de norma del plan y de las alertas abren el texto vigente del artículo (Croma). Si no está, aparece un aviso con la referencia | Camilo: probar con el mouse en la mesa |
+| Favicon | La "a" azul del logo oficial (`frontend/app/icon.png`) | — |
+| Plan | `docs/plan-de-accion.md` con los estados al día y su evidencia | — |
+
+**Siguen pendientes:** las dos puertas de prevención en el inicio y el canal de alertas en la suscripción. Son decisión de producto, porque tocan /empezar y la suscripción del flujo en vivo. También queda R-1 (contrastar el log de Render) y la auditoría con Mistral real antes de decir "0 cifras inventadas".
+
 ## Revisión con todo en `main` (7055bdc): lo que queda por persona
 
 Recorrido completo en https://quitainfra.vercel.app contra Render, con las cuatro ramas ya mezcladas: /empezar → "Usar un ejemplo" → semáforo → plan → suscripción → propuesta → acuerdo → pago → listo, más la bandeja del estudio, `/revisar` y el detector de Render.
@@ -35,11 +53,11 @@ Recorrido completo en https://quitainfra.vercel.app contra Render, con las cuatr
 | --- | --- | --- | --- | --- |
 | Andy | A-15 | Crítico | Detector de Render con la marca nueva. Sigue con el ícono morado, "Quita" en otra letra y fondo lila | Es lo que el juez abre con el QR. `/revisar` de Vercel pide cuenta, así que el QR tiene que seguir apuntando a Render |
 | Andy | A-17 | Crítico | QR de la lámina 9 apuntando a `quita-api-7ier.onrender.com/detector`, probado con un celular con datos móviles | El juez lo escanea al final de los 3 minutos |
-| Camilo | C-17 | Crítico | La propuesta dice "les escribe Quita en representación de **Demo**". En `frontend/components/inicio/asistente.tsx:206`, mandar el nombre de la sesión (Camila) en vez de "Demo" | Se lee en voz alta en la demo y suena a prueba |
-| Camilo | C-18 | Crítico | Cronometrar el flujo completo con los clics del guion, desde "Usar un ejemplo" hasta "recibió tu pago". Hoy son unos 12 s de análisis más 7 pantallas | El formato pide "en vivo si dura menos de 1 minuto". Si pasa de 60 s, el respaldo es la pestaña con un caso ya pagado |
-| Camilo | C-19 | Mejora | Revisar en el computador de la mesa que los contadores (precio de $9.990, cuota de $15.825) terminen en menos de 1 s | En la prueba se vio $1.824 y $5.044 a mitad de conteo. Puede ser porque la pestaña no estaba visible, pero conviene confirmarlo |
+| Camilo | C-17 | Hecho 03:50 (Andy) | La propuesta dice "les escribe Quita en representación de **Demo**". En `frontend/components/inicio/asistente.tsx:206`, mandar el nombre de la sesión (Camila) en vez de "Demo" | Se lee en voz alta en la demo y suena a prueba |
+| Camilo | C-18 | Hecho 03:20 (Andy) | Cronometrar el flujo completo con los clics del guion, desde "Usar un ejemplo" hasta "recibió tu pago". Hoy son unos 12 s de análisis más 7 pantallas | El formato pide "en vivo si dura menos de 1 minuto". Si pasa de 60 s, el respaldo es la pestaña con un caso ya pagado |
+| Camilo | C-19 | Hecho 03:50 (Andy) | Revisar en el computador de la mesa que los contadores (precio de $9.990, cuota de $15.825) terminen en menos de 1 s | En la prueba se vio $1.824 y $5.044 a mitad de conteo. Puede ser porque la pestaña no estaba visible, pero conviene confirmarlo |
 | Renato | R-12 | Crítico | `make reiniciar-demo` y Render despierto desde las 13:15. **Cero pushes a `main` desde las 11:00** | Cada push borra los casos, incluido el pagado del respaldo |
-| Renato | R-13 | Mejora | El caso cas_01 de la bandeja se llama "Usuario Demo" y muestra $123.090, distinto del flujo en vivo ($95.181) | Si el juez pasa de la persona al estudio, ve otro caso con otra cifra. Basta con un nombre de pila y decir que es otro caso |
+| Renato | R-13 | Hecho 03:50 (Andy) | El caso cas_01 de la bandeja se llama "Usuario Demo" y muestra $123.090, distinto del flujo en vivo ($95.181) | Si el juez pasa de la persona al estudio, ve otro caso con otra cifra. Basta con un nombre de pila y decir que es otro caso |
 | Valentin | V-9 | Crítico | Deck de Canva con el diseño de la página (fondo claro, paneles blancos, azul #0148F6, cielo de mosaico en portada y cierre) | Que el deck y la app se vean como una sola marca |
 | Valentin | V-10 | Crítico | Link público del deck ("Cualquier persona con el enlace"), probado en incógnito | Requisito 1 del formato |
 | Valentin | V-11 | Crítico | Tres ensayos de 3 minutos con la URL pública y video de respaldo nuevo con el flujo completo | Requisitos 2 y 3 del formato |
@@ -66,13 +84,13 @@ Recorrido real en https://quitainfra.vercel.app contra Render, como lo haría un
 | Quién | Tarea | Por qué |
 | --- | --- | --- |
 | Valentin + Andy | Una sola puerta para la demo: entrar por **/empezar → "Usar un ejemplo" → Sí me llaman → Analizar**. Ese camino da $95.181 y Tienda Rubí $78.090, igual que el guion | "Entrar con la cuenta demo" lleva a Camila (cas_24), que muestra **$2.617.763** por tasas de 73,8%. Si el presentador entra por ahí, el número no calza con el guion. Opción: que el botón demo de persona lleve a /empezar |
-| Renato | Tasas realistas en los sintéticos (tope cerca de 45%) | Un 73,8% anual en una tienda no se lo cree nadie, y la cifra de $1,6 millones parece inventada |
+| Renato | **Hecho 03:50 (Andy):** Tasas realistas en los sintéticos (tope cerca de 45%). Camila (cas_24) ahora muestra $676.899 | Un 73,8% anual en una tienda no se lo cree nadie, y la cifra de $1,6 millones parece inventada |
 | Renato | Mantener Render despierto desde las 13:15 (curl a `/api/salud` cada 10 min) y `make reiniciar-demo` 5 minutos antes de cada mesa | El plan gratis de Render se duerme y la primera carga tarda cerca de un minuto |
 | Camilo | C-9: prueba de punta a punta en la URL pública con el arreglo de Payku: suscripción, repactación, pago y cierre, en celular y escritorio | La suscripción real queda "pendiente" hasta inscribir la tarjeta en el sandbox. Hay que ensayar ese paso o usar el atajo de la demo |
 | Valentin | Ensayar el guion con la URL pública y grabar el video de respaldo nuevo | El video de respaldo tiene pantallas viejas |
 
 **Mejoras si sobra tiempo:**
-- Prompt de "En simple" sin "Te tuteo" ni descargos de asesoría (Renato).
+- ~~Prompt de "En simple" sin "Te tuteo" ni descargos de asesoría (Renato).~~ Hecho 03:50 (Andy): prompt y saneamiento con tests; audios de "Escuchar mi plan" regenerados.
 - Probar `/voz` desde un celular con datos móviles (Andy).
 - Un número propio con su n, del sondeo o del contador (Valentin).
 
