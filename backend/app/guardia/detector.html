@@ -110,13 +110,13 @@
   .ejvoz{display:grid;gap:12px;margin-top:6px;background:var(--panel);border-radius:12px;padding:16px;box-shadow:var(--filete)}
   .ejvoz b{display:block;font:500 16px/1.3 var(--cuerpo);letter-spacing:-.015em}
   .ejvoz small{display:block;font-size:14px;line-height:1.45;color:var(--suave);margin-top:2px}
-  .ejvoz audio{width:100%;height:40px}
+  .ejvoz audio{width:100%;height:44px}
   .ejvoz button{min-height:48px;font:500 15px/1.2 var(--cuerpo);letter-spacing:-.01em;color:var(--acento-hondo);background:var(--acento-suave);
                 border:0;border-radius:999px;padding:0 18px;cursor:pointer;transition:background-color .15s var(--ease),transform .15s var(--ease)}
   .ejvoz button:hover{background:#DCE5FF} .ejvoz button:active{transform:scale(.98)}
   .ejvoz button:disabled{opacity:.5;cursor:default;transform:none}
   .priv{font-size:13px;line-height:1.5;color:var(--tenue);margin:16px auto 0;text-align:center;max-width:52ch}
-  .leido{font-size:14px;color:var(--suave);margin:0 0 12px;white-space:pre-wrap}
+  .leido{font-size:14px;color:var(--suave);margin:0 0 12px;overflow-wrap:anywhere}
 
   /* Veredicto: rojo = ilegal (panel de señal, como "Posible estafa" del front), ámbar = alerta, verde = defendida */
   #res{margin-top:28px;scroll-margin-top:12px}
@@ -125,12 +125,13 @@
   .card.rojo::after{content:"";position:absolute;inset:6px;border:1px solid rgb(255 255 255 / .45);border-radius:11px;pointer-events:none}
   .card.amb{background:var(--alerta-bg);box-shadow:inset 0 0 0 1px rgb(178 90 0 / .2)}
   .card.ok{background:var(--defendida-bg);box-shadow:inset 0 0 0 1px rgb(10 125 85 / .18)}
+  .card.neutro{background:var(--panel);box-shadow:var(--filete)}
   .tag{display:inline-flex;align-items:center;gap:7px;font:500 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;
        background:var(--panel);border-radius:999px;padding:7px 11px 7px 10px}
   .tag::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
-  .rojo .tag{color:var(--ilegal)} .amb .tag{color:var(--alerta)} .ok .tag{color:var(--defendida)}
+  .rojo .tag{color:var(--ilegal)} .amb .tag{color:var(--alerta)} .ok .tag{color:var(--defendida)} .neutro .tag{color:var(--suave);background:var(--hundido)}
   .card h2{font:500 clamp(1.6rem,7vw,1.9rem)/1.08 var(--cuerpo);letter-spacing:-.04em;text-wrap:balance;margin:14px 0 10px}
-  .amb h2{color:var(--tinta)} .ok h2{color:var(--defendida)}
+  .amb h2,.neutro h2{color:var(--tinta)} .ok h2{color:var(--defendida)}
   .consejo{margin:0 0 4px;text-wrap:pretty}
   .rojo .fuente,.rojo .leido{color:rgb(255 255 255 / .9)}
   .card ul{list-style:none;margin:18px 0 0;padding:0;display:flex;flex-direction:column;gap:14px}
@@ -140,9 +141,12 @@
              border-left:2px solid var(--c,var(--linea));quotes:"“" "”";overflow-wrap:anywhere}
   .amb li q{--c:rgb(178 90 0 / .45)} .ok li q{--c:rgb(10 125 85 / .4)}
   .rojo li q{color:#fff;background:rgb(255 255 255 / .12);border-left-color:rgb(255 255 255 / .55)}
-  .norma{display:inline-flex;align-items:center;margin-top:10px;padding:5px 8px;font:400 11px/1 var(--mono);color:rgb(11 16 32 / .8);
-         background:var(--panel);border-radius:4px;box-shadow:inset 0 0 0 1px var(--linea)}
-  .rojo .norma{color:#fff;background:rgb(255 255 255 / .1);box-shadow:inset 0 0 0 1px rgb(255 255 255 / .35)}
+  /* Norma: chip de rótulo (no es un link): tinta sobre panel, sin azul ni subrayado */
+  .norma{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:6px 9px;font:500 11px/1.2 var(--mono);color:var(--tinta);
+         background:var(--panel);border-radius:6px;box-shadow:inset 0 0 0 1px var(--linea);text-decoration:none;cursor:default}
+  .norma::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--c,var(--tenue));flex:none}
+  .rojo .norma{--c:#fff;color:#fff;background:rgb(255 255 255 / .1);box-shadow:inset 0 0 0 1px rgb(255 255 255 / .35)}
+  .amb .norma{--c:var(--alerta)} .ok .norma{--c:var(--defendida)}
   .err{display:block;margin:0;padding:14px 16px;font-size:15px;color:var(--ilegal);background:var(--ilegal-bg);border-radius:12px}
   .cargando{display:flex;align-items:center;gap:12px;margin:0;padding:16px;color:var(--suave);background:var(--panel);border-radius:12px;box-shadow:var(--filete)}
   .ondas{display:flex;align-items:center;gap:3px;height:20px;flex:none}
@@ -207,7 +211,7 @@
     <p class="formatos">Audio de WhatsApp (OGG u Opus), MP3, M4A, WAV, WebM o FLAC. Hasta 10 MB.</p>
     <div class="ejvoz">
       <div><b>Nota de voz de ejemplo</b><small>Ficticia, grabada con voz sintética. Dura 19 segundos.</small></div>
-      <audio controls preload="none" src="/detector/ejemplo-nota-voz" aria-label="Escuchar la nota de voz de ejemplo"></audio>
+      <audio controls preload="metadata" src="/detector/ejemplo-nota-voz" aria-label="Escuchar la nota de voz de ejemplo"></audio>
       <button type="button" id="eja">Probar con una nota de voz de ejemplo</button>
     </div>
   </div>
@@ -223,9 +227,10 @@ const $ = (s) => document.querySelector(s);
 document.addEventListener("DOMContentLoaded", () => {
   $("#ejl").onclick = () => { $("#u").value = location.origin + "/detector/ejemplo-aviso"; $("#lf").requestSubmit(); };
 });
-const TONO = { chanta: "rojo", falso_cobrador: "rojo", cobranza_ilegal: "amb", manipulacion: "amb", sin_alertas: "ok" };
-const ETIQUETA = { rojo: "Alerta", amb: "Cuidado", ok: "Tranquilo" };
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+// Veredicto desconocido o "muy_corto" (texto con muy pocas palabras): tono neutro, ni verde ni ámbar.
+const TONO = { chanta: "rojo", falso_cobrador: "rojo", cobranza_ilegal: "amb", manipulacion: "amb", sin_alertas: "ok", muy_corto: "neutro" };
+const ETIQUETA = { rojo: "Alerta", amb: "Cuidado", ok: "Tranquilo", neutro: "Falta texto" };
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 document.querySelectorAll(".ej button").forEach((b) => b.onclick = () => { $("#t").value = b.dataset.t; revisar(); });
 $("#go").onclick = revisar;
@@ -314,18 +319,34 @@ async function revisar() {
   }
 }
 
+// Solo presentación: lo leído de una página, una foto o un audio puede traer markdown crudo ("# Título", **negritas**,
+// _cursivas_, viñetas) y líneas en blanco repetidas. Se limpia para mostrarlo; la revisión ya se hizo en el backend.
+function sinMarkdown(s) {
+  return String(s ?? "")
+    .replace(/^[ \t]*(?:#{1,6}|>+|[-*+](?=[ \t]))[ \t]*/gm, "")  // marcas al inicio de línea
+    .replace(/(^|\s)#{1,6}(?=\s)/g, "$1")                         // "# " que quedó a mitad del fragmento
+    .replace(/\*+/g, "")                                          // **negritas** y *cursivas*
+    .replace(/(^|[\s(“"])_+|_+(?=[\s.,;:!?)”"]|$)/g, "$1")        // _cursivas_, sin tocar palabras_con_guion
+    .replace(/\s+/g, " ").trim();
+}
+const corto = (s, n) => (s.length > n ? s.slice(0, n).replace(/\s+\S*$/, "") + "…" : s);
+
 function pintar(v, como = "Leímos", largo = 220) {
-  const tono = TONO[v.veredicto] || "amb";
-  const items = v.alertas.map((a, i) => `
+  const tono = TONO[v.veredicto] || "neutro";
+  const leido = sinMarkdown(v.texto_leido);
+  const items = (v.alertas || []).map((a, i) => {
+    const frag = sinMarkdown(a.fragmento);
+    return `
     <li style="animation-delay:${80 + i * 70}ms">${esc(a.texto)}
-      ${a.fragmento ? `<q>${esc(a.fragmento)}</q>` : ""}
-      ${a.norma ? `<span class="norma">${esc(a.norma)}</span>` : ""}</li>`).join("");
+      ${frag ? `<q>${esc(frag)}</q>` : ""}
+      ${a.norma ? `<span class="norma">${esc(a.norma)}</span>` : ""}</li>`;
+  }).join("");
   $("#res").innerHTML = `
     <div class="card ${tono}">
       <span class="tag">${ETIQUETA[tono]}</span>
       <h2>${esc(v.titulo)}</h2>
       ${v.fuente ? `<p class="fuente">Revisamos: ${esc(v.fuente)}</p>` : ""}
-      ${v.texto_leido ? `<p class="leido">${como}: “${esc(v.texto_leido.slice(0, largo))}${v.texto_leido.length > largo ? "…" : ""}”</p>` : ""}
+      ${leido ? `<p class="leido">${como}: “${esc(corto(leido, largo))}”</p>` : ""}
       <p class="consejo">${esc(v.consejo)}</p>
       ${items ? `<ul>${items}</ul>` : ""}
     </div>`;

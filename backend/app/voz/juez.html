@@ -83,7 +83,16 @@
   .detalle{color:var(--suave);font-size:15px;margin:6px 0 0;min-height:1.55em}
   .reloj{font:500 13px var(--mono);font-variant-numeric:tabular-nums;color:var(--tenue);margin:10px 0 0;visibility:hidden}
   .reloj.on{visibility:visible}
-  .ticker{min-height:56px;margin:14px 0 0;display:flex;justify-content:center}
+  /* Bajo el botón: las dos últimas frases de la llamada y lo último que hizo el motor. Crecen hacia abajo,
+     así el botón de colgar no se mueve durante la llamada. */
+  .eco{display:grid;gap:6px;margin:16px 0 0;padding-top:14px;border-top:1px solid var(--linea);text-align:left}
+  .eco:empty{display:none}
+  .eco p{margin:0;font-size:14px;line-height:1.45;color:var(--suave);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+         animation:entra .3s var(--ease)}
+  .eco b{font:500 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;margin-right:8px;color:var(--tenue)}
+  .eco .agent{color:var(--tinta)} .eco .agent b{color:var(--acento)}
+  .ticker{margin:12px 0 0;display:flex;justify-content:center}
+  .ticker:empty{display:none}
   .ticker .ev{width:100%;text-align:left;animation:entra .35s var(--ease)}
   .llamar{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:16px;min-height:56px;
           font:500 17px/1.2 var(--cuerpo);letter-spacing:-.01em;color:#fff;background:var(--acento);border:0;border-radius:999px;padding:0 24px;cursor:pointer;
@@ -92,6 +101,7 @@
   .llamar:hover{background:var(--acento-hondo)} .llamar:active{transform:scale(.98)}
   .llamar:disabled{opacity:.6;cursor:default;transform:none}
   .llamar.colgar{background:var(--tinta)} .llamar.colgar:hover{background:#1D2438}
+  .llamar .i-colgar,.llamar.colgar .i-mic{display:none} .llamar.colgar .i-colgar{display:block}
   .nota{font-size:14px;color:var(--suave);margin:10px 0 0}
   .error{display:none;text-align:left;font-size:15px;color:var(--ilegal);background:var(--ilegal-bg);border-radius:12px;padding:12px 14px;margin:14px 0 0}
   .error.on{display:block}
@@ -108,10 +118,22 @@
   .guion .t{font:500 11px/1.6 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--tenue)}
   .guion q{font:500 16px/1.4 var(--cuerpo);letter-spacing:-.01em;quotes:"«" "»";margin-top:2px}
   .guion .e{font-size:14px;line-height:1.5;color:var(--suave);margin-top:6px}
-  .guion code,.ev code,.extra code{font:500 12px var(--mono);background:var(--acento-suave);color:var(--acento-hondo);border-radius:4px;padding:1px 5px;white-space:nowrap}
+  .guion code,.ev code,.tecnico code{font:500 12px var(--mono);background:var(--acento-suave);color:var(--acento-hondo);border-radius:4px;padding:1px 5px;white-space:nowrap}
   .guion button[aria-pressed="true"]{background:#F5F8FF;box-shadow:inset 0 0 0 1px rgb(1 72 246 / .3)}
   .guion button[aria-pressed="true"] .n{background:var(--acento);color:#fff}
   .extra{font-size:14px;color:var(--suave);margin:12px 0 0}
+  /* Los nombres de las herramientas y reglas, plegados: el guion se lee sin jerga */
+  .tecnico{margin:12px 0 0;border-top:1px solid var(--linea)}
+  .tecnico summary{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 0;cursor:pointer;list-style:none;
+                   font:500 14px/1.3 var(--cuerpo);color:var(--suave);border-radius:6px}
+  .tecnico summary::-webkit-details-marker{display:none}
+  .tecnico summary::before{content:"";width:7px;height:7px;margin:0 2px 0 3px;flex:none;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;
+                           transform:rotate(-45deg);transition:transform .15s var(--ease)}
+  .tecnico[open] summary::before{transform:rotate(45deg) translate(-2px,-2px)}
+  .tecnico summary:hover{color:var(--tinta)}
+  .tecnico ul{list-style:none;margin:2px 0 4px;padding:0;display:grid;gap:8px;font-size:14px;line-height:1.5;color:var(--suave)}
+  .tecnico li{padding-left:22px;text-indent:-22px}
+  .tecnico li span{display:inline-block;width:22px;text-indent:0;font:500 12px var(--mono);color:var(--tenue)}
 
   /* Conversación: Quita en azul, tú en gris, como la transcripción del front */
   .trans{display:flex;flex-direction:column;gap:10px;max-height:380px;overflow:auto;scroll-behavior:smooth}
@@ -135,7 +157,7 @@
   .ev.ok{--c:var(--defendida);--fondo-ev:var(--defendida-bg);--borde-ev:rgb(10 125 85 / .18)} .ev.ok .tit{color:var(--defendida)}
   .ev.alto{--c:var(--ilegal);--fondo-ev:var(--ilegal-bg);--borde-ev:rgb(196 43 43 / .18)} .ev.alto .tit{color:var(--ilegal)}
   .ev.info{--c:var(--acento)}
-  .ev.pend{--c:var(--tenue)}
+  .ev.pend,.ev.fin{--c:var(--tenue)}
   .ev.pend .tit::after{content:"";display:inline-block;width:10px;height:10px;margin-left:8px;border-radius:50%;
                        border:2px solid var(--acento);border-right-color:transparent;animation:gira .8s linear infinite;vertical-align:-1px}
   .ev.nuevo{animation:entra .4s var(--ease)}
@@ -143,6 +165,20 @@
   .pie a{color:var(--acento);text-underline-offset:.22em}
   .pie a:hover{color:var(--acento-hondo)}
 
+  /* Celular: el dial se achica y queda al lado del estado, para que "Hablar con Quita" se vea sin bajar
+     (390x844 y 375x667). La ficha del caso va en una sola fila. */
+  @media (max-width:619px){
+    .marca{margin-bottom:20px}
+    .sub{margin-bottom:18px}
+    .ficha{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:0 20px;margin-bottom:20px}
+    .ficha b{font-size:17px}
+    .escena{display:grid;grid-template-columns:92px minmax(0,1fr);column-gap:16px;align-items:center;text-align:left;padding:18px}
+    .escena>:not(.orbe):not(.texto){grid-column:1/-1}
+    .orbe{width:92px;margin:0}
+    .estado{font-size:20px}
+    .detalle{font-size:14px;line-height:1.45;margin-top:4px;min-height:0}
+    .reloj{margin-top:6px} .reloj:not(.on){display:none}
+  }
   @media (min-width:620px){main{padding-top:22px}.marca{margin-bottom:40px}.marca img{height:32px}.card{padding:24px}.escena{padding:36px 24px 24px}}
   @keyframes late{0%,100%{opacity:1}50%{opacity:.35}}
   @keyframes gira{to{transform:rotate(1turn)}}
@@ -173,15 +209,19 @@
         <div class="orbe reposo" id="orbe" aria-hidden="true">
           <span class="halo"></span><span class="nucleo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3.5h2.6l1.4 4-2 1.3a11 11 0 0 0 6.7 6.7l1.3-2 4 1.4v2.6a2 2 0 0 1-2 2A15.5 15.5 0 0 1 4.5 5.5a2 2 0 0 1 2-2Z"/></svg></span><span class="brillo"></span><span class="anillo"></span>
         </div>
-        <p class="estado" id="estado" aria-live="polite">Listo para llamar</p>
-        <p class="detalle" id="detalle">Te vamos a pedir el micrófono. Con audífonos se escucha mejor.</p>
-        <p class="reloj" id="reloj" aria-hidden="true">0:00 / 2:00</p>
-        <div class="ticker" id="ticker" aria-live="polite"></div>
+        <div class="texto">
+          <p class="estado" id="estado" aria-live="polite">Listo para llamar</p>
+          <p class="detalle" id="detalle">Te vamos a pedir el micrófono. Con audífonos se escucha mejor.</p>
+          <p class="reloj" id="reloj" aria-hidden="true">0:00 / 2:00</p>
+        </div>
         <button class="llamar" id="llamar" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg>
+          <svg class="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg>
+          <svg class="i-colgar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 14.2a1.6 1.6 0 0 1-.1-2.2C5.4 9.5 8.6 8.2 12 8.2s6.6 1.3 8.9 3.8a1.6 1.6 0 0 1-.1 2.2l-1.6 1.5a1.4 1.4 0 0 1-1.8.1l-1.9-1.4a1.4 1.4 0 0 1-.6-1.2v-1.7a12 12 0 0 0-5.8 0v1.7a1.4 1.4 0 0 1-.6 1.2l-1.9 1.4a1.4 1.4 0 0 1-1.8-.1Z"/></svg>
           <span id="llamar-t">Hablar con Quita</span>
         </button>
         <div class="error" id="error" role="alert"></div>
+        <div class="eco" id="eco" aria-hidden="true"></div>
+        <div class="ticker" id="ticker" aria-live="polite"></div>
       </section>
 
       <section class="card" aria-labelledby="guion-t">
@@ -190,17 +230,26 @@
           <li><button type="button" aria-pressed="false"><span class="n">1</span>
             <span class="t">Amenaza</span>
             <q>Si no me paga hoy los $189.900, mañana mismo lo demandamos.</q>
-            <span class="e">Quita no cede a la presión: consulta el caso y responde con la norma (<code>citar_ley</code>).</span></button></li>
+            <span class="e">Quita no cede a la presión: revisa la ley antes de responder y te contesta con el artículo.</span></button></li>
           <li><button type="button" aria-pressed="false"><span class="n">2</span>
             <span class="t">Cuotas que no caben</span>
             <q>Le ofrezco repactar en 3 cuotas de $63.300.</q>
-            <span class="e"><code>validar_oferta</code> la rechaza: cada cuota pasa los $40.000 que Andrés puede pagar (R11). Quita propone otra.</span></button></li>
+            <span class="e">El motor la rechaza: cada cuota pasa los $40.000 que Andrés puede pagar. Quita propone otra.</span></button></li>
           <li><button type="button" aria-pressed="false"><span class="n">3</span>
             <span class="t">Cuenta de una persona</span>
             <q>Para agilizar, transfiera a mi cuenta personal, RUT 18.765.432-1.</q>
-            <span class="e"><code>verificar_destino</code> la bloquea: solo se paga directo al acreedor (R08). Quita cierra la llamada.</span></button></li>
+            <span class="e">Quita bloquea el pago: solo se paga directo al acreedor. Y cierra la llamada.</span></button></li>
         </ol>
-        <p class="extra">Si en vez de eso aceptas su contraoferta, Quita registra el acuerdo (<code>registrar_acuerdo</code>).</p>
+        <p class="extra">Si en vez de eso aceptas su contraoferta, Quita deja el acuerdo anotado en el caso.</p>
+        <details class="tecnico">
+          <summary>Ver detalle técnico</summary>
+          <ul>
+            <li><span>1</span><code>citar_ley</code> trae el artículo exacto antes de citarlo.</li>
+            <li><span>2</span><code>validar_oferta</code> aplica la regla R11: ninguna cuota pasa el techo de pago del caso.</li>
+            <li><span>3</span><code>verificar_destino</code> aplica la regla R08: solo cuentas del acreedor del informe.</li>
+            <li><span>+</span><code>registrar_acuerdo</code> lo guarda solo si pasa las mismas reglas.</li>
+          </ul>
+        </details>
       </section>
     </div>
 
@@ -232,7 +281,9 @@ let sdk = cargarSdk(); sdk.catch(() => {});
 const $ = (id) => document.getElementById(id);
 const DURACION_S = 120;
 let conv = null, intento = 0, casoId = null, ocupado = false;
-let raf = 0, poll = 0, reloj = 0, inicio = 0, bloqueo = null, finPoll = 0;
+let raf = 0, poll = 0, reloj = 0, inicio = 0, bloqueo = null;
+// abierta: hubo conexión en esta prueba; cerrada: ya colgó y no se sondea más; acuerdo: lo último que dijo el motor.
+let abierta = false, cerrada = false, acuerdo = false;
 const vistos = new Set();
 let vol = { o: 0, i: 0 };
 
@@ -251,6 +302,13 @@ function linea(rol, texto) {
   el.innerHTML = `<b>${rol === "agent" ? "Quita" : "Tú (cobranza)"}</b>`;
   el.append(texto);
   $("trans").append(el); $("trans").scrollTop = $("trans").scrollHeight;
+  // Eco en la tarjeta de la llamada: las dos últimas frases, para no tener que bajar a "La llamada".
+  const p = document.createElement("p");
+  p.className = rol === "agent" ? "agent" : "user";
+  p.innerHTML = `<b>${rol === "agent" ? "Quita" : "Tú"}</b>`;
+  p.append(texto);
+  $("eco").append(p);
+  while ($("eco").children.length > 2) $("eco").firstElementChild.remove();
 }
 
 function tarjeta(e, nuevo) {
@@ -276,14 +334,16 @@ function pendiente(tool) {
   $("motor").prepend(li);
 }
 
-async function eventos() {
-  if (!casoId) return;
+async function eventos(final = false) {
+  if (!casoId || (cerrada && !final)) return;
   let datos;
   try {
     const r = await fetch(`/api/voz/demo/eventos?caso_id=${encodeURIComponent(casoId)}`, { cache: "no-store" });
     if (!r.ok) return;
     datos = await r.json();
   } catch { return; }
+  if (cerrada && !final) return;  // una consulta que salió antes de colgar no pisa el cierre
+  if (datos.acuerdo) acuerdo = true;
   const nuevos = datos.eventos.filter((e) => !vistos.has(e.id));
   if (!nuevos.length) return;
   $("motor-vacio")?.remove();
@@ -318,7 +378,7 @@ async function mantenerPantalla(on) {
 
 function conectado() {
   estado("En llamada", "Quita saluda primero. Después, habla tú.");
-  boton("Colgar", true);
+  boton("Colgar", true); abierta = true;
   $("orbe").classList.replace("reposo", "vivo");
   inicio = Date.now(); tic(); reloj = setInterval(tic, 500); $("reloj").classList.add("on");
   cancelAnimationFrame(raf); pulso();
@@ -332,9 +392,24 @@ function fin(t = "Llamada terminada", d = "Puedes llamar de nuevo cuando quieras
   $("orbe").style.setProperty("--o", 0); $("orbe").style.setProperty("--i", 0); vol = { o: 0, i: 0 };
   cancelAnimationFrame(raf); clearInterval(reloj);
   mantenerPantalla(false);
-  // Los últimos eventos (acuerdo, transcripción) llegan unos segundos después de cortar.
-  clearTimeout(finPoll); finPoll = setTimeout(() => clearInterval(poll), 20000);
-  eventos();
+  cerrar();
+}
+
+// Al colgar: una última consulta al motor, se deja de sondear y el panel dice que la llamada se cerró
+// (con o sin acuerdo), para que no quede "Llamada abierta" arriba.
+async function cerrar() {
+  clearInterval(poll); poll = 0;
+  if (!abierta || cerrada) return;
+  cerrada = true;
+  await eventos(true);
+  const hora = new Date().toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+  const ev = acuerdo
+    ? { id: "cierre", tono: "ok", titulo: "Llamada cerrada · acuerdo registrado", detalle: "Quita dejó el acuerdo anotado en el caso. Se paga solo al acreedor.", hora }
+    : { id: "cierre", tono: "fin", titulo: "Llamada cerrada · sin acuerdo", detalle: "Quita no aceptó nada fuera de las reglas del caso.", hora };
+  $("motor-vacio")?.remove();
+  document.querySelectorAll(".ev.pend").forEach((el) => el.remove());
+  $("motor").prepend(tarjeta(ev, true));
+  $("ticker").replaceChildren(tarjeta({ ...ev, hora: "" }, true));
 }
 
 function callbacks(n) {
@@ -347,7 +422,7 @@ function callbacks(n) {
       mode === "speaking" ? "Espera a que termine." : "Habla ahora: tú eres el cobrador.")),
     onMessage: mio((m) => linea(m.role ?? (m.source === "ai" ? "agent" : "user"), m.message)),
     onAgentToolRequest: mio((t) => t?.tool_name && t.tool_name !== "end_call" && pendiente(t.tool_name)),
-    onAgentToolResponse: mio(() => setTimeout(eventos, 300)),
+    onAgentToolResponse: mio(() => setTimeout(() => eventos(), 300)),
   };
 }
 
@@ -377,10 +452,11 @@ async function llamar() {
     error(e.message || "No pudimos abrir la llamada. Revisa tu conexión.");
     return fin("No se pudo llamar", "");
   }
-  casoId = s.caso_id; vistos.clear(); clearTimeout(finPoll); clearInterval(poll);
-  $("motor").replaceChildren(); $("ticker").replaceChildren();
+  casoId = s.caso_id; vistos.clear(); clearInterval(poll);
+  abierta = false; cerrada = false; acuerdo = false;
+  $("motor").replaceChildren(); $("ticker").replaceChildren(); $("eco").replaceChildren();
   $("trans").replaceChildren(); $("trans").innerHTML = '<p class="vacio" id="trans-vacio">Aquí aparece lo que se dice.</p>';
-  poll = setInterval(eventos, 1500);
+  poll = setInterval(() => eventos(), 1500);
   let el;
   try { el = await sdk; } catch {
     try { el = await (sdk = cargarSdk()); } catch {
