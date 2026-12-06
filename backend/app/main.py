@@ -274,7 +274,8 @@ def trace(x_trace_id: Annotated[str | None, Header()] = None) -> str:
 Trace = Annotated[str, Depends(trace)]
 
 
-@app.get("/api/salud")
+# HEAD también: UptimeRobot y otros monitores preguntan con HEAD, y un 405 lo marcaba caído (D71).
+@app.api_route("/api/salud", methods=["GET", "HEAD"])
 def salud() -> dict:
     return {"ok": True, "casos": len(store.casos)}
 
