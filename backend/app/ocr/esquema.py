@@ -22,6 +22,7 @@ class Deuda(BaseModel):
     id: str = ""
     acreedor: str = Field(description="Institución acreedora tal como aparece en el informe")
     rut_acreedor: str = ""
+    numero_operacion: str = Field("", description="Número de operación, contrato o documento de la deuda, si aparece en el informe")
     cobrador: str = Field("", description="Empresa de cobranza, si aparece")
     tipo: Literal["pagare", "tarjeta", "credito_consumo", "otro"] = "otro"
     monto_capital_clp: int = Field(description="Capital adeudado en pesos chilenos, entero")

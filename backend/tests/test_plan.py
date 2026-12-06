@@ -1,0 +1,68 @@
+from datetime import date
+
+from fastapi.testclient import TestClient
+
+from app.agente.reglas_adapter import diagnosticar
+from app.ocr.mistral_ocr import _mock, _mock_dicom, unir_dicom
+from app.plan.opciones import armar_plan, semaforo
+
+HOY = date(2026, 12, 5)
+
+
+def _caso():
+    c = _mock()
+    c.deudas = unir_dicom(c.deudas, _mock_dicom())
+    return c.deudas, c.contactos, diagnosticar(c.deudas, c.contactos, HOY)
+
+
+def test_semaforo_r10():
+    assert semaforo(1_000_000, 250_000).nivel == "verde"
+    assert semaforo(1_000_000, 400_000).nivel == "amarillo"
+    assert semaforo(1_000_000, 600_000).nivel == "rojo"
+    assert semaforo(None, None).nivel == "sin_datos"
+
+
+def test_plan_demo_ordena_por_ahorro_y_cita_normas():
+    deudas, contactos, hallazgos = _caso()
+    p = armar_plan(deudas, contactos, hallazgos, 900_000, 520_000, HOY)
+    assert p.semaforo.nivel == "rojo"
+    acciones = {(o.deuda_id, o.accion) for o in p.opciones}
+    assert ("deu_01", "no_pagar_derivar") in acciones          # pagaré posiblemente prescrito
+    assert ("deu_04", "revisar_abogado") in acciones           # WhatsApp de reconocimiento (R01b)
+    assert ("deu_04", "no_pagar_derivar") not in acciones      # con R01b no se promete la prescripción
+    assert next(o for o in p.opciones if o.deuda_id == "deu_04").ahorro_estimado_clp == 0
+    assert ("deu_02", "reclamar_exceso") in acciones           # gastos de cobranza sobre el tope
+    assert ("dic_02", "repactar") in acciones                  # mora de 63 días, sin cobrador
+    ahorros = [o.ahorro_estimado_clp for o in p.opciones]
+    assert ahorros == sorted(ahorros, reverse=True)
+    assert all(o.normas for o in p.opciones if o.accion != "superir" or o.normas)
+    assert [o.orden for o in p.opciones] == list(range(1, len(p.opciones) + 1))
+    assert p.no_hacer[0].reglas == ["R01b"]                    # hay prescritas: no reconocer va primero
+
+
+def test_plan_no_negocia_prescritas_ni_promete_borrar():
+    deudas, contactos, hallazgos = _caso()
+    p = armar_plan(deudas, contactos, hallazgos, 900_000, 520_000, HOY)
+    assert not any(o.deuda_id == "deu_01" and o.accion == "repactar" for o in p.opciones)
+    texto = p.model_dump_json().lower()
+    for prohibido in ("te quitamos", "borramos tu", "eliminamos tu", "te borramos"):
+        assert prohibido not in texto
+
+
+def test_endpoint_plan_demo():
+    from dev_andy import app
+    r = TestClient(app).post("/api/plan", json={"ingreso_mensual_clp": 900000, "cuotas_mensuales_clp": 520000,
+                                                "hoy": "2026-12-05"})
+    assert r.status_code == 200
+    j = r.json()
+    assert j["semaforo"]["nivel"] == "rojo" and j["opciones"] and j["resumen"]
+
+
+def test_repactar_trae_cuota_que_cabe():
+    from app.plan.opciones import cuota_que_cabe
+    assert cuota_que_cabe(900_000, 520_000, 189_900) == 5_275          # sin espacio: capital / 36
+    assert cuota_que_cabe(900_000, 400_000, 189_900) == 50_000         # espacio hasta el 50%
+    assert cuota_que_cabe(None, None, 189_900) is None
+    deudas, contactos, hallazgos = _caso()
+    p = armar_plan(deudas, contactos, hallazgos, 900_000, 400_000, HOY)
+    assert next(o for o in p.opciones if o.accion == "repactar").cuota_max_clp == 50_000
