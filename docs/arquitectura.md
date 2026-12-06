@@ -6,7 +6,7 @@ El LLM razona y conversa, pero no decide lo legal: cada plazo, tope y prohibici�
 flowchart LR
     D[Persona<br/>informe CMF, DICOM y 3 preguntas] --> OCR[Mistral OCR<br/>PDF e imágenes a JSON]
     M[Mensaje, foto, link o nota de voz] --> DET[Detector<br/>OCR, Firecrawl, Voxtral]
-    OCR --> R[Motor de reglas R01-R13<br/>código determinista + 804 tests]
+    OCR --> R[Motor de reglas R01-R13<br/>código determinista + 819 tests]
     DET --> R
     C[Croma<br/>LeyChile y fallos PJUD] -.-> R
     R --> PL[Semáforo, plan y alertas<br/>cada cifra sale del motor]
