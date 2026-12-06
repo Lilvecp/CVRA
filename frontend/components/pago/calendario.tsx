@@ -122,7 +122,7 @@ export function AlertaEjemplo({
         </blockquote>
       </div>
       <Boton variante="secundario" href={enlace} externo className="w-full sm:w-fit">
-        Probarlo por {nombreCanal}
+        Probarlo por {canal === "correo" ? "correo" : nombreCanal}
       </Boton>
     </section>
   );
