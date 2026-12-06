@@ -309,10 +309,10 @@ def test_r09_moratoria_sobre_tmc_sin_exceso_calculado():
 
 
 def test_r09_sin_tabla_o_sin_fecha_no_se_evalua():
-    assert r09(deuda(fecha_pacto=date(2023, 6, 1), tasa_interes_anual_pct=90.0)) == []
+    assert r09(deuda(fecha_pacto=date(2022, 6, 1), tasa_interes_anual_pct=90.0)) == []
     assert r09(deuda(tasa_interes_anual_pct=90.0)) == []
-    # con la tabla real: pacto en un hueco (feb 2025) no se evalúa
-    assert "R09" not in reglas_de(deuda(fecha_pacto=date(2025, 2, 20), tasa_interes_anual_pct=90.0))
+    # con la tabla real: pacto antes del primer período (ene 2023) no se evalúa
+    assert "R09" not in reglas_de(deuda(fecha_pacto=date(2022, 12, 20), tasa_interes_anual_pct=90.0))
 
 
 # --- RUT -------------------------------------------------------------------------
@@ -345,8 +345,17 @@ def test_tabla_tmc_real_valores_verificados():
 
 
 def test_tabla_tmc_huecos_no_se_evaluan():
-    assert motor.tmc_vigente(date(2025, 2, 20), motor.Decimal(25)) is None  # falta certificado feb 2025
-    assert motor.tmc_vigente(date(2023, 6, 1), motor.Decimal(25)) is None   # antes de la tabla
+    assert motor.tmc_vigente(date(2022, 12, 20), motor.Decimal(25)) is None  # antes de la tabla (ene 2023)
+    assert motor.tmc_vigente(date(2022, 6, 1), motor.Decimal(25)) is None
+    sin_feb_2025 = [p for p in motor.tabla_tmc() if p["certificado"] != "N° 02/2025"]
+    assert motor.tmc_vigente(date(2025, 2, 20), motor.Decimal(25), sin_feb_2025) is None  # un hueco no se evalúa
+
+
+def test_tabla_tmc_cubre_2023_y_febrero_2025_desde_la_api_de_la_cmf():
+    # Llenados con scripts/tasas_oficiales.py cmf --completar (API CMF Bancos, recursos TMC y TIP).
+    assert motor.tmc_vigente(date(2025, 2, 20), motor.Decimal(25)) is not None
+    tramo = motor.tramo_tmc(date(2023, 11, 20), motor.Decimal(25))
+    assert tramo["certificado"] == "N° 11/2023" and (tramo["tmc_anual_pct"], tramo["corriente_anual_pct"]) == (41.93, 39.73)
 
 
 def test_r09_con_tabla_real_usa_corriente_publicado():

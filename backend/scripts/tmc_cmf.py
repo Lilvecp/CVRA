@@ -253,7 +253,8 @@ def validar_periodo(periodo: dict, esperados=TRAMOS_R09, exigir_fuente: bool = F
     if all(isinstance(x, (int, float)) for x in tmcs) and tmcs != sorted(tmcs, reverse=True):
         problemas.append(f"la TMC debería bajar con el monto y no baja: {tmcs}")
     if exigir_fuente:
-        if not str(periodo.get("fuente", "")).startswith(f"https://{HOST_CMF}/"):
+        # El certificado en www.cmfchile.cl o la API oficial CMF Bancos (scripts/tasas_oficiales.py).
+        if not str(periodo.get("fuente", "")).startswith((f"https://{HOST_CMF}/", "https://api.cmfchile.cl/")):
             problemas.append("falta la fuente (URL de la CMF)")
         if not periodo.get("consultado"):
             problemas.append("falta la fecha de consulta")

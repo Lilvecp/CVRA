@@ -5,7 +5,9 @@ Dos fuentes, dos usos:
 - CMF, API "CMF Bancos" v3 (la ex-API SBIF), recurso TMC: los techos legales por tramo, con su fecha de
   vigencia. No trae el interés corriente, así que no reemplaza a scripts/tmc_cmf.py (que lee el certificado
   completo); sirve para verificar config/tmc.json contra una segunda fuente oficial y para avisar cuando la CMF
-  publicó un período que la tabla aún no tiene. No escribe nada.
+  publicó un período que la tabla aún no tiene. Con --completar, llena los huecos de la tabla (meses anteriores
+  al último período) con la TMC y el interés corriente del recurso TIP de la misma API, validados igual que
+  tmc_cmf.py.
 - Banco Central, API de la Base de Datos Estadísticos (SieteRestWS): tasas promedio ponderadas de lo que
   efectivamente prestan los bancos (consumo, vivienda, comerciales). Es el promedio del sistema, no la tasa
   de cada banco. Escribe config/tasas_promedio.json con las series pedidas.
@@ -15,6 +17,7 @@ depende de esto: el motor usa config/tmc.json, que se commitea.
 
 Uso (desde backend/):
   .venv/bin/python scripts/tasas_oficiales.py cmf                        # verifica tmc.json contra la API
+  .venv/bin/python scripts/tasas_oficiales.py cmf --completar            # agrega a tmc.json los meses que le faltan
   .venv/bin/python scripts/tasas_oficiales.py bcch-buscar consumo        # series mensuales con "consumo"
   .venv/bin/python scripts/tasas_oficiales.py bcch --serie CODIGO ...    # descarga y escribe tasas_promedio.json
   .venv/bin/python scripts/tasas_oficiales.py bcch                       # actualiza las series ya guardadas
@@ -33,7 +36,7 @@ import math
 import re
 import sys
 from collections.abc import Callable
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -127,19 +130,19 @@ def _pct(valor) -> float:
         raise RespuestaNoReconocida(f"Valor de TMC no numérico: {valor!r}") from e
 
 
-def _filas_tmc(cuerpo) -> list[dict]:
-    """La lista de TMC venga como {"TMCs": [...]}, {"TMCs": {"TMC": [...]}} o una lista suelta."""
+def _filas_tmc(cuerpo, recurso: str = "TMC") -> list[dict]:
+    """La lista venga como {"TMCs": [...]}, {"TMCs": {"TMC": [...]}} o una lista suelta (igual para TIP)."""
     if isinstance(cuerpo, list):
         return cuerpo
     if isinstance(cuerpo, dict):
         for clave, valor in cuerpo.items():
-            if clave.lower() == "tmcs":
+            if clave.lower() == f"{recurso.lower()}s":
                 if isinstance(valor, dict):
-                    valor = valor.get("TMC") or valor.get("tmc") or []
+                    valor = valor.get(recurso) or valor.get(recurso.lower()) or []
                 return valor if isinstance(valor, list) else [valor]
         if "CodigoHTTP" in cuerpo or "Mensaje" in cuerpo:
             raise FuenteNoResponde(f"La API de la CMF respondió {cuerpo.get('CodigoHTTP')}: {cuerpo.get('Mensaje')}")
-    raise RespuestaNoReconocida("La respuesta de la CMF no trae TMCs")
+    raise RespuestaNoReconocida(f"La respuesta de la CMF no trae {recurso}s")
 
 
 def _tramo_api(titulo: str, subtitulo: str) -> tuple[int | None, int | None] | None:
@@ -155,10 +158,11 @@ def _tramo_api(titulo: str, subtitulo: str) -> tuple[int | None, int | None] | N
             int(sobre.group(1).replace(".", "")) if sobre else None)
 
 
-def tmc_api_por_fecha(cuerpo) -> dict[str, dict[tuple, float]]:
-    """{fecha de vigencia: {(hasta_uf, sobre_uf): TMC %}} solo con los tramos de 90 días o más."""
+def tmc_api_por_fecha(cuerpo, recurso: str = "TMC") -> dict[str, dict[tuple, float]]:
+    """{fecha de vigencia: {(hasta_uf, sobre_uf): %}} solo con los tramos de 90 días o más.
+    recurso="TIP" lee la tasa de interés promedio (el interés corriente del mismo certificado)."""
     por_fecha: dict[str, dict[tuple, float]] = {}
-    for fila in _filas_tmc(cuerpo):
+    for fila in _filas_tmc(cuerpo, recurso):
         tramo = _tramo_api(str(fila.get("Titulo", "")), str(fila.get("SubTitulo", "")))
         fecha = str(fila.get("Fecha", ""))[:10]
         if tramo is None or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", fecha):
@@ -202,6 +206,94 @@ def verificar_tmc(tabla: dict, cuerpo_api) -> dict:
     ultimo = periodos[-1]["desde"] if periodos else ""
     resultado["nuevos_en_api"] = sorted(f for f in api if f > ultimo)
     return resultado
+
+
+def _tmc_cmf():
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import tmc_cmf
+
+    return tmc_cmf
+
+
+def _mes_anterior(d: date) -> str:
+    return f"{d.year - (d.month == 1)}-{(d.month - 2) % 12 + 1:02d}"
+
+
+def completar_desde_api(tabla: dict, cuerpo_tmc, cuerpo_tip, consultado: date) -> tuple[dict, list[str], list[str]]:
+    """tmc.json con los períodos que la API tiene y la tabla no (solo antes del último período, que ya trae su
+    "hasta"), con TMC (recurso TMC) e interés corriente (recurso TIP). Devuelve (tabla, agregados, avisos).
+    Un período que no pasa la misma revisión que tmc_cmf.py o que se pisa con otro no se agrega."""
+    tmc_cmf = _tmc_cmf()
+    periodos = sorted([dict(p) for p in tabla.get("periodos") or []], key=lambda p: p["desde"])
+    esperados = tmc_cmf.tramos_esperados(tabla)
+    tope = max((h for _, h in esperados if h is not None), default=0)
+    api_tmc, api_tip = tmc_api_por_fecha(cuerpo_tmc), tmc_api_por_fecha(cuerpo_tip, "TIP")
+    ultimo = periodos[-1]["desde"] if periodos else ""
+    conocidas = {p["desde"] for p in periodos}
+    candidatas = sorted(f for f in api_tmc if f < ultimo and f not in conocidas)
+    inicios = sorted(conocidas | set(candidatas))
+    agregados, avisos = [], []
+    for f in candidatas:
+        desde = date.fromisoformat(f)
+        hasta = date.fromisoformat(inicios[inicios.index(f) + 1]) - timedelta(days=1)
+        tramos = []
+        for literal, hasta_uf in esperados:
+            tmc = _valor_api(api_tmc[f], hasta_uf, tope)
+            cor = _valor_api(api_tip.get(f, {}), hasta_uf, tope)
+            if tmc is None or cor is None:
+                break
+            tramos.append({"literal": literal, "hasta_uf": hasta_uf, "tmc_anual_pct": tmc, "corriente_anual_pct": cor})
+        if len(tramos) != len(esperados):
+            avisos.append(f"{f}: la API no trae los {len(esperados)} tramos con TMC y corriente; no se agrega")
+            continue
+        base = URL_CMF.rsplit("/", 1)[0]
+        periodo = {"desde": f, "hasta": hasta.isoformat(), "certificado": f"N° {desde.month:02d}/{desde.year}",
+                   "mes_datos": _mes_anterior(desde), "tramos": tramos,
+                   "fuente": f"{base}/tmc/{desde.year}/{desde.month:02d}",
+                   "fuente_corriente": f"{base}/tip/{desde.year}/{desde.month:02d}",
+                   "consultado": consultado.isoformat()}
+        pisa = [p["certificado"] for p in periodos
+                if date.fromisoformat(p["desde"]) <= hasta and desde <= date.fromisoformat(p["hasta"])]
+        problemas = tmc_cmf.validar_periodo(periodo, esperados, exigir_fuente=True)
+        if pisa or problemas:
+            avisos.append(f"{f}: no se agrega ({'; '.join(problemas + [f'se pisa con {c}' for c in pisa])})")
+            continue
+        periodos.append(periodo)
+        agregados.append(f"{periodo['certificado']}: {f} a {periodo['hasta']}, mes de datos {periodo['mes_datos']}")
+    periodos.sort(key=lambda p: p["desde"])
+    return {**tabla, "periodos": periodos}, agregados, avisos
+
+
+def ejecutar_completar(ruta_tmc: Path = RUTA_TMC, pedir: Pedir | None = None, desde: str = "2023-01",
+                       hoy: date | None = None, salida=print) -> int:
+    """Llena los huecos de tmc.json desde la API de la CMF (TMC + TIP). 0 si quedó escrito o sin novedad."""
+    hoy = hoy or datetime.now(ZoneInfo("America/Santiago")).date()
+    try:
+        tabla = json.loads(ruta_tmc.read_text(encoding="utf-8"))
+        params = {"formato": "json"}
+        if pedir is None:
+            params["apikey"] = _clave("CMF_API_KEY")
+            pedir = pedir_json
+        anio, mes = desde.split("-")
+        rango = f"periodo/{anio}/{mes}/{hoy.year}/{hoy.month:02d}"
+        base = URL_CMF.rsplit("/", 1)[0]
+        nueva, agregados, avisos = completar_desde_api(
+            tabla, pedir(f"{base}/tmc/{rango}", params), pedir(f"{base}/tip/{rango}", params), hoy)
+    except (FuenteNoResponde, RespuestaNoReconocida) as e:
+        salida(f"CMF: sin cambios en {ruta_tmc.name}: {e}")
+        return 1
+    for aviso in avisos:
+        salida(f"Aviso: {aviso}")
+    if not agregados:
+        salida(f"CMF: {ruta_tmc.name} no tiene huecos que la API pueda llenar.")
+        return 0
+    tmp = ruta_tmc.with_suffix(".json.tmp")
+    tmp.write_text(_tmc_cmf().serializar(nueva), encoding="utf-8")
+    tmp.replace(ruta_tmc)
+    for a in agregados:
+        salida(f"Agregado {a}")
+    salida(f"Escrito {ruta_tmc}. Revisa el diff y commitea.")
+    return 0
 
 
 def ejecutar_cmf(ruta_tmc: Path = RUTA_TMC, pedir: Pedir | None = None, salida=print) -> int:
@@ -371,7 +463,9 @@ def ejecutar_resumen(ruta_tmc: Path = RUTA_TMC, ruta_promedio: Path = RUTA_PROME
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="comando", required=True)
-    sub.add_parser("cmf", help="verifica config/tmc.json contra la API de la CMF")
+    c = sub.add_parser("cmf", help="verifica config/tmc.json contra la API de la CMF")
+    c.add_argument("--completar", action="store_true", help="agrega a tmc.json los meses que le faltan (TMC + TIP)")
+    c.add_argument("--desde", default="2023-01", help="primer mes a buscar con --completar, AAAA-MM")
     b = sub.add_parser("bcch-buscar", help="busca series mensuales de la BDE por texto")
     b.add_argument("texto")
     s = sub.add_parser("bcch", help="descarga series de la BDE a config/tasas_promedio.json")
@@ -380,7 +474,9 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("resumen", help="TMC y promedio del Banco Central, mes a mes (sin red)")
     args = ap.parse_args(argv)
     if args.comando == "cmf":
-        return ejecutar_cmf()
+        if not re.fullmatch(r"\d{4}-\d{2}", args.desde):
+            ap.error("--desde va como AAAA-MM")
+        return ejecutar_completar(desde=args.desde) if args.completar else ejecutar_cmf()
     if args.comando == "bcch-buscar":
         try:
             encontradas = buscar_series(args.texto)

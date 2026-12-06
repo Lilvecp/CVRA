@@ -63,9 +63,9 @@
     {
       "regla": "R09",
       "deudas_con_el_problema": 2553,
-      "detectadas": 2214,
-      "deteccion_pct": 86.7,
-      "disparos": 2214,
+      "detectadas": 2550,
+      "deteccion_pct": 99.9,
+      "disparos": 2550,
       "precision_pct": 100.0
     }
   ],
@@ -79,11 +79,11 @@
   },
   "ms_por_caso": {
     "mediana": 0.02,
-    "p95": 0.06
+    "p95": 0.05
   },
-  "cobros_de_mas_clp": 1816970329,
+  "cobros_de_mas_clp": 1899895419,
   "posiblemente_prescrito_clp": 14163862000,
-  "segundos_total": 0.84,
+  "segundos_total": 0.79,
   "casos_limite": [
     {
       "caso": "Pagaré vencido hace 12 meses menos 1 día",

@@ -63,9 +63,9 @@
     {
       "regla": "R09",
       "deudas_con_el_problema": 25,
-      "detectadas": 23,
-      "deteccion_pct": 92.0,
-      "disparos": 23,
+      "detectadas": 25,
+      "deteccion_pct": 100.0,
+      "disparos": 25,
       "precision_pct": 100.0
     }
   ],
@@ -81,7 +81,7 @@
     "mediana": 0.02,
     "p95": 0.05
   },
-  "cobros_de_mas_clp": 21016402,
+  "cobros_de_mas_clp": 21529144,
   "posiblemente_prescrito_clp": 131295000,
   "segundos_total": 0.01,
   "casos_limite": [

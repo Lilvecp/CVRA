@@ -99,7 +99,7 @@ def test_ejecutar_cmf_no_escribe_y_devuelve_1_si_difiere(tmp_path):
     salida = []
     assert tasas.ejecutar_cmf(ruta, pedir=pedir, salida=salida.append) == 1
     assert ruta.read_text(encoding="utf-8") == json.dumps(tabla)
-    assert pedidas[0][0].startswith("https://api.cmfchile.cl/api-sbifv3/recursos_api/tmc/periodo/2024/01/")
+    assert pedidas[0][0].startswith("https://api.cmfchile.cl/api-sbifv3/recursos_api/tmc/periodo/2023/01/")
     assert pedidas[0][1] == {"formato": "json"}
     assert any("DIFIERE" in linea for linea in salida)
 
@@ -239,3 +239,43 @@ def test_lee_json_en_iso_8859_1_como_responde_la_bde(monkeypatch):
     monkeypatch.setattr(httpx, "get", falso_get)
     r = tasas.pedir_json(tasas.URL_BCCH, {"function": "SearchSeries"})
     assert r["SeriesInfos"][0]["spanishTitle"] == "Tasa de interés, consumo"
+
+
+# --- Completar tmc.json desde la API -------------------------------------------------------
+
+
+def _tip(filas_tmc: list[dict], corriente: dict[str, float]) -> dict:
+    return {"TIPs": [{**f, "Valor": str(corriente[f["SubTitulo"]])} for f in filas_tmc]}
+
+
+def test_completar_llena_un_hueco_con_tmc_y_corriente_y_lo_valida():
+    tabla = _tabla()
+    sin = [p for p in tabla["periodos"] if p["certificado"] != "N° 02/2025"]
+    feb = next(p for p in tabla["periodos"] if p["certificado"] == "N° 02/2025")
+    filas = _filas(feb)
+    corriente = {SUB[t["literal"]]: t["corriente_anual_pct"] for t in feb["tramos"]}
+    nueva, agregados, avisos = tasas.completar_desde_api({**tabla, "periodos": sin}, {"TMCs": filas}, _tip(filas, corriente), date(2026, 12, 6))
+    assert avisos == [] and len(agregados) == 1
+    agregado = next(p for p in nueva["periodos"] if p["certificado"] == "N° 02/2025")
+    assert agregado["tramos"] == feb["tramos"] and agregado["hasta"] == feb["hasta"]
+    assert agregado["fuente"].startswith("https://api.cmfchile.cl/") and agregado["consultado"] == "2026-12-06"
+
+
+def test_completar_no_agrega_un_periodo_que_no_pasa_la_revision():
+    tabla = _tabla()
+    sin = [p for p in tabla["periodos"] if p["certificado"] != "N° 02/2025"]
+    feb = next(p for p in tabla["periodos"] if p["certificado"] == "N° 02/2025")
+    filas = _filas(feb)
+    corriente = {SUB[t["literal"]]: t["tmc_anual_pct"] + 1 for t in feb["tramos"]}  # corriente sobre la TMC
+    nueva, agregados, avisos = tasas.completar_desde_api({**tabla, "periodos": sin}, {"TMCs": filas}, _tip(filas, corriente), date(2026, 12, 6))
+    assert agregados == [] and "no se agrega" in avisos[0]
+    assert len(nueva["periodos"]) == len(sin)
+
+
+def test_completar_no_toca_lo_posterior_al_ultimo_periodo():
+    tabla = _tabla()
+    nuevo = {**tabla["periodos"][-1], "desde": "2026-12-14"}
+    filas = _filas(nuevo)
+    corriente = {SUB[t["literal"]]: t["corriente_anual_pct"] for t in nuevo["tramos"]}
+    _, agregados, _ = tasas.completar_desde_api(tabla, {"TMCs": filas}, _tip(filas, corriente), date(2026, 12, 6))
+    assert agregados == []

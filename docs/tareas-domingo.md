@@ -11,7 +11,7 @@ Decisión de Valentin: él y Andy dejan listas y robustas las mejores funcionali
 | Parte | Estado |
 | --- | --- |
 | Flujo /empezar → semáforo → plan → suscripción Payku (sandbox) → propuesta → pago → listo | En línea en https://quitainfra.vercel.app, en unos 18 s de máquina |
-| Motor R01–R13 con más de 700 tests y evaluación con verdad conocida (`make evaluacion`) | Real. 100 casos y 240 deudas: 0 falsas alarmas en 24 deudas limpias, 0 de 22 pagarés marcados como prescritos antes de tiempo, precisión 100% en cada regla. R09 detecta 23 de 25: en 2 no hay TMC oficial del mes (nov. y dic. de 2023) y se abstiene |
+| Motor R01–R13 con más de 700 tests y evaluación con verdad conocida (`make evaluacion`) | Real. 100 casos y 240 deudas: 0 falsas alarmas en 24 deudas limpias, 0 de 22 pagarés marcados como prescritos antes de tiempo, precisión 100% en cada regla. R09 detecta 25 de 25: la TMC de 2023 y la de febrero de 2025 se completaron desde la API oficial de la CMF |
 | "En simple" (Mistral redacta, Inkling revisa, más chequeo determinista) | Real, con caché revisada para la demo |
 | Citas de Croma en los chips de norma | Real |
 | Detector (texto, foto, link y audio) y voz por navegador | En línea en Render |
@@ -23,7 +23,7 @@ Decisión de Valentin: él y Andy dejan listas y robustas las mejores funcionali
 | # | Quién | Tarea | Por qué sube la nota |
 | --- | --- | --- | --- |
 | T-1 | Andy | Mezclar `andy/agente-voz` (4 commits: detector y /voz con la marca nueva) y probar el QR del detector con un celular con datos móviles (A-15, A-17) | Es lo que el juez abre al final |
-| T-2 | Hecho, sin cambio | Tasa máxima de oct. a dic. de 2023: los certificados de 2023 usan otra redacción y `tmc_cmf.py` se detiene sin escribir. R09 queda en 23 de 25 con 100% de precisión: en el pitch se dice "si no hay tasa oficial del mes, no adivina" | Error conocido y explicado: da credibilidad |
+| T-2 | Hecho (6 dic, Valentin) | Tasa máxima de 2023 y de febrero de 2025 desde la API oficial CMF Bancos (TMC y TIP), con la misma validación que `tmc_cmf.py`: R09 pasa a 25 de 25 (99,9% en 10.000 casos) | Dos fuentes oficiales por API: la CMF confirma los 34 períodos que ya estaban |
 | T-3 | Hecho 07:00 | `make auditoria` con Mistral y Croma reales: **101 casos, 1.199 textos revisados, 0 cifras inventadas, 0 normas fuera de las respaldadas y 0 "prescrita" sin "posiblemente"** | Se puede decir en el pitch tal cual |
 | T-4 | Sin datos | Número propio: en el Mac no hay informes reales de la CMF (los PDF de Descargas eran trabajos de la universidad). Solo con informes pedidos con permiso | Si no llegan antes de las 10:30, no se dice |
 | T-5 | Andy | Video de respaldo nuevo con el flujo completo en la URL pública (lo graba quien maneje la pantalla) | Requisito 2 del formato si falla la red |

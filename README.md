@@ -38,7 +38,7 @@ Diagnóstico y detector gratis. **Suscripción de $9.990 al mes por Payku** para
 
 | Parte | Estado | Detalle |
 | --- | --- | --- |
-| Motor de reglas | Real | R01–R09 como datos (`backend/app/reglas/reglas.yaml`) y R10–R13 en código (`app/plan`, `app/guardia`, `app/ocr/demanda.py`), 822 tests (`make test`) y evaluación con verdad conocida (`make evaluacion`), CI en cada push |
+| Motor de reglas | Real | R01–R09 como datos (`backend/app/reglas/reglas.yaml`) y R10–R13 en código (`app/plan`, `app/guardia`, `app/ocr/demanda.py`), 826 tests (`make test`) y evaluación con verdad conocida (`make evaluacion`), CI en cada push |
 | Evaluación del motor | Real, sin red | `make evaluacion`: 100 casos con verdad conocida, detección y precisión por regla, casos límite y ms por caso (`backend/config/evaluacion_motor.json`) |
 | Voz por navegador | Real, en línea | [quita-api-7ier.onrender.com/voz](https://quita-api-7ier.onrender.com/voz), sin número de teléfono |
 | Detector | Real, en línea | [quita-api-7ier.onrender.com/detector](https://quita-api-7ier.onrender.com/detector): texto y foto (Mistral OCR), links (Firecrawl) y notas de voz (Voxtral) |
@@ -58,9 +58,9 @@ Diagnóstico y detector gratis. **Suscripción de $9.990 al mes por Payku** para
 
 | Qué | Resultado | Cómo reproducirlo |
 | --- | --- | --- |
-| Tests del backend | 822 tests (`backend/config/metricas_tecnicas.json`), en CI en cada push | `make test` |
-| Motor contra verdad conocida | 100 casos sintéticos, 240 deudas: 0 falsas alarmas en 24 deudas limpias y 0 de 22 pagarés a días de prescribir marcados como prescritos. R01, R01b y R02–R06 con 100% de detección y precisión; R09 detecta 23 de 25 con 100% de precisión (los otros 2 se pactaron antes del primer mes con tasa máxima cargada y el motor se abstiene) | `make evaluacion` → `backend/config/evaluacion_motor.json` |
-| Escala | 10.000 casos y 24.984 deudas en 0,84 s, sin red ni LLM: 0 falsas alarmas en 2.982 deudas limpias y precisión de 100% en todas las reglas (R09 detecta 86,7%, por la misma abstención) | `make escala` → `backend/config/evaluacion_escala.json` |
+| Tests del backend | 826 tests (`backend/config/metricas_tecnicas.json`), en CI en cada push | `make test` |
+| Motor contra verdad conocida | 100 casos sintéticos, 240 deudas: 0 falsas alarmas en 24 deudas limpias y 0 de 22 pagarés a días de prescribir marcados como prescritos. R01, R01b y R02–R06 con 100% de detección y precisión; R09 detecta 25 de 25 con 100% de precisión, con la tasa máxima de cada mes desde enero de 2023 (certificados de la CMF y, para 2023 y febrero de 2025, su API oficial) | `make evaluacion` → `backend/config/evaluacion_motor.json` |
+| Escala | 10.000 casos y 24.984 deudas en menos de 1 s, sin red ni LLM: 0 falsas alarmas en 2.982 deudas limpias y precisión de 100% en todas las reglas (R09 detecta 99,9%: las 3 que faltan se pactaron antes de enero de 2023 y el motor se abstiene) | `make escala` → `backend/config/evaluacion_escala.json` |
 | Casos límite | Pagaré a 12 meses ±1 día, con demanda notificada, gastos justo en el tope y $1.000 sobre él: 5 de 5 | `make evaluacion` |
 | La IA no inventa cifras | 101 casos y 1.199 textos (planes, reclamos, cartas, demandas y alertas): 0 cifras fuera del motor, 0 normas sin respaldo y 0 "prescrita" sin "posiblemente", en la corrida del 6 de diciembre con Mistral y Croma reales | `make auditoria` (usa las claves de `backend/.env`) |
 

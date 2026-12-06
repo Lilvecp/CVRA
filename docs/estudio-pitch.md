@@ -14,7 +14,7 @@ Para aprenderse de memoria antes de las 13:45. El guion exacto de 3 minutos est�
 Hay que saber explicar cada una en una frase y con su número:
 
 1. **La ley convertida en código.** Trece reglas (prescripción, gastos de cobranza, horarios, tasa máxima), con más de 700 tests. Las nueve del informe están escritas como datos (`reglas.yaml`): un cambio de ley es un cambio en un archivo, no en el programa.
-2. **El motor evaluado con verdad conocida.** En 100 casos con 240 deudas a las que les pusimos problemas a propósito, el motor no dio **ni una falsa alarma** en las 24 deudas limpias. Además, **no marcó como prescrito ninguno de los 22 pagarés** a los que les faltaban días para prescribir, y toda regla que disparó era correcta. Cuando no hay tasa máxima oficial para un mes, no adivina: se abstiene. Analiza un caso en unos **0,02 milisegundos** (mediana) y 10.000 casos en menos de un segundo. (`make evaluacion`, `make escala`)
+2. **El motor evaluado con verdad conocida.** En 100 casos con 240 deudas a las que les pusimos problemas a propósito, el motor no dio **ni una falsa alarma** en las 24 deudas limpias. Además, **no marcó como prescrito ninguno de los 22 pagarés** a los que les faltaban días para prescribir, y toda regla que disparó era correcta. La tasa máxima de cada mes viene de la CMF y la verificamos contra su API oficial; si un mes no tiene dato, no adivina: se abstiene. Analiza un caso en unos **0,02 milisegundos** (mediana) y 10.000 casos en menos de un segundo. (`make evaluacion`, `make escala`)
 3. **Dos IA que se vigilan.** Mistral redacta y un chequeo determinista descarta cualquier texto con una cifra que el motor no calculó. Inkling revisa con otras instrucciones las explicaciones en simple (plan, contrato y simulador). Auditado con la IA real: **1.199 textos de 101 casos, 0 cifras inventadas y 0 normas inventadas**.
 4. **Lectura de documentos reales.** Mistral OCR lee el informe de deudas de la CMF y el de DICOM.
 5. **Citas que no se inventan.** Cada ley y cada fallo viene de Croma (LeyChile y Poder Judicial). El chip de la norma abre el texto vigente del artículo.
@@ -48,4 +48,4 @@ Si preguntan algo que no está aquí, la respuesta completa suele estar en "Resp
 - **$9.990** al mes.
 - **13** reglas, más de **700** tests, **100** casos evaluados con **0** falsas alarmas.
 - **1.199** textos de la IA auditados: **0** cifras inventadas.
-- R09 detecta **23 de 25**: en 2 no hay tasa máxima oficial del mes y el motor no adivina.
+- R09 detecta **25 de 25**: la tabla de tasa máxima ya cubre desde enero de 2023 (API oficial de la CMF).

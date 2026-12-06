@@ -229,7 +229,7 @@ def test_tramo_con_el_monto_bruto_y_la_uf_del_motor():
 
 
 def test_sin_tabla_para_la_fecha_no_compara():
-    tmc, hallazgos = ct.comparar_tmc(_hoja(fecha="2023-06-01"), HOY)
+    tmc, hallazgos = ct.comparar_tmc(_hoja(fecha="2022-06-01"), HOY)
     assert tmc["estado"] == "sin_tabla_para_la_fecha" and hallazgos == [] and tmc["supera_tmc"] is None
 
 
