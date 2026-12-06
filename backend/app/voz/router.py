@@ -16,7 +16,7 @@ from app import limites
 from app.agente import casos, orquestador
 from app.agente.redactor import es_literal
 from app.config import env, modo_demo
-from app.croma.cliente import citar_fallo, citar_ley
+from app.croma.cliente import LARGO_POR_QUE, citar_fallo, citar_ley
 from app.guardia.guardia import detectar_inyeccion, verificar_pago
 from app.voz import eventos, filtro, llamada
 
@@ -85,9 +85,37 @@ def consultar_caso(caso_id: str):
     return orquestador.resumen_para_voz(caso)
 
 
+# Artículos largos cuyo comienzo no es lo que se discute en una cobranza: el art. 37 de la Ley 19.496 empieza con el
+# precio al contado y los gastos de cobranza (con su tope) están más abajo. Con los primeros 400 caracteres el agente
+# no encontraba el tope y probaba otros artículos al azar (el 17, de la letra de los contratos). Se manda el pasaje que
+# aplica, literal y sin resumir.
+PASAJES = {("19.496", "37"): "gastos de cobranza extrajudicial"}
+LARGO_EXTRACTO, LARGO_PASAJE = 400, 900
+
+
+def _clave_pasaje(norma: str, articulo: str) -> str | None:
+    art = articulo.strip().lower().removeprefix("art.").removeprefix("artículo").strip()
+    return next((v for (n, a), v in PASAJES.items() if n in norma and art == a), None)
+
+
+def extracto(norma: str, articulo: str, texto: str) -> str:
+    clave = _clave_pasaje(norma, articulo)
+    if clave:
+        i = texto.lower().find(clave)
+        if i >= 0:
+            inicio = texto.rfind(". ", 0, i)
+            inicio = inicio + 2 if inicio >= 0 else 0
+            return texto[inicio:inicio + LARGO_PASAJE]
+    return texto[:LARGO_EXTRACTO]
+
+
 @router.post("/api/voz/citas", dependencies=[Depends(_secreto)])
 async def tool_citar_ley(request: Request, body: CitaIn):
-    c = await anyio.to_thread.run_sync(citar_ley, body.norma, body.articulo)
+    largo = LARGO_POR_QUE if _clave_pasaje(body.norma, body.articulo) else None
+    if largo:
+        c = await anyio.to_thread.run_sync(lambda: citar_ley(body.norma, body.articulo, largo=largo))
+    else:
+        c = await anyio.to_thread.run_sync(citar_ley, body.norma, body.articulo)
     if body.caso_id:
         try:
             await _con_estado(request, lambda: eventos.evento(casos.obtener(body.caso_id), "cita_obtenida", "agente_voz", {"norma": c.norma, "articulo": c.articulo, "demo": c.demo}))
@@ -97,7 +125,8 @@ async def tool_citar_ley(request: Request, body: CitaIn):
     if not es_literal(c):
         return {"norma": c.norma, "articulo": c.articulo, "extracto": "", "fuente": c.fuente, "demo": c.demo,
                 "instruccion": "No hay texto literal: menciona solo la norma y el artículo, sin citar su contenido."}
-    return {"norma": c.norma, "articulo": c.articulo, "extracto": c.texto[:400], "fuente": c.fuente, "demo": c.demo}
+    return {"norma": c.norma, "articulo": c.articulo, "extracto": extracto(c.norma, c.articulo, c.texto),
+            "fuente": c.fuente, "demo": c.demo}
 
 
 @router.post("/api/voz/fallos", dependencies=[Depends(_secreto)])
