@@ -23,6 +23,7 @@ import { IconoAlerta } from "@/components/iconos";
 import { Antetitulo, Norma, PantallaPersona, PersonaCargando } from "@/components/quita";
 import { Medidor } from "@/components/senal";
 import { Boton, Cifra } from "@/components/ui";
+import { tituloOpcion } from "@/components/plan/elegir";
 import { accionDe, ahorroEstimado, cifraOpcion, montoARevisar, proximoPaso, semaforoDe, totalProtegido, type Opcion } from "@/lib/quita";
 import { clp } from "@/lib/api";
 
@@ -164,7 +165,7 @@ export default function Semaforo() {
             {orden.map((o, i) => (
               <li key={`${o.accion}-${o.deuda_id}`} className={i > 0 ? "border-t border-linea" : ""}>
                 <Link
-                  href={`/mi/${id}/plan`}
+                  href={`/mi/${id}/plan?op=${plan.opciones.indexOf(o)}`}
                   className="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 px-5 py-4 transition-colors duration-150 hover:bg-hover sm:px-6 sm:py-5"
                 >
                   <span
@@ -234,11 +235,6 @@ const COLOR_TONO: Record<string, string> = {
   neutro: "text-suave",
 };
 
-/** "Repactar con Comercial Valle Sur SpA", "Reclamar el cobro de más: Tienda Rubí". */
-function tituloOpcion(o: Opcion): string {
-  return titularPaso(o.accion, o.acreedor);
-}
-
 /** Una línea, sin jerga: qué significa para la persona. */
 function lineaOpcion(o: Opcion): string {
   switch (o.accion) {
@@ -256,9 +252,3 @@ function lineaOpcion(o: Opcion): string {
   }
 }
 
-/** "Repactar con Comercial Valle Sur SpA"; para otras acciones, "Etiqueta: acreedor". */
-function titularPaso(accion: string, acreedor: string): string {
-  const { etiqueta } = accionDe(accion);
-  if (!acreedor) return etiqueta;
-  return accion === "repactar" ? `${etiqueta} con ${acreedor}` : `${etiqueta}: ${acreedor}`;
-}
