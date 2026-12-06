@@ -105,6 +105,14 @@ def tool_citar_fallo(body: FalloIn):
     return {"tribunal": c.norma, "rol": c.rol, "extracto": c.texto[:400], "fuente": c.fuente, "demo": c.demo}
 
 
+@router.post("/api/voz/plan/cuota-max")
+def fijar_cuota_max(caso_id: str, cuota_max_clp: int):
+    """Del plan a la llamada: el front (o /api/plan) fija la cuota máxima del caso antes de abrir la sesión."""
+    caso = _caso(caso_id)
+    orquestador.fijar_cuota_max(caso, cuota_max_clp)
+    return {"caso_id": caso.id, "cuota_max_clp": caso.cuota_max_clp}
+
+
 @router.post("/api/voz/ofertas/validar", dependencies=[Depends(_secreto)])
 def tool_validar_oferta(body: OfertaIn):
     return orquestador.validar(_caso(body.caso_id), body.monto_clp, body.cuotas)
@@ -149,11 +157,12 @@ async def iniciar_llamada(request: Request, body: LlamadaIn):
 
 
 @router.get("/api/voz/sesion-web")
-async def sesion_web(request: Request, caso_id: str):
-    """Token para que el front hable con el agente por el navegador (ver app/voz/README.md)."""
+async def sesion_web(request: Request, caso_id: str, cuota_max_clp: int | None = None):
+    """Token para que el front hable con el agente por el navegador (ver app/voz/README.md).
+    cuota_max_clp: la de la opción "repactar" del plan; queda en el caso como techo de cuota."""
     try:
         caso = await _con_estado(request, _caso, caso_id)
-        return await anyio.to_thread.run_sync(llamada.sesion_web, caso)
+        return await anyio.to_thread.run_sync(llamada.sesion_web, caso, cuota_max_clp)
     except ValueError as e:
         raise HTTPException(409, str(e)) from None
 

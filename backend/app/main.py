@@ -50,7 +50,9 @@ FECHA_DEMO = "2026-12-06"
 # - API_KEY: toda ruta salvo /api/salud exige el header X-Api-Key. Fuera de MODO_DEMO es
 #   obligatoria: sin ella la API no arranca (falla cerrado).
 MODO_DEMO = os.getenv("MODO_DEMO", "0") == "1"
-RUTAS_PUBLICAS = {"/api/salud", "/api/payku/notificacion"}
+# El detector del QR es público (D69): no guarda el texto, lo corta y limita por IP.
+RUTAS_PUBLICAS = {"/api/salud", "/api/payku/notificacion", "/detector", "/api/guardia/revisar",
+                  "/api/guardia/revisar-imagen"}
 API_KEY = os.getenv("API_KEY")
 # DB_PATH: archivo SQLite donde se guarda el estado tras cada escritura. Sin él, solo memoria.
 DB_PATH = os.getenv("DB_PATH")
@@ -124,6 +126,7 @@ RUTAS_CON_RED = {
     "/api/payku/notificacion",
     "/api/ocr",
     "/api/plan",
+    "/api/guardia/revisar-imagen",
     "/api/casos/desde-ocr",
     "/api/casos/{caso_id}/documentos",
     "/api/casos/{caso_id}/acuerdos/{acuerdo_id}/documento",

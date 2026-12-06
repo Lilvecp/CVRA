@@ -39,6 +39,9 @@ router = APIRouter(tags=["puente"])
 
 # Documentos generados por caso (rutas a HTML y PDF en backend/salida/). Solo memoria: se regeneran.
 _DOCUMENTOS: dict[str, list[dict]] = {}
+# Cuota máxima que cabe en el sueldo (opción "repactar" del plan, R11), por caso del store. Solo memoria:
+# la copia de Andy se rearma en cada llamada, así que el techo vive aquí y no en la copia.
+_CUOTA_MAX: dict[str, int] = {}
 
 
 def _trace(x_trace_id: Annotated[str | None, Header()] = None) -> str:
@@ -190,7 +193,23 @@ def caso_para_andy(caso_id: str) -> casos_a.Caso:
         plata_defendida_clp=caso.plata_defendida_clp,
     )
     copia.deuda_objetivo = orquestador.elegir_deuda_a_negociar(copia)
+    copia.cuota_max_clp = _CUOTA_MAX.get(caso_id)
     return copia
+
+
+def _supera_cuota(caso: casos_a.Caso, monto_clp: int, cuotas: int) -> dict | None:
+    """R11 en la voz para casos del store: ninguna cuota de una repactación supera lo que cabe en el sueldo."""
+    techo = _CUOTA_MAX.get(caso.id)
+    if not techo or int(cuotas) <= 1:
+        return None
+    cuota = round(int(monto_clp) / int(cuotas))
+    if cuota <= techo:
+        return None
+    minimas = orquestador.cuotas_sugeridas(int(monto_clp), techo)
+    return {"ok": False, "regla": "R11", "tipo": "repactacion", "cuota_clp": cuota, "cuota_max_clp": techo,
+            "cuotas_minimas": minimas,
+            "motivo": f"La cuota de {casos_a.clp(cuota)} supera lo que la persona puede pagar al mes "
+                      f"({casos_a.clp(techo)}). Con {minimas} cuotas sí alcanza."}
 
 
 def _cargar_citas(copia: casos_a.Caso) -> None:
@@ -213,6 +232,7 @@ def _salida(doc: dict) -> DocumentoOut:
 
 def limpiar_documentos() -> None:
     _DOCUMENTOS.clear()
+    _CUOTA_MAX.clear()
 
 
 def _comprobar_caso(caso: Caso) -> None:
@@ -331,6 +351,7 @@ def conectar() -> None:
     se usa lo de Andy sin cambios.
     """
     obtener_andy, validar_andy, registrar_andy = casos_a.obtener, orquestador.validar, orquestador.registrar_acuerdo
+    fijar_andy = orquestador.fijar_cuota_max
     resumen_andy = orquestador.resumen_para_voz
 
     def resumen(caso: casos_a.Caso) -> dict:
@@ -351,6 +372,8 @@ def conectar() -> None:
     def validar(caso: casos_a.Caso, monto_clp: int, cuotas: int = 1, deuda_id: str | None = None) -> dict:
         if caso.id not in store.casos:
             return validar_andy(caso, monto_clp, cuotas, deuda_id)
+        if (r11 := _supera_cuota(caso, monto_clp, cuotas)):
+            return r11
         _, v = casos_r.validar_oferta(store, store.caso(caso.id), OfertaIn(
             deuda_id=deuda_id or caso.deuda_objetivo or None, monto_clp=int(monto_clp), cuotas=int(cuotas),
         ), "voz", "agente_voz")
@@ -360,6 +383,8 @@ def conectar() -> None:
                   conversation_id: str = "", deuda_id: str | None = None) -> dict:
         if caso.id not in store.casos:
             return registrar_andy(caso, monto_clp, cuotas, condiciones, conversation_id, deuda_id)
+        if (r11 := _supera_cuota(caso, monto_clp, cuotas)):
+            return r11
         codigos = list(dict.fromkeys([c for c in (condiciones or []) if c in orquestador.CONDICIONES]
                                      + orquestador.CONDICIONES_MINIMAS))
         try:
@@ -375,7 +400,14 @@ def conectar() -> None:
                 "leer_en_voz_alta": f"Acuerdo: {casos_a.clp(monto_clp)} en "
                                     f"{'un pago' if int(cuotas) == 1 else f'{cuotas} cuotas'}. " + " ".join(textos)}
 
+    def fijar_cuota_max(caso: casos_a.Caso, cuota_max_clp: int | None) -> None:
+        if caso.id not in store.casos:
+            return fijar_andy(caso, cuota_max_clp)
+        if cuota_max_clp and cuota_max_clp > 0:  # asignación atómica: no toca el store, no necesita el candado
+            _CUOTA_MAX[caso.id] = caso.cuota_max_clp = int(cuota_max_clp)
+
     casos_a.obtener = obtener
+    orquestador.fijar_cuota_max = fijar_cuota_max
     orquestador.validar = validar
     orquestador.registrar_acuerdo = registrar
     orquestador.resumen_para_voz = resumen

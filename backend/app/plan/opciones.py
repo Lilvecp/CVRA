@@ -44,6 +44,8 @@ class Opcion(BaseModel):
 
 class Plan(BaseModel):
     semaforo: Semaforo
+    total_protegido_clp: int = 0  # contador del front: excesos reclamables + gastos evitables (sin lo posiblemente prescrito)
+    total_posiblemente_prescrito_clp: int = 0  # aparte: depende de que un tribunal declare la prescripción
     opciones: list[Opcion]
     no_hacer: list[Opcion]
     resumen: str
@@ -179,11 +181,13 @@ def armar_plan(deudas: list[Deuda], contactos: list[Contacto], hallazgos: list[d
         no_hacer.insert(0, NO_RECONOCER.model_copy())
 
     total = sum(o.ahorro_estimado_clp for o in opciones)
+    prescrito = sum(o.ahorro_estimado_clp for o in opciones if o.accion == "no_pagar_derivar")
     resumen = (f"{len(opciones)} acciones. En juego: hasta {_clp(total)} entre deudas posiblemente prescritas, cobros "
                f"sobre lo que permite la ley y gastos de cobranza que puedes evitar. Empieza por: {opciones[0].titulo}."
                if opciones else
                "No encontramos cobros fuera de la ley ni deudas por repactar. Sigue al día y revisa tu informe cada mes.")
-    return Plan(semaforo=sem, opciones=opciones, no_hacer=no_hacer, resumen=resumen)
+    return Plan(semaforo=sem, opciones=opciones, no_hacer=no_hacer, resumen=resumen,
+                total_protegido_clp=total - prescrito, total_posiblemente_prescrito_clp=prescrito)
 
 
 def explicar(plan: Plan) -> str:
