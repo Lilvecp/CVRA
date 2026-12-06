@@ -308,6 +308,16 @@ export function guardarRespuestas(casoId: string, r: Respuestas) {
   sessionStorage.removeItem(clave(casoId, "plan"));
 }
 
+/** D98: después de subir un informe nuevo, el plan y las propuestas guardados ya no sirven (otros montos). */
+export function olvidarPlanGuardado(casoId: string): void {
+  try {
+    for (const k of Object.keys(sessionStorage))
+      if (k === clave(casoId, "plan") || k.startsWith(clave(casoId, "propuesta"))) sessionStorage.removeItem(k);
+  } catch {
+    // sin almacenamiento: no hay nada guardado que olvidar.
+  }
+}
+
 /**
  * Olvida lo guardado en el navegador para un caso (plan, propuestas, camino), menos los números de la
  * persona. Se usa cuando la API volvió a crear el caso (Render reinicia los casos en cada deploy, D71):

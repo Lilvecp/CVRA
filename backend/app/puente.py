@@ -107,7 +107,7 @@ def deudas_desde_ocr(ocr: esquema.ResultadoOCR) -> list[DeudaIn]:
                  "fuente": "captura"}
                 for c in propios if c.fecha and c.hora
             ],
-            "fuente": d.fuente.model_dump() if d.fuente else None,
+            "fuente": {**d.fuente.model_dump(), "origen": d.origen} if d.fuente else None,
         }))
     return salida
 

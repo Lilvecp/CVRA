@@ -14,6 +14,7 @@ import { Aparecer, Escalonado } from "@/components/movimiento";
 import { Antetitulo, PantallaPersona, PersonaCargando } from "@/components/quita";
 import { PanelSenal } from "@/components/senal";
 import { PRECIO_SUSCRIPCION } from "@/components/suscripcion";
+import { ActualizarInformes } from "@/components/actualizar-informes";
 import { EscucharPlan } from "@/components/plan/escuchar";
 import { conFoco, NormasPorQue } from "@/components/plan/por-que";
 import { Boton, TONO } from "@/components/ui";
@@ -182,6 +183,9 @@ export default function PlanPage() {
           ))}
         </ul>
       </nav>
+
+      {/* En celular no hay panel lateral: "Tus informes" va al pie del plan (D98). */}
+      <ActualizarInformes caso={id} className="lg:hidden" />
     </PantallaPersona>
   );
 }

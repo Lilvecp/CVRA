@@ -160,6 +160,11 @@ function texto(e: Evento): Omit<Fila, "id" | "ts" | "n"> {
         tono: "defendida",
       };
     }
+    case "informes_actualizados": {
+      const n = (k: string) => (typeof p[k] === "number" ? (p[k] as number) : 0);
+      const partes = [n("agregadas") && `${n("agregadas")} deuda(s) nueva(s)`, n("actualizadas") && `${n("actualizadas")} actualizada(s)`, n("ya_no_aparecen") && `${n("ya_no_aparecen")} ya no aparece(n)`].filter(Boolean);
+      return { tipo: e.tipo, titulo: "La persona subió un informe nuevo", detalle: partes.length ? `${partes.join(", ")}. Se volvió a diagnosticar el caso.` : undefined, tono: "neutro" };
+    }
     case "pago_creado":
       return { tipo: e.tipo, titulo: "Cobro creado en Payku", tono: "neutro" };
     case "pago_confirmado":

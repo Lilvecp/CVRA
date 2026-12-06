@@ -45,6 +45,7 @@ TipoEvento = Literal[
     "audio_transcrito",
     "alerta_emitida",
     "caso_derivado",
+    "informes_actualizados",  # D98: la persona subió un informe nuevo al mismo caso
     "texto_revisado",  # C-11: un texto de un LLM pasó el segundo revisor (reglas y, si respondió, Inkling)
 ]
 Actor = Literal["sistema", "agente_llm", "agente_voz", "usuario"]
@@ -70,6 +71,7 @@ class Fuente(BaseModel):
     archivo: str
     pagina: int | None = None
     confianza: float | None = None
+    origen: Literal["cmf", "dicom", "otro"] | None = None  # D98: de qué informe salió la deuda
 
 
 class DeudaIn(BaseModel):
