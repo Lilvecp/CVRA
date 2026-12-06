@@ -21,7 +21,7 @@ import pytest  # noqa: E402
 
 @pytest.fixture(autouse=True)
 def _limites_limpios():
-    """Cada test parte con los topes de internet en cero (D72): son globales del proceso."""
+    """Cada test parte con los topes de internet en cero (D73): son globales del proceso."""
     from app import limites
 
     for limite in limites.TODOS:

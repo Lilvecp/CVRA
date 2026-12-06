@@ -1,4 +1,4 @@
-"""Límites para las rutas que quedan abiertas a internet (D72).
+"""Límites para las rutas que quedan abiertas a internet (D73).
 
 Cada ruta cara tiene un tope por IP (ventana de 60 s) y un tope global (ventana de 1 h). El global es el
 que de verdad acota el gasto en Mistral: no depende de adivinar bien la IP. En el evento todos comparten
@@ -6,7 +6,7 @@ el wifi, así que los topes por IP son holgados.
 
 IP del cliente, en este orden:
 1. `X-Cliente-IP`, solo si la petición trae la `API_KEY` correcta: la pone el proxy de Next con la IP
-   que Vercel le dio a quien abrió el front (C30). Sin la clave, ese header se ignora.
+   que Vercel le dio a quien abrió el front (C35). Sin la clave, ese header se ignora.
 2. El último valor de `X-Forwarded-For`: lo agrega el proxy de Render. Los de la izquierda los escribe
    quien llama y se pueden inventar.
 3. La IP de la conexión.
@@ -85,7 +85,10 @@ TEXTO = Limite("revisar", por_ip=30, global_por_hora=3000)
 # Con explicar=true llama a Mistral para la explicación.
 PLAN = Limite("plan", por_ip=30, global_por_hora=600)
 
-TODOS = (OCR, IMAGEN, TEXTO, PLAN)
+# Cada sesión de voz por el navegador gasta minutos de ElevenLabs (C31).
+VOZ = Limite("voz/sesion-web", por_ip=5, global_por_hora=30)
+
+TODOS = (OCR, IMAGEN, TEXTO, PLAN, VOZ)
 
 # Subidas a desde-ocr.
 MAX_ARCHIVO = 10 * 1024 * 1024

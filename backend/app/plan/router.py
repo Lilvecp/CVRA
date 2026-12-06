@@ -23,7 +23,7 @@ class SolicitudPlan(BaseModel):
     hoy: date | None = None
 
 
-# Abierta a internet por el front; con explicar=true llama a Mistral. Topes en app/limites.py (D72).
+# Abierta a internet por el front; con explicar=true llama a Mistral. Topes en app/limites.py (D73).
 @router.post("", response_model=Plan, dependencies=[Depends(limites.PLAN)])
 def plan(s: SolicitudPlan) -> Plan:
     if s.caso_id:

@@ -212,7 +212,7 @@ app = FastAPI(
     redoc_url=None,
     openapi_url="/openapi.json" if MODO_DEMO else None,
 )
-# Subidas abiertas a internet: un cuerpo enorme se rechaza antes de que FastAPI lo lea (D72).
+# Subidas abiertas a internet: un cuerpo enorme se rechaza antes de que FastAPI lo lea (D73).
 RUTAS_CON_SUBIDA = {"/api/casos/desde-ocr", "/api/guardia/revisar-imagen"}
 
 
@@ -477,7 +477,7 @@ MAX_SIMULADOS = 500
 @app.post("/api/demo/sinteticos", status_code=201, dependencies=[Depends(solo_demo)])
 def generar_sinteticos(trace_id: Trace, n: int = Query(100, ge=1, le=500), semilla: int = 42) -> list[ResumenCaso]:
     """Agrega n casos SIMULADOS (simulado=true) ya diagnosticados, para la bandeja del estudio.
-    Nunca más de 500 en total: la ruta queda abierta a internet por el front (D72)."""
+    Nunca más de 500 en total: la ruta queda abierta a internet por el front (D73)."""
     simulados = sum(1 for c in store.casos.values() if c.simulado)
     if simulados + n > MAX_SIMULADOS:
         raise HTTPException(status_code=409, detail=f"Ya hay {simulados} casos simulados (máximo {MAX_SIMULADOS}).")

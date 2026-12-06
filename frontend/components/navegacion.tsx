@@ -1,20 +1,23 @@
 "use client";
 
 import { motion } from "motion/react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { IconoCasos, IconoEscudo, IconoInicio } from "@/components/iconos";
 
 // La persona entra por "Mis deudas" (etapa 1). El estudio (etapa 3) queda como una sección más.
+const DE_LA_PERSONA = /^\/casos\/[^/]+\/(pago|cerrado|suscripcion)/;
+
 const SECCIONES = [
-  { href: "/", nombre: "Mis deudas", Icono: IconoInicio, activa: (p: string) => p === "/" || p.startsWith("/mi/") },
+  { href: "/", nombre: "Mis deudas", Icono: IconoInicio, activa: (p: string) => p === "/" || p.startsWith("/mi/") || DE_LA_PERSONA.test(p) },
   { href: "/revisar", nombre: "Revisar mensaje", Icono: IconoEscudo, activa: (p: string) => p.startsWith("/revisar") },
-  { href: "/estudio", nombre: "Estudio", Icono: IconoCasos, activa: (p: string) => p.startsWith("/estudio") || p.startsWith("/casos") },
+  { href: "/estudio", nombre: "Estudio", Icono: IconoCasos, activa: (p: string) => p.startsWith("/estudio") || (p.startsWith("/casos") && !DE_LA_PERSONA.test(p)) },
 ];
 
 const RESORTE = { type: "spring" as const, stiffness: 520, damping: 40, mass: 0.8 };
 
-/** Logo Respiro de Quita (docs/marca/quita-icono.svg). */
+/** Ícono Respiro (docs/marca/quita-icono.svg): queda solo como ícono provisorio; el logo oficial es LogoQuita. */
 export function Logo({ className = "h-8 w-8" }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 64" className={`flex-none ${className}`} aria-hidden="true">
@@ -28,6 +31,11 @@ export function Logo({ className = "h-8 w-8" }: { className?: string }) {
   );
 }
 
+/** Logo oficial de Quita (docs/marca/quita-logo.png), sobre fondo claro. */
+export function LogoQuita({ className = "h-9 w-auto" }: { className?: string }) {
+  return <Image src="/quita-logo.png" alt="Quita" width={1110} height={447} priority className={`flex-none ${className}`} />;
+}
+
 export function DatosSimulados() {
   return <span className="rounded-md bg-alertabg px-2 py-0.5 text-xs font-medium text-alerta">Datos simulados</span>;
 }
@@ -39,8 +47,7 @@ export function Navegacion() {
       <header className="sticky top-0 z-30 border-b border-linea bg-panel/90 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-[1280px] items-center gap-6 px-4 sm:px-8">
           <Link href="/" className="flex items-center gap-2.5 rounded-lg" aria-label="Quita, ir al inicio">
-            <Logo />
-            <span className="text-[17px] font-semibold tracking-tight">Quita</span>
+            <LogoQuita />
           </Link>
 
           <nav aria-label="Secciones" className="mx-auto hidden md:block">

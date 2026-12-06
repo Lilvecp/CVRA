@@ -92,3 +92,12 @@ def test_repactacion_techo_es_capital_en_cuotas():
     assert ok["ok"] and ok["tipo"] == "repactacion" and ok["cuota_clp"] == 31_650
     assert not validar_oferta(d, [], 210_000, 6)["ok"]
     assert not validar_oferta(d, [], 189_900, 48)["ok"]
+
+
+def test_pdf_de_ejemplo_del_front_usa_caso_simulado_aunque_haya_clave(monkeypatch):
+    """D72: el 'informe de ejemplo' del front no se manda a Mistral aunque haya clave."""
+    monkeypatch.setenv("MISTRAL_API_KEY", "clave-falsa")
+    monkeypatch.delenv("DEFENSOR_MOCK", raising=False)
+    ejemplo = (b"%PDF-1.4\n% ejemplo Quita\n", "informe_cmf.pdf")
+    caso = leer_caso(ejemplo, [], ejemplo)
+    assert caso.modo == "demo" and len(caso.deudas) >= 4

@@ -43,6 +43,12 @@ Las marcadas con ⚠ están pendientes de confirmar.
 | C27 | El proxy `app/api/backend` reenvía el cuerpo tal cual con su `Content-Type` (antes forzaba JSON) | La subida multipart a `desde-ocr` no pasaba |
 | C28 | Marca Quita en el front: logo Respiro, botón principal azul `#3D5AFE`, aviso "Datos simulados" fijo en la barra, sin "Defensor" | docs/marca.md y wireframes |
 | C29 | *Agregada por Renato el 5 dic*: el proxy `app/api/backend` solo reenvía una **lista explícita** de rutas por método (`PERMITIDAS` en `route.ts`): las que usa el front, con `:id` = un segmento `[A-Za-z0-9_-]`. Todo lo demás responde 404 sin llegar a la API. **Si una pantalla nueva llama otra ruta, hay que sumarla a la lista** | El proxy le pone la `API_KEY` a lo que pase: antes, con el front desplegado, cualquiera podía llamar `/api/backend/demo/reiniciar` y borrar la demo en plena evaluación, o usar cualquier ruta (voz, timeline, crear casos) con la clave. Quedan fuera `demo/reiniciar`, `demo/caso`, `voz/*` y todo lo que el front no usa |
+| C30 | La suscripción se ofrece en el plan: sin suscripción activa, la opción "Repactar" muestra "El diagnóstico es gratis. Para que Quita negocie por ti: $9.990 al mes" y lleva a `/mi/{id}/suscripcion`, que vuelve a la repactación solo cuando Payku dice `active`. La confirmación simulada no sirve con una suscripción real: el sondeo le pregunta a Payku y manda Payku | C23, C08 |
+| C31 | Pantalla de la llamada `/mi/{id}/llamada`: pide `GET /api/voz/sesion-web` con la cuota del plan como techo (R11) y abre la voz por WebRTC con `@elevenlabs/react`. Sin claves de ElevenLabs (`demo: true`) muestra una negociación simulada y marcada como tal, incluido el bloqueo R08, y registra el acuerdo con `POST /acuerdos` (R07). Con voz real, consulta el caso cada 2 s hasta ver el acuerdo nuevo. Luego, "Pagar 1ª cuota con Payku" | app/voz/README.md de Andy |
+| C32 | Pago y cierre con cara de persona: "Plata protegida" en vez de "Plata defendida", sin la barra de reparto con el estudio, la repactación en cuotas en el cierre, y la flecha vuelve al plan si el caso viene del recorrido de la persona. La pestaña activa es "Mis deudas". El contador muestra "+$X" cuando sube | C24 |
+| C33 | "Revisar mensaje" acepta foto (`POST /api/guardia/revisar-imagen`, multipart por el proxy, C27). Sin clave de Mistral el backend responde 503 y la pantalla pide pegar el texto | D69 |
+| C34 | *Agregada por Valentin el 5 dic, 22:50*: la barra usa el logo oficial (`LogoQuita`, `public/quita-logo.png`, copia de docs/marca/quita-logo.png) en vez del ícono Respiro más la palabra "Quita". El componente `Logo` (Respiro) queda solo como ícono provisorio | Logo elegido por Valentin (docs/marca.md) |
+| C35 | *Agregada por Renato el 5 dic*: el proxy `app/api/backend` manda `X-Cliente-IP` con la IP de quien abrió el front (`x-real-ip` o el primer `x-forwarded-for`, que pone Vercel) | Los topes por IP del backend (D73): sin esto, todos los visitantes del front se verían como la IP de Vercel y se bloquearían juntos. El backend solo cree ese header si viene con la `API_KEY` |
 | C11 | ⚠ El split es entre el acreedor y los honorarios del estudio, con comisión de Defensor en $0 | D33 y demo-y-pitch.md. Alinear con Valentin la animación de la pantalla 5 |
 
 ## Pendiente de mi parte
@@ -51,15 +57,14 @@ Revisado el 5 dic a las 22:45, al integrar main.
 
 Hecho: suscripción de $9.990/mes (C23, probada hasta `active` con la cuenta sandbox nueva), pago de la cuota con la cuenta nueva (`success`), las 5 pantallas de la etapa 1 (C24), portada B2C y marca Quita sin "Defensor" (C28), subir documentos al OCR desde el inicio (C26).
 
-1. **La suscripción en el recorrido de la persona.** Hoy solo se llega desde la pantalla del caso del abogado. Ofrecerla en el plan o antes de proponer la repactación: el diagnóstico es gratis, negociar cuesta $9.990 al mes.
-2. **Del plan a la llamada.** Botón "Que Quita negocie por mí" en la repactación y pantalla de la llamada (voz de Andy con `cuota_max_clp` como techo).
-3. **Desplegar en Vercel** con `BACKEND_URL` público (espera la URL de Renato). Con esa URL, cambiar las URLs de relleno del plan de Payku (`https://quita.example.com/...`): el panel no acepta `localhost` ni IP con puerto. Mientras tanto el front consulta el estado cada 3 s.
-4. **Contador de plata protegida** en la pantalla del caso. El semáforo ya usa `total_protegido_clp` si viene.
-5. **Foto en "Revisar mensaje"** con `POST /api/guardia/revisar-imagen`.
-6. **Pago y cierre con cara de persona:** hoy muestran la vista del estudio ("Plata defendida", reparto con el estudio).
-7. **Modo sin conexión** del front.
-8. **"¿Por qué?"** con el texto del artículo, cuando esté el endpoint de Croma de Renato.
-9. Marketplace (split real) o plan B con payout: ya no es crítico en el modelo B2C.
+Hecho también (5 dic, ~23:30): suscripción en el plan (C30, probada hasta `active` con la tarjeta de prueba), pantalla de la llamada (C31), pago y cierre para la persona (C32), foto en "Revisar mensaje" (C33), contador de plata protegida.
+
+1. **Desplegar en Vercel** con `BACKEND_URL` público (espera la URL de Renato). Con esa URL, cambiar las URLs de relleno del plan de Payku (`https://quita.example.com/...`).
+2. **Probar la llamada con voz real** cuando el backend desplegado tenga `ELEVENLABS_API_KEY` y `ELEVENLABS_AGENT_ID` (en local corre la simulación).
+3. **Foto con Mistral real** en el backend desplegado.
+4. **"¿Por qué?"** cuando exista el endpoint de Croma de Renato.
+5. **Modo sin conexión**, si sobra tiempo.
+6. Marketplace (split real) o plan B con payout: ya no es crítico en el modelo B2C.
 
 Cuenta sandbox de Payku: la nueva (plan `QUITA-MENSUAL`, id en `PAYKU_PLAN_ID`). Los pagos de prueba anteriores al 5 dic, 22:00, quedaron en la cuenta anterior.
 

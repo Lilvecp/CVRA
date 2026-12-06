@@ -81,7 +81,7 @@ class Store:
             return ev
 
     def borrar_caso(self, caso_id: str) -> None:
-        """Borra el caso y todo lo suyo. Solo para los casos que se crean desde internet (D72)."""
+        """Borra el caso y todo lo suyo. Solo para los casos que se crean desde internet (D73)."""
         with self._lock:
             caso = self.casos.pop(caso_id, None)
             if caso is None:

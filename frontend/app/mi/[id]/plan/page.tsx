@@ -2,10 +2,12 @@
 
 // Etapa 1 · paso 3 (wireframe "Plan de opciones"): opciones ordenadas con su norma y lo que no hay que hacer.
 import { useParams } from "next/navigation";
+import { PRECIO_SUSCRIPCION } from "@/components/suscripcion";
 import { IconoChevron } from "@/components/iconos";
 import { Movil, MovilCargando, MovilError, Norma } from "@/components/quita";
 import { Boton, Tarjeta, TONO } from "@/components/ui";
 import { clp } from "@/lib/api";
+import { useCaso } from "@/lib/caso";
 import { ACCION, type Opcion, usePlan } from "@/lib/quita";
 
 function colorAccion(o: Opcion) {
@@ -16,6 +18,8 @@ function colorAccion(o: Opcion) {
 export default function PlanPage() {
   const { id } = useParams<{ id: string }>();
   const { plan, error } = usePlan(id);
+  const { datos } = useCaso(id);
+  const suscrito = datos?.caso.suscripcion?.estado === "active";
 
   if (error) return <MovilError mensaje={error} />;
   if (!plan) return <MovilCargando texto="Armando tu plan…" />;
@@ -42,11 +46,21 @@ export default function PlanPage() {
                 ))}
                 {o.ahorro_estimado_clp > 0 && <span className="cifra ml-auto font-semibold text-defendida">{clp(o.ahorro_estimado_clp)}</span>}
               </div>
-              {o.accion === "repactar" && o.cuota_max_clp && (
-                <Boton href={`/mi/${id}/repactacion?deuda=${o.deuda_id}&cuota=${o.cuota_max_clp}`} className="mt-1">
-                  Proponer repactación
-                </Boton>
-              )}
+              {o.accion === "repactar" && o.cuota_max_clp && (() => {
+                const repactar = `/mi/${id}/repactacion?deuda=${o.deuda_id}&cuota=${o.cuota_max_clp}`;
+                return suscrito ? (
+                  <Boton href={repactar} className="mt-1">
+                    Proponer repactación
+                  </Boton>
+                ) : (
+                  <div className="mt-1 grid gap-2 rounded-2xl bg-fondo p-3">
+                    <p className="text-sm">
+                      El diagnóstico es gratis. Para que Quita negocie por ti: <span className="cifra font-semibold">{clp(PRECIO_SUSCRIPCION)}</span> al mes.
+                    </p>
+                    <Boton href={`/mi/${id}/suscripcion?siguiente=${encodeURIComponent(repactar)}`}>Activar Quita y repactar</Boton>
+                  </div>
+                );
+              })()}
             </Tarjeta>
           </li>
         ))}

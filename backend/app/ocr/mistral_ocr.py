@@ -5,7 +5,8 @@ están en la CMF (retail, cajas, otros). Una morosidad DICOM de un acreedor que 
 no se duplica: manda el informe CMF.
 
 Sin MISTRAL_API_KEY (o con DEFENSOR_MOCK=1) devuelve fixtures/ocr_mock_andy.json (y dicom_mock.json),
-para que el resto del equipo pueda trabajar sin claves.
+para que el resto del equipo pueda trabajar sin claves. El "informe de ejemplo" del front (un PDF con la
+marca `% ejemplo Quita`) también usa ese caso simulado aunque haya clave (D72).
 """
 import base64
 import json
@@ -19,6 +20,12 @@ from app.config import FIXTURES_DIR, env, modo_demo
 from app.ocr.esquema import Contacto, Deuda, Fuente, ResultadoOCR, _AnotacionCaptura, _AnotacionDicom, _AnotacionInforme
 
 OCR_URL = "https://api.mistral.ai/v1/ocr"
+MARCA_EJEMPLO = b"% ejemplo Quita"  # la pone frontend/app/page.tsx en el PDF de ejemplo
+
+
+def es_ejemplo(archivo: tuple[bytes, str] | None) -> bool:
+    """True si el archivo es el PDF de ejemplo del front (no un informe real)."""
+    return archivo is not None and MARCA_EJEMPLO in archivo[0][:256]
 
 
 def _data_url(contenido: bytes, nombre: str) -> tuple[str, bool]:
@@ -128,7 +135,7 @@ def leer_captura(contenido: bytes, nombre: str) -> list[Contacto]:
 def leer_caso(informe: tuple[bytes, str] | None, capturas: list[tuple[bytes, str]],
               dicom: tuple[bytes, str] | None = None) -> ResultadoOCR:
     """Punto de entrada: informe CMF + DICOM opcional + capturas → ResultadoOCR (JSON del contrato)."""
-    if modo_demo("MISTRAL_API_KEY"):
+    if modo_demo("MISTRAL_API_KEY") or es_ejemplo(informe):
         caso = _mock()
         if dicom:
             caso.deudas = unir_dicom(caso.deudas, _mock_dicom())

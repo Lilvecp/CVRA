@@ -12,6 +12,7 @@ import anyio
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel
 
+from app import limites
 from app.agente import casos, orquestador
 from app.agente.redactor import es_literal
 from app.config import env, modo_demo
@@ -156,7 +157,8 @@ async def iniciar_llamada(request: Request, body: LlamadaIn):
         raise HTTPException(409, str(e)) from None
 
 
-@router.get("/api/voz/sesion-web")
+# Abierta a internet por el front (C31): cada sesión gasta minutos de ElevenLabs. Topes en app/limites.py (D73).
+@router.get("/api/voz/sesion-web", dependencies=[Depends(limites.VOZ)])
 async def sesion_web(request: Request, caso_id: str, cuota_max_clp: int | None = None):
     """Token para que el front hable con el agente por el navegador (ver app/voz/README.md).
     cuota_max_clp: la de la opción "repactar" del plan; queda en el caso como techo de cuota."""

@@ -32,7 +32,7 @@ class SolicitudRevision(BaseModel):
     texto: str = Field(max_length=MAX_TEXTO * 2)
 
 
-# Topes por IP y global en app/limites.py (D72).
+# Topes por IP y global en app/limites.py (D73).
 @router.post("/api/guardia/revisar", response_model=Revision, dependencies=[Depends(limites.TEXTO)])
 def revisar(s: SolicitudRevision) -> Revision:
     return revisar_propuesta(s.texto)

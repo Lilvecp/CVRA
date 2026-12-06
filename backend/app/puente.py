@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Annotated
 
 import anyio
+import httpx
 from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel
@@ -45,7 +46,7 @@ _DOCUMENTOS: dict[str, list[dict]] = {}
 # la copia de Andy se rearma en cada llamada, así que el techo vive aquí y no en la copia.
 _CUOTA_MAX: dict[str, int] = {}
 # Casos creados por desde-ocr, que queda abierta a internet a través del front: se borran solos a las
-# 24 h y nunca hay más de 200 (D72). caso_id -> instante de creación (time.time()).
+# 24 h y nunca hay más de 200 (D73). caso_id -> instante de creación (time.time()).
 _CASOS_PUBLICOS: dict[str, float] = {}
 VIDA_CASO_PUBLICO_S = 24 * 3600
 MAX_CASOS_PUBLICOS = 200
@@ -151,13 +152,17 @@ async def crear_desde_ocr(
 ) -> Caso:
     """Informe CMF + DICOM opcional + capturas -> OCR de Andy -> caso en el store de Renato, diagnosticado.
     Abierta a internet por el front: tope por IP y global, solo PDF (informe y DICOM) e imágenes (capturas),
-    10 MB por archivo, 8 capturas como máximo, y el caso se borra solo a las 24 h (D72)."""
+    10 MB por archivo, 8 capturas como máximo, y el caso se borra solo a las 24 h (D73)."""
     if len(capturas) > limites.MAX_CAPTURAS:
         raise HTTPException(413, f"Sube como máximo {limites.MAX_CAPTURAS} capturas.")
     archivo = await _leer(informe, "informe.pdf", limites.es_pdf, "un PDF") if informe else None
     imagenes = [await _leer(c, "captura.png", limites.es_imagen, "una imagen") for c in capturas]
     dic = await _leer(dicom, "informe_dicom.pdf", limites.es_pdf, "un PDF") if dicom else None
-    ocr = await anyio.to_thread.run_sync(leer_caso, archivo, imagenes, dic)
+    try:
+        ocr = await anyio.to_thread.run_sync(leer_caso, archivo, imagenes, dic)
+    except httpx.HTTPError:
+        # D72: sin datos de reemplazo; la persona ve qué hacer en vez de un 500.
+        raise HTTPException(502, "No pudimos leer el informe. Revisa que sea el PDF de la CMF o prueba con el informe de ejemplo.")
     deudas = deudas_desde_ocr(ocr)
     if not deudas:
         raise HTTPException(422, "El OCR no encontró deudas en el informe.")

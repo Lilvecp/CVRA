@@ -1,4 +1,4 @@
-"""Límites para internet (D72): topes por IP y globales, subidas y casos que se borran solos."""
+"""Límites para internet (D73): topes por IP y globales, subidas y casos que se borran solos."""
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
@@ -106,3 +106,9 @@ def test_nunca_mas_de_200_casos_de_internet(client, monkeypatch):
 def test_sinteticos_con_tope_total(client):
     assert client.post("/api/demo/sinteticos?n=500").status_code == 201
     assert client.post("/api/demo/sinteticos?n=1").status_code == 409
+
+
+def test_sesion_de_voz_con_tope(client):
+    codigos = [client.get("/api/voz/sesion-web", params={"caso_id": "cas_01"}).status_code
+               for _ in range(limites.VOZ.por_ip + 1)]
+    assert codigos[-1] == 429 and 429 not in codigos[:-1]
