@@ -123,3 +123,9 @@ def revisar_link(s: SolicitudLink, request: Request) -> Revision:
 @router.get("/detector", include_in_schema=False)
 def detector():
     return FileResponse(Path(__file__).parent / "detector.html")
+
+
+@router.get("/detector/ejemplo-aviso", include_in_schema=False)
+def ejemplo_aviso():
+    """Aviso falso marcado como ejemplo, para probar «Pegar link» en la demo (Firecrawl lo lee desde la URL pública)."""
+    return FileResponse(Path(__file__).parent / "ejemplo_aviso.html")

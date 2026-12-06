@@ -235,3 +235,18 @@ def test_revisar_link_tope_global_aunque_cambie_la_ip(cliente_link, monkeypatch)
                       headers={"x-forwarded-for": f"200.1.1.{i}"}).status_code
                for i in range(gr.LIMITE_LINKS_GLOBAL_POR_MINUTO + 1)]
     assert codigos[:-1] == [503] * gr.LIMITE_LINKS_GLOBAL_POR_MINUTO and codigos[-1] == 429
+
+
+def test_ejemplo_aviso_es_chanta_y_esta_marcado():
+    from pathlib import Path
+    from fastapi.testclient import TestClient
+    from dev_andy import app
+    from app.guardia.guardia import revisar_propuesta
+
+    r = TestClient(app).get("/detector/ejemplo-aviso")
+    assert r.status_code == 200
+    assert "EJEMPLO FICTICIO" in r.text
+    html = (Path(__file__).parents[1] / "app/guardia/ejemplo_aviso.html").read_text()
+    import re
+    texto = re.sub(r"<[^>]+>", " ", html)
+    assert revisar_propuesta(texto).veredicto == "chanta"
