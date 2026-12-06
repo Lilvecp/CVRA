@@ -1,10 +1,12 @@
 "use client";
 
 // Etapa 1 (spec 8.6): la propuesta de repactación revisada con la ley, el mensaje listo para enviar y
-// un solo camino siguiente: que Quita llame. Si el acreedor ya aceptó, acuerdo + cobro de la 1ª cuota.
+// un solo camino siguiente: que Quita llame. Si el acreedor ya aceptó, acuerdo + cobro de la 1ª cuota; si
+// contestó con otras cuotas, "Me ofrecieron otra cosa" la revisa y, si conviene, registra esa.
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { YaAcepto } from "@/components/acuerdo/aceptado";
+import { Contraoferta } from "@/components/acuerdo/contraoferta";
 import { EnviarPropuesta, MensajePropuesta, MontoPropuesta } from "@/components/acuerdo/propuesta";
 import { Antetitulo, PantallaPersona, PersonaCargando, PersonaError } from "@/components/quita";
 import { api, ErrorApi, mensajeHumano, type CasoCompleto } from "@/lib/api";
@@ -17,6 +19,8 @@ export default function Repactacion() {
   const cuotaMax = Number(busqueda.get("cuota") ?? 0) || 0;
   const [propuesta, setPropuesta] = useState<Propuesta | null>(null);
   const [acreedor, setAcreedor] = useState<{ nombre: string; rut: string } | null>(null);
+  // Lo que dice el informe CMF de esta deuda (capital + gastos de cobranza cobrados), para comparar.
+  const [informe, setInforme] = useState<number | null>(null);
   const [fallo, setFallo] = useState<unknown>(null);
   const pedida = useRef(false);
   const plan = `/mi/${id}/plan`;
@@ -29,7 +33,10 @@ export default function Repactacion() {
       try {
         const completo = await api<CasoCompleto>(`/casos/${id}/completo`);
         const deuda = completo.deudas.find((d) => d.id === deudaId);
-        if (deuda) setAcreedor({ nombre: deuda.acreedor, rut: deuda.rut_acreedor });
+        if (deuda) {
+          setAcreedor({ nombre: deuda.acreedor, rut: deuda.rut_acreedor });
+          setInforme(deuda.monto_capital_clp + deuda.gastos_cobranza_cobrados_clp);
+        }
         const guardada = sessionStorage.getItem(clave);
         if (guardada) return setPropuesta(JSON.parse(guardada) as Propuesta);
         const p = await api<Propuesta>(`/casos/${id}/propuesta-repactacion`, { method: "POST", body: { deuda_id: deudaId, cuota_max_clp: cuotaMax } });
@@ -77,7 +84,17 @@ export default function Repactacion() {
 
       <EnviarPropuesta llamada={llamada} acreedor={nombre} texto={propuesta.texto_corto} />
 
-      <YaAcepto casoId={id} deudaId={deudaId} acreedor={acreedor} propuesta={{ monto_clp, cuotas }} />
+      <div className="grid gap-3">
+        <YaAcepto casoId={id} deudaId={deudaId} acreedor={acreedor} propuesta={{ monto_clp, cuotas }} />
+        <Contraoferta
+          casoId={id}
+          deudaId={deudaId}
+          acreedor={acreedor}
+          propuesta={{ monto_clp, cuotas, cuota_clp }}
+          cuotaMax={cuotaMax}
+          informe={informe}
+        />
+      </div>
     </PantallaPersona>
   );
 }

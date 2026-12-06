@@ -108,6 +108,9 @@ export interface Derivacion {
   comentario: string | null;
   /** WhatsApp que dejó la persona para que el estudio la contacte (+569…). */
   telefono_contacto?: string | null;
+  /** Estudio que tomó el caso y cuándo (POST /casos/{id}/tomar, D97). */
+  tomado_por?: string | null;
+  tomado_en?: string | null;
 }
 
 /** Documento generado para el caso: POST/GET /casos/{id}/documentos (C-2). */
@@ -331,7 +334,7 @@ function esLegible(t: string): boolean {
 }
 
 /** Traduce un motivo de validación: el bloqueo por deuda marcada pasa a una frase; un código suelto, a su nombre. */
-function motivoLegible(m: string): string {
+export function motivoLegible(m: string): string {
   const solo = m.trim();
   if (REGLA_LEGIBLE[solo]) return REGLA_LEGIBLE[solo];
   if (/marcada por/i.test(solo)) return "Esta deuda es posiblemente prescrita o está en revisión. No se negocia ni se reconoce.";
