@@ -234,7 +234,7 @@ export function Contador({ valor, className = "" }: { valor: number; className?:
 }
 
 /** Plata protegida del caso, en grande. Cuando sube (cobro ilegal detectado, acuerdo mejor), muestra "+$X". */
-export function ContadorProtegido({ valor }: { valor: number }) {
+export function ContadorProtegido({ valor, prescrito = 0 }: { valor: number; prescrito?: number }) {
   const anterior = useRef<number | null>(null);
   const [subio, setSubio] = useState(0);
   useEffect(() => {
@@ -265,6 +265,7 @@ export function ContadorProtegido({ valor }: { valor: number }) {
         </AnimatePresence>
         <Contador valor={valor} className="font-display text-[34px] leading-none font-extrabold tracking-[-0.04em] text-defendida sm:text-[44px]" />
       </div>
+      {prescrito > 0 && <div className="mt-1 text-sm text-suave">+ <span className="cifra">{clp(prescrito)}</span> posiblemente prescrito</div>}
     </div>
   );
 }
@@ -329,7 +330,7 @@ export function Progreso({ paso }: { paso: number }) {
   );
 }
 
-export function CabeceraCaso({ nombre, rut, id, plata, paso, atras = "/casos" }: { nombre: string; rut: string; id: string; plata: number; paso: number; atras?: string }) {
+export function CabeceraCaso({ nombre, rut, id, plata, prescrito = 0, paso, atras = "/casos" }: { nombre: string; rut: string; id: string; plata: number; prescrito?: number; paso: number; atras?: string }) {
   return (
     <div className="grid gap-6">
       <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
@@ -349,7 +350,7 @@ export function CabeceraCaso({ nombre, rut, id, plata, paso, atras = "/casos" }:
             </p>
           </div>
         </div>
-        <ContadorProtegido valor={plata} />
+        <ContadorProtegido valor={plata} prescrito={prescrito} />
       </div>
       <Progreso paso={paso} />
     </div>

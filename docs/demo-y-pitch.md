@@ -8,17 +8,17 @@ Pitch de **90 segundos** con demo. En el track Fintech y Dinero de Payku, la rú
 | --- | --- | --- |
 | 0:00–0:12 | 2 · Problema | «Según la CMF, uno de cada siete deudores destinaba más de la mitad de su ingreso a pagar deudas. Ahí entra Quita». |
 | 0:12–0:23 | 4 · Solución | «En el track Payku cubrimos tres problemas: entender tu plata, defenderte del fraude y las estafas, y usar agentes que negocian por ti». |
-| 0:23–1:02 | 5 · Demo en vivo | «Este caso es simulado. El semáforo muestra cuánto del sueldo se va en cuotas. Quita detectó setenta y ocho mil noventa pesos en gastos de cobranza por sobre el tope. El plan propone reclamar ese exceso y repactar otra deuda. Simulamos la aceptación y la primera cuota con Payku. Ahora probemos un aviso que promete borrar el DICOM. Quita lo marca como posible estafa». |
+| 0:23–1:02 | 5 · Demo en vivo | «Este caso es simulado. El semáforo muestra cuánto del sueldo se va en cuotas. La ley te protege noventa y cinco mil ciento ochenta y un pesos: setenta y ocho mil noventa en gastos de cobranza por sobre el tope y lo que ahorras repactando antes de los noventa días. Aparte hay una deuda posiblemente prescrita, que revisa un abogado. El plan propone reclamar el exceso y repactar. Simulamos la aceptación y la primera cuota con Payku. Ahora probemos un aviso que promete borrar el DICOM. Quita lo marca como posible estafa». |
 | 1:02–1:12 | 6 · La IA redacta, la ley decide | «Las reglas fijan el monto y citan su artículo. Mistral redacta, Croma trae las citas e Inkling puede revisar el texto». |
 | 1:12–1:23 | Tres puertas | «Queremos ayudarte a prevenir con un simulador, alertarte a tiempo y, si el caso se complica, llegar al abogado con el caso armado». |
 | 1:23–1:30 | 8 · Cierre | «El diagnóstico es gratis. La suscripción cuesta nueve mil novecientos noventa al mes. Prueben el detector con el QR». |
 
-El dato oficial corresponde a junio de 2025. Los $78.090 son un hallazgo del caso simulado. Si cambia el caso, leer el exceso que aparece en pantalla. [Informe de Endeudamiento 2025 de la CMF](https://www.cmfchile.cl/portal/prensa/625/w4-article-102984.html).
+El dato oficial corresponde a junio de 2025. **Cifra grande (decisión del 6 dic): solo cobros de más y gastos evitables, nunca sumada a lo posiblemente prescrito**, porque se defiende sin un "posiblemente". En el caso de la demo son $95.181 ($78.090 de Tienda Rubí más $17.091 de repactar a tiempo); los $850.000 posiblemente prescritos van aparte y en chico. En la vista del estudio, el caso de ejemplo muestra $123.090. Si cambia el caso, leer la cifra verde que aparece en pantalla. [Informe de Endeudamiento 2025 de la CMF](https://www.cmfchile.cl/portal/prensa/625/w4-article-102984.html).
 
 ## Recorrido de la demo
 
 1. Partir con los informes de ejemplo y las tres respuestas preparadas. El caso gana $900.000 y paga $520.000 en cuotas.
-2. Abrir el semáforo y señalar el cobro de más de Tienda Rubí. Usar $78.090 como único monto de impacto en la mesa.
+2. Abrir el semáforo y señalar la cifra verde ($95.181) y, debajo, el cobro de más de Tienda Rubí ($78.090). No sumar los $850.000 posiblemente prescritos.
 3. Pasar al plan y señalar la norma junto al reclamo y la propuesta de repactación para Comercial Valle Sur.
 4. Mostrar la propuesta y el pago de la primera cuota desde una pestaña preparada. Decir que la aceptación y la confirmación son simuladas si se usa el respaldo local.
 5. Probar el aviso predefinido en el [detector público](https://quita-api-7ier.onrender.com/detector). Si hay demora, mostrar la [grabación de 60 segundos](entrega/quita-demo-respaldo.mp4) y continuar con el cierre.

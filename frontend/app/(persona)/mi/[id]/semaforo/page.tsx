@@ -78,13 +78,14 @@ export default function Semaforo() {
       )}
 
       {/* 3. Plata que la ley protege */}
-      {total > 0 && (
+      {(total > 0 || detalle) && (
         <Etapa revelar={revelar} retraso={t(0.6)} as="section" className="grid gap-2 border-t border-linea pt-8">
           <h2 className="text-[15px] font-semibold text-texto">La ley te protege</h2>
-          <p className="flex flex-wrap items-baseline gap-x-2.5 font-display text-defendida">
-            <span className="text-2xl font-bold tracking-[-0.02em]">Hasta</span>
-            <CifraDiferida valor={total} retraso={revelar ? 600 : 0} className="text-[2.5rem] leading-none font-extrabold tracking-[-0.04em] sm:text-5xl" />
-          </p>
+          {total > 0 && (
+            <p className="flex flex-wrap items-baseline gap-x-2.5 font-display text-defendida">
+              <CifraDiferida valor={total} retraso={revelar ? 600 : 0} className="text-[2.5rem] leading-none font-extrabold tracking-[-0.04em] sm:text-5xl" />
+            </p>
+          )}
           {detalle && <p className="max-w-[60ch] text-[15px] text-suave">{detalle}</p>}
         </Etapa>
       )}

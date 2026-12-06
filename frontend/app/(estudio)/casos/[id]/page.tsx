@@ -11,7 +11,7 @@ import { CodigoRegla, ListaReglas, Regla } from "@/components/estudio/reglas";
 import { IconoCheck, IconoFlechaDerecha } from "@/components/iconos";
 import { Cambio, RESORTE, Revelar, Segmentado, Transicion } from "@/components/movimiento";
 import { Aviso, Avatar, Boton, CabeceraCaso, Chip, Pagina, PantallaCargando, PantallaError, Senal, Tarjeta, TONO } from "@/components/ui";
-import { api, clp, ErrorApi, fecha, mensajeHumano, SALIDA, TIPO_DEUDA, type Acuerdo, type Pago, type Tono, type Validacion } from "@/lib/api";
+import { api, clp, ErrorApi, fecha, mensajeHumano, SALIDA, TIPO_DEUDA, type Acuerdo, type Pago, type Tono, type Validacion, cobrosDeMas, prescritoDe } from "@/lib/api";
 import { useCaso, vistaDeuda, type VistaDeuda } from "@/lib/caso";
 
 // RUT de una persona que un "cobrador" pide usar para transferir: lo bloquea R08.
@@ -165,7 +165,8 @@ export default function CasoPage() {
           nombre={(caso.usuario.nombre ?? caso.id).replace(/\s*\(simulado\)\s*$/i, "")}
           rut={caso.usuario.rut}
           id={caso.id}
-          plata={caso.plata_defendida_clp}
+          plata={cobrosDeMas(caso)}
+          prescrito={prescritoDe(caso)}
           paso={paso}
         />
         {caso.simulado && <Aviso tono="neutro" titulo="Caso de prueba, creado para la demo. No es un cliente real." />}

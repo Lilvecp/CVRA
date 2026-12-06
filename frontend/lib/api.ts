@@ -153,6 +153,13 @@ export const MOTIVO_DERIVACION: Record<string, string> = {
 };
 export const motivoDerivacion = (m: string) => MOTIVO_DERIVACION[m] ?? "Derivado a un abogado";
 
+/**
+ * D89 / decisión de Valentin (6 dic, 01:57): la cifra grande es la plata en cobros de más, la que se defiende
+ * sin "posiblemente". Lo posiblemente prescrito va aparte, como secundario, y nunca sumado.
+ */
+export const cobrosDeMas = (x: { cobros_de_mas_clp?: number; plata_defendida_clp: number }) => x.cobros_de_mas_clp ?? x.plata_defendida_clp;
+export const prescritoDe = (x: { posiblemente_prescrito_clp?: number }) => x.posiblemente_prescrito_clp ?? 0;
+
 export class ErrorApi extends Error {
   constructor(
     public status: number,

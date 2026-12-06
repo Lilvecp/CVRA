@@ -301,17 +301,20 @@ export function colorAccion(accion: string): string {
   return t === "acento" ? "text-acento" : TONO[t].texto;
 }
 
-/** Desglose de la plata protegida (D8). Omite la parte que sea 0; null si la API no trae los dos totales. */
+/**
+ * Texto bajo la cifra grande (D89): la cifra son los cobros de más; lo posiblemente prescrito va como
+ * dato aparte, porque solo un tribunal lo declara. Null si no hay nada que decir.
+ */
 export function desglose(plan: Plan): string | null {
   const prescrito = plan.total_posiblemente_prescrito_clp ?? 0;
   const protegido = plan.total_protegido_clp ?? 0;
   const partes: string[] = [];
+  if (protegido > 0) partes.push("En cobros de más y gastos que puedes evitar.");
   if (prescrito > 0) {
     const varias = plan.opciones.filter((o) => o.accion === "no_pagar_derivar").length > 1;
-    partes.push(`${clp(prescrito)} en ${varias ? "deudas posiblemente prescritas" : "una deuda posiblemente prescrita"}`);
+    partes.push(`Aparte, ${clp(prescrito)} en ${varias ? "deudas posiblemente prescritas" : "una deuda posiblemente prescrita"}: eso lo revisa un abogado.`);
   }
-  if (protegido > 0) partes.push(`${clp(protegido)} en cobros de más y gastos que puedes evitar`);
-  return partes.length ? `${partes.join(" y ")}.` : null;
+  return partes.length ? partes.join(" ") : null;
 }
 
 export function FlechaSenal() {

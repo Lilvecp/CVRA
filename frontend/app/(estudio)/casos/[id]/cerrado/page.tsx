@@ -5,7 +5,7 @@ import { Historial } from "@/components/estudio/historial";
 import { IconoCheck } from "@/components/iconos";
 import { Transicion } from "@/components/movimiento";
 import { Aviso, Boton, CabeceraCaso, Chip, Pagina, PantallaCargando, PantallaError, Tarjeta, TituloSeccion } from "@/components/ui";
-import { clp } from "@/lib/api";
+import { clp, cobrosDeMas, prescritoDe } from "@/lib/api";
 import { useCaso, vistaDeuda } from "@/lib/caso";
 
 export default function CerradoPage() {
@@ -31,7 +31,8 @@ export default function CerradoPage() {
           nombre={(caso.usuario.nombre ?? caso.id).replace(/\s*\(simulado\)\s*$/i, "")}
           rut={caso.usuario.rut}
           id={caso.id}
-          plata={caso.plata_defendida_clp}
+          plata={cobrosDeMas(caso)}
+          prescrito={prescritoDe(caso)}
           paso={pago ? 3 : 2}
           atras={`/casos/${id}`}
         />

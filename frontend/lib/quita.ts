@@ -185,12 +185,13 @@ export function semaforoDe(n: string): InfoSemaforo {
 }
 
 /**
- * Plata que la ley te protege (D8): total_protegido_clp + total_posiblemente_prescrito_clp.
- * Si la API no trae ninguno, usa el "hasta $X" del resumen y, si tampoco, la suma de ahorros.
+ * Cifra grande de "La ley te protege" (D89, decisión del 6 dic): solo los cobros de más y gastos que se
+ * pueden reclamar (total_protegido_clp). Lo posiblemente prescrito va aparte en el desglose, nunca sumado.
+ * Si la API no trae los totales, usa el "hasta $X" del resumen y, si tampoco, la suma de ahorros.
  */
 export function totalProtegido(plan: Plan): number {
   if (plan.total_protegido_clp != null || plan.total_posiblemente_prescrito_clp != null)
-    return (plan.total_protegido_clp ?? 0) + (plan.total_posiblemente_prescrito_clp ?? 0);
+    return plan.total_protegido_clp ?? 0;
   const m = plan.resumen.match(/hasta \$([\d.]+)/);
   if (m) return Number(m[1].replace(/\./g, ""));
   return plan.opciones.reduce((s, o) => s + o.ahorro_estimado_clp, 0);

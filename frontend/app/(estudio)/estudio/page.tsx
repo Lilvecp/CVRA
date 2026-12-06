@@ -8,7 +8,7 @@ import { PanelPrueba } from "@/components/estudio/panel-prueba";
 import { IconoChevron, IconoFlechaDerecha } from "@/components/iconos";
 import { Transicion } from "@/components/movimiento";
 import { Boton, Cifra, Esqueleto, Pagina, PantallaError, Tarjeta, TituloSeccion, TONO } from "@/components/ui";
-import { clp, type ResumenCaso, type Tono } from "@/lib/api";
+import { clp, type ResumenCaso, type Tono, cobrosDeMas, prescritoDe } from "@/lib/api";
 
 export default function Estudio() {
   const { casos, error, generando, generar, haySimulados, simulados } = useBandeja();
@@ -18,7 +18,8 @@ export default function Estudio() {
     const sum = (f: (x: ResumenCaso) => number) => c.reduce((s, x) => s + f(x), 0);
     return {
       total: c.length,
-      plata: sum((x) => x.plata_defendida_clp),
+      plata: sum(cobrosDeMas),
+      prescrito: sum(prescritoDe),
       enJuego: sum((x) => x.plata_en_juego_clp),
       deudasPres: sum((x) => (x.interrupciones_r01b ? 0 : x.posiblemente_prescritas)),
       ileg: sum((x) => x.cobros_ilegales + x.intereses_sobre_tmc),
@@ -71,7 +72,7 @@ export default function Estudio() {
             {
               etiqueta: "Plata protegida",
               valor: casos ? <Cifra valor={k.plata} /> : <Esqueleto className="h-[34px] w-52" />,
-              detalle: casos ? `de ${clp(k.enJuego)} que les cobran` : " ",
+              detalle: casos ? `en cobros de más, de ${clp(k.enJuego)} que les cobran. Aparte, ${clp(k.prescrito)} posiblemente prescrito` : " ",
               clase: "text-defendida",
             },
             {

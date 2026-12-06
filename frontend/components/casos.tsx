@@ -11,7 +11,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { IconoChevron } from "@/components/iconos";
 import { Avatar, Chip, Senal } from "@/components/ui";
-import { api, clp, ESTADO_CASO, motivoDerivacion, type ResumenCaso, type Tono } from "@/lib/api";
+import { api, clp, ESTADO_CASO, motivoDerivacion, type ResumenCaso, type Tono, cobrosDeMas } from "@/lib/api";
 
 export const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
@@ -162,7 +162,7 @@ export function FilaCaso({ c, compacta = false }: { c: ResumenCaso; compacta?: b
           </div>
         )}
         <div className="col-start-2 row-start-1 text-right md:col-start-auto md:row-start-auto">
-          <div className={`cifra font-semibold ${c.plata_defendida_clp ? "text-defendida" : "text-tenue"}`}>{clp(c.plata_defendida_clp)}</div>
+          <div className={`cifra font-semibold ${cobrosDeMas(c) ? "text-defendida" : "text-tenue"}`}>{clp(cobrosDeMas(c))}</div>
           <div className={`text-[13px] text-suave ${compacta ? "" : "md:hidden"}`}>{estado}</div>
         </div>
         <IconoChevron className="hidden h-4 w-4 text-tenue md:block" />

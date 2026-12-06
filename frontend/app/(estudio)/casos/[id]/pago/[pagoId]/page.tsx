@@ -10,7 +10,7 @@ import { IconoCheck, IconoExterno, IconoFlechaDerecha } from "@/components/icono
 import { Cambio, Transicion } from "@/components/movimiento";
 import { PanelSenal } from "@/components/senal";
 import { Aviso, Avatar, Boton, CabeceraCaso, Girando, Pagina, PantallaCargando, PantallaError, Tarjeta, TituloSeccion } from "@/components/ui";
-import { api, clp, hora, mensajeHumano, type Pago } from "@/lib/api";
+import { api, clp, hora, mensajeHumano, type Pago, cobrosDeMas, prescritoDe } from "@/lib/api";
 import { useCaso } from "@/lib/caso";
 
 export default function PagoPage() {
@@ -68,7 +68,8 @@ export default function PagoPage() {
           nombre={(caso.usuario.nombre ?? caso.id).replace(/\s*\(simulado\)\s*$/i, "")}
           rut={caso.usuario.rut}
           id={caso.id}
-          plata={caso.plata_defendida_clp}
+          plata={cobrosDeMas(caso)}
+          prescrito={prescritoDe(caso)}
           paso={pagado ? 3 : 2}
           atras={`/casos/${id}`}
         />

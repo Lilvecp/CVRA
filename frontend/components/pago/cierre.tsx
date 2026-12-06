@@ -4,8 +4,8 @@
  * Piezas del cierre de la persona (spec 8.9). Solo las usa app/mi/[id]/listo.
  *
  *   <PlataProtegida valor extraClp registro detalle?>
- *       "Plata protegida": "Hasta" + la cifra que cuenta (incluye deudas posiblemente prescritas, que
- *       solo se ganan alegándolas, por eso nunca va como hecho); detalle = desglose del plan;
+ *       "Plata protegida": los cobros de más (D89); lo posiblemente prescrito va solo en el
+ *       detalle, nunca sumado; detalle = desglose del plan;
  *       extraClp > 0 suma una píldora "+$X con este acuerdo";
  *       registro firma el bloque al pie ("Registrado el 06-12-2026 a las 11:42, revisado con la ley.")
  *       y entra cuando la cifra termina de contar.
@@ -28,7 +28,6 @@ export function PlataProtegida({ valor, extraClp, registro, detalle }: { valor: 
         </h2>
         <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
           <p className="flex flex-wrap items-baseline gap-x-2.5 font-display text-defendida">
-            <span className="text-2xl font-bold tracking-[-0.02em]">Hasta</span>
             <Cifra valor={valor} className="cifra-hero" />
           </p>
           {extraClp > 0 && (

@@ -10,7 +10,7 @@ import { LoQueSigue, PlataProtegida } from "@/components/pago/cierre";
 import { PantallaPersona, PersonaCargando, PersonaError } from "@/components/quita";
 import { PanelSenal } from "@/components/senal";
 import { Boton } from "@/components/ui";
-import { clp, fecha, hora } from "@/lib/api";
+import { clp, fecha, hora, cobrosDeMas } from "@/lib/api";
 import { useCaso, vistaDeuda } from "@/lib/caso";
 import { marcarCasoReciente, totalProtegido, usePlan } from "@/lib/quita";
 
@@ -73,7 +73,7 @@ export default function Listo() {
 
       <Aparecer retraso={0.12} className="mt-4">
         {/* Con el plan, la misma cifra y desglose del semáforo; sin él, lo que calculó el motor del caso. */}
-        <PlataProtegida valor={plan ? totalProtegido(plan) : datos.caso.plata_defendida_clp} extraClp={extra} registro={registro} detalle={plan ? desglose(plan) : null} />
+        <PlataProtegida valor={plan ? totalProtegido(plan) : cobrosDeMas(datos.caso)} extraClp={extra} registro={registro} detalle={plan ? desglose(plan) : null} />
       </Aparecer>
 
       <Aparecer retraso={0.2} className="mt-4">
