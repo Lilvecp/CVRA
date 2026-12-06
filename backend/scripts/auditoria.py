@@ -28,6 +28,9 @@ from pathlib import Path
 
 os.environ["MODO_DEMO"] = "1"
 os.environ.pop("API_KEY", None)
+# Solo memoria: aunque backend/.env traiga DB_PATH, la auditoría (que reinicia y crea 100 casos) no toca la base.
+# load_dotenv no pisa variables ya definidas, así que la cadena vacía gana.
+os.environ["DB_PATH"] = ""
 os.environ.setdefault("FECHA_REFERENCIA", "2026-12-06")
 warnings.filterwarnings("ignore")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -103,6 +106,8 @@ CON_DUDA = re.compile(r"(posiblemente|puede estar|pueden estar|podr[íi]a estar|
 
 
 def prescritas_sin_posiblemente(texto: str, origen: str = "") -> list[str]:
+    # Lo que va entre «…» es cita textual de una ley o un fallo (Croma): palabras del tribunal, no de Quita.
+    texto = re.sub(r"«[^»]*»", "«»", texto)
     malas = []
     for m in PRESCRITA.finditer(texto):
         antes = texto[max(0, m.start() - 20): m.start()]

@@ -21,6 +21,7 @@ def test_detecta_prescrita_a_secas():
     assert not auditoria.prescritas_sin_posiblemente("una deuda que puede estar prescrita")
     assert auditoria.prescritas_sin_posiblemente("Que se encuentra prescrita la acción", "carta_prescripcion")
     assert not auditoria.prescritas_sin_posiblemente("Que se encuentra prescrita la acción", "demanda_prescripcion")
+    assert not auditoria.prescritas_sin_posiblemente("Corte Suprema: «declarándose prescritas las cuotas»")
 
 
 def test_detecta_cifra_inventada():
@@ -33,3 +34,15 @@ def test_detecta_cifra_inventada():
 
 def test_texto_actual_sin_errores(capsys):
     assert auditoria.auditar(20, mostrar=3) == 0, capsys.readouterr().out
+
+
+
+def test_no_toca_la_base_aunque_el_env_traiga_db_path(tmp_path):
+    import os
+    import subprocess
+    import sys
+    base = tmp_path / "real.db"
+    r = subprocess.run([sys.executable, str(ruta), "-n", "1"], env={**os.environ, "DB_PATH": str(base)},
+                       capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert not base.exists()
