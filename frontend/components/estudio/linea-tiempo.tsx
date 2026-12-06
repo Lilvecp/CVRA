@@ -14,6 +14,7 @@
  */
 import { useState } from "react";
 import { TIPO_DOCUMENTO } from "@/components/estudio/documentos";
+import { textoMotivo, type ResultadoSinAcuerdo } from "@/components/estudio/sin-acuerdo";
 import { CabeceraPanel, Mono, Punto } from "@/components/estudio/piezas";
 import { CodigoRegla } from "@/components/estudio/reglas";
 import { IconoCheck, IconoEscudo, IconoWhatsApp } from "@/components/iconos";
@@ -204,6 +205,17 @@ function texto(e: Evento): Omit<Fila, "id" | "ts" | "n"> {
         detalle: typeof p.monto_clp === "number" ? `${clp(p.monto_clp)}${typeof p.cuotas === "number" && p.cuotas > 1 ? ` en ${p.cuotas} cuotas` : ""}` : undefined,
         tono: "defendida",
       };
+    case "negociacion_sin_acuerdo": {
+      const r = p as unknown as ResultadoSinAcuerdo;
+      const contra = r.motivo === "contraoferta" && r.contraoferta;
+      return {
+        tipo: e.tipo,
+        titulo: `Sin acuerdo con ${r.acreedor ?? "el acreedor"}`,
+        detalle: textoMotivo(r),
+        chips: contra ? r.contraoferta!.reglas : [],
+        tono: contra ? (r.contraoferta!.ok ? "defendida" : "ilegal") : "alerta",
+      };
+    }
     case "guardia_bloqueo": {
       const regla = s("regla");
       if (regla === "R08") {

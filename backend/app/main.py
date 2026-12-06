@@ -598,10 +598,11 @@ from app.guardia.router import router as guardia_router  # noqa: E402
 from app.ocr.router import router as ocr_router  # noqa: E402
 from app.plan.router import router as plan_router  # noqa: E402
 from app.voz.router import router as voz_router  # noqa: E402
+from app.sin_acuerdo import router as sin_acuerdo_router  # noqa: E402
 
 app.state.en_candado = en_candado
 puente.conectar()
-for _r in (puente.router, ocr_router, guardia_router, voz_router, plan_router, audio_router, por_que_router, alertas_router, derivar_router, prevencion_router, transparencia_router, actualizar_router):
+for _r in (puente.router, ocr_router, guardia_router, voz_router, plan_router, audio_router, por_que_router, alertas_router, derivar_router, prevencion_router, transparencia_router, actualizar_router, sin_acuerdo_router):
     app.include_router(_r)
 
 # A-6 "Escuchar mi plan": la explicación ya revisada, en la voz de Quita (ElevenLabs). Con API key (vía el proxy).
