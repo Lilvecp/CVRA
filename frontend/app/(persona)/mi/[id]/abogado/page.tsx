@@ -9,11 +9,43 @@ import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { IconoCheck, IconoEscudo, IconoExterno } from "@/components/iconos";
 import { Aparecer } from "@/components/movimiento";
+import { FechasQueImportan } from "@/components/panel-caso";
 import { PantallaPersona, PersonaCargando, PersonaError } from "@/components/quita";
 import { PanelSenal } from "@/components/senal";
 import { Aviso, Boton, Chip, Tarjeta } from "@/components/ui";
 import { api, clp, mensajeHumano } from "@/lib/api";
 import type { Derivacion } from "@/lib/quita";
+
+type Opciones = NonNullable<Derivacion["opciones"]>;
+
+/** Corporaciones de Asistencia Judicial: gratis, siempre a mano (columna derecha en escritorio). */
+function AsistenciaJudicial({ opciones }: { opciones: Opciones }) {
+  return (
+    <section aria-labelledby="caj" className="grid gap-3 rounded-[20px] bg-panel p-6 shadow-panel">
+      <h2 id="caj" className="text-[12px] font-semibold tracking-[0.08em] text-tenue uppercase">
+        Asistencia judicial gratuita
+      </h2>
+      <p className="text-sm text-suave">{opciones.asistencia_judicial_nota}</p>
+      <div className="-mx-3 grid">
+        {opciones.asistencia_judicial.map((c) => (
+          <a
+            key={c.url}
+            href={c.url}
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-center justify-between gap-4 rounded-xl px-3 py-2.5 transition-colors duration-150 hover:bg-hundido"
+          >
+            <span className="grid gap-0.5">
+              <span className="text-[15px] font-medium">{c.nombre}</span>
+              <span className="text-[13px] text-suave">{c.zona}</span>
+            </span>
+            <IconoExterno className="h-4 w-4 flex-none text-tenue" />
+          </a>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 export default function AbogadoPage() {
   const { id } = useParams<{ id: string }>();
@@ -52,7 +84,19 @@ export default function AbogadoPage() {
   if (!d) return <PersonaCargando texto="Revisando si necesitas un abogado…" forma="lista" />;
 
   return (
-    <PantallaPersona atras={`/mi/${id}/plan`} className="gap-6">
+    <PantallaPersona
+      className="gap-6"
+      lateral={
+        d.opciones && d.opciones.asistencia_judicial.length > 0 ? (
+          <>
+            <AsistenciaJudicial opciones={d.opciones} />
+            <p className="px-2 text-[13px] leading-relaxed text-tenue">Solo con tu sí compartimos tu caso. Nadie te cobra por adelantado.</p>
+          </>
+        ) : (
+          <FechasQueImportan caso={id} />
+        )
+      }
+    >
       <div className="grid gap-2">
         <h1 className="titular">Hablar con un abogado</h1>
         <p className="max-w-[60ch] text-[15px] text-suave">{d.resumen}</p>
@@ -123,10 +167,10 @@ export default function AbogadoPage() {
                 <Chip tono="alerta">Red simulada</Chip>
               </div>
               <p className="text-sm text-suave">{d.opciones.red_quita_nota}</p>
-              <ul className="grid gap-3">
+              <ul className="grid gap-3 xl:grid-cols-2">
                 {d.opciones.red_quita.map((a) => (
                   <li key={a.id}>
-                    <Tarjeta as="article" className="grid gap-2 p-5">
+                    <Tarjeta as="article" className="grid h-full content-start gap-2 p-5">
                       <div className="flex items-start justify-between gap-4">
                         <div className="grid gap-0.5">
                           <h3 className="font-semibold">{a.nombre}</h3>
@@ -149,29 +193,9 @@ export default function AbogadoPage() {
           )}
 
           {d.opciones.asistencia_judicial.length > 0 && (
-            <section aria-labelledby="caj" className="grid gap-3">
-              <h2 id="caj" className="subtitulo">
-                Asistencia judicial gratuita
-              </h2>
-              <p className="text-sm text-suave">{d.opciones.asistencia_judicial_nota}</p>
-              <Tarjeta as="div" className="divide-y divide-linea">
-                {d.opciones.asistencia_judicial.map((c) => (
-                  <a
-                    key={c.url}
-                    href={c.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center justify-between gap-4 px-5 py-4 transition-colors duration-150 hover:bg-hover"
-                  >
-                    <span className="grid gap-0.5">
-                      <span className="text-[15px] font-medium">{c.nombre}</span>
-                      <span className="text-sm text-suave">{c.zona}</span>
-                    </span>
-                    <IconoExterno className="h-4 w-4 flex-none text-suave" />
-                  </a>
-                ))}
-              </Tarjeta>
-            </section>
+            <div className="lg:hidden">
+              <AsistenciaJudicial opciones={d.opciones} />
+            </div>
           )}
         </Aparecer>
       )}

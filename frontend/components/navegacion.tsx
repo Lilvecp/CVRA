@@ -11,7 +11,6 @@ import { motion, useScroll, useTransform } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { IconoMensaje } from "@/components/iconos";
 import { INICIO, leerSesionCliente, type Sesion } from "@/lib/sesion";
 
 const LOGO = {
@@ -107,17 +106,6 @@ export function BarraPublica() {
           aria-label="Atajos"
           className="ml-auto flex items-center gap-1 sm:gap-2"
         >
-          <Link
-            href="/revisar"
-            transitionTypes={["nav-forward"]}
-            aria-label="Revisar un mensaje"
-            className="grid h-10 w-10 place-items-center rounded-full text-texto transition-colors duration-150 hover:bg-hundido sm:flex sm:w-auto sm:gap-2 sm:px-3.5"
-          >
-            <IconoMensaje className="h-5 w-5" />
-            <span className="hidden text-[15px] font-medium sm:inline">
-              Revisar un mensaje
-            </span>
-          </Link>
           {sesion ? (
             <Link
               href={INICIO[sesion.rol]}

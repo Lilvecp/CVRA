@@ -223,8 +223,8 @@ export function TusNumeros({ casoId, respuestas, onCambio }: { casoId: string; r
     ["Cuotas al mes", clp(respuestas.cuotas_mensuales_clp)],
   ];
   return (
-    <section aria-labelledby="tus-numeros" className="grid gap-4 border-t border-linea pt-6">
-      <h2 id="tus-numeros" className="text-sm font-semibold text-suave">
+    <section aria-labelledby="tus-numeros" className="grid gap-4 rounded-[20px] bg-panel p-6 shadow-panel">
+      <h2 id="tus-numeros" className="text-[12px] font-semibold tracking-[0.08em] text-tenue uppercase">
         Tus números
       </h2>
       {editando ? (

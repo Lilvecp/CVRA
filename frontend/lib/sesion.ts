@@ -55,9 +55,9 @@ export function esRutaEstudio(ruta: string): boolean {
   return /^\/(estudio|casos)(\/|$)/.test(ruta);
 }
 
-/** ¿Esta ruta es de la persona? (/mi/* y /empezar) */
+/** ¿Esta ruta es de la persona? (/mi/*, /empezar y /revisar) */
 export function esRutaPersona(ruta: string): boolean {
-  return /^\/(mi|empezar)(\/|$)/.test(ruta);
+  return /^\/(mi|empezar|revisar)(\/|$)/.test(ruta);
 }
 
 /**

@@ -3,13 +3,14 @@
 // Alertas con fecha y norma (C37, D83): GET /casos/:id/alertas. Deterministas, desde el informe y el motor;
 // ordenadas urgente → importante → aviso. Las que piden abogado llevan a /mi/[id]/abogado.
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
 import { IconoAlerta, IconoChevron, IconoFlechaDerecha, IconoInfo, IconoReloj } from "@/components/iconos";
 import { Aparecer, Escalonado } from "@/components/movimiento";
+import { AyudaRapida, TarjetaLateral } from "@/components/panel-caso";
 import { Norma, PantallaPersona, PersonaCargando, PersonaError } from "@/components/quita";
 import { Boton, Tarjeta } from "@/components/ui";
-import { api, fecha, mensajeHumano } from "@/lib/api";
-import type { Alerta, AlertasCaso, NivelAlerta } from "@/lib/quita";
+import { useAlertas } from "@/lib/alertas";
+import { fecha, mensajeHumano } from "@/lib/api";
+import type { Alerta, NivelAlerta } from "@/lib/quita";
 
 const NIVEL: Record<NivelAlerta, { etiqueta: string; caja: string; texto: string; Icono: typeof IconoAlerta }> = {
   urgente: { etiqueta: "Urgente", caja: "bg-ilegalbg", texto: "text-ilegal", Icono: IconoAlerta },
@@ -28,14 +29,7 @@ function accion(a: Alerta, id: string): { href: string; texto: string } | null {
 
 export default function AlertasPage() {
   const { id } = useParams<{ id: string }>();
-  const [datos, setDatos] = useState<AlertasCaso | null>(null);
-  const [fallo, setFallo] = useState<unknown>(null);
-
-  useEffect(() => {
-    api<AlertasCaso>(`/casos/${encodeURIComponent(id)}/alertas`)
-      .then(setDatos)
-      .catch(setFallo);
-  }, [id]);
+  const { datos, fallo } = useAlertas(id);
 
   if (fallo) {
     const m = mensajeHumano(fallo, "general");
@@ -44,9 +38,28 @@ export default function AlertasPage() {
   if (!datos) return <PersonaCargando texto="Revisando tus alertas…" forma="lista" />;
 
   const urgentes = datos.alertas.filter((a) => a.nivel === "urgente").length;
+  const cuenta = (n: NivelAlerta) => datos.alertas.filter((a) => a.nivel === n).length;
 
   return (
-    <PantallaPersona atras={`/mi/${id}/plan`} className="gap-6">
+    <PantallaPersona
+      className="gap-6"
+      lateral={
+        <>
+          <TarjetaLateral titulo="Resumen">
+            <dl className="grid grid-cols-3 gap-2 text-center">
+              {(["urgente", "importante", "aviso"] as const).map((n) => (
+                <div key={n} className={`grid gap-0.5 rounded-2xl px-2 py-3 ${NIVEL[n].caja}`}>
+                  <dd className={`cifra font-display text-[26px] leading-none font-extrabold ${NIVEL[n].texto}`}>{cuenta(n)}</dd>
+                  <dt className="text-[12px] font-medium text-suave">{NIVEL[n].etiqueta}</dt>
+                </div>
+              ))}
+            </dl>
+            <p className="text-[13px] leading-relaxed text-tenue">Revisado al {fecha(datos.hoy)}. Las alertas no reemplazan a un abogado: te dicen qué mirar y para cuándo.</p>
+          </TarjetaLateral>
+          <AyudaRapida caso={id} />
+        </>
+      }
+    >
       <div className="grid gap-2">
         <h1 className="titular">Tus alertas</h1>
         <p className="max-w-[60ch] text-[15px] text-suave">
@@ -71,7 +84,7 @@ export default function AlertasPage() {
         </Escalonado>
       )}
 
-      <Aparecer retraso={0.1}>
+      <Aparecer retraso={0.1} className="lg:hidden">
         <p className="text-xs text-tenue">Revisado al {fecha(datos.hoy)}. Las alertas no reemplazan a un abogado: te dicen qué mirar y para cuándo.</p>
       </Aparecer>
     </PantallaPersona>

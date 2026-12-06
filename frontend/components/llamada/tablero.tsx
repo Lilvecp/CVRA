@@ -79,7 +79,7 @@ export function TableroLlamada({
   ];
 
   return (
-    <section aria-labelledby={idTitulo} className={lateral ? "grid gap-6" : "grid gap-6 rounded-[20px] bg-panel p-5 shadow-panel"}>
+    <section aria-labelledby={idTitulo} className={lateral ? "grid gap-6 rounded-[20px] bg-panel p-6 shadow-panel" : "grid gap-6 rounded-[20px] bg-panel p-5 shadow-panel"}>
       <div className="grid gap-3">
         <h2 id={idTitulo} className="font-display text-[17px] leading-tight font-bold tracking-[-0.015em]">
           Límites de la llamada

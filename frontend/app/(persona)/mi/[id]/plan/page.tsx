@@ -113,7 +113,7 @@ export default function PlanPage() {
         </details>
       )}
 
-      <div className="grid gap-3">
+      <div className="grid gap-3 lg:hidden">
         {[
           { href: `/mi/${id}/alertas`, texto: "Mira tus alertas y sus fechas" },
           { href: `/mi/${id}/abogado`, texto: "¿Prefieres hablar con un abogado?" },
