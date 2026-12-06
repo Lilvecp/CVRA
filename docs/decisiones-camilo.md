@@ -47,6 +47,7 @@ Las marcadas con ⚠ están pendientes de confirmar.
 | C31 | Pantalla de la llamada `/mi/{id}/llamada`: pide `GET /api/voz/sesion-web` con la cuota del plan como techo (R11) y abre la voz por WebRTC con `@elevenlabs/react`. Sin claves de ElevenLabs (`demo: true`) muestra una negociación simulada y marcada como tal, incluido el bloqueo R08, y registra el acuerdo con `POST /acuerdos` (R07). Con voz real, consulta el caso cada 2 s hasta ver el acuerdo nuevo. Luego, "Pagar 1ª cuota con Payku" | app/voz/README.md de Andy |
 | C32 | Pago y cierre con cara de persona: "Plata protegida" en vez de "Plata defendida", sin la barra de reparto con el estudio, la repactación en cuotas en el cierre, y la flecha vuelve al plan si el caso viene del recorrido de la persona. La pestaña activa es "Mis deudas". El contador muestra "+$X" cuando sube | C24 |
 | C33 | "Revisar mensaje" acepta foto (`POST /api/guardia/revisar-imagen`, multipart por el proxy, C27). Sin clave de Mistral el backend responde 503 y la pantalla pide pegar el texto | D69 |
+| C34 | *Agregada por Valentin el 5 dic, 22:50*: la barra usa el logo oficial (`LogoQuita`, `public/quita-logo.png`, copia de docs/marca/quita-logo.png) en vez del ícono Respiro más la palabra "Quita". El componente `Logo` (Respiro) queda solo como ícono provisorio | Logo elegido por Valentin (docs/marca.md) |
 | C11 | ⚠ El split es entre el acreedor y los honorarios del estudio, con comisión de Defensor en $0 | D33 y demo-y-pitch.md. Alinear con Valentin la animación de la pantalla 5 |
 
 ## Pendiente de mi parte
