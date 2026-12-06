@@ -1,6 +1,6 @@
 PY := backend/.venv/bin
 
-.PHONY: setup api test demo humo reiniciar-demo auditoria front front-next
+.PHONY: setup api test demo humo reiniciar-demo auditoria contador front front-next
 
 setup:
 	python3 -m venv backend/.venv
@@ -18,6 +18,11 @@ demo:
 # Auditoría "cero cifras inventadas" (D78). Con las claves de backend/.env audita la redacción de Mistral.
 auditoria:
 	cd backend && .venv/bin/python scripts/auditoria.py -n $(or $(N),100)
+
+# Contador con informes CMF reales (D79): solo el agregado, nada por persona. Necesita MISTRAL_API_KEY.
+contador:
+	@test -n "$(DIR)" || (echo "Uso: make contador DIR=<carpeta con un PDF por persona> [DICOM=1]"; exit 2)
+	cd backend && .venv/bin/python scripts/contador.py "$(DIR)" $(if $(DICOM),--dicom)
 
 # Prueba de humo contra el backend desplegado (D74): make humo URL=https://... KEY=<API_KEY>
 humo:
