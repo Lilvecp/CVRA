@@ -33,7 +33,7 @@ export function Logo({ className = "h-8 w-8" }: { className?: string }) {
 
 /** Logo oficial de Quita (docs/marca/quita-logo.png), sobre fondo claro. */
 export function LogoQuita({ className = "h-9 w-auto" }: { className?: string }) {
-  return <Image src="/quita-logo.png" alt="Quita" width={1110} height={475} priority className={`flex-none ${className}`} />;
+  return <Image src="/quita-logo.png" alt="Quita" width={1110} height={447} priority className={`flex-none ${className}`} />;
 }
 
 export function DatosSimulados() {

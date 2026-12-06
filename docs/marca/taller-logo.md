@@ -51,3 +51,4 @@ Hoja de trabajo para iterar el logo. La marca vigente está en [../marca.md](../
 ## Notas de la sesión
 
 - **5 dic, 22:45: elegido.** Valentin eligió el logo "quita" con figura en movimiento y flecha (ver [../marca.md](../marca.md#logo)). Archivos: quita-logo.png y quita-logo-blanco.png. Pendiente: una versión de ícono que se lea a 16 px.
+- **22:55:** se saca la flecha de abajo (recordaba a Amazon) y el punto de la "i" pasa a azul (elegido por Valentin entre sin flecha y punto azul).
