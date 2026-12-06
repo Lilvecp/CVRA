@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Annotated
 
 import anyio
+import httpx
 from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel
@@ -137,7 +138,11 @@ async def crear_desde_ocr(
     archivo = (await informe.read(), informe.filename or "informe.pdf") if informe else None
     imagenes = [(await c.read(), c.filename or "captura.png") for c in capturas]
     dic = (await dicom.read(), dicom.filename or "informe_dicom.pdf") if dicom else None
-    ocr = await anyio.to_thread.run_sync(leer_caso, archivo, imagenes, dic)
+    try:
+        ocr = await anyio.to_thread.run_sync(leer_caso, archivo, imagenes, dic)
+    except httpx.HTTPError:
+        # D72: sin datos de reemplazo; la persona ve qué hacer en vez de un 500.
+        raise HTTPException(502, "No pudimos leer el informe. Revisa que sea el PDF de la CMF o prueba con el informe de ejemplo.")
     deudas = deudas_desde_ocr(ocr)
     if not deudas:
         raise HTTPException(422, "El OCR no encontró deudas en el informe.")
