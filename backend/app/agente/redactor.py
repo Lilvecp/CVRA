@@ -143,6 +143,41 @@ def datos_demanda_prescripcion(caso: Caso, deuda_id: str, citas: list, hoy: date
                          "Mandato judicial"]}
 
 
+def datos_propuesta_repactacion(caso: Caso, deuda_id: str, propuesta: dict, condiciones: list[str],
+                                hoy: date | None = None) -> dict:
+    """Propuesta de repactación (etapa 1) al acreedor, a nombre de la persona y enviada por Quita.
+
+    propuesta: {"monto_clp", "cuotas", "cuota_clp", "dias_mora", "mora_max"}. Ya validada con validar_oferta.
+    """
+    hoy = hoy or date.today()
+    d = caso.deuda(deuda_id)
+    fuente = ("Informe DICOM" if getattr(d, "origen", "cmf") == "dicom" else "Informe Conoce tu Deuda de la CMF")
+    if d.fuente:
+        fuente += f", página {d.fuente.pagina}"
+    return {**_comun(caso, hoy),
+            "deuda": {"acreedor": d.acreedor, "rut_acreedor": d.rut_acreedor, "tipo": TIPOS.get(d.tipo, d.tipo),
+                      "operacion": d.id, "capital": clp(d.monto_capital_clp),
+                      "dias_mora": str(propuesta["dias_mora"]), "fuente": fuente},
+            "propuesta": {"total": clp(propuesta["monto_clp"]), "cuotas": propuesta["cuotas"],
+                          "cuotas_texto": "un solo pago" if propuesta["cuotas"] == 1 else f"{propuesta['cuotas']} cuotas mensuales",
+                          "cuota": clp(propuesta["cuota_clp"]), "mora_max": propuesta["mora_max"]},
+            "condiciones": condiciones}
+
+
+def texto_corto_propuesta(caso: Caso, deuda_id: str, propuesta: dict) -> str:
+    """Versión para WhatsApp o correo. Copy según docs/marca.md: rebaja negociada, nunca 'borrar' deudas."""
+    d = caso.deuda(deuda_id)
+    plan = ("en un solo pago" if propuesta["cuotas"] == 1
+            else f"en {propuesta['cuotas']} cuotas de {clp(propuesta['cuota_clp'])}")
+    nombre = caso.usuario.nombre.rstrip(".")
+    morosidad = ("" if getattr(d, "origen", "cmf") == "dicom" else " ni a registros de morosidad")
+    return (f"Estimados {d.acreedor}: les escribe Quita en representación de {nombre}. "
+            f"Proponemos repactar la deuda {d.id} pagando {clp(propuesta['monto_clp'])} {plan}, "
+            f"sin gastos de cobranza ni recargos, y sin que la deuda pase a cobranza externa{morosidad} "
+            "mientras se paguen las cuotas. Adjuntamos la propuesta formal. "
+            f"Quedamos atentos a su respuesta en {ESTUDIO['email']}.")
+
+
 def _hallazgos_redactados(hallazgos: list[dict], deuda_acreedor: str) -> list[dict]:
     base = [{"titulo": TITULOS.get(h["regla"], h["regla"]), "texto": h["texto"]} for h in hallazgos]
     respuesta = chat_json(

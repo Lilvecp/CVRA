@@ -304,6 +304,50 @@ def registrar_acuerdo(caso: Caso, monto_clp: int, cuotas: int, condiciones: list
                                 + " ".join(acuerdo["condiciones_texto"])}
 
 
+def _dias_mora(deuda, hoy: date | None = None) -> int:
+    dias = getattr(deuda, "dias_mora", None)
+    return dias if dias is not None else ((hoy or date.today()) - date.fromisoformat(deuda.fecha_vencimiento)).days
+
+
+def cuotas_sugeridas(capital: int, cuota_max_clp: int | None, cuotas_max: int = 36) -> int:
+    """Menos cuotas posibles cuya cuota quepa en cuota_max_clp (lo que la persona puede pagar al mes).
+    Sin ese dato, 12 cuotas."""
+    if not cuota_max_clp:
+        return 12
+    for n in range(1, cuotas_max + 1):
+        if capital / n <= cuota_max_clp:
+            return n
+    return cuotas_max
+
+
+def propuesta_repactacion(caso: Caso, deuda_id: str | None = None, cuotas: int | None = None,
+                          cuota_max_clp: int | None = None, hoy: date | None = None) -> dict:
+    """Redacta la propuesta de repactación al acreedor (paso 3 de la demo). Solo para deudas de etapa 1.
+
+    El monto es el capital, sin gastos; las cuotas salen de lo que la persona puede pagar. La oferta pasa por
+    validar_oferta (R07) antes de escribir nada.
+    """
+    d = caso.deuda(deuda_id)
+    if etapa(caso, d, hoy) != 1:
+        raise ValueError(f"La deuda {d.id} no está en etapa 1 (repactación temprana): no corresponde una propuesta de repactación.")
+    n = int(cuotas or cuotas_sugeridas(d.monto_capital_clp, cuota_max_clp))
+    v = validar_oferta(d, caso.hallazgos, d.monto_capital_clp, n)
+    if not v.get("ok"):
+        casos.evento(caso, "guardia_bloqueo", "sistema", {"documento": "propuesta_repactacion", "deuda_id": d.id, "resultado": v})
+        raise ValueError(v.get("motivo", "La propuesta no pasa la validación R07."))
+    propuesta = {"monto_clp": d.monto_capital_clp, "cuotas": n,
+                 "cuota_clp": v.get("cuota_clp", round(d.monto_capital_clp / n)),
+                 "dias_mora": _dias_mora(d, hoy), "mora_max": MORA_MAX_ETAPA_1}
+    condiciones = [CONDICIONES[c] for c in CONDICIONES_MINIMAS + CONDICIONES_REPACTACION]
+    if getattr(d, "origen", "cmf") == "dicom":  # ya está publicada: no se puede prometer que "no se informa"
+        condiciones[-1] = "La deuda no se envía a cobranza externa mientras se paguen las cuotas."
+    datos = redactor.datos_propuesta_repactacion(caso, d.id, propuesta, condiciones, hoy)
+    doc = _guardar(caso, "propuesta_repactacion", d.id, datos, SALIDA_DIR / caso.id)
+    doc["texto_corto"] = redactor.texto_corto_propuesta(caso, d.id, propuesta)
+    doc["propuesta"] = propuesta
+    return doc
+
+
 def documento_acuerdo(caso: Caso, acuerdo_id: str, pago: dict | None = None) -> dict:
     acuerdo = next(a for a in caso.acuerdos if a["id"] == acuerdo_id)
     datos = redactor.datos_acuerdo_pago(caso, acuerdo, caso.citas.get(acuerdo["deuda_id"], []), pago)

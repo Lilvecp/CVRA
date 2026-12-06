@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block titulo %}Propuesta de repactación{% endblock %}
+{% block contenido %}
+<p class="meta">{{ documento.ciudad }}, {{ documento.fecha }}</p>
+
+<p>
+  Señores<br>
+  <b>{{ deuda.acreedor }}</b>{% if deuda.rut_acreedor %} · RUT <span class="num">{{ deuda.rut_acreedor }}</span>{% endif %}<br>
+  Presente
+</p>
+
+<h1>Ref.: Propuesta de repactación de {{ cliente.nombre }}</h1>
+<p class="meta">RUT del cliente {{ cliente.rut }} · Operación {{ deuda.operacion }}</p>
+
+<p>
+  Les escribimos en representación de {{ cliente.nombre }}, según el mandato que nos otorgó con fecha
+  {{ cliente.fecha_mandato }}, con el fin de acordar una repactación de la siguiente obligación antes de que
+  pase a cobranza externa:
+</p>
+
+<table class="datos">
+  <tr><th>Acreedor</th><td>{{ deuda.acreedor }}</td></tr>
+  <tr><th>Tipo</th><td>{{ deuda.tipo }}</td></tr>
+  <tr><th>Capital adeudado</th><td class="num">{{ deuda.capital }}</td></tr>
+  <tr><th>Días de mora</th><td class="num">{{ deuda.dias_mora }}</td></tr>
+  <tr><th>Fuente</th><td>{{ deuda.fuente }}</td></tr>
+</table>
+
+<h2>Propuesta</h2>
+<div class="destacado">
+  Pagar <b class="num">{{ propuesta.total }}</b> en <b>{{ propuesta.cuotas_texto }}</b>{% if propuesta.cuotas > 1 %}
+  de <b class="num">{{ propuesta.cuota }}</b> cada una{% endif %}, a partir de la fecha que acordemos.
+</div>
+<p>
+  El monto propuesto corresponde al capital adeudado, sin gastos de cobranza ni recargos. Nuestro cliente busca
+  regularizar la deuda ahora, antes de los {{ propuesta.mora_max }} días de mora, cuando todavía puede pagarla, y no
+  después en cobranza externa.
+</p>
+
+<h2>Condiciones</h2>
+<ol class="peticiones">
+  {% for c in condiciones %}<li>{{ c }}</li>{% endfor %}
+</ol>
+
+<p>
+  Esta propuesta se refiere solo a la obligación individualizada y no implica reconocimiento de otras deudas.
+  Agradeceremos su respuesta dentro de 5 días hábiles a {{ estudio.email }}. Si necesitan ajustar el número de
+  cuotas, estamos disponibles para conversarlo.
+</p>
+
+<p>Atentamente,</p>
+
+<div class="firmas">
+  <div><div class="linea-firma">{{ cliente.nombre }}<span>RUT {{ cliente.rut }}</span></div></div>
+  <div><div class="linea-firma">{{ estudio.abogado }}<span>{{ estudio.nombre }} · en representación de {{ cliente.nombre }}</span></div></div>
+</div>
+{% endblock %}

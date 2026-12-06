@@ -236,3 +236,24 @@ def test_demo_negocia_primero_la_repactacion_dicom(cliente):
     r = cliente.get("/api/voz/casos/cas_api", headers=H).json()
     assert r["etapa"] == 1 and r["acreedor"] == "Comercial Valle Sur SpA"
     assert "Repactar" in r["objetivo"]
+
+
+def test_propuesta_repactacion_etapa_1(cliente):
+    r = cliente.post("/api/agente/casos/cas_api/propuesta-repactacion", params={"cuota_max_clp": 20_000})
+    assert r.status_code == 200, r.text
+    doc = r.json()
+    p = doc["propuesta"]
+    assert doc["tipo"] == "propuesta_repactacion" and doc["deuda_id"] == "dic_02"
+    assert p["monto_clp"] == 189_900 and p["cuotas"] == 10 and p["cuota_clp"] == 18_990  # menos cuotas que caben en $20.000
+    html = cliente.get(f"/api/agente/casos/cas_api/documentos/{doc['id']}").text
+    assert "$189.900" in html and "10 cuotas mensuales" in html and "sin gastos de cobranza" in html
+    from app.voz import filtro
+    assert filtro.revisar(doc["texto_corto"]) == []  # copy sin promesas de borrar deudas (R12)
+    assert "Quita" in doc["texto_corto"]
+
+
+def test_propuesta_repactacion_rechaza_otras_etapas(cliente):
+    r = cliente.post("/api/agente/casos/cas_api/propuesta-repactacion", params={"deuda_id": "deu_02"})
+    assert r.status_code == 409 and "etapa 1" in r.json()["detail"]
+    r = cliente.post("/api/agente/casos/cas_api/propuesta-repactacion", params={"cuotas": 48})
+    assert r.status_code == 409
