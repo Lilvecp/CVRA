@@ -23,11 +23,12 @@ Decisión de Valentin: él y Andy dejan listas y robustas las mejores funcionali
 | # | Quién | Tarea | Por qué sube la nota |
 | --- | --- | --- | --- |
 | T-1 | Andy | Mezclar `andy/agente-voz` (4 commits: detector y /voz con la marca nueva) y probar el QR del detector con un celular con datos móviles (A-15, A-17) | Es lo que el juez abre al final |
-| T-2 | Valentin | Cargar la TMC de nov. y dic. de 2023 con `scripts/tmc_cmf.py --certificado …` en el Mac (tiene red y la clave de Firecrawl; hoy `config/tmc.json` parte en ene. de 2024) y volver a correr `make evaluacion` | R09 pasa de 23/25 a 25/25 y la lámina 6 queda con todo en 100% |
-| T-3 | Valentin | `make auditoria` con las claves reales de Mistral y Croma en el Mac | Permite decir "0 cifras inventadas en 100 casos" con la IA real, no solo con el texto fijo |
-| T-4 | Valentin | Número propio: `make contador DIR=…` con los informes reales que consigan | Impacto (35%): el único número que todavía no es nuestro |
+| T-2 | Hecho, sin cambio | Tasa máxima de oct. a dic. de 2023: los certificados de 2023 usan otra redacción y `tmc_cmf.py` se detiene sin escribir. R09 queda en 23 de 25 con 100% de precisión: en el pitch se dice "si no hay tasa oficial del mes, no adivina" | Error conocido y explicado: da credibilidad |
+| T-3 | Hecho 07:00 | `make auditoria` con Mistral y Croma reales: **101 casos, 1.199 textos revisados, 0 cifras inventadas, 0 normas fuera de las respaldadas y 0 "prescrita" sin "posiblemente"** | Se puede decir en el pitch tal cual |
+| T-4 | Sin datos | Número propio: en el Mac no hay informes reales de la CMF (los PDF de Descargas eran trabajos de la universidad). Solo con informes pedidos con permiso | Si no llegan antes de las 10:30, no se dice |
 | T-5 | Andy | Video de respaldo nuevo con el flujo completo en la URL pública (lo graba quien maneje la pantalla) | Requisito 2 del formato si falla la red |
 | T-6 | Valentin | Lámina 6 con los números de la evaluación (`backend/config/evaluacion_motor.json`) y link público del deck (V-10) | Complejidad técnica (15%) mostrada sin código |
+| T-8 | — | `make fallos` (el motor contra el juez): listo, pero Croma marca los 120 fallos como no descargables y solo da un extracto de ~700 letras, sin las fechas del pagaré. Queda para después de la hackathon | No se menciona en el pitch |
 | T-7 | Andy | Solo si T-1 a T-6 están listas: las dos puertas de prevención en /empezar | Es una decisión de producto que toca el flujo en vivo. Si entra tarde, mejor no |
 
 ### Pitch: Camilo y Renato

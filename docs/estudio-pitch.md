@@ -15,7 +15,7 @@ Hay que saber explicar cada una en una frase y con su número:
 
 1. **La ley convertida en código.** Trece reglas (prescripción, gastos de cobranza, horarios, tasa máxima) escritas como datos, con más de 700 tests. Un cambio de ley es un cambio en un archivo, no en el programa.
 2. **El motor evaluado con verdad conocida.** En 100 casos con 240 deudas a las que les pusimos problemas a propósito, el motor no dio **ni una falsa alarma** en las 24 deudas limpias. Además, **no marcó como prescrito ninguno de los 22 pagarés** a los que les faltaban días para prescribir, y toda regla que disparó era correcta. Cuando no hay tasa máxima oficial para un mes, no adivina: se abstiene. Analiza un caso en **0,05 milisegundos**. (`make evaluacion`)
-3. **Dos IA que se vigilan.** Mistral redacta e Inkling revisa con instrucciones distintas. Encima va un chequeo determinista: si un texto trae una cifra o una ley que el motor no calculó, se descarta.
+3. **Dos IA que se vigilan.** Mistral redacta e Inkling revisa con instrucciones distintas. Encima va un chequeo determinista: si un texto trae una cifra o una ley que el motor no calculó, se descarta. Auditado con la IA real: **1.199 textos de 101 casos, 0 cifras inventadas y 0 normas inventadas**.
 4. **Lectura de documentos reales.** Mistral OCR lee el informe de deudas de la CMF y el de DICOM.
 5. **Citas que no se inventan.** Cada ley y cada fallo viene de Croma (LeyChile y Poder Judicial). El chip de la norma abre el texto vigente del artículo.
 6. **Plata que no se desvía.** El pago va por Payku directo al acreedor que aparece en el informe de la CMF. Si alguien pide pagar a otra cuenta, Quita lo bloquea (regla R08). Quita nunca toca la plata.
@@ -47,3 +47,5 @@ Si preguntan algo que no está aquí, la respuesta completa suele estar en "Resp
 - **$95.181** que la ley protege en la demo, de los cuales **$78.090** son el cobro de más de Tienda Rubí. Los **$850.000** posiblemente prescritos van aparte.
 - **$9.990** al mes.
 - **13** reglas, más de **700** tests, **100** casos evaluados con **0** falsas alarmas.
+- **1.199** textos de la IA auditados: **0** cifras inventadas.
+- R09 detecta **23 de 25**: en 2 no hay tasa máxima oficial del mes y el motor no adivina.
