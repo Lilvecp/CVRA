@@ -1,6 +1,6 @@
 # Transcripciones
 
-Audios de mentorías y entrevistas de validación, transcritos localmente (no se sube el audio a ningún servicio).
+Audios de mentorías y entrevistas de validación, transcritos localmente (no se sube el audio a ningún servicio). Excepción: el del organizador (20:49) se transcribió con la API de Mistral, autorizado por Valentin, porque no había modelo local.
 **Los audios no se suben al repo**, solo la transcripción y el resumen.
 
 | Fecha | Archivo | Quién | Para qué |
@@ -8,6 +8,7 @@ Audios de mentorías y entrevistas de validación, transcritos localmente (no se
 | 5 dic 18:19 | [../mentoria-fintech-2026-12-05.md](../mentoria-fintech-2026-12-05.md) | Mentor fintech | Feedback de la idea |
 | 5 dic 18:51 | [abogado-2026-12-05.md](abogado-2026-12-05.md) | Abogado de un estudio (contacto del equipo, laboralista) | Validación legal y de compra |
 | 5 dic 19:26 | [jueza-2026-12-05.md](jueza-2026-12-05.md) | Jueza de un juzgado de letras (respuestas escritas) | Cómo se decide la prescripción y qué haría confiable una defensa con IA |
+| 5 dic 20:49 | [organizador-2026-12-05.md](organizador-2026-12-05.md) | Organizador de la hackatón | Cómo se evalúa mañana: pitch de 1 a 2 min, PPT + diagrama + demo en vivo |
 
 ## Cómo transcribir un audio nuevo
 
