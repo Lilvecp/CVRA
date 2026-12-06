@@ -205,7 +205,9 @@ export function CurvaHeroe() {
         </span>
       )}
 
-      <p className="absolute bottom-1 left-5 font-mono text-[10px] tracking-[0.1em] text-white/80 uppercase [text-shadow:0_1px_8px_rgba(35,50,60,0.5)] sm:left-8">
+      {/* Pastilla de vidrio azul oscuro: se lee igual sobre el cielo que sobre la nube crema */}
+      <p className="absolute bottom-1 left-4 inline-flex items-center gap-1.5 rounded-full bg-[rgba(16,30,70,0.42)] px-2.5 py-1 font-mono text-[10px] tracking-[0.1em] text-white uppercase ring-1 ring-white/20 backdrop-blur-md sm:left-8 [@media(prefers-reduced-transparency:reduce)]:bg-[#2a3d66]">
+        <span aria-hidden="true" className="h-1 w-1 rounded-full bg-[#a9c2ff]" />
         Caso simulado · % del sueldo que te queda libre
       </p>
     </div>
