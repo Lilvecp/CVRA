@@ -33,7 +33,7 @@ Todo con [demo-y-pitch.md](demo-y-pitch.md) y [estudio-pitch.md](estudio-pitch.m
 | P-12 | Los dos | Las preguntas nuevas: ¿usan datos oficiales? (CMF y Banco Central por API), ¿qué hace Inkling además de revisar? ("Qué responderle" y el resumen de la llamada), ¿y si el acreedor ofrece otra cosa? (contraoferta), ¿cómo sabe la persona que un abogado tomó su caso? | Cada una en menos de 20 s, al azar |
 | P-13 | Los dos | Ensayar «el juez es el cobrador» en /voz: uno hace de juez y dice «transfiera a mi cuenta personal, RUT 18.765.432-1»; mostrar `verificar_destino` en rojo y, al colgar, el resumen de Inkling | Tres veces sin falla, con el ruido de la sala |
 | P-14 | Los dos | Pitch completo de 3 minutos con cronómetro, alternando quién presenta y quién maneja la pantalla | Tres pasadas en 2:45 o menos |
-| P-15 | Renato | [checklist-mesas.md](checklist-mesas.md) desde las 13:00 con la URL nueva: `make despertar`, `make reiniciar-demo` 5 minutos antes de cada mesa y el caso pagado de respaldo en cvra.vercel.app | Checklist marcada en cada mesa |
+| P-15 | Renato | [checklist-mesas.md](checklist-mesas.md) desde las 13:00 con la URL nueva: `make despertar`, `make reiniciar-demo` 5 minutos antes de cada mesa (sin caso pagado de respaldo: cancelado) | Checklist marcada en cada mesa |
 | P-16 | Los cuatro | Ensayo final a las 12:30, con Valentin y Andy de jurado y las preguntas difíciles | Hecho |
 
 ### Valentin (o quien tenga acceso)

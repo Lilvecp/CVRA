@@ -4,7 +4,6 @@ Tareas R-12, R-5 y R-9 de `docs/tareas-domingo.md`. Todo desde la raíz del repo
 
 - API: https://quita-api-7ier.onrender.com
 - Front: https://cvra.vercel.app/empezar
-- Caso pagado de respaldo: `https://cvra.vercel.app/mi/<id>/listo` (Camilo, C-18). **Hay que rehacerlo después de cada `reiniciar-demo`** (ver el paso 3).
 
 ## Antes de las 13:00
 
@@ -28,12 +27,12 @@ Tareas R-12, R-5 y R-9 de `docs/tareas-domingo.md`. Todo desde la raíz del repo
    make reiniciar-demo URL=https://quita-api-7ier.onrender.com KEY=<API_KEY>
    ```
    Tiene que terminar con `✓ [3]` y "las cifras calzan con el guion": queda solo `cas_01` y el plan del ejemplo da 57,8%, $95.181, Tienda Rubí $78.090 y $850.000 posiblemente prescrito aparte. Si dice `FALLÓ [n] ...`, el número indica el paso que falló. En ese caso, avisar en el grupo y no presentar con esa URL hasta aclararlo.
-3. [ ] Rehacer el caso pagado de respaldo: correr el guion una vez en https://cvra.vercel.app/empezar hasta "pago confirmado" y dejar esa pestaña abierta. Esto también calienta el front.
+3. [ ] Abrir https://cvra.vercel.app/empezar una vez para calentar el front (sin caso pagado de respaldo: se canceló).
 4. [ ] Abrir una pestaña nueva en `/empezar` para el juez.
 
 ## Durante la mesa
 
-- Si el análisis tarda o algo no carga, pasar a la pestaña del caso pagado. No recargar ni volver a intentar frente al juez.
+- Si el análisis tarda o algo no carga, no recargar ni reintentar frente al juez: contar lo que falta con la lámina 5 y, si hace falta, mostrar el video de respaldo.
 - El QR del detector apunta a Render (`/detector`). `make despertar` también lo mantiene despierto.
 
 ## Si Render se cae
@@ -46,7 +45,7 @@ Tareas R-12, R-5 y R-9 de `docs/tareas-domingo.md`. Todo desde la raíz del repo
    ```
    Abrir http://localhost:3000 → "Entrar con la cuenta demo" → `/empezar` → "Usar un ejemplo". En el plan B, para reiniciar basta con detener `make api-sin-red` con Ctrl+C y volver a lanzarlo.
 3. Si tampoco hay computador para el plan B: mostrar el video de respaldo (`docs/entrega/quita-demo-respaldo.mp4`, 60 s con voz). Hay otro sin audio grabado en la URL pública el 6 dic a las 04:46, con el flujo completo hasta el pago y el estudio, subtitulado (`docs/entrega/quita-demo-url-publica.mp4`, 77 s).
-4. Cuando Render vuelva, correr `make reiniciar-demo` y rehacer el caso pagado antes de la próxima mesa (el despliegue borró todo).
+4. Cuando Render vuelva, correr `make reiniciar-demo` antes de la próxima mesa (el despliegue borró todo).
 
 ## Al terminar (15:45)
 
