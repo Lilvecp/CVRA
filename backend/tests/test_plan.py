@@ -66,3 +66,21 @@ def test_repactar_trae_cuota_que_cabe():
     deudas, contactos, hallazgos = _caso()
     p = armar_plan(deudas, contactos, hallazgos, 900_000, 400_000, HOY)
     assert next(o for o in p.opciones if o.accion == "repactar").cuota_max_clp == 50_000
+
+
+def test_total_protegido_no_cuenta_lo_prescrito():
+    deudas, contactos, hallazgos = _caso()
+    p = armar_plan(deudas, contactos, hallazgos, 900_000, 520_000, HOY)
+    assert p.total_posiblemente_prescrito_clp == 850_000          # Banco Austral
+    assert p.total_protegido_clp == 78_090 + 17_091                # exceso Tienda Rubí + gastos evitados Valle Sur
+
+
+def test_plan_con_caso_fija_cuota_para_la_voz():
+    from app.agente import casos
+    from dev_andy import app
+    c = TestClient(app)
+    # Id propio: "cas_01" choca con el store de Renato cuando otro test ya montó el puente (app.main).
+    caso_id = c.post("/api/agente/casos/demo", params={"caso_id": "cas_plan_voz"}).json()["id"]
+    r = c.post("/api/plan", json={"caso_id": caso_id, "ingreso_mensual_clp": 900000, "cuotas_mensuales_clp": 400000})
+    assert r.status_code == 200
+    assert casos.obtener(caso_id).cuota_max_clp == 50_000

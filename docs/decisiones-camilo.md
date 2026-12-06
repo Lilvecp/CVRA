@@ -46,9 +46,20 @@ Las marcadas con ⚠ están pendientes de confirmar.
 
 ## Pendiente de mi parte
 
-- Plan "Quita mensual" (`QUITA-MENSUAL`, $9.990/mes) creado el 5 dic en la cuenta sandbox nueva (Suscripciones → Planes). Probado de punta a punta con la VISA de prueba: `active`. El panel **no acepta URLs locales** (`localhost`, IP con puerto), así que las URLs de retorno y de notificación del plan son de relleno (`https://quita.example.com/...`): cambiarlas a Vercel y al backend público al desplegar. Mientras tanto el front consulta el estado cada 3 s.
-- Marketplace (split real) en sandbox, o el plan B con payout.
-- Pantalla de la llamada (voz de Andy) y subir documentos (OCR).
-- Desplegar en Vercel con `BACKEND_URL` público.
+Revisado el 5 dic a las 22:45, al integrar main.
+
+Hecho: suscripción de $9.990/mes (C23, probada hasta `active` con la cuenta sandbox nueva), pago de la cuota con la cuenta nueva (`success`), las 5 pantallas de la etapa 1 (C24), portada B2C y marca Quita sin "Defensor" (C28), subir documentos al OCR desde el inicio (C26).
+
+1. **La suscripción en el recorrido de la persona.** Hoy solo se llega desde la pantalla del caso del abogado. Ofrecerla en el plan o antes de proponer la repactación: el diagnóstico es gratis, negociar cuesta $9.990 al mes.
+2. **Del plan a la llamada.** Botón "Que Quita negocie por mí" en la repactación y pantalla de la llamada (voz de Andy con `cuota_max_clp` como techo).
+3. **Desplegar en Vercel** con `BACKEND_URL` público (espera la URL de Renato). Con esa URL, cambiar las URLs de relleno del plan de Payku (`https://quita.example.com/...`): el panel no acepta `localhost` ni IP con puerto. Mientras tanto el front consulta el estado cada 3 s.
+4. **Contador de plata protegida** en la pantalla del caso. El semáforo ya usa `total_protegido_clp` si viene.
+5. **Foto en "Revisar mensaje"** con `POST /api/guardia/revisar-imagen`.
+6. **Pago y cierre con cara de persona:** hoy muestran la vista del estudio ("Plata defendida", reparto con el estudio).
+7. **Modo sin conexión** del front.
+8. **"¿Por qué?"** con el texto del artículo, cuando esté el endpoint de Croma de Renato.
+9. Marketplace (split real) o plan B con payout: ya no es crítico en el modelo B2C.
+
+Cuenta sandbox de Payku: la nueva (plan `QUITA-MENSUAL`, id en `PAYKU_PLAN_ID`). Los pagos de prueba anteriores al 5 dic, 22:00, quedaron en la cuenta anterior.
 
 Si cambias una de estas decisiones, actualiza este archivo en el mismo commit.

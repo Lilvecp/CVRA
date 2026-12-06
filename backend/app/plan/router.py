@@ -41,6 +41,13 @@ def plan(s: SolicitudPlan) -> Plan:
         deudas, contactos = ocr.deudas, ocr.contactos
         hallazgos = diagnosticar(deudas, contactos, s.hoy)
     p = armar_plan(deudas, contactos, hallazgos, s.ingreso_mensual_clp, s.cuotas_mensuales_clp, s.hoy)
+    if s.caso_id:
+        # Del plan a la llamada: la cuota que cabe en el sueldo pasa a ser el techo de cuota de la voz (R11).
+        rep = next((o for o in p.opciones if o.accion == "repactar" and o.deuda_id == caso.deuda_objetivo), None) \
+            or next((o for o in p.opciones if o.accion == "repactar"), None)
+        if rep and rep.cuota_max_clp:
+            from app.agente.orquestador import fijar_cuota_max
+            fijar_cuota_max(caso, rep.cuota_max_clp)
     if s.explicar:
         p.explicacion = explicar(p)
     return p

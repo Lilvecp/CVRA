@@ -18,6 +18,7 @@ Techo de negociación: {{techo_clp}} pesos.
 # Objetivo
 {{objetivo}}
 Hazlo en una sola ronda. El monto total nunca supera {{techo_clp}}.
+Cuota mensual máxima que {{nombre_usuario}} puede pagar: {{cuota_max_clp}} pesos (0 = sin límite informado). En una repactación, propón el menor número de cuotas cuya cuota no supere ese monto; validar_oferta lo rechaza si se pasa.
 
 # Guion (máximo ~75 segundos)
 1. Ya te presentaste. Llama a consultar_caso con caso_id {{caso_id}}.

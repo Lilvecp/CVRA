@@ -19,13 +19,13 @@ Del organizador (docs/transcripciones/organizador-2026-12-05.md): evaluación el
 | Valentin | 00:00 | Deck del pitch y diagrama | Hecho | Deck nuevo en [Canva](https://www.canva.com/d/TEoI5_VeoH3jZbO): 9 láminas con Quita, $9.990, diagrama "la IA redacta, la ley decide" y preguntas de respaldo. Falta poner el QR del detector de Andy en la lámina 8. |
 | Valentin | 01:30 | Guion, QA visual y prueba de punta a punta | En curso | Guion de 90 s y recorrido de la demo en docs/demo-y-pitch.md. Falta ensayarlo con cronómetro. |
 | Valentin | 06:00 | Deck final, sondeo y video de respaldo | En curso | El deck ya es B2C. Faltan el sondeo y el video de respaldo. |
-| Camilo | 18:30 | Base del front | En curso | Next.js hecho. Falta desplegar en Vercel con BACKEND_URL público. |
-| Camilo | 19:45 | Pantallas 1 y 2 contra el mock | En curso | Bandeja y caso hechos. Falta la pantalla de subir documentos (OCR). |
-| Camilo | 22:00 | Payku sandbox: suscripción y pago | En curso | Pago de la cuota probado en sandbox ($620.000, success). Falta la suscripción de $9.990/mes. |
-| Camilo | 23:30 | Semáforo, plan y repactación | Falta | Wireframes listos (docs/wireframes/etapa-1.html) y la API del recorrido completa: /api/plan y /api/casos/{id}/propuesta-repactacion (D68). Faltan las pantallas. |
+| Camilo | 18:30 | Base del front | En curso | Next.js hecho con marca Quita. Falta desplegar en Vercel con BACKEND_URL público (espera la URL del backend). |
+| Camilo | 19:45 | Pantallas 1 y 2 contra el mock | Hecho | Bandeja (ahora en /estudio) y caso hechos. Subir documentos al OCR desde el inicio (C26). |
+| Camilo | 22:00 | Payku sandbox: suscripción y pago | Hecho | Cuenta sandbox nueva. Suscripción de $9.990/mes probada hasta active (plan QUITA-MENSUAL, C23) y cuota pagada (success). Falta ofrecer la suscripción en el recorrido de la persona. |
+| Camilo | 23:30 | Semáforo, plan y repactación | Hecho | Las 5 pantallas de docs/wireframes/etapa-1.html contra la API real: inicio (/), semáforo, plan, repactación → pago Payku y revisar mensaje (C24). Faltan "¿Por qué?" (Croma) y la foto en revisar. |
 | Camilo | 01:30 | Pantalla 5 y animación del split | Hecho | Pantalla de cierre hecha. Alinear el split con el modelo B2C. |
 | Camilo | 02:00 | Conectar a la API real | Hecho | frontend/lib/api.ts contra la API real. |
-| Camilo | 04:00 | Pulido y respaldo | En curso | Bandeja con casos simulados hecha. Falta modo sin conexión y la pantalla de la llamada. |
+| Camilo | 04:00 | Pulido y respaldo | En curso | Bandeja con casos simulados hecha. Falta modo sin conexión, la pantalla de la llamada (del plan a la llamada) y pago y cierre con cara de persona. |
 | Renato | 18:30 | Esqueleto de la API y mock | Hecho | FastAPI con contrato y mock. |
 | Renato | 19:30 | Motor de reglas con tests | Hecho | R01 a R09 como datos con tests (151 tests en verde en main). |
 | Renato | 22:00 | Diagnóstico temprano | Hecho | Lo cerró Andy: R10 (semáforo de carga), R11 y plan de opciones en app/plan. POST /api/plan montado en main (D67). |
@@ -42,7 +42,7 @@ Del organizador (docs/transcripciones/organizador-2026-12-05.md): evaluación el
 
 ## Tareas nuevas (evaluación del sáb 22:00)
 
-Salen de [evaluacion-2026-12-05.md](evaluacion-2026-12-05.md) y de [apis-creativas.md](apis-creativas.md) (Inkling, Voxtral y Croma). Lo más urgente sigue siendo la etapa 1 (Renato 22:00, Andy 22:00, Camilo 23:30): sin eso, la demo no calza con el pitch.
+Salen de [evaluacion-2026-12-05.md](evaluacion-2026-12-05.md) y de [apis-creativas.md](apis-creativas.md) (Inkling, Voxtral, Croma y Firecrawl). Lo más urgente sigue siendo la etapa 1 (Renato 22:00, Andy 22:00, Camilo 23:30): sin eso, la demo no calza con el pitch.
 
 | Quién | Hora | Tarea | Detalle | Necesita | Entrega |
 | --- | --- | --- | --- | --- | --- |
@@ -51,7 +51,7 @@ Salen de [evaluacion-2026-12-05.md](evaluacion-2026-12-05.md) y de [apis-creativ
 | Valentin | 23:10–00:30 | Pitch de 90 s y deck nuevo | Hecho en [Canva](https://www.canva.com/d/TEoI5_VeoH3jZbO): 9 láminas, guion de 90 s en las notas. Lámina de cifras propias cuando lleguen la encuesta y el contador de Renato. |  | Deck en Canva |
 | Valentin | 07:00–08:00 | Preguntas difíciles y video de respaldo | Tarjeta con respuestas: Ley Fintec, datos personales, por qué pagaría alguien apretado, por qué no lo hace el banco, qué pasa si el acreedor no acepta. Video de 60 s del recorrido. |  | **En curso:** 25 respuestas en docs/demo-y-pitch.md; falta el video |
 | Camilo | 01:00–01:30 | Desplegar en Vercel | Front con URL pública apuntando al backend desplegado de Renato. | URL del backend |  |
-| Camilo | 03:00–03:45 | Portada B2C y marca Quita | La app abre en las 3 preguntas, no en la bandeja (la bandeja pasa a etapa 3). Nombre, logo y colores de docs/marca.md; quedan 5 "Defensor" en el front. |  |  |
+| Camilo | 03:00–03:45 | Portada B2C y marca Quita | La app abre en las 3 preguntas, no en la bandeja (la bandeja pasa a etapa 3). Nombre, logo y colores de docs/marca.md; quedan 5 "Defensor" en el front. |  | **Hecho:** abre en las 3 preguntas, bandeja en /estudio, sin "Defensor" (C24, C28) |
 | Camilo | 03:45–04:00 | Contador de plata protegida | Número grande en la pantalla del caso que sube cuando el motor detecta un cobro ilegal o una mejor repactación. |  |  |
 | Renato | 22:15–23:15 | Desplegar el backend (adelantado) | URL pública (Render, Railway o Fly) con MODO_DEMO, base persistente y PAYKU_URL_PUBLICA para el webhook (C10). Se adelanta porque el QR de Andy y el front de Camilo dependen de esto, y la etapa 1 ya la cerró Andy. |  | URL a Camilo y Andy |
 | Renato | 23:15–00:15 | Audio del cobrador con Voxtral | Endpoint que recibe un audio de voz o la grabación de una llamada de cobranza, lo transcribe con Voxtral (Mistral) y pasa amenazas, hora y frecuencia al motor (R04, R05) y a la guardia (R08). |  |  |
@@ -64,8 +64,11 @@ Salen de [evaluacion-2026-12-05.md](evaluacion-2026-12-05.md) y de [apis-creativ
 | Andy | 01:30–02:00 | Demo sin internet | Caché en disco de las citas de Croma y de la redacción de Mistral para el caso de la demo, y prueba con el wifi apagado: si la red del evento falla, la demo igual corre. |  |  |
 | Andy | 06:15–07:15 | Inkling: historial de WhatsApp con el cobrador | Inkling lee el chat exportado completo (contexto de 1M tokens) y saca cada contacto (fecha, hora, canal, quién) al formato contactos; el motor cuenta con R04 y R05 lo que pasa la Ley 21.320. Chat sintético de 3 meses en backend/fixtures. |  |  |
 | Andy | 07:30–08:00 | Respuestas técnicas y video de la llamada | Tres respuestas de 20 s para la mesa: por qué no alucina (las reglas deciden, Croma cita), qué pasa si el cobrador miente o presiona, y cómo se protege el pago. Grabar la llamada de voz como respaldo. |  | Video a Valentin |
+| Andy | 00:15–01:00 | Firecrawl: detector de links | El detector acepta un link además del texto o la foto: Firecrawl lee la página y la guardia corre R12 y R08 sobre ese texto, mostrando la frase exacta que gatilla la alerta. Pública y con límite por IP, como /api/guardia/revisar. Detalle en docs/apis-creativas.md. | Clave de Firecrawl (Valentin) | Aviso a Camilo y a Valentin (lámina 8) |
+| Andy | 01:00–01:30 | Firecrawl: tasa máxima de diciembre | Script que lee la tasa máxima convencional vigente en la web de la CMF y agrega diciembre a config/tmc.json con la URL y la fecha. Se corre una vez y se commitea; la demo no depende de la red. | Visto bueno de Renato |  |
+| Andy | 03:30–04:00 | Firecrawl: canal oficial del acreedor (opcional) | /extract sobre la web del acreedor para mostrar junto a la propuesta dónde enviarla (correo o formulario), con su fuente. |  |  |
 | Valentin | 04:30–05:00 | QR y cifras propias en el deck | Poner en la lámina 8 el QR de la página de Andy y en la lámina 2 o 3 el número propio (encuesta o contador de Renato). Sumar a la lámina 6 "Inkling revisa" cuando Andy lo integre. | URL del QR de Andy, agregado de Renato | Deck final |
-| Camilo | 23:30–01:00 | Pantallas de la etapa 1 contra la API real | 3 preguntas → `POST /api/plan` (caso_id, ingreso_mensual_clp, cuotas_mensuales_clp, lo_llaman) → semáforo y opciones; la opción repactar trae cuota_max_clp para `POST /api/casos/{id}/propuesta-repactacion`. | Wireframes de Valentin |  |
+| Camilo | 23:30–01:00 | Pantallas de la etapa 1 contra la API real | 3 preguntas → `POST /api/plan` (caso_id, ingreso_mensual_clp, cuotas_mensuales_clp, lo_llaman) → semáforo y opciones; la opción repactar trae cuota_max_clp para `POST /api/casos/{id}/propuesta-repactacion`. | Wireframes de Valentin | **Hecho:** 5 pantallas probadas en el navegador (C24) |
 | Todos | 04:00–04:30 | Demo con el recorrido único | Correr los 5 pasos de docs/evaluacion-2026-12-05.md en la URL desplegada, con cronómetro (75 s). |  |  |
 
 ## Hitos
