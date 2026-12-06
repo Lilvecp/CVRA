@@ -320,6 +320,13 @@ VEREDICTOS = {
 }
 
 
+class RespuestaSugerida(BaseModel):
+    """«Qué responderle» (T-10, app/guardia/respuesta.py): lo que la persona puede copiar y mandarle al cobrador."""
+    texto: str
+    fuente: str  # "inkling" (redactó Inkling y pasó los chequeos) | "plantilla" (texto fijo por veredicto)
+    revisado_por: list[str] = []  # con fuente "inkling": "reglas" y, si alcanzó a responder, "inkling"
+
+
 class Revision(BaseModel):
     """Resultado de revisar un aviso, mensaje o propuesta (sin pago de por medio)."""
     posible_chanta: bool
@@ -329,6 +336,7 @@ class Revision(BaseModel):
     consejo: str = ""
     texto_leido: str = ""  # solo en revisar-imagen y revisar-link: lo que se leyó
     fuente: str = ""  # solo en revisar-link: la URL revisada
+    respuesta: RespuestaSugerida | None = None  # solo con ?responder=1 (detector.html); nunca cambia el veredicto
 
 
 MAX_TEXTO = 3000

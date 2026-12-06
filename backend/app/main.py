@@ -180,6 +180,8 @@ RUTAS_CON_RED = {
     "/api/ocr/simulacion-credito",
     "/api/ocr/notificacion",
     "/api/plan",
+    # El detector de texto no toca el store; con ?responder=1 espera hasta 4 s a Inkling (T-10, D98).
+    "/api/guardia/revisar",
     "/api/guardia/revisar-imagen",
     "/api/guardia/revisar-link",
     "/api/guardia/revisar-audio",

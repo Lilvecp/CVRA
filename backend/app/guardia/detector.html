@@ -147,6 +147,26 @@
   .norma::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--c,var(--tenue));flex:none}
   .rojo .norma{--c:#fff;color:#fff;background:rgb(255 255 255 / .1);box-shadow:inset 0 0 0 1px rgb(255 255 255 / .35)}
   .amb .norma{--c:var(--alerta)} .ok .norma{--c:var(--defendida)}
+  /* Qué responderle (T-10): panel blanco bajo el veredicto; el texto en burbuja azul suave, listo para copiar */
+  .resp{display:grid;gap:14px;margin-top:14px;background:var(--panel);border-radius:16px;padding:20px;box-shadow:var(--filete);
+        animation:sube .35s var(--ease) .12s backwards}
+  .resp h3{margin:0}
+  .resp-texto{position:relative;margin:0;padding:14px 16px;font:400 16px/1.55 var(--cuerpo);color:var(--tinta);background:var(--acento-suave);
+              border-radius:12px 12px 12px 4px;box-shadow:inset 0 0 0 1px rgb(1 72 246 / .1);overflow-wrap:anywhere;text-wrap:pretty;
+              user-select:all;-webkit-user-select:all}
+  .resp-pie{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px}
+  .resp-firma{display:flex;align-items:center;gap:7px;font:500 11px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--tenue)}
+  .resp-firma::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c,var(--tenue));flex:none}
+  .resp-firma.ia{--c:var(--acento)}
+  .copiar{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;min-width:44px;padding:0 20px;
+          font:500 15px/1.2 var(--cuerpo);letter-spacing:-.01em;color:#fff;background:var(--acento);border:0;border-radius:999px;cursor:pointer;
+          transition:background-color .2s var(--ease),transform .15s var(--ease)}
+  .copiar:hover{background:var(--acento-hondo)} .copiar:active{transform:scale(.97)}
+  .copiar svg{width:16px;height:16px;flex:none}
+  .copiar .ok{display:none}
+  .copiar.hecho{background:var(--defendida)}
+  .copiar.hecho .ok{display:block;animation:marca .3s var(--ease)} .copiar.hecho .doc{display:none}
+  @keyframes marca{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
   .err{display:block;margin:0;padding:14px 16px;font-size:15px;color:var(--ilegal);background:var(--ilegal-bg);border-radius:12px}
   .cargando{display:flex;align-items:center;gap:12px;margin:0;padding:16px;color:var(--suave);background:var(--panel);border-radius:12px;box-shadow:var(--filete)}
   .ondas{display:flex;align-items:center;gap:3px;height:20px;flex:none}
@@ -217,7 +237,7 @@
       <button type="button" id="eja">Probar con una nota de voz de ejemplo</button>
     </div>
   </div>
-  <p class="priv">No guardamos lo que pegas, tus fotos ni tus audios. La revisión usa reglas fijas; la IA solo lee el texto de la foto o del link, o transcribe el audio.</p>
+  <p class="priv">No guardamos lo que pegas, tus fotos ni tus audios. La revisión usa reglas fijas. La IA solo lee el texto de la foto o del link, transcribe el audio y redacta la respuesta sugerida sin ver tu mensaje.</p>
 
   <div id="res" aria-live="polite"></div>
 
@@ -254,7 +274,7 @@ $("#lf").onsubmit = async (e) => {
   if (!url) { $("#u").focus(); return; }
   $("#lg").disabled = true; $("#lg").textContent = "Leyendo…";
   try {
-    const r = await fetch("/api/guardia/revisar-link", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url }) });
+    const r = await fetch("/api/guardia/revisar-link?responder=1", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(r.status === 429 ? "Muchas revisiones seguidas: espera un minuto." : (typeof j.detail === "string" ? j.detail : "No pudimos leer ese link."));
     pintar(j);
@@ -269,7 +289,7 @@ $("#f").onchange = async (e) => {
   const fd = new FormData(); fd.append("foto", f);
   $("#go").disabled = true; $("#go").textContent = "Leyendo la foto…";
   try {
-    const r = await fetch("/api/guardia/revisar-imagen", { method: "POST", body: fd });
+    const r = await fetch("/api/guardia/revisar-imagen?responder=1", { method: "POST", body: fd });
     const j = await r.json();
     if (!r.ok) throw new Error(j.detail || "No pudimos leer la foto.");
     pintar(j);
@@ -294,7 +314,7 @@ async function revisarAudio(archivo, nombre) {
   ocupadoAudio(true);
   $("#res").innerHTML = `<p class="cargando"><span class="ondas" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Escuchando la nota de voz. Tarda unos segundos.</p>`;
   try {
-    const r = await fetch("/api/guardia/revisar-audio", { method: "POST", body: fd });
+    const r = await fetch("/api/guardia/revisar-audio?responder=1", { method: "POST", body: fd });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(r.status === 429 ? "Muchos audios seguidos: espera un minuto." : (typeof j.detail === "string" ? j.detail : "No pudimos escuchar el audio."));
     pintar(j, "Escuchamos", 600);
@@ -322,8 +342,9 @@ async function revisar() {
   const texto = $("#t").value.trim();
   if (!texto) { $("#t").focus(); return; }
   $("#go").disabled = true; $("#go").textContent = "Revisando…";
+  $("#res").innerHTML = `<p class="cargando"><span class="ondas" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Revisando el mensaje y redactando qué responderle…</p>`;
   try {
-    const r = await fetch("/api/guardia/revisar", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ texto }) });
+    const r = await fetch("/api/guardia/revisar?responder=1", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ texto }) });
     if (!r.ok) throw new Error(r.status === 429 ? "Muchas revisiones seguidas: espera un minuto." : "No pudimos revisar el mensaje (" + r.status + ").");
     pintar(await r.json());
   } catch (e) {
@@ -345,6 +366,47 @@ function sinMarkdown(s) {
 }
 const corto = (s, n) => (s.length > n ? s.slice(0, n).replace(/\s+\S*$/, "") + "…" : s);
 
+// «Qué responderle» (T-10): el veredicto es del motor; Inkling solo redacta la respuesta, que pasa por reglas.
+// Si Inkling no responde a tiempo o algo no pasa los chequeos, el backend manda la plantilla fija del veredicto.
+function tarjetaRespuesta(resp) {
+  if (!resp || !resp.texto) return "";
+  const ia = resp.fuente === "inkling";
+  return `
+    <section class="resp" aria-labelledby="resp-t">
+      <h3 class="lbl" id="resp-t">Qué responderle</h3>
+      <p class="resp-texto" id="resp-texto">${esc(resp.texto)}</p>
+      <div class="resp-pie">
+        <span class="resp-firma${ia ? " ia" : ""}">${ia ? "Redactado por Inkling (Velum), revisado por reglas" : "Respuesta modelo de Quita"}</span>
+        <button type="button" class="copiar" id="copiar" aria-label="Copiar respuesta" aria-describedby="resp-texto">
+          <svg class="doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></svg>
+          <svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+          <span>Copiar</span></button>
+      </div>
+      <p class="vh" role="status" id="copiado"></p>
+    </section>`;
+}
+async function copiarRespuesta(texto, boton) {
+  let ok = false;
+  try { await navigator.clipboard.writeText(texto); ok = true; } catch {
+    // Sin permiso de portapapeles (o navegador antiguo): copia desde un textarea temporal.
+    const t = document.createElement("textarea");
+    t.value = texto; t.setAttribute("readonly", ""); t.style.cssText = "position:fixed;opacity:0;top:0;left:0";
+    document.body.appendChild(t); t.select();
+    try { ok = document.execCommand("copy"); } catch { ok = false; }
+    t.remove();
+  }
+  const estado = $("#copiado");
+  if (!ok) {
+    getSelection().selectAllChildren($("#resp-texto"));
+    if (estado) estado.textContent = "No pudimos copiar solo. El texto quedó seleccionado: cópialo desde el menú.";
+    return;
+  }
+  boton.classList.add("hecho"); boton.querySelector("span").textContent = "Copiado";
+  if (estado) estado.textContent = "Respuesta copiada. Pégala en el chat con el cobrador.";
+  clearTimeout(boton._t);
+  boton._t = setTimeout(() => { boton.classList.remove("hecho"); boton.querySelector("span").textContent = "Copiar"; if (estado) estado.textContent = ""; }, 2400);
+}
+
 function pintar(v, como = "Leímos", largo = 220) {
   contar();
   const tono = TONO[v.veredicto] || "neutro";
@@ -364,7 +426,9 @@ function pintar(v, como = "Leímos", largo = 220) {
       ${leido ? `<p class="leido">${como}: “${esc(corto(leido, largo))}”</p>` : ""}
       <p class="consejo">${esc(v.consejo)}</p>
       ${items ? `<ul>${items}</ul>` : ""}
-    </div>`;
+    </div>${tarjetaRespuesta(v.respuesta)}`;
+  const copiar = $("#copiar");
+  if (copiar) copiar.onclick = () => copiarRespuesta(v.respuesta.texto, copiar);
   $("#res").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
 }
 </script>

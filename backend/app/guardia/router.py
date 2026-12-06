@@ -4,14 +4,19 @@ POST /api/guardia/revisar-link: lee una página con Firecrawl (anti-SSRF) y la r
 POST /api/guardia/revisar-audio: nota de voz del cobrador → Voxtral (app/audio.py) → la revisa igual (A-5).
 GET  /detector: página móvil del detector (QR para el juez). Pensada para ser pública:
      /api/guardia/revisar no guarda el texto, lo corta a 3.000 caracteres y limita peticiones por IP.
+
+Con `?responder=1` (lo manda detector.html) las cuatro revisiones agregan `respuesta`: «Qué responderle» al cobrador,
+redactado por Inkling después del veredicto y revisado, o una plantilla fija (app/guardia/respuesta.py, T-10). Sin el
+parámetro no cambia nada: el front de Next no espera a Inkling.
 """
+import time
 from pathlib import Path
 from threading import Lock
 
 import anyio
 import httpx
 
-from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from starlette.datastructures import UploadFile as ArchivoSubido
@@ -19,6 +24,7 @@ from starlette.formparsers import MultiPartException, MultiPartParser
 
 from app import limites
 from app.guardia.guardia import MAX_TEXTO, Revision, Veredicto, revisar_propuesta, verificar_pago
+from app.guardia.respuesta import redactar_respuesta
 from app.ocr.esquema import Deuda
 
 router = APIRouter(tags=["guardia"])
@@ -37,7 +43,7 @@ def estadisticas() -> dict[str, int]:
 
 def revisar_y_contar(texto: str) -> Revision:
     global _revisiones, _chanta_o_ilegal
-    revision = revisar_propuesta(texto)
+    revision = revisar_propuesta(texto)  # el veredicto es siempre del motor; «Qué responderle» va después
     marcada = revision.posible_chanta or any(a.regla.startswith("ILEGAL-") for a in revision.alertas)
     with _candado_estadisticas:
         _revisiones += 1
@@ -60,18 +66,32 @@ class SolicitudRevision(BaseModel):
     texto: str = Field(max_length=MAX_TEXTO * 2)
 
 
-# Topes por IP y global en app/limites.py (D73).
+# «Qué responderle» (T-10): a Inkling solo le llega el veredicto, no el texto. Plazo duro en respuesta.py.
+_DOC_RESPONDER = "Agrega `respuesta` (Qué responderle al cobrador). Tarda hasta ~4 s más."
+
+
+def con_respuesta(r: Revision, responder: bool, inicio: float) -> Revision:
+    if responder:
+        r.respuesta = redactar_respuesta(r, inicio)
+    return r
+
+
+# Topes por IP y global en app/limites.py (D73). Va en RUTAS_CON_RED (main.py): no toma el candado global
+# mientras espera a Inkling.
 @router.post("/api/guardia/revisar", response_model=Revision, dependencies=[Depends(limites.TEXTO)])
-def revisar(s: SolicitudRevision) -> Revision:
-    return revisar_y_contar(s.texto)
+def revisar(s: SolicitudRevision, responder: bool = Query(False, description=_DOC_RESPONDER)) -> Revision:
+    inicio = time.monotonic()
+    return con_respuesta(revisar_y_contar(s.texto), responder, inicio)
 
 
 MAX_FOTO = 6 * 1024 * 1024
 
 
 @router.post("/api/guardia/revisar-imagen", response_model=Revision, dependencies=[Depends(limites.IMAGEN)])
-async def revisar_imagen(foto: UploadFile = File(...)) -> Revision:
+async def revisar_imagen(foto: UploadFile = File(...),
+                         responder: bool = Query(False, description=_DOC_RESPONDER)) -> Revision:
     """Foto de un aviso o captura de un mensaje: Mistral OCR saca el texto y se revisa igual. No se guarda."""
+    inicio = time.monotonic()
     from app.config import modo_demo
     from app.ocr.mistral_ocr import texto_de_imagen
     if modo_demo("MISTRAL_API_KEY"):
@@ -89,6 +109,8 @@ async def revisar_imagen(foto: UploadFile = File(...)) -> Revision:
         raise HTTPException(422, "No encontramos texto en la foto.")
     r = revisar_y_contar(texto)
     r.texto_leido = texto[:600]
+    if responder:
+        r.respuesta = await anyio.to_thread.run_sync(redactar_respuesta, r, inicio)
     return r
 
 
@@ -98,8 +120,9 @@ class SolicitudLink(BaseModel):
 
 # Tope por IP y global propio en app/limites.py (LINK, D78): cada link gasta crédito de Firecrawl.
 @router.post("/api/guardia/revisar-link", response_model=Revision, dependencies=[Depends(limites.LINK)])
-def revisar_link(s: SolicitudLink) -> Revision:
+def revisar_link(s: SolicitudLink, responder: bool = Query(False, description=_DOC_RESPONDER)) -> Revision:
     """Link de un aviso o página: Firecrawl saca el texto principal y se revisa igual. No se guarda."""
+    inicio = time.monotonic()
     from app.guardia import firecrawl
     try:
         url = firecrawl.validar_url(s.url)
@@ -119,7 +142,7 @@ def revisar_link(s: SolicitudLink) -> Revision:
     r = revisar_y_contar(texto)
     r.fuente = url
     r.texto_leido = texto[:600]
-    return r
+    return con_respuesta(r, responder, inicio)
 
 
 # Nota de voz del cobrador (A-5): los cobradores mandan audios por WhatsApp. Ni el audio ni el texto se guardan.
@@ -193,10 +216,11 @@ _OPENAPI_AUDIO = {"requestBody": {"required": True, "content": {"multipart/form-
 # Tope por IP y global propio en app/limites.py (AUDIO_DETECTOR): cada audio gasta Voxtral.
 @router.post("/api/guardia/revisar-audio", response_model=Revision, openapi_extra=_OPENAPI_AUDIO,
              dependencies=[Depends(limites.AUDIO_DETECTOR)])
-async def revisar_audio(request: Request) -> Revision:
+async def revisar_audio(request: Request, responder: bool = Query(False, description=_DOC_RESPONDER)) -> Revision:
     """Nota de voz de un cobrador (multipart `audio`): Voxtral la transcribe con la misma función que el audio
     del caso (app/audio.py) y el texto pasa por las mismas reglas. `texto_leido` es la transcripción.
     Ni el audio ni el texto se guardan: el audio se lee en memoria y no se escribe a disco."""
+    inicio = time.monotonic()
     from app import audio
     from app.config import modo_demo
     if modo_demo("MISTRAL_API_KEY"):
@@ -215,6 +239,8 @@ async def revisar_audio(request: Request) -> Revision:
         raise HTTPException(422, "No se entendió nada en el audio.")
     r = revisar_y_contar(texto)
     r.texto_leido = texto[:MAX_TEXTO]
+    if responder:
+        r.respuesta = await anyio.to_thread.run_sync(redactar_respuesta, r, inicio)
     return r
 
 
