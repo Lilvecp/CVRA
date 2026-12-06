@@ -15,7 +15,7 @@ Revisión completa de `main` (34655dc) contra la rúbrica oficial: 656 tests en 
 
 ## Crítico ahora (antes de las 06:00)
 
-1. **Front público** (Andy, A-10). Sin esto no hay demo en el celular del juez ni link para la entrega.
+1. ~~**Front público** (Andy, A-10)~~ Hecho: https://quita-orpin.vercel.app (persona, estudio y detector probados contra Render). Andy: revisar el front en celular y pulir lo que falte.
 2. **Render verificado** (Renato, R-1): claves de Inkling y Firecrawl activas, `make humo` en verde, `/voz` y detector desde un celular con datos móviles.
 3. **Prueba de punta a punta en la URL pública** (Camilo, C-9), partiendo de una demo recién reiniciada.
 4. **Número propio** (Valentin y Andy): sondeo con n y contador con informes reales.
@@ -46,7 +46,7 @@ Revisión completa de `main` (34655dc) contra la rúbrica oficial: 656 tests en 
 
 | # | Tipo | Tarea | Detalle |
 | --- | --- | --- | --- |
-| A-10 | Crítico | Terminar el front y publicarlo en Vercel | `BACKEND_URL=https://quita-api-7ier.onrender.com` y `BACKEND_API_KEY`. Avisar la URL para el README, el deck y el formulario |
+| A-10 | Hecho | Front publicado en Vercel: https://quita-orpin.vercel.app | Cada push a main redespliega. Falta revisarlo en celular |
 | A-1 | Crítico | Claves en Render | Junto con R-1: si el revisor o "Pegar link" fallan en Render, revisar los nombres de las variables |
 | A-3 | Crítico | Un informe real en la demo | Un informe REDEC real de un integrante, con su permiso, como primer paso |
 | A-8 | Crítico | Contador con informes reales | `make contador DIR=…` (consentimiento, solo el agregado). Cifra a Valentin antes de las 10:00 |
@@ -65,4 +65,4 @@ Revisión completa de `main` (34655dc) contra la rúbrica oficial: 656 tests en 
 
 ## Ya hecho (sábado noche y madrugada)
 
-README y diagrama del embudo, cifra grande (cobros de más, lo posiblemente prescrito aparte), pantallas de alertas, abogado y simulador, borrador de demanda y casos derivados en el estudio, cifras coherentes, ayuda de un familiar con Payku, plata defendida en dos partes en la API, "Quita API" en /docs, voz pública `/voz` con QR, audios de cobradores en el detector, "Escuchar mi plan", demandas colectivas del SERNAC con Firecrawl, revisión de contrato con Inkling, OCR de REDEC y simulación de crédito, y limpieza de referencias a herramientas internas.
+Front público en https://quita-orpin.vercel.app. README y diagrama del embudo, cifra grande (cobros de más, lo posiblemente prescrito aparte), pantallas de alertas, abogado y simulador, borrador de demanda y casos derivados en el estudio, cifras coherentes, ayuda de un familiar con Payku, plata defendida en dos partes en la API, "Quita API" en /docs, voz pública `/voz` con QR, audios de cobradores en el detector, "Escuchar mi plan", demandas colectivas del SERNAC con Firecrawl, revisión de contrato con Inkling, OCR de REDEC y simulación de crédito, y limpieza de referencias a herramientas internas.

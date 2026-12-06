@@ -4,6 +4,7 @@
 
 Proyecto para Hack Infra Futuro 2026, track Fintech y Dinero (Payku). Antes se llamaba Defensor ([marca](docs/marca.md)).
 
+- **App (persona y estudio):** https://quita-orpin.vercel.app (botón "Entrar con la cuenta demo")
 - **Detector público, sin cuenta:** https://quita-api-7ier.onrender.com/detector (pega un mensaje de cobranza o un aviso de "te borramos de DICOM")
 - **Voz para probar desde el celular:** https://quita-api-7ier.onrender.com/voz (tú haces de cobrador; el agente negocia con las reglas del motor)
 - **API:** https://quita-api-7ier.onrender.com/api/salud
