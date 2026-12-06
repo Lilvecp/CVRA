@@ -80,6 +80,21 @@ class Store:
             caso.eventos.append(ev.id)
             return ev
 
+    def borrar_caso(self, caso_id: str) -> None:
+        """Borra el caso y todo lo suyo. Solo para los casos que se crean desde internet (D72)."""
+        with self._lock:
+            caso = self.casos.pop(caso_id, None)
+            if caso is None:
+                return
+            for i in caso.deudas:
+                self.deudas.pop(i, None)
+                self.diagnosticadas.discard(i)
+            for coleccion, ids in ((self.hallazgos, caso.hallazgos), (self.acuerdos, caso.acuerdos),
+                                   (self.pagos, caso.pagos), (self.eventos, caso.eventos)):
+                for i in ids:
+                    coleccion.pop(i, None)
+            self.version += 1
+
     def timeline(self, caso: Caso) -> list[Evento]:
         return [self.eventos[i] for i in caso.eventos]
 

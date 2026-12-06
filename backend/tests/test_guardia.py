@@ -95,20 +95,16 @@ def test_carcel_es_amenaza_falsa():
 
 def test_detector_pagina_y_limite():
     from fastapi.testclient import TestClient
-    from app.guardia import router as gr
+    from app import limites
     from dev_andy import app
     c = TestClient(app)
     assert c.get("/detector").status_code == 200
-    gr._pedidos.clear()
-    codigos = [c.post("/api/guardia/revisar", json={"texto": "hola"}).status_code for _ in range(gr.LIMITE_POR_MINUTO + 1)]
+    codigos = [c.post("/api/guardia/revisar", json={"texto": "hola"}).status_code for _ in range(limites.TEXTO.por_ip + 1)]
     assert codigos[-1] == 429 and set(codigos[:-1]) == {200}
-    gr._pedidos.clear()
 
 
 def test_revisar_imagen_sin_clave_pide_texto():
     from fastapi.testclient import TestClient
-    from app.guardia import router as gr
     from dev_andy import app
-    gr._pedidos.clear()
     r = TestClient(app).post("/api/guardia/revisar-imagen", files={"foto": ("a.png", b"x", "image/png")})
     assert r.status_code == 503  # en tests no hay clave de Mistral (DEFENSOR_MOCK=1)

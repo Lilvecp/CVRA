@@ -22,7 +22,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app import casos, sinteticos
+from app import casos, limites, sinteticos
 from app.eventos.persistencia import Persistencia
 from app.eventos.store import NoEncontrado, store
 from app.modelos import (
@@ -212,6 +212,22 @@ app = FastAPI(
     redoc_url=None,
     openapi_url="/openapi.json" if MODO_DEMO else None,
 )
+# Subidas abiertas a internet: un cuerpo enorme se rechaza antes de que FastAPI lo lea (D72).
+RUTAS_CON_SUBIDA = {"/api/casos/desde-ocr", "/api/guardia/revisar-imagen"}
+
+
+@app.middleware("http")
+async def tope_de_subida(request: Request, call_next):
+    if request.url.path in RUTAS_CON_SUBIDA:
+        try:
+            largo = int(request.headers.get("content-length", "0"))
+        except ValueError:
+            largo = 0
+        if largo > limites.MAX_CUERPO:
+            return JSONResponse(status_code=413, content={"detail": "La subida pesa demasiado."})
+    return await call_next(request)
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=os.getenv("CORS_ORIGINS", "http://localhost:3000").split(","),
@@ -455,9 +471,16 @@ def timeline(caso_id: str) -> list[Evento]:
 # --- Demo --------------------------------------------------------------------
 
 
+MAX_SIMULADOS = 500
+
+
 @app.post("/api/demo/sinteticos", status_code=201, dependencies=[Depends(solo_demo)])
 def generar_sinteticos(trace_id: Trace, n: int = Query(100, ge=1, le=500), semilla: int = 42) -> list[ResumenCaso]:
-    """Agrega n casos SIMULADOS (simulado=true) ya diagnosticados, para la bandeja del estudio."""
+    """Agrega n casos SIMULADOS (simulado=true) ya diagnosticados, para la bandeja del estudio.
+    Nunca más de 500 en total: la ruta queda abierta a internet por el front (D72)."""
+    simulados = sum(1 for c in store.casos.values() if c.simulado)
+    if simulados + n > MAX_SIMULADOS:
+        raise HTTPException(status_code=409, detail=f"Ya hay {simulados} casos simulados (máximo {MAX_SIMULADOS}).")
     fecha = casos.hoy()
     ids = set()
     for datos in sinteticos.generar(n, fecha, semilla):

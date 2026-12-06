@@ -15,6 +15,7 @@ Las rutas de casos propias de Andy (`app/agente/router.py`) no se montan: repet�
 from __future__ import annotations
 
 import re
+import time
 import uuid
 from pathlib import Path
 from typing import Annotated
@@ -25,6 +26,7 @@ from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel
 
 from app import casos as casos_r
+from app import limites
 from app.agente import casos as casos_a
 from app.agente import orquestador
 from app.config import PLANTILLAS_DIR
@@ -42,6 +44,11 @@ _DOCUMENTOS: dict[str, list[dict]] = {}
 # Cuota máxima que cabe en el sueldo (opción "repactar" del plan, R11), por caso del store. Solo memoria:
 # la copia de Andy se rearma en cada llamada, así que el techo vive aquí y no en la copia.
 _CUOTA_MAX: dict[str, int] = {}
+# Casos creados por desde-ocr, que queda abierta a internet a través del front: se borran solos a las
+# 24 h y nunca hay más de 200 (D72). caso_id -> instante de creación (time.time()).
+_CASOS_PUBLICOS: dict[str, float] = {}
+VIDA_CASO_PUBLICO_S = 24 * 3600
+MAX_CASOS_PUBLICOS = 200
 
 
 def _trace(x_trace_id: Annotated[str | None, Header()] = None) -> str:
@@ -121,7 +128,16 @@ def _guardia_capturas(caso: Caso, ocr: esquema.ResultadoOCR, trace_id: str) -> N
                           "fuente": "captura"})
 
 
-@router.post("/api/casos/desde-ocr", status_code=201)
+async def _leer(archivo: UploadFile, nombre: str, valido, tipo: str) -> tuple[bytes, str]:
+    contenido = await archivo.read(limites.MAX_ARCHIVO + 1)
+    if len(contenido) > limites.MAX_ARCHIVO:
+        raise HTTPException(413, f"{archivo.filename or nombre} pesa más de {limites.MAX_ARCHIVO // 2**20} MB.")
+    if not valido(contenido):
+        raise HTTPException(415, f"{archivo.filename or nombre} no es {tipo}.")
+    return contenido, archivo.filename or nombre
+
+
+@router.post("/api/casos/desde-ocr", status_code=201, dependencies=[Depends(limites.OCR)])
 async def crear_desde_ocr(
     request: Request,
     trace_id: Trace,
@@ -133,10 +149,14 @@ async def crear_desde_ocr(
     telefono: str = Form("+56900000000"),
     techo_clp: int | None = Form(None),
 ) -> Caso:
-    """Informe CMF + DICOM opcional + capturas -> OCR de Andy -> caso en el store de Renato, diagnosticado."""
-    archivo = (await informe.read(), informe.filename or "informe.pdf") if informe else None
-    imagenes = [(await c.read(), c.filename or "captura.png") for c in capturas]
-    dic = (await dicom.read(), dicom.filename or "informe_dicom.pdf") if dicom else None
+    """Informe CMF + DICOM opcional + capturas -> OCR de Andy -> caso en el store de Renato, diagnosticado.
+    Abierta a internet por el front: tope por IP y global, solo PDF (informe y DICOM) e imágenes (capturas),
+    10 MB por archivo, 8 capturas como máximo, y el caso se borra solo a las 24 h (D72)."""
+    if len(capturas) > limites.MAX_CAPTURAS:
+        raise HTTPException(413, f"Sube como máximo {limites.MAX_CAPTURAS} capturas.")
+    archivo = await _leer(informe, "informe.pdf", limites.es_pdf, "un PDF") if informe else None
+    imagenes = [await _leer(c, "captura.png", limites.es_imagen, "una imagen") for c in capturas]
+    dic = await _leer(dicom, "informe_dicom.pdf", limites.es_pdf, "un PDF") if dicom else None
     ocr = await anyio.to_thread.run_sync(leer_caso, archivo, imagenes, dic)
     deudas = deudas_desde_ocr(ocr)
     if not deudas:
@@ -146,9 +166,24 @@ async def crear_desde_ocr(
 
 
 def _guardar_ocr(datos: CasoCrear, ocr: esquema.ResultadoOCR, trace_id: str) -> Caso:
+    ahora = time.time()
+    purgar_casos_publicos(ahora)
     caso = casos_r.crear_caso(store, datos, trace_id)
+    _CASOS_PUBLICOS[caso.id] = ahora
     _guardia_capturas(caso, ocr, trace_id)
     return casos_r.diagnosticar_caso(store, caso, trace_id)
+
+
+def purgar_casos_publicos(ahora: float) -> None:
+    """Borra los casos de desde-ocr con más de 24 h y, si siguen siendo muchos, los más antiguos, hasta
+    dejar espacio para uno más. Se llama con el candado tomado (D63)."""
+    for caso_id, creado in sorted(_CASOS_PUBLICOS.items(), key=lambda x: x[1]):
+        if ahora - creado <= VIDA_CASO_PUBLICO_S and len(_CASOS_PUBLICOS) < MAX_CASOS_PUBLICOS:
+            break
+        del _CASOS_PUBLICOS[caso_id]
+        store.borrar_caso(caso_id)
+        _DOCUMENTOS.pop(caso_id, None)
+        _CUOTA_MAX.pop(caso_id, None)
 
 
 # --- Caso de Renato -> caso de Andy (documentos y voz) ------------------------
@@ -233,6 +268,7 @@ def _salida(doc: dict) -> DocumentoOut:
 def limpiar_documentos() -> None:
     _DOCUMENTOS.clear()
     _CUOTA_MAX.clear()
+    _CASOS_PUBLICOS.clear()
 
 
 def _comprobar_caso(caso: Caso) -> None:

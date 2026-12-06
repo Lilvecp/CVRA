@@ -14,3 +14,16 @@ for _k in ("PAYKU_TOKEN_PUBLICO", "PAYKU_TOKEN_PRIVADO", "PAYKU_PLAN_ID"):
 
 # Parte de Andy sin claves: OCR, Croma, Mistral y voz en modo demo.
 os.environ.setdefault("DEFENSOR_MOCK", "1")
+
+
+import pytest  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _limites_limpios():
+    """Cada test parte con los topes de internet en cero (D72): son globales del proceso."""
+    from app import limites
+
+    for limite in limites.TODOS:
+        limite.reiniciar()
+    yield

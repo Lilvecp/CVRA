@@ -46,6 +46,10 @@ async function reenviar(req: NextRequest, ctx: RouteContext<"/api/backend/[...ru
   const destino = `${BACKEND_URL}/api/${ruta.map(encodeURIComponent).join("/")}${req.nextUrl.search}`;
   const headers: Record<string, string> = { Accept: "application/json" };
   if (API_KEY) headers["X-Api-Key"] = API_KEY;
+  // IP de quien abrió el front, para los topes por IP del backend (C30, D72). Vercel pone estos headers
+  // y no deja que el navegador los invente; el backend solo la cree si viene con la API key.
+  const ip = req.headers.get("x-real-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  if (ip) headers["X-Cliente-IP"] = ip;
   const trace = req.headers.get("x-trace-id");
   if (trace) headers["X-Trace-Id"] = trace;
   // El cuerpo va tal cual, con su Content-Type: JSON o multipart (subida de informes a desde-ocr).
