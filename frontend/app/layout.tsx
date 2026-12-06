@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Onest, Overpass } from "next/font/google";
+import { PilotoDemo } from "@/components/demo/piloto";
 import { Movimiento } from "@/components/movimiento";
 import "./globals.css";
 
@@ -24,6 +25,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full">
         <Movimiento>
           {children}
+          <PilotoDemo />
         </Movimiento>
       </body>
     </html>
