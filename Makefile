@@ -1,6 +1,6 @@
 PY := backend/.venv/bin
 
-.PHONY: setup api test demo humo reiniciar-demo auditoria contador front front-next
+.PHONY: setup api test demo humo reiniciar-demo auditoria contador front front-next api-sin-red front-build front-sin-red
 
 setup:
 	python3 -m venv backend/.venv
@@ -44,3 +44,19 @@ front:
 # Front Next.js de Camilo (frontend/) en http://localhost:3000
 front-next:
 	cd frontend && ([ -d node_modules ] || npm install) && npm run dev
+
+# Plan B sin red (C-10): la demo completa en este computador, sin internet. Guía: docs/plan-b-sin-red.md
+# Antes del evento, con internet: `make front-build` una vez. En la mesa: `make api-sin-red` y `make front-sin-red`
+# en dos terminales y abrir http://localhost:3000. Payku simulado, OCR, voz y LLM en modo demo; solo memoria.
+CLAVE_LOCAL := demo-sin-red
+PUERTO_API ?= 8000
+PUERTO_FRONT ?= 3000
+
+api-sin-red:
+	cd backend && MODO_DEMO=1 DEFENSOR_MOCK=1 API_KEY=$(CLAVE_LOCAL) PAYKU_TOKEN_PUBLICO= PAYKU_TOKEN_PRIVADO= PAYKU_PLAN_ID= .venv/bin/uvicorn app.main:app --port $(PUERTO_API)
+
+front-build:
+	cd frontend && ([ -d node_modules ] || npm install) && npm run build
+
+front-sin-red:
+	cd frontend && BACKEND_URL=http://localhost:$(PUERTO_API) BACKEND_API_KEY=$(CLAVE_LOCAL) npm run start -- -p $(PUERTO_FRONT)

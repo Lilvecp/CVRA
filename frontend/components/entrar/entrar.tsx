@@ -19,7 +19,7 @@ import { Campo } from "@/components/entrar/campo";
 import { Carrusel } from "@/components/entrar/carrusel";
 import { Fluido } from "@/components/entrar/fluido";
 import { IconoOjo, IconoOjoCerrado, IconoSobre } from "@/components/entrar/iconos";
-import { guardarRespuestas } from "@/lib/quita";
+import { guardarRespuestas, olvidarCasoGuardado } from "@/lib/quita";
 
 /**
  * El caso de ejemplo (CASO_EJEMPLO) sale de los casos sintéticos, que el backend no siembra al arrancar.
@@ -28,7 +28,10 @@ import { guardarRespuestas } from "@/lib/quita";
 async function asegurarCasoEjemplo() {
   try {
     const r = await fetch(`/api/backend/casos/${CASO_EJEMPLO}/completo`, { cache: "no-store" });
-    if (r.status === 404) await fetch("/api/backend/demo/sinteticos?n=99", { method: "POST" });
+    if (r.status !== 404) return;
+    // La API se reinició (deploy en Render): el caso vuelve con otros ids de deuda.
+    olvidarCasoGuardado(CASO_EJEMPLO);
+    await fetch("/api/backend/demo/sinteticos?n=99", { method: "POST" });
   } catch {
     /* sin backend: el semáforo muestra su propio error */
   }

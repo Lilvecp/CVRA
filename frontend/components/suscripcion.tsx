@@ -21,6 +21,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useId, useRef, useState } from "react";
 import { IconoCandado, IconoCheck, IconoExterno, IconoFlechaDerecha } from "@/components/iconos";
 import { AtajoDemo } from "@/components/pago/atajo-demo";
+import { AvisoSandbox } from "@/components/pago/piezas";
 import { Cambio } from "@/components/movimiento";
 import { Aviso, Boton, Girando, Tarjeta } from "@/components/ui";
 import { api, clp, ErrorApi, mensajeHumano, type Suscripcion } from "@/lib/api";
@@ -254,6 +255,7 @@ export function TarjetaSuscripcion({
                 Esperando la confirmación de Payku…
               </p>
               <PagoSeguro />
+              <AvisoSandbox que="inscripción" className="justify-center" />
               <AtajoDemo ruta={`/casos/${casoId}/suscripcion/simular-confirmacion`} texto="Simular la inscripción" onListo={recargar} />
             </div>
           )}

@@ -342,7 +342,9 @@ def preparar_suscripcion(s: Store, caso: Caso, datos: SuscripcionIn) -> dict | N
         email=datos.email,
         nombre=caso.usuario.nombre or "Persona Quita",
         telefono=caso.usuario.telefono,
-        rut=caso.usuario.rut,
+        # Payku rechaza un RUT inválido ("rut invalid") y el campo es opcional: los casos simulados traen
+        # "SIM-0023". Solo se manda un RUT chileno con dígito verificador correcto (C-9).
+        rut=caso.usuario.rut if motor.parsear_rut(caso.usuario.rut) else None,
     )
 
 

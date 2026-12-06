@@ -17,7 +17,7 @@ import { IconoCheck, IconoChevron } from "@/components/iconos";
 import { Aparecer } from "@/components/movimiento";
 import { Chip, Cifra, Esqueleto } from "@/components/ui";
 import { clp } from "@/lib/api";
-import { accionDe, ahorroEstimado, type Opcion } from "@/lib/quita";
+import { accionDe, cifraOpcion, montoARevisar, type Opcion } from "@/lib/quita";
 
 export function PlataProtegida({ valor, extraClp, registro, detalle }: { valor: number; extraClp: number; registro: string | null; detalle?: string | null }) {
   return (
@@ -73,9 +73,9 @@ export function LoQueSigue({ opciones, href, cargando }: { opciones: Opcion[]; h
                     <span className="truncate font-medium">{o.acreedor || (o.accion === "superir" ? "Todos tus acreedores" : "")}</span>
                   </span>
                   <IconoChevron className="row-span-2 h-5 w-5 text-tenue transition-transform duration-150 group-hover:translate-x-0.5" />
-                  {ahorroEstimado(o) > 0 && (
+                  {cifraOpcion(o) > 0 && (
                     <span className="text-sm text-suave">
-                      Ahorro estimado <span className="cifra font-semibold text-texto">{clp(ahorroEstimado(o))}</span>
+                      {montoARevisar(o) ? "A revisar con un abogado" : "Ahorro estimado"} <span className="cifra font-semibold text-texto">{clp(cifraOpcion(o))}</span>
                     </span>
                   )}
                 </Link>

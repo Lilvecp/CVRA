@@ -9,6 +9,7 @@
  *   <BorradorDemanda casoId docs deuda />    tarjeta que reemplaza "Proponer un acuerdo" en una deuda
  *                                            posiblemente prescrita
  *   <DocumentosCaso casoId docs />           todos los documentos ya generados
+ *   <AbrirDemanda casoId docs deudaId />     un clic: genera la demanda si falta y la abre en otra pestaña (C-11)
  */
 import { useCallback, useEffect, useState } from "react";
 import { CodigoRegla } from "@/components/estudio/reglas";
@@ -32,7 +33,8 @@ export interface EstadoDocumentos {
   lista: Documento[] | null;
   generando: boolean;
   fallo: unknown;
-  generar: () => Promise<void>;
+  /** Devuelve la lista nueva, o null si falló. */
+  generar: () => Promise<Documento[] | null>;
 }
 
 export function useDocumentos(casoId: string, alGenerar?: () => void): EstadoDocumentos {
@@ -56,10 +58,13 @@ export function useDocumentos(casoId: string, alGenerar?: () => void): EstadoDoc
     try {
       await api<Documento[]>(`/casos/${casoId}/documentos`, { method: "POST" });
       // La lista completa incluye también los acuerdos de pago generados antes.
-      setLista(await api<Documento[]>(`/casos/${casoId}/documentos`));
+      const nueva = await api<Documento[]>(`/casos/${casoId}/documentos`);
+      setLista(nueva);
       alGenerar?.();
+      return nueva;
     } catch (e) {
       setFallo(e);
+      return null;
     } finally {
       setGenerando(false);
     }
@@ -135,6 +140,35 @@ export function BorradorDemanda({ casoId, docs, deuda }: { casoId: string; docs:
         {error && <Aviso tono="alerta" titulo={error.titulo} motivos={error.motivos} />}
       </Revelar>
     </Tarjeta>
+  );
+}
+
+/**
+ * Un clic hasta la demanda (C-11). Si ya existe, es un enlace. Si no, abre la pestaña al tiro (así el
+ * navegador no la bloquea), genera los documentos y la lleva a la demanda; si falla, la cierra.
+ */
+export function AbrirDemanda({ casoId, docs, deudaId }: { casoId: string; docs: EstadoDocumentos; deudaId: string }) {
+  const demanda = docs.lista?.find((d) => d.deuda_id === deudaId && d.tipo === "demanda_prescripcion");
+  if (demanda)
+    return (
+      <Boton href={urlDocumento(casoId, demanda.id)} externo className="w-full sm:w-fit">
+        Abrir el borrador de demanda
+        <IconoExterno className="h-4 w-4" />
+      </Boton>
+    );
+
+  async function abrir() {
+    const pestana = window.open("about:blank", "_blank");
+    const lista = await docs.generar();
+    const nueva = lista?.find((d) => d.deuda_id === deudaId && d.tipo === "demanda_prescripcion");
+    if (pestana && nueva) pestana.location.href = urlDocumento(casoId, nueva.id);
+    else pestana?.close();
+  }
+  return (
+    <Boton onClick={abrir} cargando={docs.generando} disabled={docs.generando || docs.lista === null} className="w-full sm:w-fit">
+      {docs.generando ? "Preparando la demanda…" : "Abrir el borrador de demanda"}
+      {!docs.generando && <IconoExterno className="h-4 w-4" />}
+    </Boton>
   );
 }
 

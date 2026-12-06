@@ -5,7 +5,6 @@
  *
  *   <Etapa revelar retraso? as? className?>   con revelar, entra una vez con Aparecer tras `retraso` (s);
  *                                             sin revelar, se pinta quieta (sin opacidad inicial).
- *   <CifraDiferida valor formato? retraso? className?>   Cifra que empieza a contar después de `retraso` (ms).
  *   <MorphProximoPaso>     ViewTransition "proximo-paso" (share "morph") que une la señal del semáforo
  *                          con la del plan. Trae su propio CSS del morph.
  *   <FormNumeros casoId inicial onListo ...>   edita los números del mismo caso (no crea uno nuevo).
@@ -20,10 +19,9 @@ import { IconoFlechaDerecha } from "@/components/iconos";
 import { EJEMPLO_NUMEROS, PlacasNumeros } from "@/components/inicio/placas";
 import { Aparecer } from "@/components/movimiento";
 import { PantallaPersona, PersonaError } from "@/components/quita";
-import { Aviso, Boton, Cifra, TONO } from "@/components/ui";
+import { Aviso, Boton, TONO } from "@/components/ui";
 import { clp, mensajeHumano } from "@/lib/api";
 import { accionDe, guardarRespuestas, type Plan, precargarPlan, type Respuestas } from "@/lib/quita";
-import { useTras } from "./datos";
 
 /* ---------- Tiempos ---------- */
 
@@ -48,28 +46,6 @@ export function Etapa({
     );
   const Tag = as;
   return <Tag className={className}>{children}</Tag>;
-}
-
-export function CifraDiferida({
-  valor,
-  formato = "clp",
-  retraso = 0,
-  className = "",
-}: {
-  valor: number;
-  formato?: "clp" | "pct";
-  retraso?: number;
-  className?: string;
-}) {
-  const listo = useTras(retraso);
-  // Mismo texto inicial que Cifra ("$0" / "0%"): el cambio a Cifra no mueve nada.
-  if (!listo)
-    return (
-      <span className={`cifra ${className}`}>
-        <span aria-hidden="true">{formato === "pct" ? "0%" : clp(0)}</span>
-      </span>
-    );
-  return <Cifra valor={valor} formato={formato} className={className} animar={retraso > 0} />;
 }
 
 /* ---------- Morph de la señal "Tu próximo paso" ---------- */

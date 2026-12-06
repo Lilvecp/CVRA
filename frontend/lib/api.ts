@@ -173,6 +173,16 @@ export class ErrorApi extends Error {
 /** Igual que CASO_EJEMPLO de lib/sesion (sin importarlo, para no crear un ciclo). */
 const CASO_DEMO = "cas_24";
 
+/** Evento que avisa que la API ya no tiene un caso (se reinició: cada deploy en Render la vacía, D71). */
+export const EVENTO_CASO_PERDIDO = "quita:caso-perdido";
+
+function avisarCasoPerdido(detalle: unknown) {
+  if (typeof window === "undefined" || typeof detalle !== "string") return;
+  const m = /^(?:No existe caso (\S+)|Caso (\S+) no existe)$/.exec(detalle);
+  const id = m?.[1] ?? m?.[2];
+  if (id) window.dispatchEvent(new CustomEvent(EVENTO_CASO_PERDIDO, { detail: id }));
+}
+
 export async function api<T>(ruta: string, init?: { method?: "GET" | "POST"; body?: unknown }): Promise<T> {
   const pedir = () =>
     fetch(`/api/backend${ruta}`, {
@@ -191,6 +201,7 @@ export async function api<T>(ruta: string, init?: { method?: "GET" | "POST"; bod
   const datos = await r.json().catch(() => ({}));
   if (!r.ok) {
     // 400 = pediste mal · 422 = la ley no lo permite · 502 = Payku · 503 = API caída (C13, D08)
+    if (r.status === 404) avisarCasoPerdido(datos.detail);
     throw new ErrorApi(r.status, datos.detail ?? `Error ${r.status}`, datos.validacion);
   }
   return datos as T;

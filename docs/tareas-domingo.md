@@ -80,6 +80,8 @@ Primero lo que el juez ve en los primeros 20 segundos, después el resto.
 | 8 | Andy | A-3 y A-8: informe real y contador | El número propio sube impacto (35%) |
 | 9 | Todos | Mejoras de cada tabla | Si sobra tiempo antes de las 10:30 |
 
+**C-9 hecha (Camilo, 02:15–02:35)** en la URL pública. Persona: semáforo, plan, propuesta, sesión de voz real (ElevenLabs responde), negociación simulada, QR de Payku sandbox y listo. Estudio: bandeja, cas_01, borrador de demanda y carta (unos 12 s, los redacta Mistral). Fallas: (1) "Activar por $9.990" daba "Payku no respondió": Payku rechaza el RUT `SIM-0023` de los casos simulados (C51, corregido; complementa el correo único de Valentin); (2) dos pushes a `main` en 3 minutos borraron los casos a mitad de la prueba y el front seguía con el plan viejo apuntando a deudas que ya no existen (C52, corregido con C-13). Plan B sin red: `docs/plan-b-sin-red.md`.
+
 1. ~~**Front público** (Andy, A-10)~~ Hecho: https://quitainfra.vercel.app.
 2. **Guion de 2 minutos** (Valentin): el organizador confirmó 1 a 2 minutos; se ensaya en 1:50.
 
@@ -144,14 +146,14 @@ Recorrido completo en https://quitainfra.vercel.app como persona, más landing, 
 
 | # | Tipo | Tarea | Detalle |
 | --- | --- | --- | --- |
-| C-9 | Crítico | Prueba de punta a punta | En la URL pública, desde una demo recién reiniciada: entrar como persona → "Usar un ejemplo" → semáforo → plan → repactación → voz por navegador → pago Payku → listo. Después, como estudio: caso derivado y borrador de demanda. Anotar cada falla aquí con su pantalla |
-| C-10 | Crítico | Plan B sin red | Que la demo funcione con `?api=off` o con la API local si el wifi del evento falla. Probarlo una vez |
-| C-11 | Mejora | Lo que el juez ve en la vista del estudio | Que el borrador de demanda se abra en un clic desde el caso derivado y que la línea de tiempo muestre "Revisado por Inkling" y los bloqueos R08 |
-| C-13 | Crítico | Página amable cuando el caso no existe | Si `/mi/{id}/...` no encuentra el caso (Render se reinició), mostrar "Tu caso de demo se reinició" con un botón a `/empezar`, no el 404 genérico. Lo mismo para "Volver a mi plan" |
-| C-14 | Crítico | Semáforo más rápido y sin cifras cruzadas | Hoy son unos 15 s de análisis y 4 s de conteo. En modo demo, bajar el análisis a 4 a 5 s y que el porcentaje, la marca de la barra y la cifra grande lleguen juntos al valor final (hoy se ve 15,6% al lado del texto "57,8%") |
-| C-15 | Mejora | Mismo número de alertas | El ícono del menú dice 3 y la tarjeta "Ver las 4 alertas". Que salgan de la misma lista |
-| C-16 | Crítico | Plan: lo posiblemente prescrito sin "Evitas" | En `frontend/app/(persona)/mi/[id]/plan/page.tsx` (líneas 168 y 255), si la opción es de deuda posiblemente prescrita, mostrar "Monto a revisar con un abogado" en vez de "Evitas hasta". Va con R-10 |
-| C-12 | Mejora | Pago con Payku en vivo | Si el sandbox responde rápido, mostrar el QR real en vez del atajo y decir que es sandbox |
+| C-9 | Hecho | Prueba de punta a punta | En la URL pública, desde una demo recién reiniciada: entrar como persona → "Usar un ejemplo" → semáforo → plan → repactación → voz por navegador → pago Payku → listo. Después, como estudio: caso derivado y borrador de demanda. Anotar cada falla aquí con su pantalla |
+| C-10 | Hecho | Plan B sin red | Que la demo funcione con `?api=off` o con la API local si el wifi del evento falla. Probarlo una vez |
+| C-11 | Hecho | Lo que el juez ve en la vista del estudio | Que el borrador de demanda se abra en un clic desde el caso derivado y que la línea de tiempo muestre "Revisado por Inkling" y los bloqueos R08 |
+| C-13 | Hecho | Página amable cuando el caso no existe | Si `/mi/{id}/...` no encuentra el caso (Render se reinició), mostrar "Tu caso de demo se reinició" con un botón a `/empezar`, no el 404 genérico. Lo mismo para "Volver a mi plan" |
+| C-14 | Hecho | Semáforo más rápido y sin cifras cruzadas | Hoy son unos 15 s de análisis y 4 s de conteo. En modo demo, bajar el análisis a 4 a 5 s y que el porcentaje, la marca de la barra y la cifra grande lleguen juntos al valor final (hoy se ve 15,6% al lado del texto "57,8%") |
+| C-15 | Hecho | Mismo número de alertas | El ícono del menú dice 3 y la tarjeta "Ver las 4 alertas". Que salgan de la misma lista |
+| C-16 | Hecho | Plan: lo posiblemente prescrito sin "Evitas" | En `frontend/app/(persona)/mi/[id]/plan/page.tsx` (líneas 168 y 255), si la opción es de deuda posiblemente prescrita, mostrar "Monto a revisar con un abogado" en vez de "Evitas hasta". Va con R-10 |
+| C-12 | Hecho | Pago con Payku en vivo | Si el sandbox responde rápido, mostrar el QR real en vez del atajo y decir que es sandbox |
 
 ## Ya hecho (sábado noche y madrugada)
 

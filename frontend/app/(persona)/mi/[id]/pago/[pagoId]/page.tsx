@@ -7,7 +7,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { IconoExterno, IconoFlechaDerecha } from "@/components/iconos";
 import { Aparecer, Cambio } from "@/components/movimiento";
-import { DestinoPago, PagoSeguro, QrPayku, ResumenAcuerdo, SelloCheck } from "@/components/pago/piezas";
+import { AvisoSandbox, DestinoPago, PagoSeguro, QrPayku, ResumenAcuerdo, SelloCheck } from "@/components/pago/piezas";
 import { PantallaPersona, PersonaCargando, PersonaError } from "@/components/quita";
 import { PanelSenal } from "@/components/senal";
 import { Aviso, Boton, Chip, Cifra, Girando } from "@/components/ui";
@@ -135,6 +135,7 @@ export default function PagoPersona() {
                   <IconoExterno className="h-[18px] w-[18px]" />
                 </Boton>
                 <PagoSeguro />
+                <AvisoSandbox />
                 <p role="status" className="flex items-center gap-2 text-sm text-suave">
                   <Girando className="h-3.5 w-3.5" />
                   Esperando la confirmación de Payku…

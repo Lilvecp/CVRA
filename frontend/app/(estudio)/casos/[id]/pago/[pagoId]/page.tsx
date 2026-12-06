@@ -8,6 +8,7 @@ import { Historial } from "@/components/estudio/historial";
 import { Regla } from "@/components/estudio/reglas";
 import { IconoCheck, IconoExterno, IconoFlechaDerecha } from "@/components/iconos";
 import { Cambio, Transicion } from "@/components/movimiento";
+import { AvisoSandbox } from "@/components/pago/piezas";
 import { PanelSenal } from "@/components/senal";
 import { Aviso, Avatar, Boton, CabeceraCaso, Girando, Pagina, PantallaCargando, PantallaError, Tarjeta, TituloSeccion } from "@/components/ui";
 import { api, clp, hora, mensajeHumano, type Pago, cobrosDeMas, prescritoDe } from "@/lib/api";
@@ -116,9 +117,12 @@ export default function PagoPage() {
             {pago.estado === "pending" && (
               <div className="grid w-full gap-2">
                 {pago.url_pago && (
-                  <Boton href={pago.url_pago} externo>
-                    Abrir en Payku <IconoExterno className="h-4 w-4" />
-                  </Boton>
+                  <>
+                    <Boton href={pago.url_pago} externo>
+                      Abrir en Payku <IconoExterno className="h-4 w-4" />
+                    </Boton>
+                    <AvisoSandbox className="justify-center text-center" />
+                  </>
                 )}
                 {simulado && (
                   <Boton onClick={simularConfirmacion} cargando={simulando}>

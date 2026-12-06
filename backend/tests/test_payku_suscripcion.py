@@ -146,3 +146,15 @@ def test_atajo_de_demo_no_reactiva_una_cancelada_ni_corre_en_produccion(client, 
     PaykuFalso.estado = "cancel"
     assert client.post("/api/casos/cas_01/suscripcion/verificar").json()["estado"] == "cancelled"
     assert client.post("/api/casos/cas_01/suscripcion/simular-confirmacion").status_code == 400
+
+
+def test_rut_simulado_no_se_manda_a_payku(client):
+    """C-9: Payku rechaza 'SIM-0023'. En un caso simulado la suscripción sale igual, sin RUT."""
+    client.post("/api/demo/sinteticos?n=3")
+    simulado = next(c for c in client.get("/api/estudio/casos").json() if c["simulado"])
+    r = client.post(f"/api/casos/{simulado['caso_id']}/suscripcion", json={"email": "persona@example.com"})
+    assert r.status_code == 201, r.text
+    assert PaykuFalso.llamadas[0][1]["rut"] is None  # crear_cliente no manda el campo si viene vacío
+    PaykuFalso.llamadas.clear()
+    _suscribir(client)  # cas_01 tiene un RUT válido: se manda
+    assert PaykuFalso.llamadas[0][1]["rut"] == client.get("/api/casos/cas_01").json()["usuario"]["rut"]

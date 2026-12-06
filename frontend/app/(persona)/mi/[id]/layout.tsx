@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { CasoVigente } from "@/components/caso-perdido";
 import { Esqueleto } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Tu diagnóstico" };
@@ -19,7 +20,7 @@ export default function MiLayout({ children }: LayoutProps<"/mi/[id]">) {
         </div>
       }
     >
-      {children}
+      <CasoVigente>{children}</CasoVigente>
     </Suspense>
   );
 }
