@@ -262,7 +262,9 @@ export default function CasoPage() {
               etiqueta: "Corresponde pagar",
               destacada: true,
               valor: <span className="cifra">{clp(corresponde)}</span>,
-              detalle: "Sin las posiblemente prescritas ni los gastos ilegales.",
+              detalle: datos.hallazgos.some((h) => h.salida === "intereses_excesivos")
+                ? "Sin las posiblemente prescritas ni los gastos ilegales. El interés sobre la tasa máxima se reclama aparte."
+                : "Sin las posiblemente prescritas ni los gastos ilegales.",
             },
             {
               etiqueta: "Cobranza abusiva",

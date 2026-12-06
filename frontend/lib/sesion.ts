@@ -32,7 +32,7 @@ export interface Sesion {
 
 /**
  * Caso de ejemplo de la persona (Camila I., sintético con semilla fija). A diferencia de cas_01, su
- * plan trae una repactación (Caja Los Lagos), así que el recorrido completo funciona: plan,
+ * plan trae una repactación (Caja Ejemplo Sur), así que el recorrido completo funciona: plan,
  * suscripción, propuesta, llamada, pago y cierre. Lo usan la cuenta demo de /entrar y el respaldo de
  * /empezar cuando no se puede leer el informe de ejemplo. Sus respuestas demo: EJEMPLO_RESPUESTAS.
  */

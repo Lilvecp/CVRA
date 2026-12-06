@@ -6,6 +6,7 @@
 // contacto entra a la deuda, así el motor vuelve a contar R04 (frecuencia) y R05 (horario).
 // "Probar con un audio de ejemplo" sube public/ejemplo-cobrador.mp3 (voz sintética, el mismo del detector).
 // El audio y el texto no se guardan.
+import { refrescarAlertas } from "@/lib/alertas";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useId, useState } from "react";
@@ -182,7 +183,9 @@ export default function AudioCobrador() {
       } else if (archivo!.size > MAX_MB * 1024 * 1024) {
         throw new ErrorApi(413, "");
       }
-      setResultado(await subir(id, audio, nombre, deudaId, fechaHora));
+      const r = await subir(id, audio, nombre, deudaId, fechaHora);
+      if (r.hallazgos_nuevos?.length) refrescarAlertas(id); // /alertas no espera los 60 s de caché para mostrarla
+      setResultado(r);
     } catch (e) {
       setFallo(errorAudio(e));
     } finally {
@@ -206,7 +209,7 @@ export default function AudioCobrador() {
         <h2 id={`${base}-datos`} className="sr-only">
           Datos de la llamada
         </h2>
-        <fieldset className="grid gap-2">
+        <fieldset className="grid min-w-0 gap-2">
           <legend className="mb-2 text-sm font-medium">¿De qué deuda te llamaron?</legend>
           <div className="flex flex-wrap gap-2">
             {datos.deudas.map((d) => (
@@ -240,7 +243,7 @@ export default function AudioCobrador() {
         <div className="grid gap-3 border-t border-linea pt-5">
           <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-[10px] border border-dashed border-tenue/40 px-4 py-3 text-[15px] transition-colors duration-150 hover:bg-hover focus-within:ring-2 focus-within:ring-acento">
             <IconoSubir className="h-5 w-5 flex-none text-acento" />
-            <span className="min-w-0 truncate">{archivo ? archivo.name : "Elegir la grabación (MP3, M4A, nota de voz de WhatsApp…)"}</span>
+            <span className="min-w-0 [overflow-wrap:anywhere]">{archivo ? archivo.name : "Elegir la grabación (MP3, M4A, nota de voz de WhatsApp…)"}</span>
             <input
               type="file"
               accept="audio/*,.mp3,.m4a,.ogg,.opus,.wav,.webm"

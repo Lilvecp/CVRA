@@ -21,7 +21,7 @@ ACREEDORES = [  # ficticios
     ("Banco Austral", "Recupera Chile SpA"),
     ("Financiera Andina", "Cobranzas Delta SpA"),
     ("Tienda Rubí", "Gestión Norte Ltda"),
-    ("Caja Los Lagos", None),
+    ("Caja Ejemplo Sur", None),
     ("Automotriz Sur", "Recupera Chile SpA"),
 ]
 NOMBRES = ["Andrés", "Camila", "Jorge", "Valentina", "Luis", "Francisca", "Pedro", "Daniela", "Matías", "Javiera"]

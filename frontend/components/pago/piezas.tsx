@@ -124,7 +124,7 @@ export function AvisoSandbox({ que = "pago", className = "" }: { que?: "pago" | 
     <p className={`flex min-w-0 items-start gap-1.5 text-[13px] leading-snug text-suave ${className}`}>
       <span className="mt-[5px] h-1.5 w-1.5 flex-none rounded-full bg-alerta" aria-hidden="true" />
       <span className="min-w-0">
-        <span className="font-medium text-texto">Payku en modo de prueba.</span> {que === "pago" ? "El pago es real" : "La inscripción es real"} en Payku, pero con una tarjeta de prueba: no se mueve plata.
+        <span className="font-medium text-texto">Payku en modo de prueba.</span> {que === "pago" ? "El cobro se crea de verdad" : "La inscripción se crea de verdad"} en Payku, pero se paga con una tarjeta de prueba: no se mueve plata.
       </span>
     </p>
   );

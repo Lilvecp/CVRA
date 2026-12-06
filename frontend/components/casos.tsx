@@ -189,7 +189,7 @@ export function FilaCaso({ c, compacta = false, indice = 0 }: { c: ResumenCaso; 
               Monto oculto
             </div>
           ) : (
-            <div className={`cifra text-[15px] font-medium tabular-nums ${plata ? "text-tinta" : "text-tenue"}`}>{clp(plata)}</div>
+            <div className={`cifra text-[15px] font-medium tabular-nums ${plata ? "text-tinta" : "text-tenue"}`}>{plata ? clp(plata) : "—"}</div>
           )}
           <Estado c={c} className={`mt-0.5 justify-end text-[13px] ${compacta ? "" : "md:hidden"}`} />
         </div>

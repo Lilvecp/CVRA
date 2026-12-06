@@ -237,11 +237,12 @@ function Negociacion() {
     try {
       const s = await api<Sesion>(`/voz/sesion-web?caso_id=${encodeURIComponent(id)}${cuotaMax ? `&cuota_max_clp=${cuotaMax}` : ""}`);
       if (s.demo || forzarSimulacion) return simular();
-      if (s.dynamic_variables?.acreedor) setAcreedorVoz(s.dynamic_variables.acreedor);
       if (!navigator.mediaDevices?.getUserMedia) throw new DOMException("Sin micrófono", "NotAllowedError");
       const microfono = await navigator.mediaDevices.getUserMedia({ audio: true });
       // Solo era para pedir el permiso: la sesión de voz abre su propio micrófono.
       microfono.getTracks().forEach((t) => t.stop());
+      // Recién con micrófono: si falla, la pantalla sigue mostrando la deuda que eligió la persona.
+      if (s.dynamic_variables?.acreedor) setAcreedorVoz(s.dynamic_variables.acreedor);
       conversacion.startSession({ conversationToken: s.conversation_token, connectionType: "webrtc", dynamicVariables: s.dynamic_variables });
       setInicio(Date.now());
       setFase("en_curso");

@@ -50,8 +50,24 @@ export default function CreditoPage() {
 
   async function simular(e: React.FormEvent) {
     e.preventDefault();
-    setOcupado(true);
     setError(null);
+    // Mismos límites que la API (SimulacionIn): así un valor raro da un aviso claro y no un 422.
+    const faltan: string[] = [];
+    const m = solo(monto);
+    const n = solo(cuotas);
+    if (!(m > 0 && m <= 1_000_000_000)) faltan.push("Escribe el monto que te prestan, entre $1 y $1.000.000.000.");
+    if (!(n >= 1 && n <= 120)) faltan.push("El número de cuotas va de 1 a 120.");
+    if (modo === "cuota" && !(solo(cuota) > 0)) faltan.push("Escribe el valor de cada cuota.");
+    if (modo === "cae") {
+      const c = Number(cae.replace(",", "."));
+      if (!(c >= 0 && c <= 500)) faltan.push("La CAE va de 0% a 500%.");
+    }
+    if (faltan.length) {
+      setResultado(null);
+      setError({ titulo: "Revisa los datos", motivos: faltan });
+      return;
+    }
+    setOcupado(true);
     try {
       const cuerpo = {
         monto_clp: solo(monto),

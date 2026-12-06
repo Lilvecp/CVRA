@@ -171,12 +171,12 @@ def test_caso_de_la_cuenta_demo_con_tasas_creibles(client, monkeypatch):
     assert client.post("/api/demo/sinteticos?n=99").status_code == 201  # lo mismo que pide el front
     c = client.get("/api/casos/cas_24/completo").json()
     assert c["caso"]["usuario"]["nombre"] == "Camila I. (simulado)"
-    assert [(d["acreedor"], d["tasa_interes_anual_pct"]) for d in c["deudas"]] == [("Caja Los Lagos", 32.8), ("Tienda Rubí", 34.2)]
+    assert [(d["acreedor"], d["tasa_interes_anual_pct"]) for d in c["deudas"]] == [("Caja Ejemplo Sur", 32.8), ("Tienda Rubí", 34.2)]
     assert sorted((h["regla"], h["exceso_clp"]) for h in c["hallazgos"]) == [("R09", 127_887), ("R09", 387_132)]
     plan = client.post("/api/plan", json={"caso_id": "cas_24", "ingreso_mensual_clp": 900_000,
                                           "cuotas_mensuales_clp": 520_000, "lo_llaman": True}).json()
     assert plan["total_protegido_clp"] == 676_899
-    assert any(o["accion"] == "repactar" and o["acreedor"] == "Caja Los Lagos" for o in plan["opciones"])
+    assert any(o["accion"] == "repactar" and o["acreedor"] == "Caja Ejemplo Sur" for o in plan["opciones"])
 
 
 def test_render_arranca_con_la_bandeja_llena_sin_duplicar(monkeypatch):

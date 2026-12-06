@@ -444,6 +444,8 @@ async def propuesta_repactacion(request: Request, caso_id: str, trace_id: Trace,
     try:
         doc = await anyio.to_thread.run_sync(
             orquestador.propuesta_repactacion, copia, p.deuda_id, p.cuotas, p.cuota_max_clp, casos_r.hoy())
+    except KeyError as e:  # deuda_id que no es del caso: antes era un 500
+        raise HTTPException(404, str(e).strip("'\"")) from None
     except ValueError as e:
         raise HTTPException(409, str(e)) from None
 

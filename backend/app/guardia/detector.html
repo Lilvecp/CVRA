@@ -265,6 +265,10 @@ function contar() {
 }
 document.addEventListener("DOMContentLoaded", contar);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+// fetch sin red lanza TypeError ("Failed to fetch", en inglés): al usuario se le dice en castellano.
+const SIN_RED = "Sin conexión con Quita. Revisa tu internet y vuelve a intentar.";
+const mostrarError = (err) => { $("#res").innerHTML = `<p class="err" role="alert">${esc(err instanceof TypeError ? SIN_RED : err.message)}</p>`; };
+const cargando = (t) => { $("#res").innerHTML = `<p class="cargando"><span class="ondas" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${esc(t)}</p>`; };
 
 document.querySelectorAll(".ej button").forEach((b) => b.onclick = () => { $("#t").value = b.dataset.t; revisar(); });
 $("#go").onclick = revisar;
@@ -273,13 +277,14 @@ $("#lf").onsubmit = async (e) => {
   const url = $("#u").value.trim();
   if (!url) { $("#u").focus(); return; }
   $("#lg").disabled = true; $("#lg").textContent = "Leyendo…";
+  cargando("Leyendo la página del aviso…");
   try {
     const r = await fetch("/api/guardia/revisar-link?responder=1", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(r.status === 429 ? "Muchas revisiones seguidas: espera un minuto." : (typeof j.detail === "string" ? j.detail : "No pudimos leer ese link."));
     pintar(j);
   } catch (err) {
-    $("#res").innerHTML = `<p class="err">${esc(err.message)}</p>`;
+    mostrarError(err);
   } finally {
     $("#lg").disabled = false; $("#lg").textContent = "Pegar link";
   }
@@ -288,13 +293,14 @@ $("#f").onchange = async (e) => {
   const f = e.target.files[0]; if (!f) return;
   const fd = new FormData(); fd.append("foto", f);
   $("#go").disabled = true; $("#go").textContent = "Leyendo la foto…";
+  cargando("Leyendo la foto. Tarda unos segundos.");
   try {
     const r = await fetch("/api/guardia/revisar-imagen?responder=1", { method: "POST", body: fd });
-    const j = await r.json();
-    if (!r.ok) throw new Error(j.detail || "No pudimos leer la foto.");
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(r.status === 429 ? "Muchas fotos seguidas: espera un minuto." : (typeof j.detail === "string" ? j.detail : "No pudimos leer la foto."));
     pintar(j);
   } catch (err) {
-    $("#res").innerHTML = `<p class="err">${esc(err.message)}</p>`;
+    mostrarError(err);
   } finally {
     $("#go").disabled = false; $("#go").textContent = "Revisar mensaje"; e.target.value = "";
   }
@@ -309,17 +315,17 @@ function ocupadoAudio(si) {
   $("#eja").textContent = si ? "Escuchando…" : "Probar con una nota de voz de ejemplo";
 }
 async function revisarAudio(archivo, nombre) {
-  if (archivo.size > MAX_AUDIO) { $("#res").innerHTML = `<p class="err">La nota de voz pesa más de 10 MB.</p>`; return; }
+  if (archivo.size > MAX_AUDIO) { $("#res").innerHTML = `<p class="err" role="alert">La nota de voz pesa más de 10 MB.</p>`; return; }
   const fd = new FormData(); fd.append("audio", archivo, nombre);
   ocupadoAudio(true);
-  $("#res").innerHTML = `<p class="cargando"><span class="ondas" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Escuchando la nota de voz. Tarda unos segundos.</p>`;
+  cargando("Escuchando la nota de voz. Tarda unos segundos.");
   try {
     const r = await fetch("/api/guardia/revisar-audio?responder=1", { method: "POST", body: fd });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(r.status === 429 ? "Muchos audios seguidos: espera un minuto." : (typeof j.detail === "string" ? j.detail : "No pudimos escuchar el audio."));
     pintar(j, "Escuchamos", 600);
   } catch (err) {
-    $("#res").innerHTML = `<p class="err">${esc(err.message)}</p>`;
+    mostrarError(err);
   } finally {
     ocupadoAudio(false);
   }
@@ -334,7 +340,7 @@ $("#eja").onclick = async () => {
     if (!r.ok) throw new Error("No pudimos cargar la nota de voz de ejemplo.");
     await revisarAudio(await r.blob(), "ejemplo_nota_voz.mp3");
   } catch (err) {
-    $("#res").innerHTML = `<p class="err">${esc(err.message)}</p>`;
+    mostrarError(err);
   }
 };
 
@@ -342,13 +348,13 @@ async function revisar() {
   const texto = $("#t").value.trim();
   if (!texto) { $("#t").focus(); return; }
   $("#go").disabled = true; $("#go").textContent = "Revisando…";
-  $("#res").innerHTML = `<p class="cargando"><span class="ondas" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Revisando el mensaje y redactando qué responderle…</p>`;
+  cargando("Revisando el mensaje y redactando qué responderle…");
   try {
     const r = await fetch("/api/guardia/revisar?responder=1", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ texto }) });
     if (!r.ok) throw new Error(r.status === 429 ? "Muchas revisiones seguidas: espera un minuto." : "No pudimos revisar el mensaje (" + r.status + ").");
     pintar(await r.json());
   } catch (e) {
-    $("#res").innerHTML = `<p class="err">${esc(e.message)}</p>`;
+    mostrarError(e);
   } finally {
     $("#go").disabled = false; $("#go").textContent = "Revisar mensaje";
   }
@@ -364,7 +370,9 @@ function sinMarkdown(s) {
     .replace(/(^|[\s(“"])_+|_+(?=[\s.,;:!?)”"]|$)/g, "$1")        // _cursivas_, sin tocar palabras_con_guion
     .replace(/\s+/g, " ").trim();
 }
-const corto = (s, n) => (s.length > n ? s.slice(0, n).replace(/\s+\S*$/, "") + "…" : s);
+const corto = (s, n) => (s.length > n ? s.slice(0, n).replace(/\s+\S*$/, "").replace(/[\s.,;:…]+$/, "") + "…" : s);
+// El fragmento citado es una ventana del mensaje: si empieza o termina a mitad de frase, se marca con «…».
+const extracto = (f) => (/^[a-záéíóúñü0-9$]/.test(f) ? "…" : "") + f + (/[.!?…\]”"»)]$/.test(f) ? "" : "…");
 
 // «Qué responderle» (T-10): el veredicto es del motor; Inkling solo redacta la respuesta, que pasa por reglas.
 // Si Inkling no responde a tiempo o algo no pasa los chequeos, el backend manda la plantilla fija del veredicto.
@@ -415,7 +423,7 @@ function pintar(v, como = "Leímos", largo = 220) {
     const frag = sinMarkdown(a.fragmento);
     return `
     <li style="animation-delay:${80 + i * 70}ms">${esc(a.texto)}
-      ${frag ? `<q>${esc(frag)}</q>` : ""}
+      ${frag ? `<q>${esc(extracto(frag))}</q>` : ""}
       ${a.norma ? `<span class="norma">${esc(a.norma)}</span>` : ""}</li>`;
   }).join("");
   $("#res").innerHTML = `
