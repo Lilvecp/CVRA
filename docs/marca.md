@@ -17,9 +17,16 @@ Decisión del 5 dic (noche), elegida por Valentin en el probador de logos: el pr
 
 ## Logo
 
-Tres líneas de aire (respiro): dos en tinta y la del medio en acento. Archivos: [quita-logo.svg](marca/quita-logo.svg) y [quita-icono.svg](marca/quita-icono.svg) (ícono de app, fondo acento).
+**Logo oficial desde el 5 dic, 22:45 (elegido por Valentin):** "quita" en minúsculas cursivas gruesas, con una figura que corre entre la "t" y la "a" y una flecha azul que sube por debajo. "quit" en tinta; la "a", la flecha y el movimiento en azul. Se lee como salir adelante, no como borrar la deuda (R12).
 
-En fondo oscuro, las líneas en tinta pasan a blanco y la del medio queda en acento.
+| Archivo | Uso |
+| --- | --- |
+| [quita-logo.png](marca/quita-logo.png) | Fondo claro (fondo transparente, 1110×475) |
+| [quita-logo-blanco.png](marca/quita-logo-blanco.png) | Fondo oscuro: "quit" en blanco, la "a" y la flecha en azul (el deck) |
+
+Cuidados: es una imagen, no un vector. Para el favicon y el ícono de app de 16 a 32 px no se lee la palabra completa: ahí va la "a" azul con la flecha, o el ícono Respiro anterior hasta que tengamos uno recortado. El azul del logo es `#0148F6`, más intenso que el acento `#3D5AFE` del front y que el `#2552FB` del deck: alinear los tres es una decisión pendiente.
+
+Antes: tres líneas de aire (Respiro), en [quita-logo.svg](marca/quita-logo.svg) y [quita-icono.svg](marca/quita-icono.svg). Queda solo como ícono provisorio.
 
 ## Colores (paleta "Eléctrico")
 
