@@ -98,7 +98,7 @@ def pedir_json(url: str, params: dict) -> object:
         detalle = _ocultar(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", r.text))[:200], secretos).strip()
         raise FuenteNoResponde(f"{destino} respondió {r.status_code}: {detalle or 'sin detalle'}")
     try:
-        return r.json()
+        return json.loads(r.text)  # r.text respeta el charset: la BDE responde en ISO-8859-1, no en UTF-8
     except ValueError as e:
         detalle = _ocultar(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", r.text))[:200], secretos).strip()
         raise RespuestaNoReconocida(f"{destino} no devolvió JSON: {detalle or 'vacío'}") from e

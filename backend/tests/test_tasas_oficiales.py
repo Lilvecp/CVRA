@@ -226,3 +226,16 @@ def test_un_error_de_la_bde_no_muestra_el_token(monkeypatch):
     with pytest.raises(tasas.FuenteNoResponde) as e:
         tasas.pedir_json(tasas.URL_BCCH, {"token": "tok-secreto", "function": "GetSeries"})
     assert "tok-secreto" not in str(e.value)
+
+
+def test_lee_json_en_iso_8859_1_como_responde_la_bde(monkeypatch):
+    cuerpo = '{"Codigo": 0, "SeriesInfos": [{"seriesId": "A", "spanishTitle": "Tasa de interés, consumo"}]}'
+
+    def falso_get(url, params, **kw):
+        return httpx.Response(200, content=cuerpo.encode("latin-1"),
+                              headers={"content-type": "application/json; charset=ISO-8859-1"},
+                              request=httpx.Request("GET", url, params=params))
+
+    monkeypatch.setattr(httpx, "get", falso_get)
+    r = tasas.pedir_json(tasas.URL_BCCH, {"function": "SearchSeries"})
+    assert r["SeriesInfos"][0]["spanishTitle"] == "Tasa de interés, consumo"
