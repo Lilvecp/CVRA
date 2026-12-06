@@ -1,0 +1,199 @@
+"""Plan de opciones (etapa 1 del embudo, docs/embudo.md): semáforo de carga financiera (R10) y
+opciones ordenadas por plata ahorrada, cada una con su norma.
+
+Determinista: las opciones, montos y normas salen de las reglas, nunca de un LLM. Mistral solo
+puede reescribir el resumen en lenguaje simple (explicar=True) y no puede agregar normas.
+Copy según docs/marca.md: nunca prometer borrar o eliminar deudas ni DICOM.
+"""
+from datetime import date
+
+from pydantic import BaseModel
+
+from app.agente.reglas_adapter import UF_CLP, _clp, es_repactacion, tope_gastos
+from app.ocr.esquema import Contacto, Deuda
+
+MORA_ETAPA_1 = 90
+SUPERIR_MIN_UF = 80  # Ley 20.720, art. 260: 2 o más deudas vencidas por más de 90 días, sobre 80 UF
+SUPERIR_MIN_DEUDAS = 2
+
+
+class Norma(BaseModel):
+    norma: str
+    art: str
+
+
+class Semaforo(BaseModel):
+    regla: str = "R10"
+    nivel: str  # verde, amarillo, rojo, sin_datos
+    carga_pct: float | None = None
+    texto: str
+
+
+class Opcion(BaseModel):
+    orden: int = 0
+    accion: str  # no_pagar_derivar, revisar_abogado, reclamar_exceso, repactar, superir, pagar_al_dia
+    titulo: str
+    detalle: str
+    deuda_id: str = ""
+    acreedor: str = ""
+    ahorro_estimado_clp: int = 0
+    reglas: list[str] = []
+    normas: list[Norma] = []
+    cuota_max_clp: int | None = None  # solo repactar: pásala a POST /api/agente/casos/{id}/propuesta-repactacion
+
+
+class Plan(BaseModel):
+    semaforo: Semaforo
+    opciones: list[Opcion]
+    no_hacer: list[Opcion]
+    resumen: str
+    explicacion: str = ""
+
+
+NO_HACER = [
+    Opcion(accion="no_hacer", titulo="No pidas otro crédito para pagar tus deudas",
+           detalle="Un avance o crédito de consumo para tapar cuotas suele salir más caro y agranda la carga del próximo mes.",
+           reglas=["R10"], normas=[]),
+    Opcion(accion="no_hacer", titulo="No pagues por adelantado a quien promete borrarte de DICOM",
+           detalle="Nadie puede borrar un registro a cambio de un pago: solo se limpia al pagar o cuando vence el plazo legal.",
+           reglas=["R12"], normas=[Norma(norma="Ley 19.628", art="18")]),
+    Opcion(accion="no_hacer", titulo="No transfieras a cuentas personales de supuestos cobradores",
+           detalle="Paga solo al acreedor que aparece en tu informe de la CMF. Quita verifica el destino antes de cada pago.",
+           reglas=["R08"], normas=[]),
+]
+
+NO_RECONOCER = Opcion(
+    accion="no_hacer", titulo="No reconozcas por escrito una deuda que puede estar prescrita",
+    detalle="Un WhatsApp diciendo \"sé que debo\" o pidiendo repactar puede interrumpir la prescripción.",
+    reglas=["R01b"], normas=[Norma(norma="Código Civil", art="2518")])
+
+
+def _dias_mora(d: Deuda, hoy: date) -> int:
+    if d.dias_mora is not None:
+        return d.dias_mora
+    return max(0, (hoy - date.fromisoformat(d.fecha_vencimiento)).days)
+
+
+def semaforo(ingreso_clp: int | None, cuotas_clp: int | None) -> Semaforo:
+    """R10: cuotas mensuales / ingreso. Verde < 30%, amarillo 30–50%, rojo > 50% (umbral CMF)."""
+    if not ingreso_clp or cuotas_clp is None:
+        return Semaforo(nivel="sin_datos", texto="Cuéntanos tu ingreso y cuánto pagas en cuotas al mes para medir tu carga.")
+    carga = round(cuotas_clp / ingreso_clp * 100, 1)
+    if carga > 50:
+        return Semaforo(nivel="rojo", carga_pct=carga,
+                        texto=f"Destinas {carga}% de tu ingreso a cuotas: más de la mitad. Es el grupo de mayor riesgo según la CMF.")
+    if carga >= 30:
+        return Semaforo(nivel="amarillo", carga_pct=carga,
+                        texto=f"Destinas {carga}% de tu ingreso a cuotas. Todavía hay margen, pero conviene actuar antes de atrasarte.")
+    return Semaforo(nivel="verde", carga_pct=carga, texto=f"Destinas {carga}% de tu ingreso a cuotas: carga sana.")
+
+
+def cuota_que_cabe(ingreso_clp: int | None, cuotas_clp: int | None, capital_clp: int) -> int | None:
+    """Cuota máxima de la repactación: el espacio hasta el 50% de carga (R10). Si ya no hay espacio,
+    la cuota mínima razonable es el capital en 36 cuotas. Sin datos de ingreso: None (el agente usa 12 cuotas)."""
+    if not ingreso_clp or cuotas_clp is None:
+        return None
+    minima = -(-capital_clp // 36)
+    espacio = ingreso_clp // 2 - cuotas_clp
+    return max(espacio, minima)
+
+
+def _opciones_deuda(d: Deuda, propios: list[dict], hoy: date) -> list[Opcion]:
+    reglas = {h["regla"] for h in propios}
+    base = {"deuda_id": d.id, "acreedor": d.acreedor}
+    ops: list[Opcion] = []
+
+    if "R01" in reglas and "R01b" in reglas:
+        # Reconoció la deuda después del vencimiento: la prescripción pudo interrumpirse. No se promete ahorro.
+        ops.append(Opcion(**base, accion="revisar_abogado",
+                          titulo=f"{d.acreedor}: pudo prescribir, pero un mensaje tuyo pudo interrumpir el plazo",
+                          detalle=("El pagaré tiene más de un año vencido, pero reconociste la deuda después del vencimiento. "
+                                   "No pagues ni negocies todavía: un abogado verificado revisa si el plazo volvió a correr."),
+                          reglas=["R01", "R01b"], normas=[Norma(norma="Ley 18.092", art="98"), Norma(norma="Código Civil", art="2518")]))
+    elif "R01" in reglas:
+        ops.append(Opcion(**base, accion="no_pagar_derivar", ahorro_estimado_clp=d.monto_capital_clp,
+                          titulo=f"{d.acreedor}: posiblemente prescrita, no pagues ni la reconozcas",
+                          detalle=("El pagaré venció hace más de un año y no hay demanda notificada. La prescripción se alega "
+                                   "ante un tribunal: te derivamos a un abogado verificado con el borrador de demanda listo."),
+                          reglas=["R01"], normas=[Norma(norma="Ley 18.092", art="98")]))
+    if "R01" in reglas:
+        return ops  # una deuda posiblemente prescrita no se negocia
+
+    for h in propios:
+        if h.get("exceso_clp") and h["regla"] in ("R02", "R03", "R09"):
+            norma = Norma(norma="Ley 18.010", art="6") if h["regla"] == "R09" else Norma(norma="Ley 19.496", art="37")
+            que = "intereses sobre la tasa máxima convencional" if h["regla"] == "R09" else "gastos de cobranza sobre el tope legal"
+            ops.append(Opcion(**base, accion="reclamar_exceso", ahorro_estimado_clp=int(h["exceso_clp"]),
+                              titulo=f"{d.acreedor}: te cobran {_clp(h['exceso_clp'])} de más",
+                              detalle=f"Son {que}. Reclamamos el exceso con el cálculo y, si no lo corrigen, va al SERNAC.",
+                              reglas=[h["regla"]], normas=[norma]))
+
+    dias = _dias_mora(d, hoy)
+    if es_repactacion(d, hoy) and dias > 0:
+        evita = tope_gastos(d.monto_capital_clp)
+        ops.append(Opcion(**base, accion="repactar", ahorro_estimado_clp=evita,
+                          titulo=f"{d.acreedor}: repactar antes de los 90 días de mora (llevas {dias})",
+                          detalle=(f"Negociamos cuotas que te alcancen, por hasta el capital ({_clp(d.monto_capital_clp)}), sin gastos "
+                                   f"de cobranza y sin que pase a cobranza externa. Evitas hasta {_clp(evita)} en gastos de cobranza."),
+                          reglas=["R11", "R07"], normas=[Norma(norma="Ley 19.496", art="37")]))
+    return ops
+
+
+def _superir(deudas: list[Deuda], prescritas: set[str], hoy: date) -> Opcion | None:
+    vencidas = [d for d in deudas if d.id not in prescritas and _dias_mora(d, hoy) > MORA_ETAPA_1]
+    total = sum(d.monto_capital_clp for d in vencidas)
+    if len(vencidas) >= SUPERIR_MIN_DEUDAS and total > SUPERIR_MIN_UF * UF_CLP:
+        return Opcion(accion="superir",
+                      titulo="Evalúa la renegociación ante la Superintendencia de Insolvencia (Superir)",
+                      detalle=(f"Tienes {len(vencidas)} deudas con más de 90 días de mora por {_clp(total)} (sobre 80 UF). "
+                               "La Superir puede convocar a todos tus acreedores a un acuerdo de pago conjunto, gratis."),
+                      reglas=["R10"], normas=[Norma(norma="Ley 20.720", art="260")])
+    return None
+
+
+def armar_plan(deudas: list[Deuda], contactos: list[Contacto], hallazgos: list[dict],
+               ingreso_mensual_clp: int | None = None, cuotas_mensuales_clp: int | None = None,
+               hoy: date | None = None) -> Plan:
+    hoy = hoy or date.today()
+    sem = semaforo(ingreso_mensual_clp, cuotas_mensuales_clp)
+    opciones: list[Opcion] = []
+    for d in deudas:
+        opciones += _opciones_deuda(d, [h for h in hallazgos if h.get("deuda_id") == d.id], hoy)
+
+    prescritas = {o.deuda_id for o in opciones if "R01" in o.reglas}
+    sup = _superir(deudas, prescritas, hoy)
+    if sup and sem.nivel in ("rojo", "amarillo", "sin_datos"):
+        opciones.append(sup)
+
+    # Repactaciones primero entre las de igual ahorro: la que está más cerca de los 90 días es la urgente.
+    opciones.sort(key=lambda o: (-o.ahorro_estimado_clp, o.accion != "repactar"))
+    for i, o in enumerate(opciones, start=1):
+        o.orden = i
+    for o in opciones:
+        if o.accion == "repactar":
+            o.cuota_max_clp = cuota_que_cabe(ingreso_mensual_clp, cuotas_mensuales_clp,
+                                             next(d.monto_capital_clp for d in deudas if d.id == o.deuda_id))
+
+    no_hacer = [o.model_copy() for o in NO_HACER]
+    if prescritas:
+        no_hacer.insert(0, NO_RECONOCER.model_copy())
+
+    total = sum(o.ahorro_estimado_clp for o in opciones)
+    resumen = (f"{len(opciones)} acciones. En juego: hasta {_clp(total)} entre deudas posiblemente prescritas, cobros "
+               f"sobre lo que permite la ley y gastos de cobranza que puedes evitar. Empieza por: {opciones[0].titulo}."
+               if opciones else
+               "No encontramos cobros fuera de la ley ni deudas por repactar. Sigue al día y revisa tu informe cada mes.")
+    return Plan(semaforo=sem, opciones=opciones, no_hacer=no_hacer, resumen=resumen)
+
+
+def explicar(plan: Plan) -> str:
+    """Resumen en lenguaje simple con Mistral. Solo reescribe; si falla, devuelve "" y el plan sigue igual."""
+    from app.agente.mistral import chat_json
+
+    sistema = ("Eres Quita. Explica en español de Chile, en 3 o 4 frases simples y cercanas, el plan que te paso. "
+               "No agregues normas, montos ni opciones que no estén en el plan. Nunca prometas borrar, eliminar ni quitar "
+               "deudas ni DICOM: habla de rebaja negociada o de lo que corresponde por ley. "
+               'Responde JSON: {"explicacion": "..."}')
+    datos = plan.model_dump_json(include={"semaforo": True, "opciones": {"__all__": {"titulo", "ahorro_estimado_clp"}}})
+    r = chat_json(sistema, datos)
+    return (r or {}).get("explicacion", "") if isinstance(r, dict) else ""

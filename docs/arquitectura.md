@@ -6,6 +6,8 @@ El LLM razona y conversa, pero no decide lo legal: cada plazo, tope y prohibici�
 flowchart LR
     D[Deudor<br/>sube PDF CMF y capturas] --> OCR[Mistral OCR<br/>PDF e imágenes a JSON]
     OCR --> R[Motor de reglas<br/>código determinista + tests]
+    R --> PL[Plan de opciones<br/>semáforo R10, repactar, Superir]
+    PL --> A
     R --> A[Agente Mistral Large<br/>function calling]
     C[Croma<br/>LeyChile y fallos PJUD] --> A
     A --> DOC[Carta y reclamo SERNAC<br/>PDF con norma citada]

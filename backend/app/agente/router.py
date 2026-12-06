@@ -70,3 +70,13 @@ def documento_acuerdo(caso_id: str, acuerdo_id: str, pago: dict | None = None):
     if not any(a["id"] == acuerdo_id for a in caso.acuerdos):
         raise HTTPException(404, "Acuerdo no existe")
     return orquestador.documento_acuerdo(caso, acuerdo_id, pago)
+
+
+@router.post("/api/agente/casos/{caso_id}/propuesta-repactacion")
+def propuesta_repactacion(caso_id: str, deuda_id: str | None = None, cuotas: int | None = None,
+                          cuota_max_clp: int | None = None):
+    """Paso 3 de la demo: Quita redacta la propuesta de repactación (documento + texto para WhatsApp o correo)."""
+    try:
+        return orquestador.propuesta_repactacion(_caso(caso_id), deuda_id, cuotas, cuota_max_clp)
+    except ValueError as e:
+        raise HTTPException(409, str(e)) from None

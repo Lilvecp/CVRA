@@ -177,7 +177,7 @@ def test_config_agente_b2b_mistral_y_voz():
     assert "{{objetivo}}" in agente["prompt"]["prompt"] and "estudio" not in agente["first_message"].lower()
     assert agente["prompt"]["llm"] == "custom-llm"
     assert agente["prompt"]["custom_llm"]["api_key"] == {"secret_id": "sec_1"}
-    assert cfg["conversation_config"]["tts"] == {"voice_id": "v1", "model_id": "eleven_flash_v2_5"}
+    assert cfg["conversation_config"]["tts"] == {"voice_id": "v1", "model_id": "eleven_v3_conversational"}
     assert config_agente("https://x.example")["conversation_config"]["agent"]["prompt"]["llm"] != "custom-llm"
     caso = orquestador.analizar(_mock(), caso_id="cas_vars", hoy=HOY, generar_documentos=False)
     assert variables_dinamicas(caso)["nombre_estudio"]
@@ -236,3 +236,26 @@ def test_demo_negocia_primero_la_repactacion_dicom(cliente):
     r = cliente.get("/api/voz/casos/cas_api", headers=H).json()
     assert r["etapa"] == 1 and r["acreedor"] == "Comercial Valle Sur SpA"
     assert "Repactar" in r["objetivo"]
+
+
+def test_propuesta_repactacion_etapa_1(cliente):
+    r = cliente.post("/api/agente/casos/cas_api/propuesta-repactacion", params={"cuota_max_clp": 20_000})
+    assert r.status_code == 200, r.text
+    doc = r.json()
+    p = doc["propuesta"]
+    assert doc["tipo"] == "propuesta_repactacion" and doc["deuda_id"] == "dic_02"
+    assert p["monto_clp"] == 189_900 and p["cuotas"] == 10 and p["cuota_clp"] == 18_990  # menos cuotas que caben en $20.000
+    html = cliente.get(f"/api/agente/casos/cas_api/documentos/{doc['id']}").text
+    assert "$189.900" in html and "10 cuotas mensuales" in html and "sin gastos de cobranza" in html
+    from app.voz import filtro
+    assert filtro.revisar(doc["texto_corto"]) == []  # copy sin promesas de borrar deudas (R12)
+    assert "Quita" in doc["texto_corto"]
+    assert "dic_02" not in doc["texto_corto"] and "dic_02" not in html  # ids internos nunca van al acreedor
+    assert "quita.cl" not in doc["texto_corto"] + html
+
+
+def test_propuesta_repactacion_rechaza_otras_etapas(cliente):
+    r = cliente.post("/api/agente/casos/cas_api/propuesta-repactacion", params={"deuda_id": "deu_02"})
+    assert r.status_code == 409 and "etapa 1" in r.json()["detail"]
+    r = cliente.post("/api/agente/casos/cas_api/propuesta-repactacion", params={"cuotas": 48})
+    assert r.status_code == 409

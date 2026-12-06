@@ -25,7 +25,7 @@ MARCA = {"nombre": "Quita", "bajada": "La ley, de tu lado"}  # docs/marca.md
 # Pivote B2C (docs/embudo.md): Quita trabaja para la persona. Los documentos de etapa 3 (demanda)
 # los firma un abogado verificado al que se deriva el caso; mientras no se asigna, queda el marcador.
 ESTUDIO = {"nombre": "Quita", "abogado": "Equipo Quita",
-           "email": "casos@quita.cl", "direccion": "Santiago, Chile"}
+           "email": "[correo de contacto]", "direccion": "Santiago, Chile"}
 ABOGADO_VERIFICADO = {"nombre": "[Abogado verificado por asignar]", "abogado": "[Abogado verificado por asignar]",
                       "email": "[correo del abogado]", "direccion": "[domicilio del abogado]"}
 TIPOS = {"pagare": "Pagaré", "tarjeta": "Tarjeta de crédito", "credito_consumo": "Crédito de consumo", "otro": "Otro"}
@@ -35,6 +35,19 @@ TITULOS = {
     "R04": "Llamadas de cobranza sobre la frecuencia permitida",
     "R05": "Contacto de cobranza fuera del horario permitido",
 }
+
+
+def _numero_operacion(d) -> str:
+    """N° de operación real si el OCR lo trae. El id interno (deu_01, dic_02) nunca va a un tercero."""
+    return str(getattr(d, "numero_operacion", "") or getattr(d, "operacion", "") or "")
+
+
+def _de_tipo(d) -> str:
+    return "" if d.tipo == "otro" else f" de {TIPOS.get(d.tipo, d.tipo).lower()}"
+
+
+def _operacion(d) -> str:
+    return _numero_operacion(d) or "[n° de operación]"
 
 
 def _dmy(iso: str) -> str:
@@ -86,7 +99,7 @@ def datos_carta_prescripcion(caso: Caso, deuda_id: str, citas: list, hoy: date |
     fuente = f"Informe Conoce tu Deuda de la CMF, página {d.fuente.pagina}" if d.fuente else "Informe Conoce tu Deuda de la CMF"
     return {**_comun(caso, hoy),
             "deuda": {"acreedor": d.acreedor, "cobrador": d.cobrador or d.acreedor, "tipo": TIPOS.get(d.tipo, d.tipo),
-                      "operacion": d.id, "monto_cobrado": clp(d.monto_capital_clp + d.gastos_cobranza_cobrados_clp),
+                      "operacion": _operacion(d), "monto_cobrado": clp(d.monto_capital_clp + d.gastos_cobranza_cobrados_clp),
                       "fecha_vencimiento": _dmy(d.fecha_vencimiento),
                       "tiempo_transcurrido": _tiempo(d.fecha_vencimiento, hoy), "fuente": fuente},
             "citas": _citas(citas)}
@@ -108,7 +121,7 @@ def datos_demanda_prescripcion(caso: Caso, deuda_id: str, citas: list, hoy: date
     es_pagare = d.tipo == "pagare"
     peticiones, revision = [], []
     if es_pagare and meses >= 12:
-        peticiones.append(f"Que se encuentra prescrita la acción cambiaria derivada del pagaré operación {d.id}, "
+        peticiones.append(f"Que se encuentra prescrita la acción cambiaria derivada del pagaré operación {_operacion(d)}, "
                           f"suscrito a favor de {d.acreedor} (art. 98 de la Ley 18.092).")
     if meses >= 36:
         peticiones.append("Que se encuentra prescrita la acción ejecutiva para el cobro de la obligación (art. 2515 del Código Civil).")
@@ -131,7 +144,7 @@ def datos_demanda_prescripcion(caso: Caso, deuda_id: str, citas: list, hoy: date
     return {**_comun(caso, hoy), "estudio": ABOGADO_VERIFICADO,
             "deuda": {"acreedor": d.acreedor, "rut_acreedor": d.rut_acreedor, "cobrador": d.cobrador,
                       "tipo_articulo": "un pagaré" if es_pagare else f"un {TIPOS.get(d.tipo, d.tipo).lower()}",
-                      "es_pagare": es_pagare, "operacion": d.id, "hay_reconocimiento": hay_reconocimiento,
+                      "es_pagare": es_pagare, "operacion": _operacion(d), "hay_reconocimiento": hay_reconocimiento,
                       "monto_cobrado": clp(d.monto_capital_clp + d.gastos_cobranza_cobrados_clp),
                       "fecha_vencimiento": _dmy(d.fecha_vencimiento), "tiempo_transcurrido": _tiempo(d.fecha_vencimiento, hoy),
                       "fuente": fuente},
@@ -143,16 +156,67 @@ def datos_demanda_prescripcion(caso: Caso, deuda_id: str, citas: list, hoy: date
                          "Mandato judicial"]}
 
 
+def datos_propuesta_repactacion(caso: Caso, deuda_id: str, propuesta: dict, condiciones: list[str],
+                                hoy: date | None = None) -> dict:
+    """Propuesta de repactación (etapa 1) al acreedor, a nombre de la persona y enviada por Quita.
+
+    propuesta: {"monto_clp", "cuotas", "cuota_clp", "dias_mora", "mora_max"}. Ya validada con validar_oferta.
+    """
+    hoy = hoy or date.today()
+    d = caso.deuda(deuda_id)
+    fuente = ("Informe DICOM" if getattr(d, "origen", "cmf") == "dicom" else "Informe Conoce tu Deuda de la CMF")
+    if d.fuente:
+        fuente += f", página {d.fuente.pagina}"
+    return {**_comun(caso, hoy),
+            "deuda": {"acreedor": d.acreedor, "rut_acreedor": d.rut_acreedor, "tipo": TIPOS.get(d.tipo, d.tipo),
+                      "operacion": _operacion(d), "capital": clp(d.monto_capital_clp),
+                      "dias_mora": str(propuesta["dias_mora"]), "fuente": fuente},
+            "propuesta": {"total": clp(propuesta["monto_clp"]), "cuotas": propuesta["cuotas"],
+                          "cuotas_texto": "un solo pago" if propuesta["cuotas"] == 1 else f"{propuesta['cuotas']} cuotas mensuales",
+                          "cuota": clp(propuesta["cuota_clp"]), "mora_max": propuesta["mora_max"]},
+            "condiciones": condiciones}
+
+
+def texto_corto_propuesta(caso: Caso, deuda_id: str, propuesta: dict) -> str:
+    """Versión para WhatsApp o correo. Copy según docs/marca.md: rebaja negociada, nunca 'borrar' deudas."""
+    d = caso.deuda(deuda_id)
+    plan = ("en un solo pago" if propuesta["cuotas"] == 1
+            else f"en {propuesta['cuotas']} cuotas de {clp(propuesta['cuota_clp'])}")
+    nombre = caso.usuario.nombre.rstrip(".")
+    morosidad = ("" if getattr(d, "origen", "cmf") == "dicom" else " ni a registros de morosidad")
+    return (f"Estimados {d.acreedor}: les escribe Quita en representación de {nombre}. "
+            f"Proponemos repactar la deuda{_de_tipo(d)} de {clp(propuesta['monto_clp'])}"
+            + (f" (operación {_operacion(d)})" if _numero_operacion(d) else "") + f" {plan}, "
+            f"sin gastos de cobranza ni recargos, y sin que la deuda pase a cobranza externa{morosidad} "
+            "mientras se paguen las cuotas. Adjuntamos la propuesta formal. "
+            f"Quedamos atentos a su respuesta en {ESTUDIO['email']}.")
+
+
+_CACHE_REDACCION: dict[str, list[dict]] = {}
+
+
 def _hallazgos_redactados(hallazgos: list[dict], deuda_acreedor: str) -> list[dict]:
     base = [{"titulo": TITULOS.get(h["regla"], h["regla"]), "texto": h["texto"]} for h in hallazgos]
+    clave = repr((deuda_acreedor, base))
+    if clave in _CACHE_REDACCION:  # mismos hechos → misma redacción (la demo no espera dos veces)
+        return _CACHE_REDACCION[clave]
+    salida = _redactar(base, deuda_acreedor)
+    if salida is not base:
+        _CACHE_REDACCION[clave] = salida
+    return salida
+
+
+def _redactar(base: list[dict], deuda_acreedor: str) -> list[dict]:
     respuesta = chat_json(
         "Eres abogado chileno de derecho del consumidor. Reescribe cada hallazgo en tono formal y breve "
         "para un reclamo ante SERNAC. Conserva TODAS las cifras, montos, fechas y horas exactamente como vienen, y no agregues hechos, cifras, normas ni fechas nuevas. "
         "Nunca escribas 'prescrita' sin 'posiblemente'. Devuelve JSON {\"hallazgos\":[{\"titulo\":..,\"texto\":..}]} "
         "con el mismo número de elementos y en el mismo orden.",
         f"Acreedor: {deuda_acreedor}\nHallazgos: {base}",
-        # Reescribir prosa no necesita razonamiento: medium tarda ~1 s; large razona y tarda ~6 s.
-        modelo=env("MISTRAL_REDACCION_MODELO", "mistral-medium-latest"),
+        # El mejor modelo de Mistral (razona, ~6 s). Corre en paralelo por deuda y se precalienta al arrancar.
+        # Para bajar latencia: MISTRAL_REDACCION_MODELO=mistral-medium-latest (~1 s).
+        modelo=env("MISTRAL_REDACCION_MODELO", "mistral-large-latest"),
+        timeout=float(env("MISTRAL_REDACCION_TIMEOUT", "15")),  # si tarda más, queda el texto determinista
     )
     if not respuesta or len(respuesta.get("hallazgos", [])) != len(base):
         return base
@@ -180,7 +244,7 @@ def datos_reclamo_sernac(caso: Caso, deuda_id: str, citas: list, fallos: list, h
                   "exceso": clp(d.gastos_cobranza_cobrados_clp - tope)}
     return {**_comun(caso, hoy),
             "deuda": {"acreedor": d.acreedor, "cobrador": d.cobrador or d.acreedor, "rut_cobrador": "",
-                      "tipo": TIPOS.get(d.tipo, d.tipo), "operacion": d.id},
+                      "tipo": TIPOS.get(d.tipo, d.tipo), "operacion": _operacion(d)},
             "hallazgos": _hallazgos_redactados(propios, d.acreedor),
             "contactos": [{"fecha": _dmy(c.fecha), "hora": c.hora, "medio": c.medio.capitalize(),
                            "nota": "Fuera de horario" if _fuera_horario(c.fecha, c.hora) else ""}

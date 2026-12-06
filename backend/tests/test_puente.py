@@ -143,3 +143,41 @@ def test_rutas_con_red_no_toman_el_candado_global():
                  "/api/casos/{caso_id}/acuerdos/{acuerdo_id}/documento", "/api/voz/llamadas"):
         assert ruta in RUTAS_CON_RED
     assert "/api/voz/acuerdos" not in RUTAS_CON_RED  # escribe en el store: candado completo
+
+
+def test_plan_de_opciones_montado_sobre_el_caso_del_store(client):
+    """Etapa 1 (Andy, app/plan): POST /api/plan con las 3 preguntas sobre un caso del store de Renato."""
+    r = client.post("/api/plan", json={"caso_id": "cas_01", "ingreso_mensual_clp": 900_000,
+                                       "cuotas_mensuales_clp": 500_000, "lo_llaman": True})
+    assert r.status_code == 200, r.text
+    assert r.json()["opciones"]
+    assert client.post("/api/plan", json={"caso_id": "no_existe"}).status_code == 404
+
+
+def test_recorrido_etapa_1_plan_propuesta_acuerdo_y_pago(client):
+    """La demo de 75 s: informe + DICOM -> plan -> propuesta de repactación -> acuerdo -> pago Payku."""
+    caso = client.post("/api/casos/desde-ocr", files={
+        "informe": ("cmf.pdf", b"%PDF-1.4", "application/pdf"),
+        "dicom": ("dicom.pdf", b"%PDF-1.4", "application/pdf")}).json()
+    plan = client.post("/api/plan", json={"caso_id": caso["id"], "ingreso_mensual_clp": 900_000,
+                                          "cuotas_mensuales_clp": 520_000, "lo_llaman": True}).json()
+    assert plan["semaforo"]["nivel"] == "rojo"
+    rep = next(o for o in plan["opciones"] if o["accion"] == "repactar")
+    r = client.post(f"/api/casos/{caso['id']}/propuesta-repactacion",
+                    json={"deuda_id": rep["deuda_id"], "cuota_max_clp": rep["cuota_max_clp"]})
+    assert r.status_code == 201, r.text
+    prop = r.json()
+    assert prop["tipo"] == "propuesta_repactacion" and prop["texto_corto"]
+    assert prop["propuesta"]["cuota_clp"] <= rep["cuota_max_clp"]
+    acuerdo = client.post(f"/api/casos/{caso['id']}/acuerdos", json={
+        "deuda_id": rep["deuda_id"], "monto_clp": prop["propuesta"]["monto_clp"], "cuotas": prop["propuesta"]["cuotas"]})
+    assert acuerdo.status_code == 201, acuerdo.text
+    docs = client.get(f"/api/casos/{caso['id']}/documentos").json()
+    assert any(d["tipo"] == "propuesta_repactacion" for d in docs)
+
+
+def test_propuesta_de_repactacion_fuera_de_etapa_1_es_409(client):
+    caso = client.post("/api/casos/desde-ocr").json()
+    deuda = caso["deudas"][0] if isinstance(caso["deudas"][0], str) else caso["deudas"][0]["id"]
+    r = client.post(f"/api/casos/{caso['id']}/propuesta-repactacion", json={"deuda_id": deuda})
+    assert r.status_code == 409
