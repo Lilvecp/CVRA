@@ -38,12 +38,12 @@ Diagnóstico y detector gratis. **Suscripción de $9.990 al mes por Payku** para
 
 | Parte | Estado | Detalle |
 | --- | --- | --- |
-| Motor de reglas | Real | R01–R09 como datos (`backend/app/reglas/reglas.yaml`) y R10–R13 en código (`app/plan`, `app/guardia`, `app/ocr/demanda.py`), 821 tests (`make test`) y evaluación con verdad conocida (`make evaluacion`), CI en cada push |
+| Motor de reglas | Real | R01–R09 como datos (`backend/app/reglas/reglas.yaml`) y R10–R13 en código (`app/plan`, `app/guardia`, `app/ocr/demanda.py`), 822 tests (`make test`) y evaluación con verdad conocida (`make evaluacion`), CI en cada push |
 | Evaluación del motor | Real, sin red | `make evaluacion`: 100 casos con verdad conocida, detección y precisión por regla, casos límite y ms por caso (`backend/config/evaluacion_motor.json`) |
 | Voz por navegador | Real, en línea | [quita-api-7ier.onrender.com/voz](https://quita-api-7ier.onrender.com/voz), sin número de teléfono |
 | Detector | Real, en línea | [quita-api-7ier.onrender.com/detector](https://quita-api-7ier.onrender.com/detector): texto y foto (Mistral OCR), links (Firecrawl) y notas de voz (Voxtral) |
 | Mistral OCR, Mistral Large, Croma, Inkling | Real, con API | Requieren claves en `backend/.env`; sin claves, el motor sigue funcionando y los textos quedan fijos |
-| Tasas oficiales por API | Listo, falta pedir las claves | `make tasas` verifica `config/tmc.json` contra la API de la CMF (TMC por tramo) y la muestra mes a mes junto a las tasas promedio del Banco Central (BDE), que son promedios del sistema y no la tasa de cada banco. Claves `CMF_API_KEY` y `BCCH_TOKEN`; la demo no depende de esto |
+| Tasas oficiales por API | Real, con API | `make tasas` verifica `config/tmc.json` contra la API de la CMF (los 34 períodos coinciden) y la muestra mes a mes junto a las tasas promedio del Banco Central (BDE): consumo total, en cuotas y tarjeta en cuotas y rotativa, en `config/tasas_promedio.json`. Son promedios del sistema, no la tasa de cada banco. Claves `CMF_API_KEY` y `BCCH_TOKEN`; la demo no depende de esto |
 | ElevenLabs (voz) | Real, opcional | Canal secundario; en la demo, el cobrador es un integrante o un juez |
 | Payku | Sandbox | Cuota y suscripción de $9.990 en `des.payku.cl` con tarjeta de prueba. El cobro se crea en la cuenta de Quita |
 | Confirmación del pago y de la suscripción en la demo | Simulada | "Simular el pago" y "Simular la inscripción" los marcan pagados sin mover plata; sin el atajo, se confirman consultando a Payku |
@@ -58,7 +58,7 @@ Diagnóstico y detector gratis. **Suscripción de $9.990 al mes por Payku** para
 
 | Qué | Resultado | Cómo reproducirlo |
 | --- | --- | --- |
-| Tests del backend | 821 tests (`backend/config/metricas_tecnicas.json`), en CI en cada push | `make test` |
+| Tests del backend | 822 tests (`backend/config/metricas_tecnicas.json`), en CI en cada push | `make test` |
 | Motor contra verdad conocida | 100 casos sintéticos, 240 deudas: 0 falsas alarmas en 24 deudas limpias y 0 de 22 pagarés a días de prescribir marcados como prescritos. R01, R01b y R02–R06 con 100% de detección y precisión; R09 detecta 23 de 25 con 100% de precisión (los otros 2 se pactaron antes del primer mes con tasa máxima cargada y el motor se abstiene) | `make evaluacion` → `backend/config/evaluacion_motor.json` |
 | Escala | 10.000 casos y 24.984 deudas en 0,84 s, sin red ni LLM: 0 falsas alarmas en 2.982 deudas limpias y precisión de 100% en todas las reglas (R09 detecta 86,7%, por la misma abstención) | `make escala` → `backend/config/evaluacion_escala.json` |
 | Casos límite | Pagaré a 12 meses ±1 día, con demanda notificada, gastos justo en el tope y $1.000 sobre él: 5 de 5 | `make evaluacion` |
