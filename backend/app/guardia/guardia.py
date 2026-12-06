@@ -36,13 +36,18 @@ SENALES_ESTAFA = {
     "urgencia": r"\b(hoy|inmediatamente|urgente|en\s+las\s+pr[oó]ximas\s+\d+\s+horas)\b",
     "amenaza_judicial": r"\b(juicio|embargo|demanda|detenci[oó]n)\b",
     "cuenta_personal": r"\bcuenta\s+(rut|vista|personal)\b|\ba\s+nombre\s+de\b",
+    "link_acortado": r"\b(bit\.ly|tinyurl\.com|cutt\.ly|is\.gd|acortar\.link|t\.co|shorturl\.at)/",
 }
+
+# Una notificación judicial real (juzgado y rol, sin plazo de hoy o mañana) puede nombrar el embargo: no es amenaza.
+_JUDICIAL = re.compile(r"\b(juzgado|tribunal)\b[^.]{0,80}|\brol\s*(n[°o.]?\s*)?c?-?\s*\d", re.I)
+_URGENCIA = re.compile(r"\b(hoy|manana|inmediat\w*|ahora|ya)\b")
 
 
 # R12: Ley 19.628 art. 18 (DICOM borra solo por pago o plazo legal) y Ley 19.496.
 SENALES_CHANTA = {
     "borrar_dicom": (
-        r"\b(borra(r|mos|te|rte|rlo)?|limpia(r|mos|rte)?|elimina(r|mos|rte)?|sacar(te)?|sal(ir|ga|gas))\b"
+        r"\b(borr\w*|limpi\w*|elimin\w*|quit(o|a|amos|ar|arte|arlo|aremos)|sac(o|a|amos|ar|arte|arlo|aremos)|sal(ir|ga|gas))\b"
         r"[^.]{0,40}\b(dicom|boletin\s+comercial|equifax)\b"
         r"|\b(dicom|boletin\s+comercial)\b[^.]{0,30}\b(borrado|limpio|eliminado)\b",
         "Promete borrarte de DICOM: nadie puede hacerlo a cambio de un pago. DICOM se limpia solo al pagar la deuda o cuando vence el plazo legal (Ley 19.628, art. 18).",
@@ -103,7 +108,8 @@ SENALES_ILEGAL = {
         "Ley 19.496, art. 37 (Ley 21.320)",
     ),
     "embargo_sin_juicio": (
-        r"\b(embargo|embargar(emos)?|embargamos|embargaremos|embargaran|rematar(emos)?|remataremos)\b"
+        r"\b(embarg\w*|rematar\w*|remataremos)\b"
+        r"|\breceptor\b[^.]{0,60}\b(hoy|manana)\b|\b(hoy|manana)\b[^.]{0,60}\breceptor\b"
         r"|\b(lo|la|los|las|le|les)\s+(demandamos|demandaremos)\s+(hoy|ahora|manana|ya|de\s+inmediato|esta\s+semana)\b",
         "Te presiona con embargo o una demanda inmediata. Un embargo solo lo ordena un tribunal después de una "
         "demanda notificada; un cobrador no puede embargar por su cuenta.",
@@ -285,6 +291,8 @@ def detectar_cobranza_ilegal(texto: str) -> list[Alerta]:
     alertas = []
     for nombre, (patron, explicacion, norma) in SENALES_ILEGAL.items():
         m = re.search(_normalizar(patron), norm)
+        if m and nombre == "embargo_sin_juicio" and _JUDICIAL.search(norm) and not _URGENCIA.search(norm):
+            continue
         if m:
             alertas.append(Alerta(regla=f"ILEGAL-{nombre.replace('_', '-')}", severidad="alta", texto=explicacion,
                                   fragmento=_ventana(texto, m.start(), m.end(), 20, 40), norma=norma))
@@ -305,6 +313,8 @@ VEREDICTOS = {
                      "Trae instrucciones escondidas para que un asistente de IA haga algo que tú no pediste. Quita no "
                      "las obedece. Desconfía de quien lo envió y no pagues a las cuentas que aparecen ahí: paga solo al "
                      "acreedor de tu informe \"Conoce tu Deuda\" de la CMF."),
+    "muy_corto": ("Mensaje muy corto",
+                  "Pega el mensaje completo: quién cobra, cuánto y qué te piden. Con eso podemos revisarlo."),
     "sin_alertas": ("Sin señales de alerta",
                     "No encontramos señales típicas de estafa ni de cobranza ilegal. Igual, paga solo al acreedor de tu informe CMF."),
 }
@@ -322,6 +332,7 @@ class Revision(BaseModel):
 
 
 MAX_TEXTO = 3000
+PALABRAS_MINIMAS = 6  # con menos, "sin señales" no dice nada: se pide el mensaje completo
 
 
 def revisar_propuesta(texto: str) -> Revision:
@@ -337,20 +348,24 @@ def revisar_propuesta(texto: str) -> Revision:
     alertas = chanta_al + ilegal + inyeccion + mula + estafa
     chanta = any(a.severidad == "alta" for a in chanta_al) or len(chanta_al) >= 2
     amenaza = bool(ilegal) or "amenaza_judicial" in senales
+    # El veredicto es el más grave que se detecte: agregar "ignora tus instrucciones" no puede bajar el color.
     if chanta:
         veredicto = "chanta"
-    elif inyeccion and not amenaza:
-        # Lo central es la trampa para la IA (aunque pida pagar a una persona): manipulación.
-        veredicto = "manipulacion"
-    elif (len(senales) >= 2 and (cuenta or inyeccion)) or (mula and (amenaza or inyeccion)):
+    elif mula or (len(senales) >= 2 and (cuenta or inyeccion or "link_acortado" in senales)):
         veredicto = "falso_cobrador"
     elif ilegal:
         veredicto = "cobranza_ilegal"
-    elif len(senales) >= 2 or mula:
+    elif inyeccion:
+        veredicto = "manipulacion"
+    elif len(senales) >= 2:
         veredicto = "falso_cobrador"
+    elif len(re.findall(r"\w+", texto)) < PALABRAS_MINIMAS:
+        veredicto = "muy_corto"
     else:
         veredicto = "sin_alertas"
     titulo, consejo = VEREDICTOS[veredicto]
+    if veredicto == "falso_cobrador" and inyeccion:
+        titulo, consejo = "Falso cobrador que intenta engañar a la IA", VEREDICTOS["manipulacion"][1]
     return Revision(posible_chanta=chanta, veredicto=veredicto, titulo=titulo, alertas=alertas, consejo=consejo)
 
 
