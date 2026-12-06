@@ -56,3 +56,20 @@ def test_sin_texto_en_croma_se_dice_y_se_guarda_en_memoria(client, monkeypatch):
         r = client.get("/api/plan/por-que", params={"norma": "Código Civil", "art": "2518"}).json()
     assert r["disponible"] is False and "no disponible" in r["texto"]
     assert llamadas == [("Código Civil", "2518")]
+
+
+def test_si_croma_falla_no_se_vuelve_a_pedir_durante_un_minuto(client, monkeypatch):
+    import httpx
+
+    llamadas = []
+
+    def citar(norma, articulo, tema=""):
+        llamadas.append(norma)
+        raise httpx.ConnectError("sin red")
+
+    monkeypatch.setattr(por_que, "citar_ley", citar)
+    por_que._FALLAS.clear()
+    for _ in range(3):
+        assert client.get("/api/plan/por-que", params={"norma": "Ley 19.496", "art": "37"}).status_code == 502
+    assert len(llamadas) == 1
+    por_que._FALLAS.clear()

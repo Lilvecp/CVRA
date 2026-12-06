@@ -91,7 +91,10 @@ VOZ = Limite("voz/sesion-web", por_ip=5, global_por_hora=30)
 # Voxtral por cada audio del cobrador (D75). Hoy solo con API key; queda listo si el front lo abre.
 AUDIO = Limite("audio-cobrador", por_ip=6, global_por_hora=60)
 
-TODOS = (OCR, IMAGEN, TEXTO, PLAN, VOZ, AUDIO)
+# Botón "¿Por qué?" (D76): lista cerrada de artículos y caché, pero Croma igual se consulta si falla.
+POR_QUE = Limite("plan/por-que", por_ip=20, global_por_hora=600)
+
+TODOS = (OCR, IMAGEN, TEXTO, PLAN, VOZ, AUDIO, POR_QUE)
 
 # Subidas a desde-ocr.
 MAX_ARCHIVO = 10 * 1024 * 1024

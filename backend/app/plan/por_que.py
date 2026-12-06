@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import re
 import threading
+import time
 
 import anyio
 import httpx
@@ -55,6 +56,11 @@ def _permitidas() -> dict[tuple[str, str], tuple[str, str]]:
 PERMITIDAS = _permitidas()
 _CACHE: dict[tuple[str, str], "PorQue"] = {}
 _LOCK = threading.Lock()
+# Si Croma falla, ese artículo no se vuelve a pedir durante un minuto (no se martilla un servicio caído).
+_FALLAS: dict[tuple[str, str], float] = {}
+ESPERA_TRAS_FALLA_S = 60
+# Como mucho 2 consultas a Croma a la vez: no ocupan los hilos que atienden el resto de la API.
+_CROMA = anyio.CapacityLimiter(2)
 
 
 class PorQue(BaseModel):
@@ -76,8 +82,15 @@ def por_que(norma: str, art: str) -> PorQue:
     with _LOCK:
         if k in _CACHE:
             return _CACHE[k]
+        if time.monotonic() - _FALLAS.get(k, -ESPERA_TRAS_FALLA_S) < ESPERA_TRAS_FALLA_S:
+            raise httpx.HTTPError("Croma falló hace menos de un minuto")
     nombre, numero = PERMITIDAS[k]
-    cita = citar_ley(nombre, numero)
+    try:
+        cita = citar_ley(nombre, numero)
+    except httpx.HTTPError:
+        with _LOCK:
+            _FALLAS[k] = time.monotonic()
+        raise
     r = PorQue(norma=cita.norma, articulo=cita.articulo, texto=cita.texto, fuente=cita.fuente, url=cita.url,
                fecha_consulta=cita.fecha_consulta, disponible=not cita.fuente.startswith("Referencia"),
                demo=cita.demo)
@@ -87,10 +100,10 @@ def por_que(norma: str, art: str) -> PorQue:
     return r
 
 
-@router.get("/api/plan/por-que", response_model=PorQue, dependencies=[Depends(limites.TEXTO)])
+@router.get("/api/plan/por-que", response_model=PorQue, dependencies=[Depends(limites.POR_QUE)])
 async def endpoint_por_que(norma: str = Query(max_length=80), art: str = Query(max_length=40)) -> PorQue:
     try:
-        return await anyio.to_thread.run_sync(por_que, norma, art)
+        return await anyio.to_thread.run_sync(por_que, norma, art, limiter=_CROMA)
     except KeyError:
         raise HTTPException(404, "Ese artículo no está entre los que cita Quita.") from None
     except httpx.HTTPError as e:
