@@ -1,10 +1,12 @@
 "use client";
 
-// Etapa 1: el diagnóstico es gratis; para que Quita negocie por la persona, suscripción de $9.990/mes (C23, C30).
+// Etapa 1 (spec 8.5): el diagnóstico es gratis; para que Quita negocie por la persona, se activa la
+// suscripción mensual con Payku. Cobra después del valor y, en la demo, se confirma y avanza sola.
 import { useParams, useSearchParams } from "next/navigation";
-import { Movil, MovilCargando, MovilError } from "@/components/quita";
-import { INCLUYE_SUSCRIPCION, TarjetaSuscripcion } from "@/components/suscripcion";
-import { IconoCheck } from "@/components/iconos";
+import { LineaDeValor, QueIncluye } from "@/components/acuerdo/valor";
+import { PantallaPersona, PersonaCargando, PersonaError } from "@/components/quita";
+import { PRECIO_SUSCRIPCION, TarjetaSuscripcion } from "@/components/suscripcion";
+import { Cifra } from "@/components/ui";
 import { useCaso } from "@/lib/caso";
 
 export default function SuscripcionPersona() {
@@ -12,24 +14,42 @@ export default function SuscripcionPersona() {
   const siguiente = useSearchParams().get("siguiente");
   // Solo se sigue a una pantalla del propio recorrido (nada de redirecciones a otros sitios).
   const destino = siguiente?.startsWith(`/mi/${id}/`) ? siguiente : `/mi/${id}/plan`;
+  const vaARepactar = destino.startsWith(`/mi/${id}/repactacion`);
   const { datos, error, recargar } = useCaso(id);
 
-  if (error) return <MovilError mensaje={error} />;
-  if (!datos) return <MovilCargando texto="Cargando…" />;
+  if (error) return <PersonaError mensaje={error} accion={{ href: `/mi/${id}/plan`, texto: "Volver a mi plan" }} />;
+  if (!datos) return <PersonaCargando texto="Preparando tu suscripción…" forma="pago" paso={2} />;
+
+  const { caso } = datos;
+  const precio = caso.suscripcion?.monto_clp ?? PRECIO_SUSCRIPCION;
 
   return (
-    <Movil titulo="Que Quita negocie por ti" atras={`/mi/${id}/plan`}>
-      <p className="text-suave">Tu diagnóstico, el semáforo y el plan son gratis. Para que Quita proponga la repactación y negocie con tu acreedor, se activa la suscripción.</p>
-      <TarjetaSuscripcion casoId={id} suscripcion={datos.caso.suscripcion} recargar={recargar} continuar={{ href: destino, texto: "Seguir con la repactación" }} />
-      <ul className="grid gap-2 px-1">
-        {INCLUYE_SUSCRIPCION.map((t) => (
-          <li key={t} className="flex items-center gap-2.5 text-[15px]">
-            <IconoCheck className="h-4 w-4 flex-none text-defendida" />
-            {t}
-          </li>
-        ))}
-      </ul>
-      <p className="px-1 text-xs text-tenue">Quita no vende créditos ni cobra a los acreedores. Puedes cancelar cuando quieras.</p>
-    </Movil>
+    <PantallaPersona paso={2} atras={`/mi/${id}/plan`} className="gap-8">
+      <header className="grid gap-5">
+        <h1 className="titular">Para que Quita negocie por ti</h1>
+        <div className="grid gap-2">
+          <p className="flex flex-wrap items-baseline gap-x-2">
+            <Cifra valor={precio} className="cifra-hero" />
+            <span className="text-lg font-medium text-suave">al mes</span>
+          </p>
+          <p className="max-w-[52ch] text-[15px] text-pretty text-suave">El diagnóstico sigue siendo gratis. Solo pagas si quieres que Quita negocie.</p>
+        </div>
+        <LineaDeValor casoId={id} precio={precio} />
+      </header>
+
+      <QueIncluye />
+
+      <TarjetaSuscripcion
+        casoId={id}
+        suscripcion={caso.suscripcion}
+        recargar={recargar}
+        // Correo de prueba: en casos simulados y mientras la suscripción no sea real de Payku (demo).
+        simulado={caso.simulado || !caso.suscripcion?.payku_id || caso.suscripcion.payku_id.startsWith("mock_")}
+        autoContinuar
+        continuar={{ href: destino, texto: vaARepactar ? "Seguir con la repactación" : "Volver a mi plan" }}
+      />
+
+      <p className="text-sm text-suave">Quita no vende créditos ni cobra a los acreedores: solo trabaja para ti. Cancelas cuando quieras.</p>
+    </PantallaPersona>
   );
 }

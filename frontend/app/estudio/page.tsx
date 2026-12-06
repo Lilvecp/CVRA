@@ -2,13 +2,16 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import { ListaCasos, plural, pronto, useBandeja, type IdFiltro } from "@/components/casos";
-import { IconoCaso, IconoChevron, IconoLista, IconoMas } from "@/components/iconos";
-import { AccionRedonda, Contador, Esqueleto, Girando, Pagina, PantallaError, Tarjeta, TituloSeccion, TONO } from "@/components/ui";
+import { FILTROS, ListaCasos, plural, pronto, useBandeja, type IdFiltro } from "@/components/casos";
+import { BandaMetricas } from "@/components/estudio/metricas";
+import { PanelPrueba } from "@/components/estudio/panel-prueba";
+import { IconoChevron, IconoFlechaDerecha } from "@/components/iconos";
+import { Transicion } from "@/components/movimiento";
+import { Boton, Cifra, Esqueleto, Pagina, PantallaError, Tarjeta, TituloSeccion, TONO } from "@/components/ui";
 import { clp, type ResumenCaso, type Tono } from "@/lib/api";
 
-export default function Inicio() {
-  const { casos, error, generando, generar, haySimulados } = useBandeja();
+export default function Estudio() {
+  const { casos, error, generando, generar, haySimulados, simulados } = useBandeja();
 
   const k = useMemo(() => {
     const c = casos ?? [];
@@ -17,8 +20,7 @@ export default function Inicio() {
       total: c.length,
       plata: sum((x) => x.plata_defendida_clp),
       enJuego: sum((x) => x.plata_en_juego_clp),
-      pres: sum((x) => (x.interrupciones_r01b ? 0 : x.posiblemente_prescritas)),
-      interr: c.filter((x) => x.interrupciones_r01b > 0).length,
+      deudasPres: sum((x) => (x.interrupciones_r01b ? 0 : x.posiblemente_prescritas)),
       ileg: sum((x) => x.cobros_ilegales + x.intereses_sobre_tmc),
       casosIleg: c.filter((x) => x.cobros_ilegales || x.intereses_sobre_tmc).length,
       pronto: c.filter(pronto).length,
@@ -27,85 +29,127 @@ export default function Inicio() {
 
   if (error && !casos) return <PantallaError mensaje={error} />;
 
-  const pendientes: { id: IdFiltro; n: number; tono: Tono; titulo: string; detalle: string }[] = [
-    { id: "pres", n: k.pres, tono: "prescrita", titulo: "Deudas posiblemente prescritas", detalle: "Listas para alegar la prescripción" },
-    { id: "ileg", n: k.ileg, tono: "ilegal", titulo: "Cobros ilegales", detalle: `En ${plural(k.casosIleg, "caso", "casos")}` },
-    { id: "interr", n: k.interr, tono: "alerta", titulo: "Casos para revisar", detalle: "El deudor pudo interrumpir el plazo" },
-    { id: "pronto", n: k.pronto, tono: "neutro", titulo: "Prescriben en 60 días", detalle: "Avisar al cliente que no repacte" },
+  // Cada cola cuenta casos: el número coincide con lo que muestra el filtro al hacer clic.
+  const contar = (id: IdFiltro) => (casos ?? []).filter(FILTROS.find((f) => f.id === id)!.f).length;
+  const colas: { id: IdFiltro; n: number; tono: Tono; titulo: string; detalle: string }[] = [
+    { id: "pronto", n: contar("pronto"), tono: "alerta", titulo: "Prescriben en 60 días", detalle: "Avisar al cliente que no repacte" },
+    { id: "pres", n: contar("pres"), tono: "prescrita", titulo: "Posiblemente prescritas", detalle: casos ? `${plural(k.deudasPres, "deuda lista", "deudas listas")} para alegar la prescripción` : "Deudas listas para alegar la prescripción" },
+    { id: "interr", n: contar("interr"), tono: "alerta", titulo: "Revisión del plazo", detalle: "El deudor pudo interrumpir la prescripción" },
+    { id: "ileg", n: contar("ileg"), tono: "ilegal", titulo: "Cobros ilegales", detalle: "Gastos sobre el tope o cobranza abusiva" },
   ];
-  const recientes = (casos ?? []).filter((c) => !c.simulado).concat((casos ?? []).filter((c) => c.simulado)).slice(0, 6);
+  // Los casos reales primero; los de prueba después.
+  const recientes = (casos ?? [])
+    .filter((c) => !c.simulado)
+    .concat((casos ?? []).filter((c) => c.simulado))
+    .slice(0, 8);
 
   return (
-    <Pagina>
-      <section className="grid justify-items-center gap-6 pt-4 text-center sm:pt-8">
-        <div className="grid justify-items-center gap-1">
-          <p className="text-[15px] text-suave">{casos ? `Plata defendida · ${plural(k.total, "caso", "casos")}` : "Plata defendida"}</p>
-          {casos ? (
-            <Contador valor={k.plata} className="text-[44px] leading-none font-semibold sm:text-[64px]" />
-          ) : (
-            <Esqueleto className="h-12 w-72 sm:h-16 sm:w-96" />
-          )}
-          {casos && k.enJuego > 0 && (
-            <p className="mt-2 text-sm text-suave">
-              de <span className="cifra font-medium text-texto">{clp(k.enJuego)}</span> que les cobran
+    <Transicion>
+      <Pagina>
+        <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+          <div className="grid gap-1">
+            <h1 className="titular">Casos del estudio</h1>
+            <p className="text-suave">
+              {casos ? (
+                <>
+                  {plural(k.total, "caso", "casos")} en la bandeja
+                  {haySimulados ? `, ${simulados} de prueba` : ""}.
+                </>
+              ) : (
+                "Cargando la bandeja…"
+              )}
             </p>
-          )}
-        </div>
-        <div className="flex flex-wrap justify-center gap-2 sm:gap-4">
-          <AccionRedonda principal href="/casos/cas_01" icono={<IconoCaso />} etiqueta="Caso demo" />
-          <AccionRedonda href="/casos" icono={<IconoLista />} etiqueta="Ver casos" />
-          {casos && !haySimulados && (
-            <AccionRedonda onClick={generar} disabled={generando} icono={generando ? <Girando className="h-5 w-5" /> : <IconoMas />} etiqueta={generando ? "Generando…" : "99 simulados"} />
-          )}
-        </div>
-      </section>
-
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <Tarjeta className="overflow-hidden" aria-labelledby="titulo-recientes">
-          <div className="px-4 pt-5 pb-2 sm:px-6">
-            <TituloSeccion
-              id="titulo-recientes"
-              accion={
-                <Link href="/casos" className="rounded-full text-sm font-medium text-suave hover:text-texto">
-                  Ver todos
-                </Link>
-              }
-            >
-              Casos
-            </TituloSeccion>
           </div>
-          {casos ? (
-            <ListaCasos casos={recientes} />
-          ) : (
-            <div className="grid gap-2 p-4 sm:px-6">
-              {[0, 1, 2, 3].map((i) => (
-                <Esqueleto key={i} className="h-14" />
-              ))}
+          <Boton href="/casos/cas_01" direccion="adelante">
+            Abrir el caso de ejemplo
+            <IconoFlechaDerecha className="h-4 w-4" />
+          </Boton>
+        </header>
+
+        <BandaMetricas
+          etiqueta="Resumen del estudio"
+          metricas={[
+            {
+              etiqueta: "Plata defendida",
+              valor: casos ? <Cifra valor={k.plata} /> : <Esqueleto className="h-[34px] w-52" />,
+              detalle: casos ? `de ${clp(k.enJuego)} que les cobran` : " ",
+              clase: "text-defendida",
+            },
+            {
+              etiqueta: "Prescriben en 60 días",
+              valor: casos ? <Cifra valor={k.pronto} formato="entero" /> : <Esqueleto className="h-[34px] w-16" />,
+              detalle: "casos con el plazo por cumplirse",
+            },
+            {
+              etiqueta: "Cobros ilegales",
+              valor: casos ? <Cifra valor={k.ileg} formato="entero" /> : <Esqueleto className="h-[34px] w-16" />,
+              detalle: casos ? `detectados en ${plural(k.casosIleg, "caso", "casos")}` : " ",
+            },
+          ]}
+        />
+
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+          <div className="grid gap-4 lg:sticky lg:top-24 lg:order-2">
+            <Tarjeta className="overflow-hidden" aria-labelledby="titulo-atender">
+              <div className="px-5 pt-5 pb-3">
+                <TituloSeccion id="titulo-atender">Para atender</TituloSeccion>
+                <p className="mt-0.5 text-sm text-suave">Casos por tipo de trabajo pendiente</p>
+              </div>
+              <ul className="divide-y divide-linea border-t border-linea">
+                {colas.map((c) => (
+                  <li key={c.id}>
+                    <Link
+                      href={`/casos?filtro=${c.id}`}
+                      transitionTypes={["nav-forward"]}
+                      className="grid grid-cols-[2.75rem_minmax(0,1fr)_auto] items-center gap-3 px-5 py-3.5 transition-colors duration-150 hover:bg-hover focus-visible:relative focus-visible:-outline-offset-2"
+                    >
+                      {casos ? (
+                        <span className={`font-display cifra text-[24px] leading-none font-extrabold tracking-[-0.03em] ${c.n ? TONO[c.tono].texto : "text-tenue"}`}>{c.n}</span>
+                      ) : (
+                        <Esqueleto className="h-6 w-9" />
+                      )}
+                      <span className="min-w-0">
+                        <span className="block font-medium">{c.titulo}</span>
+                        <span className="block text-sm text-suave">{c.detalle}</span>
+                      </span>
+                      <IconoChevron className="h-4 w-4 text-tenue" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Tarjeta>
+            {casos && <PanelPrueba haySimulados={haySimulados} simulados={simulados} generando={generando} generar={generar} />}
+          </div>
+
+          <Tarjeta className="overflow-hidden" aria-labelledby="titulo-recientes">
+            <div className="px-4 pt-5 pb-3 sm:px-6">
+              <TituloSeccion
+                id="titulo-recientes"
+                accion={
+                  <Link href="/casos" transitionTypes={["nav-forward"]} className="rounded-full text-sm font-medium text-acento hover:underline">
+                    Ver todos los casos
+                  </Link>
+                }
+              >
+                Casos recientes
+              </TituloSeccion>
             </div>
-          )}
-        </Tarjeta>
-
-        <Tarjeta className="overflow-hidden" aria-labelledby="titulo-pendientes">
-          <div className="px-5 pt-5 pb-2">
-            <TituloSeccion id="titulo-pendientes">Para atender</TituloSeccion>
-          </div>
-          <ul className="divide-y divide-linea">
-            {pendientes.map((p) => (
-              <li key={p.id}>
-                <Link href={`/casos?filtro=${p.id}`} className="flex items-center gap-4 px-5 py-4 transition-colors duration-150 hover:bg-hover">
-                  <span className={`cifra w-12 flex-none text-[26px] leading-none font-semibold ${TONO[p.tono].texto}`}>{casos ? p.n : "–"}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-medium">{p.titulo}</span>
-                    <span className="block text-sm text-suave">{p.detalle}</span>
-                  </span>
-                  <IconoChevron className="h-4 w-4 flex-none text-tenue" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Tarjeta>
-      </div>
-      {haySimulados && <p className="text-center text-sm text-tenue">99 de los casos son simulados: los genera la API para mostrar la vista del estudio.</p>}
-    </Pagina>
+            {casos ? (
+              recientes.length ? (
+                <ListaCasos casos={recientes} compacta />
+              ) : (
+                <p className="border-t border-linea px-6 py-10 text-sm text-suave">La bandeja está vacía. Genera casos de prueba para ver cómo se ordena.</p>
+              )
+            ) : (
+              <div className="grid gap-2 border-t border-linea p-4 sm:px-6" role="status" aria-label="Cargando casos">
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <Esqueleto key={i} className="h-14" />
+                ))}
+              </div>
+            )}
+          </Tarjeta>
+        </div>
+      </Pagina>
+    </Transicion>
   );
 }

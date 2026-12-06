@@ -1,86 +1,127 @@
 "use client";
 
-// Etapa 1 · paso 2 (wireframe "Semáforo"): carga financiera R10 y plata que la ley protege.
-import { motion } from "motion/react";
+// Semáforo (spec 8.3): palabras antes que números, esperanza con cifras, una sola flecha.
+// Revelado en orden (5.3) solo la primera vez: veredicto, lámpara, %, plata protegida, hallazgo, próximo paso.
+import { MotionConfig } from "motion/react";
 import { useParams } from "next/navigation";
-import { Movil, MovilCargando, MovilError, Norma } from "@/components/quita";
-import { Boton, Contador, Tarjeta, TONO } from "@/components/ui";
-import { SEMAFORO, totalProtegido, usePlan } from "@/lib/quita";
-
-const TRAMOS = 20; // cada tramo = 5% del sueldo
-
-function colorTramo(i: number) {
-  const pct = (i + 1) * (100 / TRAMOS);
-  return pct <= 30 ? "bg-defendida" : pct <= 50 ? "bg-alerta" : "bg-ilegal";
-}
+import { CifraDiferida, desglose, ErrorDiagnostico, Etapa, FlechaSenal, FormNumeros, MorphProximoPaso, TusNumeros } from "@/components/diagnostico/piezas";
+import { pctConComa, useDiagnostico, usePrimeraVista, useTras } from "@/components/diagnostico/datos";
+import { IconoAlerta } from "@/components/iconos";
+import { Norma, PantallaPersona, PersonaCargando } from "@/components/quita";
+import { Medidor, PanelSenal, SenalSemaforo } from "@/components/senal";
+import { Boton, TONO } from "@/components/ui";
+import { accionDe, proximoPaso, semaforoDe, totalProtegido } from "@/lib/quita";
 
 export default function Semaforo() {
   const { id } = useParams<{ id: string }>();
-  const { plan, error } = usePlan(id);
+  const { plan, respuestas, cargando, sinRespuestas, fallo, recargar } = useDiagnostico(id);
+  const revelar = usePrimeraVista(id);
+  // Tiempos del revelado (s). Sin revelado, todo en 0.
+  const t = (s: number) => (revelar ? s : 0);
+  const lampara = useTras(revelar ? 120 : 0);
+  const medidorListo = useTras(revelar ? 240 : 0);
 
-  if (error) return <MovilError mensaje={error} />;
-  if (!plan) return <MovilCargando texto="Calculando tu semáforo…" />;
+  if (cargando) return <PersonaCargando texto="Calculando tu semáforo…" forma="semaforo" paso={0} />;
+  if (!plan) return <ErrorDiagnostico casoId={id} fallo={fallo} sinRespuestas={sinRespuestas} onListo={recargar} paso={0} />;
 
-  const { semaforo } = plan;
-  const tono = SEMAFORO[semaforo.nivel].tono;
-  const llenos = Math.min(TRAMOS, Math.round(semaforo.carga_pct / (100 / TRAMOS)));
+  const info = semaforoDe(plan.semaforo.nivel);
+  const pct = plan.semaforo.carga_pct;
+  const conNumeros = info.luz !== null && pct != null;
+  const total = totalProtegido(plan);
+  const detalle = desglose(plan);
   const exceso = plan.opciones.find((o) => o.accion === "reclamar_exceso");
+  const paso = proximoPaso(plan);
   const acciones = plan.opciones.length;
+  const titular = conNumeros ? info.titular : semaforoDe("sin_datos").titular;
 
   return (
-    <Movil titulo="Tu semáforo" atras="/">
-      <Tarjeta className="p-5">
-        <p className="text-sm text-suave">De tu sueldo se va en cuotas</p>
-        <p className={`cifra mt-1 text-[64px] leading-none font-semibold tracking-tight ${TONO[tono].texto}`}>
-          {semaforo.carga_pct.toLocaleString("es-CL", { maximumFractionDigits: 1 })}%
-        </p>
-        <div className="mt-4 flex gap-[3px]" role="img" aria-label={`Carga financiera ${semaforo.carga_pct}%, nivel ${semaforo.nivel}`}>
-          {Array.from({ length: TRAMOS }, (_, i) => (
-            <motion.i
-              key={i}
-              className={`h-2 flex-1 rounded-full ${i < llenos ? colorTramo(i) : "bg-hundido"}`}
-              initial={{ opacity: 0.3, scaleY: 0.5 }}
-              animate={{ opacity: 1, scaleY: 1 }}
-              transition={{ delay: i * 0.025, duration: 0.2 }}
-            />
-          ))}
-        </div>
-        <div className="relative mt-1.5 h-4 text-[11px] text-tenue" aria-hidden="true">
-          <span className="absolute left-0">0%</span>
-          <span className="absolute left-[30%] -translate-x-1/2">30%</span>
-          <span className="absolute left-[50%] -translate-x-1/2">50%</span>
-          <span className="absolute right-0">100%</span>
-        </div>
-        <p className="mt-4 text-[15px]">
-          <span className={`font-semibold ${TONO[tono].texto}`}>{SEMAFORO[semaforo.nivel].etiqueta}.</span> {semaforo.texto}
-        </p>
-      </Tarjeta>
+    <PantallaPersona paso={0} lateral={<TusNumeros casoId={id} respuestas={respuestas} onCambio={recargar} />} className="gap-10">
+      {/* 1. Veredicto en palabras */}
+      <Etapa revelar={revelar} className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
+        <SenalSemaforo nivel={lampara && conNumeros ? info.luz : null} orientacion="horizontal" tamano="md" />
+        <h1 className="titular">{titular}</h1>
+      </Etapa>
 
-      <Tarjeta className="p-5">
-        <p className="text-sm text-suave">Plata que la ley te protege</p>
-        <Contador valor={totalProtegido(plan)} className="mt-1 block text-[40px] leading-tight font-semibold tracking-tight text-defendida" />
-        <p className="mt-1 text-sm text-suave">Entre deudas posiblemente prescritas, cobros sobre lo que permite la ley y gastos de cobranza que puedes evitar.</p>
-      </Tarjeta>
-
-      {exceso && (
-        <Tarjeta className="flex items-start gap-3 bg-ilegalbg p-4">
-          <span className="grid h-7 w-7 flex-none place-items-center rounded-full bg-ilegal text-sm font-bold text-white" aria-hidden="true">
-            !
-          </span>
-          <div className="grid gap-1">
-            <p className="font-medium text-ilegal">{exceso.titulo}</p>
-            <div className="flex flex-wrap gap-1">
-              {exceso.normas.map((n) => (
-                <Norma key={n.norma + n.art} {...n} />
-              ))}
-            </div>
-          </div>
-        </Tarjeta>
+      {conNumeros ? (
+        /* 2. Cuánto del sueldo se va en cuotas */
+        <section aria-label="Tu carga de cuotas" className="grid gap-5">
+          <Etapa revelar={revelar} retraso={t(0.24)} className="grid gap-6">
+            <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <CifraDiferida valor={pct} formato="pct" retraso={revelar ? 240 : 0} className={`cifra-hero ${TONO[info.tono].texto}`} />
+              <span className="text-lg font-medium text-texto">de tu sueldo se va en cuotas</span>
+            </p>
+            <MotionConfig reducedMotion={revelar ? "user" : "always"}>
+              <Medidor key={medidorListo ? "listo" : "espera"} pct={pct} nivel={info.luz} />
+            </MotionConfig>
+          </Etapa>
+          {plan.semaforo.texto && (
+            <Etapa revelar={revelar} retraso={t(0.36)} as="p" className="max-w-[60ch] text-[15px] text-suave">
+              {pctConComa(plan.semaforo.texto)}
+            </Etapa>
+          )}
+        </section>
+      ) : (
+        <Etapa revelar={revelar} retraso={t(0.24)} className="grid gap-5">
+          <p className="max-w-[60ch] text-[15px] text-suave">Para medir tu carga necesitamos tu ingreso y lo que pagas en cuotas cada mes.</p>
+          <FormNumeros casoId={id} inicial={respuestas} onListo={recargar} conEjemplo texto="Completar mis números" />
+        </Etapa>
       )}
 
-      <Boton href={`/mi/${id}/plan`} className="mt-2 h-12 text-base">
-        Ver mi plan · {acciones} {acciones === 1 ? "acción" : "acciones"}
-      </Boton>
-    </Movil>
+      {/* 3. Plata que la ley protege */}
+      {total > 0 && (
+        <Etapa revelar={revelar} retraso={t(0.6)} as="section" className="grid gap-2 border-t border-linea pt-8">
+          <h2 className="text-[15px] font-semibold text-texto">La ley te protege</h2>
+          <p className="flex flex-wrap items-baseline gap-x-2.5 font-display text-defendida">
+            <span className="text-2xl font-bold tracking-[-0.02em]">Hasta</span>
+            <CifraDiferida valor={total} retraso={revelar ? 600 : 0} className="text-[2.5rem] leading-none font-extrabold tracking-[-0.04em] sm:text-5xl" />
+          </p>
+          {detalle && <p className="max-w-[60ch] text-[15px] text-suave">{detalle}</p>}
+        </Etapa>
+      )}
+
+      {/* 4. Hallazgo destacado */}
+      {exceso && (
+        <Etapa revelar={revelar} retraso={t(0.9)} className="flex gap-3 rounded-2xl bg-ilegalbg px-4 py-4 sm:px-5">
+          <IconoAlerta className="mt-0.5 h-5 w-5 flex-none text-ilegal" />
+          <div className="grid min-w-0 gap-2">
+            <p className="text-[15px] leading-snug font-semibold text-ilegal">{exceso.titulo}</p>
+            {exceso.normas.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {exceso.normas.map((n) => (
+                  <Norma key={n.norma + n.art} {...n} />
+                ))}
+              </div>
+            )}
+          </div>
+        </Etapa>
+      )}
+
+      {/* 5. Una sola flecha */}
+      <Etapa revelar={revelar} retraso={t(1.1)}>
+        <MorphProximoPaso>
+          <PanelSenal aria-labelledby="proximo-paso" className="grid gap-6 p-7 sm:p-9">
+            <div className="grid gap-2">
+              <p id="proximo-paso" className="font-display text-[15px] font-bold text-white/80">
+                Tu próximo paso
+              </p>
+              <p className="font-display text-[1.625rem] leading-[1.1] font-extrabold tracking-[-0.03em] text-balance sm:text-[1.875rem]">
+                {paso ? titularPaso(paso.accion, paso.acreedor) : "Revisa tu plan completo"}
+              </p>
+            </div>
+            <Boton href={`/mi/${id}/plan`} direccion="adelante" variante="invertido" tamano="lg" className="w-full sm:w-fit">
+              Ver mi plan · {acciones} {acciones === 1 ? "acción" : "acciones"}
+              <FlechaSenal />
+            </Boton>
+          </PanelSenal>
+        </MorphProximoPaso>
+      </Etapa>
+    </PantallaPersona>
   );
+}
+
+/** "Repactar con Comercial Valle Sur SpA"; para otras acciones, "Etiqueta: acreedor". */
+function titularPaso(accion: string, acreedor: string): string {
+  const { etiqueta } = accionDe(accion);
+  if (!acreedor) return etiqueta;
+  return accion === "repactar" ? `${etiqueta} con ${acreedor}` : `${etiqueta}: ${acreedor}`;
 }

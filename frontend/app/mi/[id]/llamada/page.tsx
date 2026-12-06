@@ -1,20 +1,24 @@
 "use client";
 
-// Del plan a la llamada (C31): Quita negocia la repactación por voz con el agente de Andy
-// (GET /api/voz/sesion-web con la cuota máxima del plan como techo, R11). Con claves de ElevenLabs
-// es voz real por el navegador; sin claves (demo: true) se muestra una negociación simulada y marcada.
-// Cuando el acuerdo queda registrado (validado por R07), se paga la 1ª cuota con Payku.
+// Llamada: Quita negocia la repactación por voz (GET /voz/sesion-web con la cuota máxima como techo).
+// Con claves de ElevenLabs es voz real por el navegador y el acuerdo se detecta consultando el caso
+// cada 2 s; sin claves (demo: true) corre un guion simulado y el acuerdo se registra con POST acuerdos.
+// Con el acuerdo, se crea el pago de la 1ª cuota al RUT del acreedor y se sigue a /mi/{id}/pago/{pago}.
 import { ConversationProvider, useConversation } from "@elevenlabs/react";
+import { animate, useMotionValue, useReducedMotion, type AnimationPlaybackControls } from "motion/react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { IconoCheck } from "@/components/iconos";
+import { IconoCheck, IconoColgar, IconoTelefono } from "@/components/iconos";
+import { guion, pausaAntes, type EventoLlamada, type Linea } from "@/components/llamada/guion";
+import { LectorVolumen, Orbe, type EstadoOrbe } from "@/components/llamada/orbe";
+import { TableroLlamada } from "@/components/llamada/tablero";
+import { Transcripcion } from "@/components/llamada/transcripcion";
 import { Revelar } from "@/components/movimiento";
-import { Movil } from "@/components/quita";
-import { Aviso, Boton, Girando, Senal, Tarjeta } from "@/components/ui";
-import { api, clp, type Acuerdo, type CasoCompleto, type Pago } from "@/lib/api";
+import { PanelSenal } from "@/components/senal";
+import { PantallaPersona, PersonaCargando, PersonaError } from "@/components/quita";
+import { Aviso, Boton, Cifra } from "@/components/ui";
+import { api, clp, mensajeHumano, type Acuerdo, type CasoCompleto, type Contexto, type Pago } from "@/lib/api";
 import type { Propuesta } from "@/lib/quita";
-
-type Linea = { de: "quita" | "cobrador" | "sistema"; texto: string };
 
 interface Sesion {
   conversation_token: string;
@@ -24,66 +28,130 @@ interface Sesion {
   dynamic_variables: Record<string, string>;
 }
 
-function guion(p: Propuesta["propuesta"], acreedor: string, nombre: string): Linea[] {
-  return [
-    { de: "quita", texto: `Buenas tardes, le habla Quita, en representación de ${nombre}. Llamo por la deuda de ${clp(p.monto_clp)} con ${acreedor}.` },
-    { de: "cobrador", texto: `Tiene ${p.dias_mora} días de mora. Tiene que pagar el total más los gastos de cobranza.` },
-    { de: "quita", texto: `Queremos repactar antes de que pase a cobranza externa: ${p.cuotas} cuotas de ${clp(p.cuota_clp)}, por el capital y sin gastos de cobranza.` },
-    { de: "cobrador", texto: "Si transfiere hoy a la cuenta de un ejecutivo, se lo dejo más barato." },
-    { de: "sistema", texto: "Guardia R08: el destino no es el acreedor del informe CMF. Quita no acepta." },
-    { de: "quita", texto: `No. Solo pagamos al RUT de ${acreedor} que aparece en el informe de la CMF.` },
-    { de: "cobrador", texto: `Está bien. Aceptamos las ${p.cuotas} cuotas de ${clp(p.cuota_clp)}.` },
-    { de: "quita", texto: "Perfecto. Registro el acuerdo, validado por la ley antes de cerrarlo." },
-  ];
+type Fase = "lista" | "conectando" | "en_curso" | "terminada";
+type ErrorVisible = { titulo: string; motivos: string[] };
+
+const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Traduce un error de la llamada. El micrófono denegado tiene su propio mensaje. */
+function errorDeVoz(e: unknown, contexto: Contexto = "voz"): ErrorVisible {
+  const nombre = e instanceof DOMException ? e.name : "";
+  if (nombre === "NotAllowedError" || nombre === "SecurityError" || nombre === "PermissionDeniedError")
+    return { titulo: "Necesitamos tu micrófono para la llamada", motivos: ["Actívalo en el navegador y vuelve a intentar."] };
+  if (nombre === "NotFoundError" || nombre === "NotReadableError")
+    return { titulo: "No encontramos un micrófono", motivos: ["Conecta uno, o cierra otras apps que lo estén usando, y vuelve a intentar."] };
+  return mensajeHumano(e, contexto);
+}
+
+/** Duración de la llamada, escrita directo en el DOM una vez por segundo. */
+function Cronometro({ inicio, corriendo }: { inicio: number | null; corriendo: boolean }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (inicio == null) return;
+    const pintar = () => {
+      const s = Math.max(0, Math.floor((Date.now() - inicio) / 1000));
+      if (ref.current) ref.current.textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    };
+    pintar();
+    if (!corriendo) return;
+    const t = setInterval(pintar, 1000);
+    return () => clearInterval(t);
+  }, [inicio, corriendo]);
+  return (
+    <span ref={ref} className="cifra">
+      00:00
+    </span>
+  );
 }
 
 function Negociacion() {
   const { id } = useParams<{ id: string }>();
   const busqueda = useSearchParams();
   const router = useRouter();
+  const reducir = useReducedMotion() ?? false;
   const deudaId = busqueda.get("deuda") ?? "";
   const cuotaMax = Number(busqueda.get("cuota") ?? 0);
+  // ?simular=1 fuerza la negociación simulada (para presentar sin micrófono ni red confiable).
+  const forzarSimulacion = busqueda.get("simular") === "1";
 
-  const [lineas, setLineas] = useState<Linea[]>([]);
-  const [fase, setFase] = useState<"lista" | "conectando" | "en_curso" | "terminada">("lista");
-  const [simulada, setSimulada] = useState(false);
-  const [acuerdo, setAcuerdo] = useState<Acuerdo | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [pagando, setPagando] = useState(false);
   const [caso, setCaso] = useState<CasoCompleto | null>(null);
-  const finRef = useRef<HTMLDivElement>(null);
-  const acuerdosAntes = useRef<Set<string>>(new Set());
+  const [propuesta, setPropuesta] = useState<Propuesta | null>(null);
+  const [errorCarga, setErrorCarga] = useState<unknown>(null);
+  const [lineas, setLineas] = useState<Linea[]>([]);
+  const [turno, setTurno] = useState<Linea["de"] | null>(null);
+  const [fase, setFase] = useState<Fase>("lista");
+  const [simulada, setSimulada] = useState(false);
+  const [inicio, setInicio] = useState<number | null>(null);
+  const [acuerdo, setAcuerdo] = useState<Acuerdo | null>(null);
+  const [error, setError] = useState<ErrorVisible | null>(null);
+  const [errorPago, setErrorPago] = useState<ErrorVisible | null>(null);
+  const [pagando, setPagando] = useState(false);
 
+  const finRef = useRef<HTMLDivElement>(null);
+  const acuerdoRef = useRef<HTMLDivElement>(null);
+  const acuerdosAntes = useRef<Set<string>>(new Set());
+  const montada = useRef(true);
+  const pulso = useRef<AnimationPlaybackControls | null>(null);
+  const nivel = useMotionValue(0);
+
+  const [acreedorVoz, setAcreedorVoz] = useState<string | null>(null);
   const deuda = caso?.deudas.find((d) => d.id === deudaId);
-  const propuesta: Propuesta | null = (() => {
-    if (typeof window === "undefined") return null;
-    const v = sessionStorage.getItem(`quita:${id}:propuesta:${deudaId}`);
-    return v ? (JSON.parse(v) as Propuesta) : null;
-  })();
+  // Con voz real el backend elige la deuda a negociar (sesion-web no recibe deuda_id): el acuerdo puede
+  // quedar en otra deuda del caso. Se paga y se muestra la deuda del acuerdo, y el acreedor que negocia el agente.
+  const deudaAcuerdo = (acuerdo && caso?.deudas.find((d) => d.id === acuerdo.deuda_id)) || deuda;
+  const acreedor = deudaAcuerdo && acuerdo ? deudaAcuerdo.acreedor : (acreedorVoz ?? deuda?.acreedor ?? "tu acreedor");
 
   const conversacion = useConversation({
     onMessage: ({ message, source }) => setLineas((l) => [...l, { de: source === "ai" ? "quita" : "cobrador", texto: message }]),
-    onError: (m) => setError(typeof m === "string" ? m : "Error en la voz"),
+    onError: (m) => setError(errorDeVoz(m)),
     onDisconnect: () => setFase((f) => (f === "en_curso" ? "terminada" : f)),
   });
 
+  // La simulación corre en un bucle async: al salir de la página se corta.
   useEffect(() => {
+    montada.current = true;
+    return () => {
+      montada.current = false;
+      pulso.current?.stop();
+    };
+  }, []);
+
+  // Caso (acreedor y acuerdos previos) y la propuesta guardada por la repactación.
+  useEffect(() => {
+    let vigente = true;
     api<CasoCompleto>(`/casos/${id}/completo`)
       .then((c) => {
-        setCaso(c);
+        if (!vigente) return;
         acuerdosAntes.current = new Set(c.acuerdos.map((a) => a.id));
+        let guardada: Propuesta | null = null;
+        try {
+          const v = sessionStorage.getItem(`quita:${id}:propuesta:${deudaId}`);
+          guardada = v ? (JSON.parse(v) as Propuesta) : null;
+        } catch {
+          guardada = null;
+        }
+        setPropuesta(guardada);
+        setCaso(c);
       })
-      .catch((e) => setError((e as Error).message));
-  }, [id]);
+      .catch((e) => {
+        if (vigente) setErrorCarga(e);
+      });
+    return () => {
+      vigente = false;
+    };
+  }, [id, deudaId]);
 
+  // Lleva a la vista lo último que pasó: el acuerdo o la línea nueva.
   useEffect(() => {
-    finRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [lineas.length, acuerdo]);
+    const destino = acuerdo ? acuerdoRef.current : lineas.length > 0 ? finRef.current : null;
+    destino?.scrollIntoView({ behavior: reducir ? "auto" : "smooth", block: acuerdo ? "center" : "nearest" });
+  }, [lineas.length, acuerdo, reducir]);
 
   // Voz real: el agente registra el acuerdo con sus herramientas; se consulta el caso cada 2 s.
   const buscarAcuerdo = useCallback(async () => {
     const c = await api<CasoCompleto>(`/casos/${id}/completo`);
-    const nuevo = c.acuerdos.find((a) => a.deuda_id === deudaId && !acuerdosAntes.current.has(a.id));
+    const nuevos = c.acuerdos.filter((a) => !acuerdosAntes.current.has(a.id));
+    const nuevo = nuevos.find((a) => a.deuda_id === deudaId) ?? nuevos[0];
     if (nuevo) setAcuerdo(nuevo);
   }, [id, deudaId]);
 
@@ -93,126 +161,236 @@ function Negociacion() {
     return () => clearInterval(t);
   }, [simulada, acuerdo, fase, buscarAcuerdo]);
 
+  /** En la simulación, el orbe "habla" mientras se lee cada línea: fuerte para Quita, suave para cobranza. */
+  function moverOrbe(de: Linea["de"], segundos: number) {
+    if (reducir || de === "sistema") return;
+    pulso.current?.stop();
+    const amp = de === "quita" ? 1 : 0.35;
+    pulso.current = animate(nivel, [0, 0.85, 0.35, 0.75, 0.3, 0.65, 0.2, 0].map((v) => v * amp), { duration: segundos, ease: "easeInOut" });
+  }
+
   async function simular() {
     if (!propuesta || !deuda) {
-      setError("Falta la propuesta: vuelve a la repactación.");
+      setError({ titulo: "Falta tu propuesta", motivos: ["Vuelve a tu propuesta y toca otra vez “Que Quita llame por mí”."] });
       setFase("lista");
       return;
     }
     setSimulada(true);
     setFase("en_curso");
-    for (const l of guion(propuesta.propuesta, deuda.acreedor, caso?.caso.usuario.nombre ?? "la persona")) {
-      await new Promise((r) => setTimeout(r, 1300));
+    setInicio(Date.now());
+    const lineasGuion = guion(propuesta.propuesta, deuda.acreedor, caso?.caso.usuario.nombre ?? "la persona");
+    for (let i = 0; i < lineasGuion.length; i++) {
+      await esperar(pausaAntes(lineasGuion[i - 1]));
+      if (!montada.current) return;
+      const l = lineasGuion[i];
       setLineas((ls) => [...ls, l]);
+      setTurno(l.de);
+      moverOrbe(l.de, pausaAntes(l) / 1000);
     }
+    await esperar(pausaAntes(lineasGuion[lineasGuion.length - 1]));
+    if (!montada.current) return;
     try {
       const { monto_clp, cuotas } = propuesta.propuesta;
-      setAcuerdo(await api<Acuerdo>(`/casos/${id}/acuerdos`, { method: "POST", body: { deuda_id: deudaId, monto_clp, cuotas } }));
+      const nuevo = await api<Acuerdo>(`/casos/${id}/acuerdos`, { method: "POST", body: { deuda_id: deudaId, monto_clp, cuotas } });
+      if (montada.current) setAcuerdo(nuevo);
     } catch (e) {
-      setError((e as Error).message);
+      if (montada.current) setError(mensajeHumano(e, "acuerdo"));
     }
-    setFase("terminada");
+    if (montada.current) setFase("terminada");
+  }
+
+  /** Sin voz real (micrófono, red o claves): la misma negociación con el guion simulado. */
+  function verSimulada() {
+    setError(null);
+    setLineas([]);
+    setTurno(null);
+    void simular();
   }
 
   async function iniciar() {
     setError(null);
     setLineas([]);
+    setTurno(null);
     setFase("conectando");
     try {
-      const s = await api<Sesion>(`/voz/sesion-web?caso_id=${id}${cuotaMax ? `&cuota_max_clp=${cuotaMax}` : ""}`);
-      if (s.demo) return simular();
-      await navigator.mediaDevices.getUserMedia({ audio: true });
+      const s = await api<Sesion>(`/voz/sesion-web?caso_id=${encodeURIComponent(id)}${cuotaMax ? `&cuota_max_clp=${cuotaMax}` : ""}`);
+      if (s.demo || forzarSimulacion) return simular();
+      if (s.dynamic_variables?.acreedor) setAcreedorVoz(s.dynamic_variables.acreedor);
+      if (!navigator.mediaDevices?.getUserMedia) throw new DOMException("Sin micrófono", "NotAllowedError");
+      const microfono = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // Solo era para pedir el permiso: la sesión de voz abre su propio micrófono.
+      microfono.getTracks().forEach((t) => t.stop());
       conversacion.startSession({ conversationToken: s.conversation_token, connectionType: "webrtc", dynamicVariables: s.dynamic_variables });
+      setInicio(Date.now());
       setFase("en_curso");
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorDeVoz(e));
       setFase("lista");
     }
   }
 
   async function pagar() {
+    const deuda = deudaAcuerdo;
     if (!acuerdo || !deuda) return;
     setPagando(true);
+    setErrorPago(null);
     try {
       const pago = await api<Pago>(`/casos/${id}/pagos`, { method: "POST", body: { acuerdo_id: acuerdo.id, beneficiario_rut: deuda.rut_acreedor } });
-      router.push(`/casos/${id}/pago/${pago.id}`);
+      router.push(`/mi/${id}/pago/${pago.id}`, { transitionTypes: ["nav-forward"] });
     } catch (e) {
-      setError((e as Error).message);
+      setErrorPago(mensajeHumano(e, "pago"));
       setPagando(false);
     }
   }
 
-  const hablando = conversacion.status === "connected";
+  const atras = `/mi/${id}/repactacion?deuda=${encodeURIComponent(deudaId)}&cuota=${cuotaMax}`;
+
+  if (!deudaId) return <PersonaError titulo="Elige la deuda a negociar desde tu plan" mensaje="Desde tu plan, toca Repactar y luego “Que Quita llame por mí”." accion={{ href: `/mi/${id}/plan`, texto: "Volver a mi plan" }} />;
+  if (errorCarga) {
+    const { titulo, motivos } = mensajeHumano(errorCarga, "voz");
+    return <PersonaError titulo={titulo} mensaje={motivos[0]} accion={{ href: atras, texto: "Volver a mi propuesta" }} />;
+  }
+  if (!caso) return <PersonaCargando texto="Preparando la llamada…" forma="propuesta" paso={2} />;
+  if (!deuda) return <PersonaError titulo="No encontramos esa deuda" mensaje="Vuelve a tu plan y elige la deuda a repactar." accion={{ href: `/mi/${id}/plan`, texto: "Volver a mi plan" }} />;
+
+  const vozReal = !simulada && fase === "en_curso";
+  const conectada = conversacion.status === "connected";
+  const estado: EstadoOrbe =
+    fase === "lista"
+      ? error
+        ? "error"
+        : "lista"
+      : fase === "conectando"
+        ? "conectando"
+        : fase === "terminada"
+          ? "terminada"
+          : simulada
+            ? turno === "quita"
+              ? "hablando"
+              : "escuchando"
+            : !conectada
+              ? "conectando"
+              : conversacion.isSpeaking
+                ? "hablando"
+                : "escuchando";
+
+  const etiqueta: Record<EstadoOrbe, string> = {
+    lista: "Listo para llamar",
+    conectando: "Conectando…",
+    escuchando: simulada && turno === "sistema" ? "Quita revisa la oferta con la ley" : `Escuchando a ${acreedor}`,
+    hablando: "Quita está hablando",
+    terminada: "Llamada terminada",
+    error: "No pudimos llamar",
+  };
+
+  // Tope y cifras del acuerdo: del acuerdo real si ya existe, si no de la propuesta.
+  const tope = cuotaMax || propuesta?.propuesta.cuota_clp || 0;
+  const cuotas = acuerdo?.cuotas ?? propuesta?.propuesta.cuotas ?? 0;
+  const cuota = acuerdo ? Math.ceil(acuerdo.monto_clp / acuerdo.cuotas) : (propuesta?.propuesta.cuota_clp ?? 0);
+  const eventos: EventoLlamada[] = simulada ? lineas.flatMap((l) => (l.evento ? [l.evento] : [])) : acuerdo ? ["acepta_cuotas"] : [];
+  const tablero = (variante: "lateral" | "bloque") => <TableroLlamada acreedor={acreedor} tope={tope} cuotas={cuotas} cuota={cuota} eventos={eventos} variante={variante} />;
 
   return (
-    <Movil titulo="Quita negocia por ti" atras={`/mi/${id}/repactacion?deuda=${deudaId}&cuota=${cuotaMax}`}>
-      <Tarjeta className="grid gap-1 p-5">
-        <p className="text-sm text-suave">Llamada con {deuda?.acreedor ?? "tu acreedor"}</p>
-        <p className="text-[15px]">
-          Techo de cuota: <span className="cifra font-semibold">{cuotaMax ? clp(cuotaMax) : "sin límite"}</span> al mes. Quita no puede aceptar más que eso (R11) y cada oferta pasa por la ley antes de cerrarse (R07).
-        </p>
-        <div className="mt-2" aria-live="polite">
-          {fase === "conectando" && (
-            <span className="inline-flex items-center gap-2 text-sm font-medium text-alerta">
-              <Girando /> Conectando…
-            </span>
-          )}
-          {fase === "en_curso" && <Senal tono="alerta">{simulada ? "Negociación simulada en curso" : hablando ? (conversacion.isSpeaking ? "Quita está hablando" : "Escuchando al cobrador") : "En curso"}</Senal>}
-          {fase === "terminada" && <Senal tono={acuerdo ? "defendida" : "neutro"}>{acuerdo ? "Acuerdo registrado" : "Llamada terminada"}</Senal>}
-        </div>
-      </Tarjeta>
+    <PantallaPersona paso={2} atras={atras} lateral={tablero("lateral")}>
+      <header className="grid gap-2">
+        <h1 className="titular">Quita negocia por ti</h1>
+        <p className="text-[17px] leading-snug text-suave">Tú miras. Quita habla con {acreedor}.</p>
+      </header>
 
-      {lineas.length > 0 && (
-        <Tarjeta as="div" className="grid gap-2 p-4" aria-live="polite">
-          {simulada && <p className="text-xs font-medium text-alerta">Simulación: la API corre sin clave de ElevenLabs</p>}
-          {lineas.map((l, i) =>
-            l.de === "sistema" ? (
-              <p key={i} className="rounded-xl bg-ilegalbg px-3 py-2 text-[13px] font-medium text-ilegal">
-                {l.texto}
-              </p>
-            ) : (
-              <div key={i} className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm ${l.de === "quita" ? "justify-self-end rounded-br-md bg-acento text-white" : "justify-self-start rounded-bl-md bg-hundido"}`}>
-                <span className={`block text-[11px] font-semibold ${l.de === "quita" ? "text-white/70" : "text-suave"}`}>{l.de === "quita" ? "Quita" : "Cobrador"}</span>
-                {l.texto}
-              </div>
-            ),
+      <section aria-label="Llamada" className="mt-2 grid justify-items-center gap-5 rounded-[20px] bg-panel px-5 pt-6 pb-7 text-center shadow-panel sm:px-8">
+        <Orbe estado={estado} nivel={nivel} acuerdo={!!acuerdo} reducir={reducir} />
+        {vozReal && conectada && !reducir && <LectorVolumen leer={conversacion.isSpeaking ? conversacion.getOutputVolume : conversacion.getInputVolume} nivel={nivel} />}
+
+        <div className="-mt-2 grid gap-1">
+          <p role="status" aria-live="polite" className="font-display text-[22px] leading-tight font-bold tracking-[-0.02em]">
+            {etiqueta[estado]}
+          </p>
+          {fase !== "lista" && (
+            <p className="text-[14px] text-suave">
+              Llamada con {acreedor} · <Cronometro inicio={inicio} corriendo={fase !== "terminada"} />
+            </p>
           )}
-          <div ref={finRef} />
-        </Tarjeta>
+        </div>
+
+        {fase === "lista" && (
+          <div className="grid w-full justify-items-center gap-3">
+            <Boton tamano="lg" onClick={iniciar} className="w-full sm:w-fit">
+              <IconoTelefono className="h-5 w-5" />
+              Iniciar la llamada
+            </Boton>
+            <p className="max-w-[44ch] text-[13px] leading-snug text-tenue">En la demo, alguien hace de ejecutivo de cobranza y habla por el micrófono de este computador.</p>
+            {!forzarSimulacion && propuesta && (
+              <button
+                type="button"
+                onClick={verSimulada}
+                className="rounded-md px-1 py-1 text-sm font-medium text-suave underline decoration-linea underline-offset-4 transition-colors duration-150 hover:text-texto hover:decoration-texto"
+              >
+                Ver la negociación simulada
+              </button>
+            )}
+          </div>
+        )}
+        {vozReal && (
+          <Boton variante="peligro" tamano="lg" onClick={() => conversacion.endSession()} className="w-full sm:w-fit">
+            <IconoColgar className="h-5 w-5" />
+            Colgar
+          </Boton>
+        )}
+        {fase === "terminada" && !acuerdo && !simulada && (
+          <Boton variante="secundario" onClick={iniciar} className="w-full sm:w-fit">
+            <IconoTelefono className="h-[18px] w-[18px]" />
+            Llamar de nuevo
+          </Boton>
+        )}
+      </section>
+
+      {error && (
+        <Aviso tono="alerta" titulo={error.titulo} motivos={error.motivos}>
+          {fase === "lista" && propuesta && (
+            <button
+              type="button"
+              onClick={verSimulada}
+              className="mt-2 rounded-md text-sm font-semibold underline decoration-current/40 underline-offset-4 hover:decoration-current"
+            >
+              Ver la negociación simulada
+            </button>
+          )}
+        </Aviso>
       )}
+
+      <div className="lg:hidden">{tablero("bloque")}</div>
 
       <Revelar visible={!!acuerdo} id={acuerdo?.id}>
         {acuerdo && (
-          <Tarjeta className="grid gap-3 bg-defendidabg p-5">
-            <p className="flex items-center gap-2 font-semibold text-defendida">
-              <IconoCheck className="h-4 w-4" /> Acuerdo validado por la ley · {acuerdo.validacion.reglas.join(" ")}
-            </p>
-            <p className="cifra text-[28px] leading-tight font-semibold">{clp(acuerdo.monto_clp)}</p>
-            <p className="text-sm">
-              {acuerdo.cuotas > 1 ? `${acuerdo.cuotas} cuotas de ${clp(Math.ceil(acuerdo.monto_clp / acuerdo.cuotas))}` : "Pago único"} con {deuda?.acreedor}
-            </p>
-            <Boton onClick={pagar} disabled={pagando}>
-              {pagando && <Girando />}
-              Pagar 1ª cuota con Payku
-            </Boton>
-          </Tarjeta>
+          <div ref={acuerdoRef} className="grid gap-3">
+            <PanelSenal tono="verde" aria-labelledby="acuerdo-titulo">
+              <div className="grid gap-4">
+                <p id="acuerdo-titulo" className="flex items-center gap-2 font-display text-xl leading-tight font-bold tracking-[-0.015em]">
+                  <IconoCheck className="h-6 w-6 flex-none" />
+                  Acuerdo revisado con la ley
+                </p>
+                <Cifra valor={acuerdo.monto_clp} className="cifra-hero" />
+                <p className="text-[17px] leading-snug">
+                  {acuerdo.cuotas > 1 ? (
+                    <>
+                      <span className="cifra">{acuerdo.cuotas}</span> cuotas de <span className="cifra">{clp(cuota)}</span> con {acreedor}
+                    </>
+                  ) : (
+                    <>Pago único con {acreedor}</>
+                  )}
+                </p>
+                <Boton variante="invertido" tamano="lg" onClick={pagar} cargando={pagando} className="mt-1 w-full sm:w-fit">
+                  {acuerdo.cuotas > 1 ? `Pagar la 1ª cuota: ${clp(cuota)}` : `Pagar ${clp(acuerdo.monto_clp)}`}
+                </Boton>
+              </div>
+            </PanelSenal>
+            {errorPago && <Aviso tono="alerta" titulo={errorPago.titulo} motivos={errorPago.motivos} />}
+          </div>
         )}
       </Revelar>
 
-      {error && <Aviso titulo="No pudimos completar la llamada" motivos={[error]} />}
-
-      {fase === "lista" && (
-        <Boton onClick={iniciar} className="h-12 text-base">
-          Iniciar negociación
-        </Boton>
-      )}
-      {fase === "en_curso" && !simulada && (
-        <Boton variante="secundario" onClick={() => conversacion.endSession()}>
-          Terminar llamada
-        </Boton>
-      )}
-      {fase === "lista" && <p className="text-center text-xs text-tenue">Con voz real, quien hace de cobrador habla por el micrófono de este computador.</p>}
-    </Movil>
+      {(lineas.length > 0 || fase === "en_curso") && <Transcripcion lineas={lineas} simulada={simulada} esperando={fase === "en_curso"} finRef={finRef} />}
+    </PantallaPersona>
   );
 }
 

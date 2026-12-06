@@ -168,3 +168,90 @@ export const ESTADO_CASO: Record<EstadoCaso, [string, Tono]> = {
 
 export const fecha = (iso: string) => iso.slice(0, 10).split("-").reverse().join("-");
 export const hora = (iso: string) => iso.slice(11, 19);
+
+/* ---------- Errores en castellano (spec 9.5) ---------- */
+
+/** Dónde ocurrió el error: cambia el copy de 422, 409 y 502. */
+export type Contexto = "informe" | "plan" | "propuesta" | "acuerdo" | "pago" | "suscripcion" | "voz" | "guardia" | "general";
+
+// Mismos textos que reglaHumana() en lib/quita.ts (spec 9.4). Se repiten aquí para que api.ts
+// no importe de un módulo "use client" (api.ts también puede usarse desde el servidor).
+const REGLA_LEGIBLE: Record<string, string> = {
+  R01: "Posible prescripción del pagaré",
+  R01b: "El plazo de prescripción pudo interrumpirse",
+  R02: "Gastos de cobranza sobre el tope legal",
+  R03: "Gastos cobrados antes de los 20 días de atraso",
+  R04: "Llamadas de cobranza sobre lo permitido",
+  R05: "Cobranza fuera del horario permitido",
+  R06: "Prescripción según el Código Civil",
+  R07: "Revisada con la ley antes de cerrar el acuerdo",
+  R08: "Pago solo al acreedor del informe CMF",
+  R09: "Interés sobre la tasa máxima",
+  R10: "Carga de cuotas sobre tu sueldo",
+  R11: "Cuota dentro de lo que te cabe",
+  R12: "Promesas que la ley no permite",
+};
+
+const CODIGO_REGLA = /\bR\d{2}b?\b/;
+const ID_INTERNO = /\b(cas|deu|acu|pag|hal|sus|evt|doc|mock)_[\w-]+/i;
+const CRUDO = /(https?:|\/[a-z]|Error \d{3}|\b\d{3}\b.*\b(error|status)\b|\b(the|not found|failed|invalid|internal|server|request|unauthorized|forbidden|exception|traceback|undefined|null)\b)/i;
+
+/** Un texto del backend se muestra solo si ya es castellano limpio: sin rutas, ids, códigos ni inglés. */
+function esLegible(t: string): boolean {
+  return t.trim().length > 0 && t.length <= 220 && !CODIGO_REGLA.test(t) && !ID_INTERNO.test(t) && !CRUDO.test(t);
+}
+
+/** Traduce un motivo de validación: el bloqueo por deuda marcada pasa a una frase; un código suelto, a su nombre. */
+function motivoLegible(m: string): string {
+  const solo = m.trim();
+  if (REGLA_LEGIBLE[solo]) return REGLA_LEGIBLE[solo];
+  if (/marcada por/i.test(solo)) return "Esta deuda es posiblemente prescrita o está en revisión. No se negocia ni se reconoce.";
+  const techo = solo.match(/oferta de (\$[\d.]+) supera el techo de (\$[\d.]+)/i);
+  // El techo es lo que le cabe a la persona en el sueldo (R11), no un tope legal.
+  if (techo) return `La oferta de ${techo[1]} supera lo que cabe en el sueldo (${techo[2]}).`;
+  const limpio = solo
+    .replace(new RegExp(ID_INTERNO.source, "gi"), "")
+    .replace(/\bR\d{2}b?\b:?/g, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+  return esLegible(limpio) ? limpio : "La ley no permite este acuerdo.";
+}
+
+function esErrorDeRed(e: unknown): boolean {
+  if (e instanceof ErrorApi) return false;
+  const texto = e instanceof Error ? e.message : typeof e === "string" ? e : "";
+  return e instanceof TypeError || /failed to fetch|networkerror|load failed|network request|fetch failed|Error 50[34]/i.test(texto);
+}
+
+/**
+ * Traduce cualquier error (ErrorApi, error de red o un texto) a copy humano.
+ * Nunca muestra ids, rutas, inglés ni nombres de reglas.
+ * Uso: const { titulo, motivos } = mensajeHumano(e, "plan"); <Aviso titulo={titulo} motivos={motivos} />
+ */
+export function mensajeHumano(e: unknown, contexto: Contexto = "general"): { titulo: string; motivos: string[] } {
+  const status = e instanceof ErrorApi ? e.status : esErrorDeRed(e) ? 0 : undefined;
+  const texto = e instanceof Error ? e.message : typeof e === "string" ? e : "";
+
+  if (status === 0 || status === 503 || status === 504) return { titulo: "Quita no está respondiendo", motivos: ["Intenta de nuevo en unos segundos."] };
+
+  if (status === 502) {
+    if (contexto === "pago" || contexto === "suscripcion" || contexto === "acuerdo") return { titulo: "Payku no respondió", motivos: ["No se te cobró nada. Intenta otra vez."] };
+    return { titulo: "Quita no está respondiendo", motivos: ["Intenta de nuevo en unos segundos."] };
+  }
+
+  if (status === 422) {
+    if (contexto === "informe") return { titulo: "No encontramos deudas en ese archivo", motivos: ["¿Es el informe Conoce tu Deuda de la CMF?"] };
+    const motivos = e instanceof ErrorApi ? (e.validacion?.motivos ?? []) : [];
+    if (motivos.length > 0) return { titulo: "La ley no permite esto", motivos: Array.from(new Set(motivos.map(motivoLegible))) };
+    if (contexto === "suscripcion") return { titulo: "Revisa tu correo", motivos: ["Escríbelo completo, por ejemplo nombre@correo.cl."] };
+    return { titulo: "La ley no permite esto", motivos: [esLegible(texto) ? texto : "Revisa los datos e intenta de nuevo."] };
+  }
+
+  if (status === 409 && contexto === "propuesta") return { titulo: "Esta deuda no se puede repactar ahora", motivos: ["Vuelve a tu plan para ver otras opciones."] };
+
+  if (status === 429) return { titulo: "Hiciste muchas solicitudes seguidas", motivos: ["Espera un minuto y vuelve a intentar."] };
+
+  if (status === 404) return { titulo: "No encontramos lo que buscas", motivos: ["Puede que el enlace esté incompleto. Vuelve al inicio."] };
+
+  return { titulo: "No pudimos completar esto", motivos: [esLegible(texto) ? texto : "Intenta de nuevo. Si sigue pasando, vuelve al inicio."] };
+}

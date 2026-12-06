@@ -1,13 +1,28 @@
 "use client";
 
-// Suscripción mensual de Quita con Payku (C23): correo → inscribir tarjeta en Payku → activa solo
-// cuando GET /api/sususcription/{id} dice active. La usan el caso del estudio y el recorrido de la persona.
+/**
+ * Suscripción mensual de Quita con Payku (C23, spec 8.5). La activación vale solo cuando la API
+ * dice "active" (consultando a Payku, nunca por un mensaje del navegador).
+ *
+ *   PRECIO_SUSCRIPCION        9990 (si la API trae suscripcion.monto_clp, manda ese)
+ *   INCLUYE_SUSCRIPCION       lo que incluye, en cuatro frases
+ *   <TarjetaSuscripcion casoId suscripcion recargar continuar? simulado? autoContinuar?>
+ *       sin suscripción: correo (etiqueta arriba) y "Activar por $9.990 al mes".
+ *         simulado: chip "Usar correo de prueba" (llena demo@quita.cl).
+ *       pending real: QR (escritorio) y "Inscribir mi tarjeta en Payku"; verifica cada 3 s.
+ *       pending simulada (payku_id "mock_…"): se confirma sola a los 900 ms; botón de respaldo.
+ *       active: "Quita está activo"; con continuar + autoContinuar avanza solo a los 1.200 ms,
+ *         pero solo si se activó en esta visita (volver atrás no debe rebotar hacia adelante).
+ *   <ListaIncluye>            tarjeta con lo que incluye (estudio)
+ */
+import { motion, useReducedMotion } from "motion/react";
+import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
-import { useEffect, useState } from "react";
-import { IconoCheck, IconoExterno } from "@/components/iconos";
+import { useEffect, useId, useRef, useState } from "react";
+import { IconoCandado, IconoCheck, IconoExterno, IconoFlechaDerecha } from "@/components/iconos";
 import { Cambio } from "@/components/movimiento";
 import { Aviso, Boton, Girando, Tarjeta } from "@/components/ui";
-import { api, clp, ErrorApi, type Suscripcion } from "@/lib/api";
+import { api, clp, ErrorApi, mensajeHumano, type Suscripcion } from "@/lib/api";
 
 export const PRECIO_SUSCRIPCION = 9990;
 
@@ -18,162 +33,315 @@ export const INCLUYE_SUSCRIPCION = [
   "Alerta si alguien te pide pagar a una cuenta que no es del acreedor",
 ];
 
+const CORREO_PRUEBA = "demo@quita.cl";
+const ESPERA_AUTOCONFIRMAR_MS = 900;
+const ESPERA_CONTINUAR_MS = 1200;
+const VERIFICAR_CADA_MS = 3000;
+
+type Fallo = { titulo: string; motivos: string[] };
+
 export function TarjetaSuscripcion({
   casoId,
   suscripcion,
   recargar,
   continuar,
+  simulado = false,
+  autoContinuar = false,
 }: {
   casoId: string;
   suscripcion: Suscripcion | null;
   recargar: () => unknown;
-  /** Botón que aparece cuando queda activa (a dónde sigue la persona). */
+  /** A dónde sigue la persona cuando la suscripción queda activa. */
   continuar?: { href: string; texto: string };
+  /** Caso de demo: ofrece "Usar correo de prueba". */
+  simulado?: boolean;
+  /** Avanza solo a `continuar` cuando se activa en esta visita. */
+  autoContinuar?: boolean;
 }) {
+  const router = useRouter();
+  const reducir = useReducedMotion();
+  const idCampo = useId();
   const [email, setEmail] = useState("");
   const [ocupado, setOcupado] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [errorCorreo, setErrorCorreo] = useState<string | null>(null);
+  const [fallo, setFallo] = useState<Fallo | null>(null);
+  const [autoFallo, setAutoFallo] = useState(false);
   const sus = suscripcion;
+  const estado = sus?.estado ?? "nueva";
   const simulada = !!sus?.payku_id?.startsWith("mock_");
-  const activa = sus?.estado === "active";
+  const activa = estado === "active";
+  const pendienteReal = estado === "pending" && !simulada;
+  const pendienteSimulada = estado === "pending" && simulada;
   const monto = sus?.monto_clp ?? PRECIO_SUSCRIPCION;
+
+  // Si al montar ya estaba activa, no se avanza solo (la persona volvió con "atrás").
+  const [activaAlMontar] = useState(activa);
+  const autoIntentado = useRef<string | null>(null);
 
   // C10: en local Payku no puede llamar al webhook, así que se consulta el estado cada 3 s.
   useEffect(() => {
-    if (!sus || sus.estado !== "pending" || simulada) return;
+    if (!pendienteReal) return;
     const t = setInterval(async () => {
       try {
         const s = await api<Suscripcion>(`/casos/${casoId}/suscripcion/verificar`, { method: "POST" });
-        if (s.estado !== "pending") recargar();
-        setError(null);
+        if (s.estado !== "pending") await recargar();
+        setFallo(null);
       } catch (e) {
-        setError((e as Error).message);
+        setFallo(mensajeHumano(e, "suscripcion"));
       }
-    }, 3000);
+    }, VERIFICAR_CADA_MS);
     return () => clearInterval(t);
-  }, [casoId, sus, simulada, recargar]);
+  }, [casoId, pendienteReal, recargar]);
 
-  async function suscribir(e: React.FormEvent) {
+  // Simulada: se confirma sola (una vez por suscripción), como lo haría Payku.
+  useEffect(() => {
+    const clave = sus?.payku_id ?? null;
+    if (!pendienteSimulada || !clave || autoIntentado.current === clave) return;
+    const t = setTimeout(async () => {
+      autoIntentado.current = clave;
+      try {
+        await api(`/casos/${casoId}/suscripcion/simular-confirmacion`, { method: "POST" });
+        await recargar();
+      } catch (e) {
+        setAutoFallo(true);
+        setFallo(mensajeHumano(e, "suscripcion"));
+      }
+    }, ESPERA_AUTOCONFIRMAR_MS);
+    return () => clearTimeout(t);
+  }, [casoId, pendienteSimulada, sus?.payku_id, recargar]);
+
+  const avanzaSolo = activa && !activaAlMontar && autoContinuar && !!continuar;
+  const destino = continuar?.href;
+
+  useEffect(() => {
+    if (!avanzaSolo || !destino) return;
+    const t = setTimeout(() => router.push(destino, { transitionTypes: ["nav-forward"] }), ESPERA_CONTINUAR_MS);
+    return () => clearTimeout(t);
+  }, [avanzaSolo, destino, router]);
+
+  async function activar(e: React.FormEvent) {
     e.preventDefault();
+    const correo = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
+      setErrorCorreo("Revisa tu correo. Escríbelo completo, por ejemplo nombre@correo.cl.");
+      return;
+    }
     setOcupado(true);
-    setError(null);
+    setErrorCorreo(null);
+    setFallo(null);
+    setAutoFallo(false);
     try {
-      await api<Suscripcion>(`/casos/${casoId}/suscripcion`, { method: "POST", body: { email } });
+      await api<Suscripcion>(`/casos/${casoId}/suscripcion`, { method: "POST", body: { email: correo } });
       await recargar();
     } catch (e) {
-      const err = e as ErrorApi;
-      setError(err.status === 422 ? "Revisa el correo." : err.message);
+      if (e instanceof ErrorApi && e.status === 422) setErrorCorreo("Revisa tu correo. Escríbelo completo, por ejemplo nombre@correo.cl.");
+      else setFallo(mensajeHumano(e, "suscripcion"));
     } finally {
       setOcupado(false);
     }
   }
 
-  async function simular() {
+  async function confirmarPrueba() {
     setOcupado(true);
+    setFallo(null);
     try {
       await api(`/casos/${casoId}/suscripcion/simular-confirmacion`, { method: "POST" });
       await recargar();
     } catch (e) {
-      setError((e as Error).message);
+      setFallo(mensajeHumano(e, "suscripcion"));
     } finally {
       setOcupado(false);
     }
   }
 
+  const sinSuscripcion = estado === "nueva" || estado === "cancelled";
+
   return (
-    <Tarjeta className="grid justify-items-center gap-5 p-6 text-center">
-      <div aria-live="polite" className="grid w-full justify-items-center gap-1">
-        <Cambio clave={sus?.estado ?? "nueva"} className="flex h-7 items-center">
-          {!sus && <span className="text-sm font-medium text-suave">Mensual · se cobra con Payku</span>}
-          {sus?.estado === "pending" && (
-            <span className="inline-flex items-center gap-2 text-sm font-medium text-alerta">
-              <Girando /> Esperando que inscribas tu tarjeta
-            </span>
+    <Tarjeta className="grid gap-5 p-5 sm:p-7" aria-labelledby={`${idCampo}-titulo`}>
+      <h2 id={`${idCampo}-titulo`} className="sr-only">
+        Activar Quita
+      </h2>
+      <div aria-live="polite">
+        <Cambio clave={estado} className="grid gap-5">
+          {sinSuscripcion && (
+            <form onSubmit={activar} className="grid gap-5" noValidate>
+              {estado === "cancelled" && <Aviso tono="neutro" titulo="Tu suscripción anterior se canceló" motivos={["Puedes activarla de nuevo cuando quieras."]} />}
+              <div className="grid gap-2">
+                <div className="flex min-h-7 flex-wrap items-center justify-between gap-2">
+                  <label htmlFor={idCampo} className="text-sm font-medium text-suave">
+                    Tu correo
+                  </label>
+                  {simulado && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEmail(CORREO_PRUEBA);
+                        setErrorCorreo(null);
+                      }}
+                      className="inline-flex h-7 items-center rounded-full bg-acentosuave px-3 text-xs font-semibold text-acento transition-colors duration-150 hover:bg-acento hover:text-white active:scale-[0.98]"
+                    >
+                      Usar correo de prueba
+                    </button>
+                  )}
+                </div>
+                <input
+                  id={idCampo}
+                  type="email"
+                  required
+                  maxLength={50}
+                  autoComplete="email"
+                  inputMode="email"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (errorCorreo) setErrorCorreo(null);
+                  }}
+                  placeholder="nombre@correo.cl"
+                  aria-invalid={errorCorreo ? true : undefined}
+                  aria-describedby={errorCorreo ? `${idCampo}-error` : `${idCampo}-ayuda`}
+                  className={`h-14 w-full rounded-[14px] bg-fondo px-4 text-[17px] text-texto ring-1 transition-shadow duration-150 ring-inset outline-none placeholder:text-tenue focus-visible:ring-2 focus-visible:ring-acento ${
+                    errorCorreo ? "ring-ilegal" : "ring-linea"
+                  }`}
+                />
+                {errorCorreo ? (
+                  <p id={`${idCampo}-error`} className="text-sm font-medium text-ilegal">
+                    {errorCorreo}
+                  </p>
+                ) : (
+                  <p id={`${idCampo}-ayuda`} className="text-sm text-suave">
+                    Ahí te llega el comprobante de Payku.
+                  </p>
+                )}
+              </div>
+              <div className="grid gap-3">
+                <Boton type="submit" tamano="lg" cargando={ocupado} className="w-full">
+                  {ocupado ? "Activando…" : `Activar por ${clp(monto)} al mes`}
+                </Boton>
+                <PagoSeguro />
+              </div>
+            </form>
           )}
+
+          {pendienteReal && (
+            <div className="grid gap-5">
+              <div className="grid gap-1">
+                <p className="font-semibold">Inscribe tu tarjeta en Payku</p>
+                <p className="text-sm text-suave">Quita se activa apenas Payku confirme la inscripción. Puedes cancelar cuando quieras.</p>
+              </div>
+              {sus?.url_registro && (
+                <>
+                  <div className="hidden items-center gap-5 sm:flex">
+                    <a
+                      href={sus.url_registro}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex-none rounded-[20px] bg-white p-3 ring-1 ring-linea ring-inset"
+                      aria-label="Abrir la inscripción en Payku"
+                    >
+                      <QRCodeSVG value={sus.url_registro} size={148} marginSize={0} fgColor="#0B1020" bgColor="#FFFFFF" />
+                    </a>
+                    <p className="text-sm text-suave">Escanéalo con tu celular o usa el botón.</p>
+                  </div>
+                  <Boton href={sus.url_registro} externo tamano="lg" className="w-full">
+                    Inscribir mi tarjeta en Payku <IconoExterno className="h-4 w-4" />
+                  </Boton>
+                </>
+              )}
+              <p role="status" className="flex items-center gap-2 text-sm font-medium text-suave">
+                <Girando className="h-3.5 w-3.5" />
+                Esperando la confirmación de Payku…
+              </p>
+              <PagoSeguro />
+            </div>
+          )}
+
+          {pendienteSimulada && (
+            <div className="grid gap-4">
+              {!autoFallo ? (
+                <p role="status" className="flex h-14 items-center justify-center gap-2.5 rounded-full bg-hundido text-[15px] font-semibold text-texto">
+                  <Girando />
+                  Confirmando con Payku (simulado)…
+                </p>
+              ) : null}
+              <div className="flex justify-center">
+                <Boton variante={autoFallo ? "secundario" : "texto"} onClick={confirmarPrueba} cargando={ocupado} className={autoFallo ? "w-full" : "text-sm text-suave underline decoration-texto/30 underline-offset-4"}>
+                  Confirmar suscripción de prueba
+                </Boton>
+              </div>
+              <PagoSeguro />
+            </div>
+          )}
+
           {activa && (
-            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-defendida">
-              <IconoCheck className="h-4 w-4" /> Suscripción activa
-            </span>
+            <div className="grid gap-5">
+              <div className="flex items-start gap-3">
+                <span className="grid h-10 w-10 flex-none place-items-center rounded-full bg-defendidabg text-defendida">
+                  <IconoCheck className="h-5 w-5" />
+                </span>
+                <div className="grid gap-0.5">
+                  <p className="text-[17px] font-semibold text-defendida">Quita está activo</p>
+                  <p className="text-sm text-suave">
+                    Confirmado consultando a Payku. {clp(monto)} al mes, cancelas cuando quieras.
+                  </p>
+                </div>
+              </div>
+              {continuar && (
+                <div className="grid gap-2">
+                  <Boton href={continuar.href} direccion="adelante" tamano="lg" className="w-full">
+                    {continuar.texto} <IconoFlechaDerecha className="h-[18px] w-[18px]" />
+                  </Boton>
+                  {avanzaSolo && <AvanceAutomatico reducir={!!reducir} />}
+                </div>
+              )}
+            </div>
           )}
-          {sus?.estado === "cancelled" && <span className="text-sm font-semibold text-ilegal">Suscripción cancelada</span>}
         </Cambio>
-        <div className={`cifra text-[40px] leading-tight font-semibold ${activa ? "text-defendida" : ""}`}>
-          {clp(monto)}
-          <span className="text-lg font-medium text-suave"> /mes</span>
-        </div>
       </div>
 
-      {(!sus || sus.estado === "cancelled") && (
-        <form onSubmit={suscribir} className="grid w-full gap-3 text-left">
-          <label className="grid gap-1 rounded-2xl bg-fondo px-4 py-3 ring-texto transition-shadow duration-150 focus-within:ring-2">
-            <span className="text-sm text-suave">Tu correo</span>
-            <input
-              type="email"
-              required
-              maxLength={50}
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="nombre@correo.cl"
-              className="w-full bg-transparent text-[17px] outline-none"
-            />
-          </label>
-          <Boton type="submit" disabled={ocupado}>
-            {ocupado && <Girando />}
-            {ocupado ? "Creando suscripción…" : `Suscribirme por ${clp(monto)} al mes`}
-          </Boton>
-        </form>
-      )}
-
-      {sus?.estado === "pending" &&
-        (sus.url_registro ? (
-          <>
-            <a href={sus.url_registro} target="_blank" rel="noreferrer" className="rounded-3xl bg-fondo p-4" aria-label="Abrir la suscripción en Payku">
-              <QRCodeSVG value={sus.url_registro} size={200} marginSize={1} fgColor="#121826" bgColor="#f2f3f5" />
-            </a>
-            <Boton variante="secundario" href={sus.url_registro} externo className="w-full">
-              Inscribir tarjeta en Payku <IconoExterno className="h-4 w-4" />
-            </Boton>
-          </>
-        ) : (
-          <>
-            <div className="grid h-[232px] w-[232px] place-items-center rounded-3xl bg-fondo p-6 text-sm text-suave">Suscripción simulada: la API corre sin plan de Payku</div>
-            <Boton variante="secundario" onClick={simular} disabled={ocupado} className="w-full">
-              {ocupado && <Girando />}
-              Simular confirmación de Payku
-            </Boton>
-          </>
-        ))}
-
-      {activa && continuar && (
-        <Boton href={continuar.href} className="w-full">
-          {continuar.texto}
-        </Boton>
-      )}
-
-      {error && <Aviso tono="alerta" titulo="No pudimos hablar con Payku" motivos={[error]} />}
-      {sus && (
-        <p className="text-xs text-tenue">
-          {simulada ? "Simulada" : "Payku sandbox"} · <span className="num">{sus.payku_id}</span>
-        </p>
-      )}
+      {fallo && <Aviso tono="alerta" titulo={fallo.titulo} motivos={fallo.motivos} />}
     </Tarjeta>
+  );
+}
+
+function PagoSeguro() {
+  return (
+    <p className="flex items-center justify-center gap-1.5 text-sm text-suave">
+      <IconoCandado className="h-4 w-4 flex-none" />
+      Pago seguro con Payku
+    </p>
+  );
+}
+
+/** Línea fina que se llena mientras la pantalla avanza sola: explica por qué cambia sin tocar nada. */
+function AvanceAutomatico({ reducir }: { reducir: boolean }) {
+  return (
+    <div className="grid gap-1.5" role="status">
+      <div className="h-1 overflow-hidden rounded-full bg-hundido" aria-hidden="true">
+        <motion.div
+          className="h-full origin-left rounded-full bg-acento"
+          initial={{ scaleX: reducir ? 1 : 0 }}
+          animate={{ scaleX: 1 }}
+          transition={{ duration: ESPERA_CONTINUAR_MS / 1000, ease: "linear" }}
+        />
+      </div>
+      <p className="text-center text-xs text-suave">Seguimos en un momento…</p>
+    </div>
   );
 }
 
 export function ListaIncluye() {
   return (
-    <Tarjeta className="overflow-hidden">
-      <h2 className="px-5 pt-5 pb-2 text-lg font-semibold tracking-tight sm:px-6">Qué incluye</h2>
-      <ul className="divide-y divide-linea">
+    <Tarjeta className="grid gap-4 p-5 sm:p-6">
+      <h2 className="subtitulo">Qué incluye</h2>
+      <ul className="grid gap-3">
         {INCLUYE_SUSCRIPCION.map((t) => (
-          <li key={t} className="flex items-center gap-3 px-5 py-4 text-[15px] sm:px-6">
-            <IconoCheck className="h-4 w-4 flex-none text-defendida" />
+          <li key={t} className="flex items-start gap-3 text-[15px]">
+            <IconoCheck className="mt-0.5 h-[18px] w-[18px] flex-none text-defendida" />
             {t}
           </li>
         ))}
       </ul>
-      <p className="border-t border-linea px-5 py-3 text-sm text-suave sm:px-6">
+      <p className="border-t border-linea pt-4 text-sm text-suave">
         Quita no vende créditos ni cobra a los acreedores: solo trabaja para ti. Los abogados a los que te derivamos no nos pagan por recibir casos.
       </p>
     </Tarjeta>

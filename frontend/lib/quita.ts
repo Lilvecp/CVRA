@@ -1,12 +1,23 @@
 "use client";
 
-// Etapa 1 (docs/embudo.md, docs/wireframes/etapa-1.html): tipos de /api/plan, la propuesta de
-// repactación y la guardia, y el estado del recorrido de la persona.
+// Etapa 1 (docs/embudo.md): tipos de /api/plan, la propuesta de repactación y la guardia, y el
+// estado del recorrido de la persona en sessionStorage (prefijo "quita:"; spec 3.4).
+// Lo que lee sessionStorage solo corre en efectos o handlers, nunca en render.
+//
+// Helpers (spec 7):
+//   accionDe(a) / semaforoDe(n)        nunca devuelven undefined (acciones o niveles nuevos del backend)
+//   totalProtegido(plan)               "Hasta $X": protegido + posiblemente prescrito (D8)
+//   nivelLocal(ingreso, cuotas)        espejo del R10 del backend, para el hero (null si ingreso <= 0)
+//   proximoPaso(plan)                  primera "repactar" con cuota_max_clp; si no, la primera opción
+//   guardarBorrador / leerBorrador     números de la portada, nunca en la URL
+//   precargarPlan(id)                  pide y guarda el plan (rápido, sin explicación; la explicación llega después)
+//   marcarCasoReciente / casoReciente  último caso, para "Volver a mi plan" desde /revisar
+//   reglaHumana(codigo)                nombre en castellano de una regla (R01..R12)
 import { useCallback, useEffect, useState } from "react";
 import { api, type Tono } from "@/lib/api";
 
-export type NivelSemaforo = "verde" | "amarillo" | "rojo";
-export type Accion = "no_pagar_derivar" | "reclamar_exceso" | "repactar" | "revisar_abogado" | "superir" | "no_hacer";
+export type NivelSemaforo = "verde" | "amarillo" | "rojo" | "sin_datos";
+export type Accion = "no_pagar_derivar" | "reclamar_exceso" | "repactar" | "revisar_abogado" | "superir" | "pagar_al_dia" | "no_hacer";
 
 export interface Opcion {
   orden: number;
@@ -22,18 +33,28 @@ export interface Opcion {
 }
 
 export interface Plan {
-  semaforo: { regla: string; nivel: NivelSemaforo; carga_pct: number; texto: string };
+  /** carga_pct es null cuando nivel es "sin_datos". */
+  semaforo: { regla: string; nivel: NivelSemaforo; carga_pct: number | null; texto: string };
   opciones: Opcion[];
   no_hacer: Opcion[];
   resumen: string;
   explicacion: string;
   total_protegido_clp?: number;
+  total_posiblemente_prescrito_clp?: number;
 }
 
 export interface Respuestas {
   ingreso_mensual_clp: number;
   cuotas_mensuales_clp: number;
   lo_llaman: boolean;
+}
+
+/** Números que la persona escribe en la portada o en /empezar (sessionStorage "quita:borrador"). */
+export interface Borrador {
+  ingreso_mensual_clp: number;
+  cuotas_mensuales_clp: number;
+  lo_llaman?: boolean;
+  ejemplo?: boolean;
 }
 
 export interface Propuesta {
@@ -51,71 +72,227 @@ export interface RevisionGuardia {
   consejo: string;
 }
 
-export const ACCION: Record<Accion, { etiqueta: string; tono: Tono | "acento" }> = {
-  no_pagar_derivar: { etiqueta: "No pagar · abogado", tono: "prescrita" },
-  reclamar_exceso: { etiqueta: "Reclamar", tono: "ilegal" },
-  repactar: { etiqueta: "Repactar", tono: "acento" },
-  revisar_abogado: { etiqueta: "Revisar con abogado", tono: "alerta" },
-  superir: { etiqueta: "Superir", tono: "neutro" },
-  no_hacer: { etiqueta: "No hagas esto", tono: "neutro" },
+type InfoAccion = { etiqueta: string; tono: Tono | "acento"; queHace: string };
+
+export const ACCION: Record<Accion, InfoAccion> = {
+  no_pagar_derivar: {
+    etiqueta: "No pagues todavía",
+    tono: "prescrita",
+    queHace: "Te conectamos con un abogado verificado, con el borrador de la demanda listo. No reconozcas esta deuda por escrito.",
+  },
+  reclamar_exceso: { etiqueta: "Reclamar el cobro de más", tono: "ilegal", queHace: "Reclamamos el exceso con el cálculo de la ley. Si no lo corrigen, va al SERNAC." },
+  repactar: { etiqueta: "Repactar", tono: "acento", queHace: "Proponemos cuotas que te caben en el sueldo, sin gastos de cobranza, y podemos negociar por ti." },
+  revisar_abogado: { etiqueta: "Revisión con abogado", tono: "alerta", queHace: "Un abogado verificado revisa si el plazo volvió a correr. No pagues ni negocies todavía." },
+  superir: {
+    etiqueta: "Renegociación en la Superir",
+    tono: "neutro",
+    queHace: "La Superintendencia de Insolvencia puede citar a todos tus acreedores a un acuerdo conjunto, gratis.",
+  },
+  pagar_al_dia: { etiqueta: "Sigue al día", tono: "defendida", queHace: "Mantén tus pagos y revisa tu informe cada mes." },
+  no_hacer: { etiqueta: "No hagas esto", tono: "neutro", queHace: "" },
 };
 
-export const SEMAFORO: Record<NivelSemaforo, { etiqueta: string; tono: Tono }> = {
-  verde: { etiqueta: "Verde", tono: "defendida" },
-  amarillo: { etiqueta: "Amarillo", tono: "alerta" },
-  rojo: { etiqueta: "Rojo", tono: "ilegal" },
+const ACCION_DESCONOCIDA: InfoAccion = { etiqueta: "Revisar", tono: "neutro", queHace: "" };
+
+/** Etiqueta, tono y explicación de una acción del plan. Nunca undefined, aunque el backend agregue acciones. */
+export function accionDe(a: string): InfoAccion {
+  return (ACCION as Record<string, InfoAccion>)[a] ?? ACCION_DESCONOCIDA;
+}
+
+type InfoSemaforo = { etiqueta: string; titular: string; tono: Tono; luz: "verde" | "amarillo" | "rojo" | null };
+
+export const SEMAFORO: Record<NivelSemaforo, InfoSemaforo> = {
+  rojo: { etiqueta: "Al límite", titular: "Estás al límite, pero a tiempo.", tono: "ilegal", luz: "rojo" },
+  amarillo: { etiqueta: "Justo", titular: "Vas justo. Mejor actuar ahora.", tono: "alerta", luz: "amarillo" },
+  verde: { etiqueta: "Sana", titular: "Tu carga está sana.", tono: "defendida", luz: "verde" },
+  sin_datos: { etiqueta: "Sin datos", titular: "Nos faltan tus números.", tono: "neutro", luz: null },
 };
 
-/** Plata en juego: total_protegido_clp si la API ya lo trae; si no, el "hasta $X" del resumen. */
+/** Textos del nivel del semáforo. Nunca undefined: un nivel desconocido cae en "sin_datos". */
+export function semaforoDe(n: string): InfoSemaforo {
+  return (SEMAFORO as Record<string, InfoSemaforo>)[n] ?? SEMAFORO.sin_datos;
+}
+
+/**
+ * Plata que la ley te protege (D8): total_protegido_clp + total_posiblemente_prescrito_clp.
+ * Si la API no trae ninguno, usa el "hasta $X" del resumen y, si tampoco, la suma de ahorros.
+ */
 export function totalProtegido(plan: Plan): number {
-  if (plan.total_protegido_clp) return plan.total_protegido_clp;
+  if (plan.total_protegido_clp != null || plan.total_posiblemente_prescrito_clp != null)
+    return (plan.total_protegido_clp ?? 0) + (plan.total_posiblemente_prescrito_clp ?? 0);
   const m = plan.resumen.match(/hasta \$([\d.]+)/);
   if (m) return Number(m[1].replace(/\./g, ""));
   return plan.opciones.reduce((s, o) => s + o.ahorro_estimado_clp, 0);
 }
 
-// Las 3 respuestas no se guardan en el caso (wireframe, paso 1): viven en la sesión del navegador,
-// junto con el plan calculado, para no volver a llamar al modelo en cada pantalla.
+/** Espejo del R10 del backend: > 50% rojo, >= 30% amarillo, si no verde; 1 decimal. Null si no hay ingreso. */
+export function nivelLocal(ingreso: number, cuotas: number): { pct: number; nivel: "verde" | "amarillo" | "rojo" } | null {
+  if (!Number.isFinite(ingreso) || !Number.isFinite(cuotas) || ingreso <= 0 || cuotas < 0) return null;
+  const pct = Math.round((cuotas / ingreso) * 1000) / 10;
+  return { pct, nivel: pct > 50 ? "rojo" : pct >= 30 ? "amarillo" : "verde" };
+}
+
+/** El paso que va primero: la primera repactación con cuota máxima; si no hay, la primera opción. */
+export function proximoPaso(plan: Plan): Opcion | null {
+  return plan.opciones.find((o) => o.accion === "repactar" && o.cuota_max_clp != null) ?? plan.opciones[0] ?? null;
+}
+
+const REGLA: Record<string, string> = {
+  R01: "Posible prescripción del pagaré",
+  R01b: "El plazo de prescripción pudo interrumpirse",
+  R02: "Gastos de cobranza sobre el tope legal",
+  R03: "Gastos cobrados antes de los 20 días de atraso",
+  R04: "Llamadas de cobranza sobre lo permitido",
+  R05: "Cobranza fuera del horario permitido",
+  R06: "Prescripción según el Código Civil",
+  R07: "Revisada con la ley antes de cerrar el acuerdo",
+  R08: "Pago solo al acreedor del informe CMF",
+  R09: "Interés sobre la tasa máxima",
+  R10: "Carga de cuotas sobre tu sueldo",
+  R11: "Cuota dentro de lo que te cabe",
+  R12: "Promesas que la ley no permite",
+};
+
+/** Nombre en castellano de una regla ("R08" → "Pago solo al acreedor del informe CMF"). */
+export function reglaHumana(codigo: string): string {
+  return REGLA[codigo.trim()] ?? "Regla de protección";
+}
+
+// Las respuestas no se guardan en el caso: viven en la sesión del navegador, junto con el plan
+// calculado, para no volver a llamar al modelo en cada pantalla.
 const clave = (id: string, que: string) => `quita:${id}:${que}`;
+const CLAVE_BORRADOR = "quita:borrador";
+const CLAVE_ULTIMO = "quita:ultimo";
 
 export function guardarRespuestas(casoId: string, r: Respuestas) {
   sessionStorage.setItem(clave(casoId, "respuestas"), JSON.stringify(r));
   sessionStorage.removeItem(clave(casoId, "plan"));
 }
 
-function leer<T>(casoId: string, que: string): T | null {
+function leerJson<T>(k: string): T | null {
   try {
-    const v = sessionStorage.getItem(clave(casoId, que));
+    const v = sessionStorage.getItem(k);
     return v ? (JSON.parse(v) as T) : null;
   } catch {
     return null;
   }
 }
 
+function leer<T>(casoId: string, que: string): T | null {
+  return leerJson<T>(clave(casoId, que));
+}
+
+export function guardarBorrador(b: Borrador): void {
+  try {
+    sessionStorage.setItem(CLAVE_BORRADOR, JSON.stringify(b));
+  } catch {
+    // sessionStorage lleno o bloqueado: el recorrido sigue, solo se pierde el borrador.
+  }
+}
+
+export function leerBorrador(): Borrador | null {
+  const b = leerJson<Borrador>(CLAVE_BORRADOR);
+  return b && typeof b.ingreso_mensual_clp === "number" ? b : null;
+}
+
+export function marcarCasoReciente(id: string): void {
+  try {
+    sessionStorage.setItem(CLAVE_ULTIMO, id);
+  } catch {
+    // sin sesión disponible: "Volver a mi plan" no aparece, nada más.
+  }
+}
+
+export function casoReciente(): string | null {
+  try {
+    return sessionStorage.getItem(CLAVE_ULTIMO);
+  } catch {
+    return null;
+  }
+}
+
+/** Pedidos en curso por caso, para que precargarPlan y usePlan no llamen dos veces al modelo. */
+const enCurso = new Map<string, Promise<Plan>>();
+/** Casos cuya explicación "En simple" ya se pidió en esta pestaña (se pide una sola vez). */
+const explicando = new Set<string>();
+/** Evento que avisa que el plan guardado de un caso cambió (llegó la explicación). */
+const EVENTO_PLAN = "quita:plan";
+
+/**
+ * Pide la versión explicada del plan (explicar: true, la redacta el modelo y tarda varios segundos)
+ * en segundo plano. Si las respuestas no cambiaron mientras tanto, la guarda y avisa a usePlan.
+ */
+function explicarEnSegundoPlano(casoId: string, r: Respuestas) {
+  if (explicando.has(casoId)) return;
+  explicando.add(casoId);
+  const firma = JSON.stringify(r);
+  api<Plan>("/plan", { method: "POST", body: { caso_id: casoId, ...r, explicar: true } })
+    .then((p) => {
+      if (!p.explicacion) return;
+      if (JSON.stringify(leer<Respuestas>(casoId, "respuestas")) !== firma) return;
+      sessionStorage.setItem(clave(casoId, "plan"), JSON.stringify(p));
+      window.dispatchEvent(new CustomEvent(EVENTO_PLAN, { detail: casoId }));
+    })
+    .catch(() => {
+      // Sin explicación el plan sigue completo: la caja "En simple" simplemente no aparece.
+    });
+}
+
+/**
+ * Devuelve el plan del caso: el guardado en la sesión o lo pide a la API y lo guarda. Falla si no hay
+ * respuestas en la sesión. Primero pide el plan sin explicación (es inmediato: reglas, no modelo) para
+ * que el semáforo llegue rápido; la explicación en simple llega después, en segundo plano.
+ */
+export function precargarPlan(casoId: string): Promise<Plan> {
+  const guardado = leer<Plan>(casoId, "plan");
+  const r = leer<Respuestas>(casoId, "respuestas");
+  if (guardado) {
+    if (!guardado.explicacion && r) explicarEnSegundoPlano(casoId, r);
+    return Promise.resolve(guardado);
+  }
+  if (!r) return Promise.reject(new Error("Faltan tus respuestas: vuelve al inicio y cuéntanos tu ingreso y tus cuotas."));
+  const previo = enCurso.get(casoId);
+  if (previo) return previo;
+  const pedido = api<Plan>("/plan", { method: "POST", body: { caso_id: casoId, ...r, explicar: false } })
+    .then((p) => {
+      sessionStorage.setItem(clave(casoId, "plan"), JSON.stringify(p));
+      explicando.delete(casoId);
+      explicarEnSegundoPlano(casoId, r);
+      return p;
+    })
+    .finally(() => enCurso.delete(casoId));
+  enCurso.set(casoId, pedido);
+  return pedido;
+}
+
+/**
+ * Plan del caso para las pantallas de la persona. `error` es el texto de siempre; `fallo` es el error
+ * original (ErrorApi con status) para pasarlo a mensajeHumano(fallo, "plan"). `sinRespuestas` indica
+ * que faltan los números en la sesión (pantalla "Nos faltan tus números").
+ */
 export function usePlan(casoId: string) {
   const [plan, setPlan] = useState<Plan | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [fallo, setFallo] = useState<unknown>(null);
+  const [sinRespuestas, setSinRespuestas] = useState(false);
   const [respuestas, setRespuestas] = useState<Respuestas | null>(null);
 
   const cargar = useCallback(async () => {
     const r = leer<Respuestas>(casoId, "respuestas");
     setRespuestas(r);
+    setSinRespuestas(!r);
     if (!r) {
       setError("Faltan tus respuestas: vuelve al inicio y cuéntanos tu ingreso y tus cuotas.");
       return;
     }
-    const guardado = leer<Plan>(casoId, "plan");
-    if (guardado) {
-      setPlan(guardado);
-      return;
-    }
     try {
-      const p = await api<Plan>("/plan", { method: "POST", body: { caso_id: casoId, ...r, explicar: true } });
-      sessionStorage.setItem(clave(casoId, "plan"), JSON.stringify(p));
+      const p = await precargarPlan(casoId);
       setPlan(p);
       setError(null);
+      setFallo(null);
     } catch (e) {
       setError((e as Error).message);
+      setFallo(e);
     }
   }, [casoId]);
 
@@ -124,7 +301,18 @@ export function usePlan(casoId: string) {
     cargar();
   }, [cargar]);
 
-  return { plan, error, respuestas, recargar: cargar };
+  // La explicación "En simple" llega en segundo plano: al guardarse, se toma el plan nuevo.
+  useEffect(() => {
+    const alCambiar = (e: Event) => {
+      if ((e as CustomEvent<string>).detail !== casoId) return;
+      const p = leer<Plan>(casoId, "plan");
+      if (p) setPlan(p);
+    };
+    window.addEventListener(EVENTO_PLAN, alCambiar);
+    return () => window.removeEventListener(EVENTO_PLAN, alCambiar);
+  }, [casoId]);
+
+  return { plan, error, respuestas, recargar: cargar, fallo, sinRespuestas };
 }
 
 /** Si el caso viene del recorrido de la persona (hay respuestas en la sesión), volver al plan; si no, al estudio. */
