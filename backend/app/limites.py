@@ -94,7 +94,10 @@ AUDIO = Limite("audio-cobrador", por_ip=6, global_por_hora=60)
 # Botón "¿Por qué?" (D76): lista cerrada de artículos y caché, pero Croma igual se consulta si falla.
 POR_QUE = Limite("plan/por-que", por_ip=20, global_por_hora=600)
 
-TODOS = (OCR, IMAGEN, TEXTO, PLAN, VOZ, AUDIO, POR_QUE)
+# Link del detector (Firecrawl, D78): cada link gasta crédito de Firecrawl.
+LINK = Limite("revisar-link", por_ip=10, global_por_hora=300)
+
+TODOS = (OCR, IMAGEN, TEXTO, PLAN, VOZ, AUDIO, POR_QUE, LINK)
 
 # Subidas a desde-ocr.
 MAX_ARCHIVO = 10 * 1024 * 1024

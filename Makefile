@@ -15,11 +15,11 @@ test:
 demo:
 	cd backend && .venv/bin/python scripts/demo.py
 
-# Auditoría "cero cifras inventadas" (D78). Con las claves de backend/.env audita la redacción de Mistral.
+# Auditoría "cero cifras inventadas" (D79). Con las claves de backend/.env audita la redacción de Mistral.
 auditoria:
 	cd backend && .venv/bin/python scripts/auditoria.py -n $(or $(N),100)
 
-# Contador con informes CMF reales (D79): solo el agregado, nada por persona. Necesita MISTRAL_API_KEY.
+# Contador con informes CMF reales (D80): solo el agregado, nada por persona. Necesita MISTRAL_API_KEY.
 contador:
 	@test -n "$(DIR)" || (echo "Uso: make contador DIR=<carpeta con un PDF por persona> [DICOM=1]"; exit 2)
 	cd backend && .venv/bin/python scripts/contador.py "$(DIR)" $(if $(DICOM),--dicom)

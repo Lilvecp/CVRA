@@ -54,8 +54,10 @@ FECHA_DEMO = "2026-12-06"
 MODO_DEMO = os.getenv("MODO_DEMO", "0") == "1"
 # El detector del QR es público (D69): no guarda el texto, lo corta y limita por IP.
 # El webhook de la suscripción también (D70, C23): solo dispara un GET a Payku.
+# El detector de links (D78) también: Firecrawl con anti-SSRF y tope propio (limites.LINK); el aviso de ejemplo es estático.
 RUTAS_PUBLICAS = {"/api/salud", "/api/payku/notificacion", "/api/payku/suscripcion", "/detector",
-                  "/api/guardia/revisar", "/api/guardia/revisar-imagen"}
+                  "/api/guardia/revisar", "/api/guardia/revisar-imagen",
+                  "/api/guardia/revisar-link", "/detector/ejemplo-aviso"}
 API_KEY = os.getenv("API_KEY")
 # DB_PATH: archivo SQLite donde se guarda el estado tras cada escritura. Sin él, solo memoria.
 DB_PATH = os.getenv("DB_PATH")
@@ -134,6 +136,7 @@ RUTAS_CON_RED = {
     "/api/ocr",
     "/api/plan",
     "/api/guardia/revisar-imagen",
+    "/api/guardia/revisar-link",
     "/api/casos/desde-ocr",
     "/api/casos/{caso_id}/documentos",
     "/api/casos/{caso_id}/acuerdos/{acuerdo_id}/documento",

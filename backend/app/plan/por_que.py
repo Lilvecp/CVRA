@@ -33,7 +33,7 @@ NORMAS_DEL_PLAN = [
     ("Código Civil", "2518"),
 ]
 # Las que citan las plantillas de la demanda y la carta de prescripción (qué es la prescripción, que se
-# alega, plazos): artículos reales del Código Civil, que la auditoría (D78) exige respaldados.
+# alega, plazos): artículos reales del Código Civil, que la auditoría (D79) exige respaldados.
 NORMAS_DE_LOS_DOCUMENTOS = [
     ("Código Civil", "2492"),
     ("Código Civil", "2493"),

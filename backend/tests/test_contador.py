@@ -1,4 +1,4 @@
-"""Contador con informes reales (D79): solo el agregado, nada por persona."""
+"""Contador con informes reales (D80): solo el agregado, nada por persona."""
 import importlib.util
 import json
 from datetime import date

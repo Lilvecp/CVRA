@@ -1,4 +1,4 @@
-"""Contador con informes reales (D79): pasa informes CMF "Conoce tu Deuda" por el OCR y el motor y saca
+"""Contador con informes reales (D80): pasa informes CMF "Conoce tu Deuda" por el OCR y el motor y saca
 SOLO el agregado para el pitch (docs/validacion.md, "Contador medido").
 
     make contador DIR=~/informes_cmf            # una carpeta con un PDF por persona

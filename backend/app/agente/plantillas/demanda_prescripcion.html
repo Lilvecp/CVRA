@@ -56,6 +56,22 @@
 
 {% for cita in citas %}{{ bloque_cita(cita) }}{% endfor %}
 
+{% if jurisprudencia %}
+<h3>Jurisprudencia</h3>
+<p>
+  La Excma. Corte Suprema se ha pronunciado sobre la prescripción de las acciones derivadas de pagarés (art. 98 de la
+  Ley 18.092) en los siguientes fallos, que se citan como referencia:
+</p>
+{% for f in jurisprudencia %}
+<div class="cita fallo">
+  <div class="norma">{{ f.tribunal }} · Rol <span class="num">{{ f.rol }}</span>{% if f.fecha %} · sentencia de <span class="num">{{ f.fecha }}</span>{% endif %}</div>
+  <div class="meta">{{ f.caratula }}{% if f.recurso %} · {{ f.recurso }}{% endif %}{% if f.resultado %} · {{ f.resultado }}{% endif %}</div>
+  <div class="texto">«{{ f.extracto }}»</div>
+  <div class="fuente">Fuente: {{ f.fuente }} · consultado el {{ f.fecha_consulta }}{% if f.url %} · {{ f.url }}{% endif %}</div>
+</div>
+{% endfor %}
+{% endif %}
+
 <p>
   En la especie, ha transcurrido en exceso el plazo legal sin que el acreedor haya ejercido sus acciones, por lo que estas
   se encuentran extinguidas por prescripción.

@@ -1,4 +1,4 @@
-"""Auditoría "cero cifras inventadas" (D78): pasa casos sintéticos por el agente y cuenta tres errores.
+"""Auditoría "cero cifras inventadas" (D79): pasa casos sintéticos por el agente y cuenta tres errores.
 
     make auditoria            # 100 casos sintéticos + cas_01
     make auditoria N=300

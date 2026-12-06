@@ -1,4 +1,4 @@
-"""La auditoría de cifras (D78) detecta lo que tiene que detectar, y el texto actual da 0 en los tres."""
+"""La auditoría de cifras (D79) detecta lo que tiene que detectar, y el texto actual da 0 en los tres."""
 import importlib.util
 from pathlib import Path
 
