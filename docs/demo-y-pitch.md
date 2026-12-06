@@ -1,17 +1,21 @@
 # Demo y pitch
 
-Pitch de **90 segundos** con demo. En el track Fintech y Dinero de Payku, la rúbrica pondera impacto (35%), creatividad (25%), funcionalidad (25%) y complejidad técnica (15%). Las mesas del domingo son de 13:45 a 15:45. [Deck de Quita en Canva](https://www.canva.com/d/TEoI5_VeoH3jZbO) · [Revisión del formato](revision-2026-12-05-noche.md).
+Pitch de **2 minutos** con demo (el organizador confirmó 1 a 2 minutos; se ensaya en 1:50). En el track Fintech y Dinero de Payku, la rúbrica pondera impacto (35%), creatividad (25%), funcionalidad (25%) y complejidad técnica (15%). Las mesas del domingo son de 13:45 a 15:45. [Deck de Quita en Canva](https://www.canva.com/d/TEoI5_VeoH3jZbO) (las notas de cada lámina tienen el texto exacto) · [Revisión del formato](revision-2026-12-05-noche.md).
 
-## Pitch de 90 segundos
+## Pitch de 2 minutos
 
 | Tiempo | Lámina | Qué se dice |
 | --- | --- | --- |
-| 0:00–0:12 | 2 · Problema | «Según la CMF, uno de cada siete deudores destinaba más de la mitad de su ingreso a pagar deudas. Ahí entra Quita». |
-| 0:12–0:23 | 4 · Solución | «En el track Payku cubrimos tres problemas: entender tu plata, defenderte del fraude y las estafas, y usar agentes que negocian por ti». |
-| 0:23–1:02 | 5 · Demo en vivo | «Este caso es simulado. El semáforo muestra cuánto del sueldo se va en cuotas. La ley te protege noventa y cinco mil ciento ochenta y un pesos: setenta y ocho mil noventa en gastos de cobranza por sobre el tope y lo que ahorras repactando antes de los noventa días. Aparte hay una deuda posiblemente prescrita, que revisa un abogado. El plan propone reclamar el exceso y repactar. Simulamos la aceptación y la primera cuota con Payku. Ahora probemos un aviso que promete borrar el DICOM. Quita lo marca como posible estafa». |
-| 1:02–1:12 | 6 · La IA redacta, la ley decide | «Las reglas fijan el monto y citan su artículo. Mistral redacta, Croma trae las citas e Inkling puede revisar el texto». |
-| 1:12–1:23 | Tres puertas | «Queremos ayudarte a prevenir con un simulador, alertarte a tiempo y, si el caso se complica, llegar al abogado con el caso armado». |
-| 1:23–1:30 | 8 · Cierre | «El diagnóstico es gratis. La suscripción cuesta nueve mil novecientos noventa al mes. Prueben el detector con el QR». |
+| 0:00 | 1 · Portada | Nada: pasar de inmediato a la historia. |
+| 0:00–0:20 | 2 · Gabriel Osorio | «Gabriel Osorio es abogado. Un día se enteró por un SMS de cobranza de que el Banco de Chile le cobraba seis millones y medio de pesos por una cuenta que no usaba desde 2010: el banco le cargó la mantención a su línea de crédito hasta agotarla. Su respuesta: no voy a pagar ni un peso». |
+| 0:20–0:32 | 3 · Cifras | «Y él es abogado: pudo pelear. Como él hay cuatro millones de chilenos morosos que no lo son, y uno de cada siete deudores destina más de la mitad del sueldo a pagar deudas. Y los cobradores ya tienen IA: una sola plataforma conversa con 150.000 deudores al día. El deudor sigue solo». |
+| 0:32–0:40 | 4 · Quita llega antes | «Quita es tu defensa: lee tu informe de la CMF, te dice cuánto te cobran de más y negocia por ti, con la ley de tu lado». |
+| 0:40–1:25 | 5 · Demo en vivo | «Los datos de esta demo son simulados». Semáforo: 57,8% del sueldo en cuotas y la cifra verde, $95.181, con el cobro de más de Tienda Rubí ($78.090); los $850.000 posiblemente prescritos van aparte y no se suman. Plan: cada opción con su artículo, reclamo del exceso y repactación antes de los 90 días. Primera cuota pagada con Payku (no saltarlo: es el track). Detector: un aviso de "te borramos de DICOM" marcado como posible estafa. |
+| 1:25–1:47 | 6 · La IA redacta, la ley decide | «Por dentro, una sola idea: la IA redacta, la ley decide. Cada monto, plazo y tope sale de reglas de la ley chilena que citan su artículo, con más de 650 tests. La IA nunca escribe una cita: cada ley y cada fallo viene de la fuente oficial. Lo validamos con una jueza de cobranza laboral y con un abogado que defiende deudores, y cambiamos el producto por eso». |
+| 1:47–1:51 | 7 · Modelo | «El diagnóstico es gratis. La suscripción cuesta nueve mil novecientos noventa al mes, por Payku». |
+| 1:51–1:55 | 8 · Cierre | «Los cobradores ya tienen IA. Ahora los deudores también. Prueben el detector con el QR». Dejar esta lámina durante las preguntas. |
+
+**Gabriel Osorio, confirmado** en [The Clinic, 22 jul 2026](https://www.theclinic.cl/2026/07/22/no-voy-a-pagar-ni-un-peso-gabriel-osorio-denuncia-que-banco-de-chile-le-esta-cobrando-65-millones-por-cuenta-que-no-usa-hace-15-anos/): es el abogado, no el cineasta del Oscar. Reclamó al banco por cobro abusivo de comisiones en una cuenta inactiva, creación unilateral de crédito y reporte indebido de la deuda. No mencionar su partido, no decir que la deuda estaba prescrita ni que Quita se la habría borrado. Si preguntan qué habría hecho Quita: el informe CMF mensual habría mostrado la línea de crédito creciendo, y el reclamo que él armó es el que Quita genera.
 
 El dato oficial corresponde a junio de 2025. **Cifra grande (decisión del 6 dic): solo cobros de más y gastos evitables, nunca sumada a lo posiblemente prescrito**, porque se defiende sin un "posiblemente". En el caso de la demo son $95.181 ($78.090 de Tienda Rubí más $17.091 de repactar a tiempo); los $850.000 posiblemente prescritos van aparte y en chico. En la vista del estudio, el caso de ejemplo muestra $123.090. Si cambia el caso, leer la cifra verde que aparece en pantalla. [Informe de Endeudamiento 2025 de la CMF](https://www.cmfchile.cl/portal/prensa/625/w4-article-102984.html).
 
@@ -37,15 +41,21 @@ Si preguntan por una deuda posiblemente prescrita, explicar que reconocerla o pe
 
 ## Borrador para LinkedIn
 
-> En Hack Infra Futuro 2026 construimos Quita para ayudar a las personas a entender sus deudas y actuar a tiempo.
+> Gabriel Osorio es abogado, y aun así se enteró por un SMS de que su banco le cobraba $6,5 millones por una cuenta que no usaba desde 2010. En Chile hay más de 4 millones de personas morosas que no son abogados, y los cobradores ya usan IA para conversar con miles de deudores al día.
 >
-> La demo muestra cuánto del sueldo se va en cuotas, identifica un gasto de cobranza por sobre el tope y prepara una propuesta de repactación. El motor de reglas calcula los montos y enlaza las normas que respaldan cada opción. El caso, la aceptación del acreedor y la confirmación del pago en el video son simulados.
+> En Hack Infra Futuro 2026 (track Fintech y Dinero, con Payku) construimos Quita: la persona sube su informe "Conoce tu Deuda" de la CMF y Quita le muestra cuánto de su sueldo se va en cuotas, qué le cobran por sobre lo que permite la ley y un plan con la norma de cada opción. Propone una repactación antes de los 90 días de mora y la primera cuota se paga por Payku directo al acreedor.
 >
-> También hicimos un detector gratuito de mensajes de cobranza. Pruébalo con el ejemplo que trae la página: https://quita-api-7ier.onrender.com/detector
+> La IA redacta, la ley decide: cada monto y cada plazo sale de un motor de reglas con más de 650 tests, y las citas de leyes y fallos vienen de la fuente oficial, nunca del modelo. Lo validamos con un abogado que defiende deudores y con una jueza de cobranza.
+>
+> En la demo el caso es simulado. El detector de mensajes de cobranza y de "abogados" que prometen borrarte de DICOM es gratis y funciona hoy: https://quita-api-7ier.onrender.com/detector
+>
+> App: https://quitainfra.vercel.app
+>
+> Equipo: Valentin Castro, Renato Lenis, Camilo Bufadel y Andy Villarroel. Gracias a Payku, Mistral, Croma, ElevenLabs, Firecrawl y Velum Labs.
 >
 > #HackInfraFuturo #Fintech #Quita
 
-Adjuntos para la publicación: [semáforo](entrega/demo-semaforo.png), [plan](entrega/demo-plan.png), [detector](entrega/demo-detector.png) y [QR del detector](andy/kit-valentin/qr-detector-render.png). El [video](entrega/quita-demo-respaldo.mp4) muestra el recorrido completo con locución sintética.
+Antes de publicar: etiquetar a los cuatro integrantes y a las cuentas oficiales del evento y de los sponsors. Adjuntos: [semáforo](entrega/demo-semaforo.png), [plan](entrega/demo-plan.png), [detector](entrega/demo-detector.png) y [QR del detector](andy/kit-valentin/qr-detector-render.png). El [video](entrega/quita-demo-respaldo.mp4) muestra el recorrido completo con locución sintética (regrabar con el front nuevo: A-13).
 
 ## Respuestas preparadas
 

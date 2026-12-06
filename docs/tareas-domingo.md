@@ -13,13 +13,28 @@ Revisión completa de `main` (34655dc) contra la rúbrica oficial: 659 tests en 
 
 **Para llegar a 9:** URL pública que funcione en el celular del juez, un número propio con su n, un informe real en la demo, un guion de 2 minutos ensayado con las pantallas nuevas y cero pantallas de error durante las mesas.
 
-## Crítico ahora (antes de las 06:00)
+## Regla para todos desde ya
 
-1. ~~**Front público** (Andy, A-10)~~ Hecho: https://quitainfra.vercel.app (persona, estudio y detector probados contra Render). Andy: revisar el front en celular y pulir lo que falte.
-2. **Render verificado** (Renato, R-1): claves de Inkling y Firecrawl activas, `make humo` en verde, `/voz` y detector desde un celular con datos móviles.
-3. **Prueba de punta a punta en la URL pública** (Camilo, C-9), partiendo de una demo recién reiniciada.
-4. **Número propio** (Valentin y Andy): sondeo con n y contador con informes reales.
-5. **Guion nuevo de 2 minutos** (Valentin) con la cifra grande y las pantallas nuevas. El organizador confirmó 1 a 2 minutos: ensayar en 1:50.
+**Último push a `main`: 11:00. Entre 13:00 y 15:45, cero pushes a `main`** (trabajar en ramas). Cada push redespliega Render y borra los casos de la demo: el juez quedaría en un 404.
+
+## Orden de trabajo (actualizado 02:35)
+
+Primero lo que el juez ve en los primeros 20 segundos, después el resto.
+
+| Orden | Quién | Tarea | Por qué primero |
+| --- | --- | --- | --- |
+| 1 | Camilo | C-14 semáforo más rápido y sin cifras cruzadas | Es la primera pantalla de la demo |
+| 2 | Renato + Camilo | R-10 y C-16: sin "Evitas hasta $850.000" en lo posiblemente prescrito | Contradice la regla que decimos en el pitch |
+| 3 | Andy | A-15 detector con la marca nueva y el resultado visible en celular | Es lo que el juez abre con el QR |
+| 4 | Andy | A-14 landing sin "llama al acreedor" ni Twilio | Promete algo que no hacemos |
+| 5 | Camilo | C-13 página amable cuando el caso no existe | Red de seguridad si Render se reinicia |
+| 6 | Renato | R-1 Inkling y Firecrawl verificados en Render | Lo que el juez técnico va a probar |
+| 7 | Camilo | C-9 prueba de punta a punta en la URL pública | Después de 1 a 5, para probar lo arreglado |
+| 8 | Andy | A-3 y A-8: informe real y contador | El número propio sube impacto (35%) |
+| 9 | Todos | Mejoras de cada tabla | Si sobra tiempo antes de las 10:30 |
+
+1. ~~**Front público** (Andy, A-10)~~ Hecho: https://quitainfra.vercel.app.
+2. **Guion de 2 minutos** (Valentin): el organizador confirmó 1 a 2 minutos; se ensaya en 1:50.
 
 ## Revisión de las 02:20 en la URL pública (lo que ve el juez)
 
@@ -41,12 +56,12 @@ Recorrido completo en https://quitainfra.vercel.app como persona, más landing, 
 
 | # | Tipo | Tarea | Detalle |
 | --- | --- | --- | --- |
-| V-1 | Crítico | Guion de 2 minutos | Pasar `docs/demo-y-pitch.md` de 90 s a 2 min (ensayar en 1:50), igual que las notas del deck. Abrir con una persona y un monto, no con la lámina del track. Cifra grande: $95.181 que la ley le protege en el caso de la demo, con los $78.090 de Tienda Rubí; lo posiblemente prescrito aparte. Mostrar las tres puertas como hechas (simulador, alertas, abogado) y cerrar con el QR de `/voz` o del detector |
+| V-1 | Hecho 02:45 | Guion de 2 minutos | Pasar `docs/demo-y-pitch.md` de 90 s a 2 min (ensayar en 1:50), igual que las notas del deck. Abrir con una persona y un monto, no con la lámina del track. Cifra grande: $95.181 que la ley le protege en el caso de la demo, con los $78.090 de Tienda Rubí; lo posiblemente prescrito aparte. Mostrar las tres puertas como hechas (simulador, alertas, abogado) y cerrar con el QR de `/voz` o del detector |
 | V-2 | Crítico | Número propio | Difundir el sondeo en las mesas y el escenario desde las 08:00 y sacar la cifra con `docs/andy/kit-valentin/cifra-propia.py` antes de las 10:30. Decir n y "muestra por conveniencia" |
-| V-3 | Crítico | Deck | Avance 02:30: portada con captura real del semáforo y nombres del equipo, logos de Mistral, Croma, ElevenLabs, Firecrawl, Velum y Payku en la lámina técnica, imagen de objetos (sin personas) en la lámina de cifras y nombres en el cierre. Falta: pasar a la letra del deck los textos nuevos (en Canva, "copiar estilo" desde un título), borrar la lámina 10 en blanco, diagrama nuevo y lámina de qué es real y qué es simulado |
-| V-7 | Crítico | Confirmar el caso de Gabriel Osorio | Leer la nota de The Clinic (22 jul 2026) y confirmar el nombre, el banco, el monto y la cita antes de decirlo en el escenario. Si algo no calza, cambiar la lámina 2 |
-| V-8 | Mejora | Capturas de la entrega | Reemplazar `docs/entrega/demo-semaforo.png` (texto viejo) con una captura actual del semáforo |
-| V-4 | Crítico | Publicación en LinkedIn | Requisito de entrega. Borrador en `docs/demo-y-pitch.md`; actualizar la cifra y agregar la URL pública |
+| V-3 | Crítico | Deck | Avance 02:30: portada con captura real del semáforo y nombres del equipo, logos de Mistral, Croma, ElevenLabs, Firecrawl, Velum y Payku en la lámina técnica, imagen de objetos (sin personas) en la lámina de cifras y nombres en el cierre. Avance 02:50: tamaños de letra parejos en todas las láminas, la lámina 3 ya no repite el dato del 14,1%, "650+ tests" para que no quede viejo y "Track Fintech y Dinero". Falta: pasar a la letra del deck los textos nuevos (en Canva, "copiar estilo" desde un título), borrar la lámina 10 en blanco, diagrama nuevo y lámina de qué es real y qué es simulado |
+| V-7 | Hecho 02:40 | Confirmar el caso de Gabriel Osorio | Confirmado en The Clinic: es el abogado, no el cineasta. Lámina 2 y notas corregidas. Antes: Leer la nota de The Clinic (22 jul 2026) y confirmar el nombre, el banco, el monto y la cita antes de decirlo en el escenario. Si algo no calza, cambiar la lámina 2 |
+| V-8 | Hecho 02:45 | Capturas de la entrega | Reemplazar `docs/entrega/demo-semaforo.png` (texto viejo) con una captura actual del semáforo |
+| V-4 | Crítico | Publicación en LinkedIn | Borrador nuevo listo en `docs/demo-y-pitch.md` (historia de Osorio, URL pública, equipo y sponsors). Falta publicarlo y etiquetar |
 | V-5 | Mejora | Tres ensayos con juez falso | 08:00–10:00, con cronómetro y las preguntas difíciles ("¿qué es simulado?", "¿por qué pagaría alguien apretado?", "¿Ley Fintec?") |
 | V-6 | Mejora | Cita real | Pedir a 3 a 5 personas del evento que prueben el detector con un mensaje suyo y anotar una frase anónima para el pitch |
 
