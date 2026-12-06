@@ -31,6 +31,10 @@ Si ya había datos guardados, se cargan en vez de sembrar de nuevo; `POST /api/d
 | POST | `/api/casos/{id}/pagos/{pago_id}/simular-confirmacion` | MOCK del webhook de Payku (solo `MODO_DEMO=1`) |
 | POST | `/api/casos/{id}/pagos/{pago_id}/verificar` | Consulta el estado real en Payku y lo aplica (polling del front) |
 | POST | `/api/payku/notificacion?caso=&pago=` | Webhook `urlnotify` de Payku. Sin API key; no confía en el cuerpo, verifica por GET |
+| POST | `/api/casos/{id}/suscripcion` | `{email}` → suscripción mensual de Quita en Payku (cliente + plan `PAYKU_PLAN_ID`), con `url_registro` para inscribir la tarjeta. Sin plan queda simulada (C23) |
+| POST | `/api/casos/{id}/suscripcion/verificar` | Consulta el estado real de la suscripción en Payku (polling del front) |
+| POST | `/api/casos/{id}/suscripcion/simular-confirmacion` | Activa una suscripción simulada (solo `MODO_DEMO=1`) |
+| POST | `/api/payku/suscripcion` | Webhook `url_notify_suscription` del plan. Sin API key; del cuerpo solo usa el id `su…`, verifica por GET |
 | GET | `/api/casos/{id}/timeline` | Línea de tiempo con `trace_id` |
 | GET | `/api/estudio/casos?dias_alerta=90` | Bandeja del estudio: prescritas, R01b, plazos por vencer, plata en juego |
 | POST | `/api/demo/sinteticos?n=100&semilla=42` | Agrega casos SIMULADOS para la bandeja (solo `MODO_DEMO=1`) |

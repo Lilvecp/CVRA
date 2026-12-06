@@ -31,6 +31,7 @@ Las reglas necesitaban datos que el contrato original no tenía. Ya están en la
 | D14 | `Hallazgo.salida` (`posiblemente_prescrita`, `requiere_revision`, `gastos_excesivos`, `gastos_improcedentes`, `infraccion_cobranza`) | El front pinta la tarjeta sin tener que interpretar el id de la regla |
 | D15 | `Caso.techo_clp`, `Caso.acuerdos[]`, `Caso.pagos[]` y estado `nuevo` | El techo es el mandato del usuario; `nuevo` es antes del diagnóstico |
 | D16 | Eventos nuevos: `caso_creado` y `oferta_validada` | Que la línea de tiempo muestre todo el recorrido |
+| D70 | *Agregado por Camilo el 5 dic*: `Caso.suscripcion` (`payku_id`, `payku_cliente`, `estado` pending/active/cancelled, `monto_clp`, `email`, `url_registro`) y eventos `suscripcion_creada`, `suscripcion_confirmada`, `suscripcion_error` | Suscripción de $9.990 al mes del pivote B2C (embudo.md). Detalle en decisiones-camilo.md (C23) |
 | D38 | `Deuda.operacion` (número de operación del informe) | Las plantillas de carta, demanda y reclamo lo usan |
 | D39 | `Deuda.tasa_interes_anual_pct`, `tasa_moratoria_anual_pct`, `fecha_pacto`, `intereses_cobrados_clp` y salida `intereses_excesivos` | R09. **Andy debe sacarlos del contrato o la liquidación si aparecen**; si faltan, R09 no se evalúa |
 
@@ -102,7 +103,7 @@ Las reglas necesitaban datos que el contrato original no tenía. Ya están en la
 
 | # | Decisión | Por qué |
 | --- | --- | --- |
-| D48 | **Sin autenticación de usuarios** en el demo: una sola `API_KEY` compartida (header `X-Api-Key`) para todo salvo las rutas autenticadas por ElevenLabs (D66), `/api/salud` y `/api/payku/notificacion` (Payku no manda la key; el webhook solo dispara un GET a Payku, C08). **Fuera de `MODO_DEMO` es obligatoria: sin ella la API no arranca** (falla cerrado). En modo demo local puede faltar | *Endurecido el 5 dic*. La key se usa desde el servidor de Next.js, no desde el navegador. Login, dueño por caso y un rol aparte para la bandeja (`/api/estudio/*` ve todos los casos) quedan fuera del demo ⚠ |
+| D48 | **Sin autenticación de usuarios** en el demo: una sola `API_KEY` compartida (header `X-Api-Key`) para todo salvo las rutas autenticadas por ElevenLabs (D66), `/api/salud`, `/api/payku/notificacion` y `/api/payku/suscripcion` (Payku no manda la key; los webhooks solo disparan un GET a Payku, C08 y C23). **Fuera de `MODO_DEMO` es obligatoria: sin ella la API no arranca** (falla cerrado). En modo demo local puede faltar | *Endurecido el 5 dic*. La key se usa desde el servidor de Next.js, no desde el navegador. Login, dueño por caso y un rol aparte para la bandeja (`/api/estudio/*` ve todos los casos) quedan fuera del demo ⚠ |
 | D49 | Los IDs siguen siendo correlativos (`cas_01`) | Se leen bien en el demo; con `API_KEY` puesta no se pueden recorrer desde afuera. Cambiar a IDs aleatorios si hay usuarios reales |
 | D50 | R07 **falla cerrado**: una deuda que no pasó por el diagnóstico no se puede validar ni acordar (400) | Si se cargaban deudas después del diagnóstico, no tenían hallazgos y R07 las aprobaba a ciegas, aunque estuvieran posiblemente prescritas |
 | D51 | En los eventos y mensajes de R08 el RUT de destino se muestra enmascarado: solo el dígito verificador (`***-6`) | La línea de tiempo se muestra en el panel y se exporta |

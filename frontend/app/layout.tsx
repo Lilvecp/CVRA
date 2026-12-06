@@ -9,8 +9,8 @@ const cuerpo = Onest({ variable: "--f-cuerpo", subsets: ["latin"], weight: ["400
 const mono = Geist_Mono({ variable: "--f-mono", subsets: ["latin"], weight: ["400", "500"] });
 
 export const metadata: Metadata = {
-  title: "Defensor · La ley, de tu lado",
-  description: "Software de defensa legal para estudios que defienden deudores.",
+  title: "Quita · La ley, de tu lado",
+  description: "Diagnóstico gratis de tus deudas: semáforo, plan de opciones y repactación antes de que te demanden.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

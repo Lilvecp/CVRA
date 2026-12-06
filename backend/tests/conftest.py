@@ -9,7 +9,7 @@ os.environ["MODO_DEMO"] = "1"
 os.environ.pop("API_KEY", None)
 
 # Sin Payku real en los tests: se usa el pago simulado, o un Payku falso en test_payku_cliente.py.
-for _k in ("PAYKU_TOKEN_PUBLICO", "PAYKU_TOKEN_PRIVADO"):
+for _k in ("PAYKU_TOKEN_PUBLICO", "PAYKU_TOKEN_PRIVADO", "PAYKU_PLAN_ID"):
     os.environ.pop(_k, None)
 
 # Parte de Andy sin claves: OCR, Croma, Mistral y voz en modo demo.

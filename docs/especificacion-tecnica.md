@@ -9,7 +9,9 @@ Contrato de datos, motor de reglas y agente de voz. Es la fuente única para bac
 { "id":"cas_01", "usuario":{"rut":"12.345.678-5","telefono":"+569..."},
   "estado":"nuevo|analizado|negociando|acordado|pagado", "techo_clp": 900000,
   "deudas":["deu_01"], "hallazgos":["hal_01"], "acuerdos":["acu_01"], "pagos":["pag_01"], "eventos":["evt_01"],
-  "plata_defendida_clp": 412000 }
+  "plata_defendida_clp": 412000,
+  "suscripcion": null | { "payku_id":"su…", "payku_cliente":"cl…", "estado":"pending|active|cancelled",
+                          "monto_clp": 9990, "email":"…", "url_registro":"https://…" } }
 
 // Deuda (salida de Mistral OCR con document_annotation_format)
 { "id":"deu_01", "operacion":"PAG-0045821", "acreedor":"Banco X", "rut_acreedor":"97.000.000-3", "cobrador":"Cobranzas Y SpA", "rut_cobrador":"76.000.000-0",
@@ -39,7 +41,7 @@ Contrato de datos, motor de reglas y agente de voz. Es la fuente única para bac
 
 // Evento (línea de tiempo, solo se agregan, nunca se editan)
 { "id":"evt_01", "caso_id":"cas_01", "ts":"2026-12-06T12:31:04-03:00",
-  "tipo":"caso_creado|ocr_ok|regla_disparada|cita_obtenida|carta_generada|llamada_iniciada|tool_call|oferta_validada|acuerdo_registrado|guardia_bloqueo|pago_creado|pago_confirmado|pago_error|webhook_recibido",
+  "tipo":"caso_creado|ocr_ok|regla_disparada|cita_obtenida|carta_generada|llamada_iniciada|tool_call|oferta_validada|acuerdo_registrado|guardia_bloqueo|pago_creado|pago_confirmado|pago_error|webhook_recibido|suscripcion_creada|suscripcion_confirmada|suscripcion_error",
   "actor":"sistema|agente_llm|agente_voz|usuario", "payload":{}, "trace_id":"..." }
 ```
 
