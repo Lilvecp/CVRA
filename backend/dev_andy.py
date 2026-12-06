@@ -12,3 +12,11 @@ for r in (a, v, o, g): app.include_router(r)
 def _precalentar() -> None:
     from app.agente.orquestador import precalentar
     precalentar()
+
+
+@app.get("/probar-voz", include_in_schema=False)
+def _probar_voz():
+    """Página local para hablar con el agente (mismo origen: sin CORS; localhost permite el micrófono)."""
+    from pathlib import Path
+    from fastapi.responses import FileResponse
+    return FileResponse(Path(__file__).resolve().parent.parent / "docs" / "andy" / "probar-voz.html")

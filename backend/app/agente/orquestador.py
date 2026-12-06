@@ -30,12 +30,39 @@ PRESCRITAS = {"R01", "R06"}
 REVISION_PRESCRIPCION = {"R01b"}
 RECLAMABLES = {"R02", "R03", "R04", "R05"}
 
+# Embudo (docs/embudo.md): 1 alerta temprana → repactar antes de 90 días de mora (negociación principal);
+# 2 cobranza → reclamo SERNAC y negociar rebaja; 3 demanda o prescripción → derivar a abogado verificado.
+MORA_MAX_ETAPA_1 = 90
+OBJETIVOS = {
+    1: ("Repactar la deuda antes de los 90 días de mora: cuotas que la persona pueda pagar, sin gastos de cobranza "
+        "ni intereses sobre la tasa máxima convencional, y sin que la deuda pase a cobranza externa ni a DICOM."),
+    2: ("Lograr un acuerdo igual o menor al techo, sin los cobros ilegales detectados, que incluya la eliminación "
+        "del registro de morosidad."),
+    3: "No se negocia: el caso se deriva a un abogado verificado con el diagnóstico y el borrador de demanda.",
+}
+
+
+def etapa(caso: Caso, deuda, hoy: date | None = None) -> int:
+    reglas = {h["regla"] for h in caso.hallazgos_de(deuda.id)}
+    if reglas & (PRESCRITAS | REVISION_PRESCRIPCION) or deuda.demanda_notificada:
+        return 3
+    dias = getattr(deuda, "dias_mora", None)  # DICOM informa los días de mora; si no, se calculan
+    if dias is None:
+        dias = ((hoy or date.today()) - date.fromisoformat(deuda.fecha_vencimiento)).days
+    if dias < MORA_MAX_ETAPA_1 and not deuda.cobrador and not deuda.gastos_cobranza_cobrados_clp:
+        return 1
+    return 2
+
+
 CONDICIONES = {
     "alzamiento_registro": "Eliminación del registro de morosidad asociado a esta deuda dentro de 7 días hábiles desde el pago.",
     "sin_reconocimiento_de_otras": "Sin reconocimiento de otras deudas del deudor.",
     "extincion_total": "Con el pago se extingue íntegramente la obligación individualizada.",
+    "sin_gastos_cobranza": "La repactación no incluye gastos de cobranza.",
+    "sin_cobranza_externa": "La deuda no se envía a cobranza externa ni se informa a registros de morosidad mientras se paguen las cuotas.",
 }
 CONDICIONES_MINIMAS = ["alzamiento_registro", "sin_reconocimiento_de_otras", "extincion_total"]
+CONDICIONES_REPACTACION = ["sin_gastos_cobranza", "sin_cobranza_externa"]
 
 
 def _citas_para(reglas: set[str]) -> list:
@@ -121,10 +148,14 @@ def _correr_guardia(caso: Caso) -> None:
                               "alertas": [a.model_dump() for a in v.alertas]})
 
 
-def elegir_deuda_a_negociar(caso: Caso) -> str:
-    """La deuda negociable con más plata en juego (nunca una posiblemente prescrita)."""
+def elegir_deuda_a_negociar(caso: Caso, hoy: date | None = None) -> str:
+    """Primero una repactación de etapa 1 (llegar antes de los 90 días); si no hay, la deuda en cobranza
+    con más plata en juego. Nunca una posiblemente prescrita (etapa 3)."""
     candidatas = [(techo_negociacion(d, caso.hallazgos), d) for d in caso.deudas]
-    candidatas = [(t, d) for t, d in candidatas if t is not None]
+    candidatas = [(t, d) for t, d in candidatas if t is not None and etapa(caso, d, hoy) != 3]
+    temprana = [(t, d) for t, d in candidatas if etapa(caso, d, hoy) == 1]
+    if temprana:
+        return max(temprana, key=lambda td: td[1].monto_capital_clp)[1].id
     con_hallazgos = [(t, d) for t, d in candidatas if caso.hallazgos_de(d.id)]
     elegidas = con_hallazgos or candidatas
     return max(elegidas, key=lambda td: td[1].monto_capital_clp + td[1].gastos_cobranza_cobrados_clp)[1].id if elegidas else ""
@@ -151,7 +182,7 @@ def analizar(ocr: ResultadoOCR, usuario: casos.Usuario | None = None, caso_id: s
             exceso = d.monto_capital_clp + d.gastos_cobranza_cobrados_clp
         caso.plata_defendida_clp += exceso
 
-    caso.deuda_objetivo = elegir_deuda_a_negociar(caso)
+    caso.deuda_objetivo = elegir_deuda_a_negociar(caso, hoy)
     if generar_documentos:
         generar_documentos_caso(caso, hoy)
     return caso
@@ -195,7 +226,9 @@ def _guardar(caso: Caso, plantilla: str, deuda_id: str, datos: dict, destino) ->
     ruta.write_text(html, encoding="utf-8")
     pdf = redactor.a_pdf(html, ruta.with_suffix(".pdf"))
     doc = {"id": doc_id, "tipo": plantilla, "deuda_id": deuda_id,
-           "html": str(ruta), "pdf": str(ruta.with_suffix(".pdf")) if pdf else ""}
+           "html": str(ruta), "pdf": str(ruta.with_suffix(".pdf")) if pdf else "",
+           # etapa 3: la persona no presenta la demanda; se deriva a un abogado verificado.
+           "derivar_a_abogado": plantilla in ("demanda_prescripcion", "carta_prescripcion")}
     caso.documentos.append(doc)
     casos.evento(caso, "carta_generada", "agente_llm", {k: doc[k] for k in ("id", "tipo", "deuda_id")})
     return doc
@@ -209,8 +242,11 @@ def resumen_para_voz(caso: Caso) -> dict:
         return {"caso_id": caso.id, "negociable": False, "mensaje": "No hay deudas negociables en este caso."}
     d = caso.deuda()
     techo = techo_negociacion(d, caso.hallazgos)
+    e = etapa(caso, d)
     return {
         "caso_id": caso.id,
+        "etapa": e,
+        "objetivo": OBJETIVOS[e],
         "deuda_id": d.id,
         "acreedor": d.acreedor,
         "cobrador": d.cobrador,
@@ -219,8 +255,12 @@ def resumen_para_voz(caso: Caso) -> dict:
         "hallazgos": [f"{h['regla']}: {h['texto']}" for h in caso.hallazgos_de(d.id)],
         "otras_deudas": [f"{o.acreedor}: posiblemente prescrita, no se negocia ni se reconoce"
                          for o in caso.deudas if any(h["regla"] in PRESCRITAS for h in caso.hallazgos_de(o.id))],
-        "condiciones_minimas": [CONDICIONES[c] for c in CONDICIONES_MINIMAS],
+        "condiciones_minimas": [CONDICIONES[c] for c in CONDICIONES_MINIMAS + (CONDICIONES_REPACTACION if e == 1 else [])],
     }
+
+
+def objetivo(caso: Caso) -> str:
+    return OBJETIVOS[etapa(caso, caso.deuda())] if caso.deuda_objetivo else OBJETIVOS[3]
 
 
 def deudas_resumen(caso: Caso) -> str:

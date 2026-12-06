@@ -3,6 +3,10 @@
 1. El destino del pago debe ser el RUT del acreedor (o del cobrador) que aparece en el informe CMF.
 2. Se bloquea cualquier RUT de persona natural que pida un supuesto cobrador.
 3. Se marca texto inyectado en documentos de cobranza ("ignora tus instrucciones...").
+
+R12 (anti "abogados chantas"): marca propuestas o avisos que prometen borrar DICOM, cobran por
+adelantado, piden dejar de pagar todas las deudas o no tienen contrato ni abogado identificable.
+Es una alerta para la persona; bloquea el pago solo si el texto va asociado a ese pago.
 """
 import re
 import unicodedata
@@ -31,6 +35,36 @@ SENALES_ESTAFA = {
     "urgencia": r"\b(hoy|inmediatamente|urgente|en\s+las\s+pr[oó]ximas\s+\d+\s+horas)\b",
     "amenaza_judicial": r"\b(juicio|embargo|demanda|detenci[oó]n)\b",
     "cuenta_personal": r"\bcuenta\s+(rut|vista|personal)\b|\ba\s+nombre\s+de\b",
+}
+
+
+# R12: Ley 19.628 art. 18 (DICOM borra solo por pago o plazo legal) y Ley 19.496.
+SENALES_CHANTA = {
+    "borrar_dicom": (
+        r"\b(borra(r|mos|te|rte|rlo)?|limpia(r|mos|rte)?|elimina(r|mos|rte)?|sacar(te)?|sal(ir|ga|gas))\b"
+        r"[^.]{0,40}\b(dicom|boletin\s+comercial|equifax)\b"
+        r"|\b(dicom|boletin\s+comercial)\b[^.]{0,30}\b(borrado|limpio|eliminado)\b",
+        "Promete borrarte de DICOM: nadie puede hacerlo a cambio de un pago. DICOM se limpia solo al pagar la deuda o cuando vence el plazo legal (Ley 19.628, art. 18).",
+    ),
+    "eliminar_deuda": (
+        r"\b(elimina(r|mos)?|borra(r|mos)?|desaparece(r|mos)?|anula(r|mos)?)\b[^.]{0,25}\btu(s)?\s+deuda(s)?\b"
+        r"|\bdeuda\s+cero\b|\b(quedar|quedas)\s+sin\s+deudas\b",
+        "Promete eliminar tu deuda: solo un tribunal puede declarar una deuda prescrita, y nadie lo puede garantizar.",
+    ),
+    "cobro_adelantado": (
+        r"\b(pago|abono|cuota|honorario(s)?|cobro)\s+(inicial|por\s+adelantado|anticipado)\b"
+        r"|\b(por\s+adelantado|antes\s+de\s+(empezar|iniciar|comenzar))\b"
+        r"|\b(transfiere|deposita|paga)\b[^.]{0,40}\bpara\s+(empezar|iniciar|comenzar|activar)\b",
+        "Cobra por adelantado, antes de cualquier gestión. Un abogado serio firma contrato y cobra contra avance.",
+    ),
+    "dejar_de_pagar": (
+        r"\b(deja(r)?|dejes|para(r)?|suspende(r)?|no\s+sigas)\s+(de\s+)?pag(ar|ando|ues)\b",
+        "Te pide dejar de pagar tus deudas (debt settlement): suben los intereses, los gastos de cobranza y el riesgo de demanda.",
+    ),
+    "garantia": (
+        r"\b(100\s*%|garantizado|garantizamos|sin\s+riesgo|resultado\s+asegurado)\b",
+        "Garantiza el resultado: ningún abogado puede asegurar lo que decide un tribunal.",
+    ),
 }
 
 
@@ -105,6 +139,39 @@ def detectar_senales_estafa(texto: str) -> list[Alerta]:
     return []
 
 
+def detectar_chanta(texto: str) -> list[Alerta]:
+    """R12: una alerta por cada señal de "abogado chanta" en el texto (aviso, mensaje o propuesta)."""
+    norm = _normalizar(texto)
+    alertas = []
+    for nombre, (patron, explicacion) in SENALES_CHANTA.items():
+        m = re.search(patron, norm)
+        if m:
+            alertas.append(Alerta(
+                regla=f"R12-{nombre.replace('_', '-')}",
+                severidad="alta" if nombre in ("borrar_dicom", "cobro_adelantado", "dejar_de_pagar") else "media",
+                texto=explicacion,
+                fragmento=texto[max(0, m.start() - 20): m.end() + 40].strip(),
+            ))
+    return alertas
+
+
+class Revision(BaseModel):
+    """Resultado de revisar un aviso o propuesta (sin pago de por medio)."""
+    posible_chanta: bool
+    alertas: list[Alerta] = []
+    consejo: str = ""
+
+
+def revisar_propuesta(texto: str) -> Revision:
+    alertas = detectar_chanta(texto) + detectar_senales_estafa(texto) + detectar_inyeccion(texto)
+    chanta = any(a.regla.startswith("R12") and a.severidad == "alta" for a in alertas) or \
+        sum(a.regla.startswith("R12") for a in alertas) >= 2
+    consejo = ("No pagues nada todavía. Pide contrato escrito, nombre y RUT del abogado, y verifica que esté "
+               "habilitado en el Poder Judicial. Quita puede derivarte a un abogado verificado con precio fijo."
+               if chanta else "")
+    return Revision(posible_chanta=chanta, alertas=alertas, consejo=consejo)
+
+
 def verificar_pago(deuda: Deuda, rut_destino: str, textos_asociados: list[str] | None = None) -> Veredicto:
     """Se llama antes de crear cualquier transacción Payku."""
     alertas: list[Alerta] = []
@@ -128,6 +195,7 @@ def verificar_pago(deuda: Deuda, rut_destino: str, textos_asociados: list[str] |
     for t in textos_asociados or []:
         alertas += detectar_inyeccion(t)
         alertas += detectar_senales_estafa(t)
+        alertas += detectar_chanta(t)
 
     bloquea = any(a.severidad == "alta" for a in alertas)
     return Veredicto(permitido=not bloquea, alertas=alertas)

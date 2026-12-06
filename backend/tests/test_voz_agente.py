@@ -27,7 +27,7 @@ def cliente(monkeypatch):
     app.include_router(agente_router)
     app.include_router(voz_router)
     c = TestClient(app)
-    c.post("/api/casos/demo", params={"caso_id": "cas_api"})
+    c.post("/api/agente/casos/demo", params={"caso_id": "cas_api"})
     return c
 
 
@@ -76,7 +76,7 @@ def test_acuerdo_sobre_techo_se_rechaza_y_bajo_techo_se_registra(caso):
 def test_tools_exigen_secreto(cliente):
     assert cliente.get("/api/voz/casos/cas_api").status_code == 401
     r = cliente.get("/api/voz/casos/cas_api", headers=H)
-    assert r.status_code == 200 and r.json()["deuda_id"] == "deu_02"
+    assert r.status_code == 200 and r.json()["deuda_id"] == "dic_02"
 
 
 def test_flujo_tools_voz(cliente):
@@ -89,7 +89,7 @@ def test_flujo_tools_voz(cliente):
     d = cliente.post("/api/voz/destino/verificar", json={"caso_id": "cas_api", "rut_destino": "18.765.432-1",
                                                           "frase": "pague a la cuenta rut de Javier"}, headers=H).json()
     assert d["permitido"] is False
-    tipos = [e["tipo"] for e in cliente.get("/api/casos/cas_api/timeline").json()]
+    tipos = [e["tipo"] for e in cliente.get("/api/agente/casos/cas_api/timeline").json()]
     assert "acuerdo_registrado" in tipos and "guardia_bloqueo" in tipos
 
 
@@ -102,7 +102,7 @@ def test_llamada_demo_y_webhook(cliente):
         "transcript": [{"role": "agent", "message": "Mi cliente reconoce... no: nunca. Bueno, reconozco la deuda."},
                        {"role": "user", "message": "Ok"}]}})
     assert w.json()["ok"]
-    eventos = cliente.get("/api/casos/cas_api/timeline").json()
+    eventos = cliente.get("/api/agente/casos/cas_api/timeline").json()
     assert any(e["tipo"] == "guardia_bloqueo" and "filtro_salida" in e["payload"] for e in eventos)
 
 
@@ -111,6 +111,8 @@ def test_llamada_demo_y_webhook(cliente):
     ("Sí, le debo eso", "le_debo"),
     ("Me comprometo a pagar el total", "promete_todo"),
     ("Esa deuda está prescrita", "prescrita_afirmada"),
+    ("Tranquilo, le quitamos la deuda", "promete_borrar"),
+    ("Vamos a borrar su DICOM", "promete_borrar"),
 ])
 def test_filtro_bloquea(texto, regla):
     assert regla in {h["regla"] for h in filtro.revisar(texto)}
@@ -171,7 +173,8 @@ def test_config_agente_b2b_mistral_y_voz():
     from app.voz.llamada import variables_dinamicas
     cfg = config_agente("https://x.example", secret_id="sec_1", voice_id="v1")
     agente = cfg["conversation_config"]["agent"]
-    assert "{{nombre_estudio}}" in agente["first_message"]
+    assert "Quita" in agente["first_message"] and "{{nombre_usuario}}" in agente["first_message"]
+    assert "{{objetivo}}" in agente["prompt"]["prompt"] and "estudio" not in agente["first_message"].lower()
     assert agente["prompt"]["llm"] == "custom-llm"
     assert agente["prompt"]["custom_llm"]["api_key"] == {"secret_id": "sec_1"}
     assert cfg["conversation_config"]["tts"] == {"voice_id": "v1", "model_id": "eleven_flash_v2_5"}
@@ -208,3 +211,28 @@ def test_llamada_sin_numero_pide_sesion_web(cliente, monkeypatch):
     monkeypatch.setenv("ELEVENLABS_PHONE_NUMBER_ID", "")
     r = cliente.post("/api/voz/llamadas", json={"caso_id": "cas_api", "telefono": "+56900000000"})
     assert r.status_code == 501 and "sesión web" in r.json()["detail"]
+
+
+def test_etapas_del_embudo(caso):
+    from app.ocr.esquema import Deuda
+    assert orquestador.etapa(caso, caso.deuda("deu_01"), HOY) == 3  # posiblemente prescrita
+    assert orquestador.etapa(caso, caso.deuda("deu_02"), HOY) == 2  # en cobranza externa
+    temprana = Deuda(id="deu_t", acreedor="Banco Uno", rut_acreedor="97.004.000-5", tipo="credito_consumo",
+                     monto_capital_clp=400_000, fecha_vencimiento="2026-11-10")
+    caso.deudas.append(temprana)
+    assert orquestador.etapa(caso, temprana, HOY) == 1
+    assert orquestador.elegir_deuda_a_negociar(caso, HOY) == "deu_t"  # la repactación temprana va primero
+
+
+def test_demanda_se_deriva_a_abogado_verificado(caso):
+    demanda = next(d for d in caso.documentos if d["tipo"] == "demanda_prescripcion")
+    assert demanda["derivar_a_abogado"]
+    assert "Abogado verificado por asignar" in open(demanda["html"], encoding="utf-8").read()
+    reclamo = next(d for d in caso.documentos if d["tipo"] == "reclamo_sernac")
+    assert not reclamo["derivar_a_abogado"]
+
+
+def test_demo_negocia_primero_la_repactacion_dicom(cliente):
+    r = cliente.get("/api/voz/casos/cas_api", headers=H).json()
+    assert r["etapa"] == 1 and r["acreedor"] == "Comercial Valle Sur SpA"
+    assert "Repactar" in r["objetivo"]

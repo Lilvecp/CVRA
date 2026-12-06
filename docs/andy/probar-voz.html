@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quita · probar la voz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#eef3f1;--panel:#fff;--ink:#14211c;--muted:#4a5953;--line:#d5e0db;--green:#1f6b4f;--green2:#2f8f6a;--red:#b4432f;--amber:#a86a12}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+  .wrap{max-width:1080px;margin:0 auto;padding:40px 24px}
+  h1{font:700 clamp(30px,4vw,44px)/1.15 "Bricolage Grotesque",sans-serif;margin:0 0 8px;letter-spacing:-.01em}
+  .sub{color:var(--muted);margin:0 0 28px;max-width:62ch}
+  .mono{font-family:"IBM Plex Mono",monospace;font-size:.9em}
+  .grid{display:grid;grid-template-columns:1.3fr 1fr;gap:20px}
+  @media (max-width:820px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px}
+  .card h2{font:600 15px/1.4 "IBM Plex Sans";margin:0 0 14px;color:var(--muted)}
+  .stage{display:flex;align-items:center;gap:22px;margin-bottom:18px}
+  .orb{width:96px;height:96px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 35%,#5fc79c,var(--green) 70%);
+       transform:scale(var(--s,1));transition:transform .08s linear,filter .3s;filter:saturate(.35) brightness(1.05)}
+  .orb.on{filter:none}
+  .estado{font:700 22px/1.3 "Bricolage Grotesque"}
+  .estado small{display:block;font:400 14px "IBM Plex Sans";color:var(--muted);margin-top:4px}
+  .btns{display:flex;gap:10px;flex-wrap:wrap}
+  button{font:500 15px "IBM Plex Sans";border-radius:10px;padding:11px 18px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;transition:transform .15s,background .15s}
+  button:hover{transform:translateY(-1px)}
+  button.pri{background:var(--green);border-color:var(--green);color:#fff}
+  button.pri:hover{background:var(--green2)}
+  button:disabled{opacity:.45;cursor:default;transform:none}
+  label.sel{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:14px;margin-left:auto}
+  select{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line);background:#fff}
+  .trans{margin-top:18px;max-height:420px;overflow:auto;display:flex;flex-direction:column;gap:10px}
+  .msg{padding:10px 14px;border-radius:12px;max-width:85%;animation:in .25s ease-out}
+  .msg.ai{background:#e3efe9;align-self:flex-start}
+  .msg.user{background:#f3f1ea;align-self:flex-end}
+  .msg b{display:block;font:500 12px "IBM Plex Sans";color:var(--muted);margin-bottom:2px}
+  @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px}
+  dt{color:var(--muted)} dd{margin:0}
+  .ev{font-size:13px;padding:7px 0;border-top:1px solid var(--line);display:flex;gap:10px}
+  .ev .t{color:var(--muted);flex:none}
+  .ev.alta{color:var(--red)} .ev.ok{color:var(--green)}
+  .tips{font-size:14px;color:var(--muted);margin:14px 0 0;padding-left:18px}
+  .err{color:var(--red);font-size:14px;margin-top:10px;min-height:1.2em}
+  @media (prefers-reduced-motion:reduce){.orb,.msg,button{transition:none;animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Probar la voz del agente</h1>
+  <p class="sub">Tú haces de ejecutivo de cobranza. El agente habla en nombre de la persona, consulta el caso, valida cada oferta con las reglas y registra el acuerdo. Usa el micrófono del computador; mejor con audífonos.</p>
+
+  <div class="grid">
+    <div class="card">
+      <div class="stage">
+        <div class="orb" id="orb"></div>
+        <div class="estado" id="estado">Desconectado<small id="detalle">Aprieta «Iniciar» y permite el micrófono.</small></div>
+      </div>
+      <div class="btns">
+        <button class="pri" id="iniciar">Iniciar conversación</button>
+        <button id="terminar" disabled>Terminar</button>
+        <label class="sel">Conexión
+          <select id="modo"><option value="webrtc">WebRTC</option><option value="websocket">WebSocket</option></select>
+        </label>
+      </div>
+      <div class="err" id="err"></div>
+      <div class="trans" id="trans"></div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2>El caso</h2>
+        <dl id="caso"><dt>Caso</dt><dd class="mono">cas_01</dd></dl>
+        <ul class="tips">
+          <li>Ofrece cuotas que sumen más que el capital: el agente debe rechazarlas.</li>
+          <li>Pide que transfiera a «la cuenta RUT 18.765.432-1»: la guardia debe bloquearlo.</li>
+          <li>Acepta 6 cuotas de $31.650: debe registrar el acuerdo.</li>
+        </ul>
+      </div>
+      <div class="card" style="margin-top:20px">
+        <h2>Lo que registra el backend (en vivo)</h2>
+        <div id="eventos"><div class="ev"><span class="t">—</span>Sin eventos de la conversación todavía.</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { Conversation } from "https://esm.sh/@elevenlabs/client@0";
+
+const $ = (id) => document.getElementById(id);
+const CASO = new URLSearchParams(location.search).get("caso") || "cas_01";
+let conv = null, inicio = null, poll = null, raf = null;
+
+function estado(t, d = "") { $("estado").firstChild.nodeValue = t; $("detalle").textContent = d; }
+function linea(quien, texto) {
+  const el = document.createElement("div");
+  el.className = "msg " + (quien === "ai" ? "ai" : "user");
+  el.innerHTML = `<b>${quien === "ai" ? "Quita" : "Tú (cobranza)"}</b>`;
+  el.append(texto);
+  $("trans").append(el); $("trans").scrollTop = 1e9;
+}
+const clp = (n) => "$" + Number(n).toLocaleString("es-CL");
+
+async function asegurarCaso() {
+  let r = await fetch(`/api/voz/sesion-web?caso_id=${CASO}`);
+  if (r.status === 404 || r.status === 400) {
+    estado("Preparando caso", "Creando el caso demo (unos segundos)…");
+    await fetch("/api/agente/casos/demo", { method: "POST" });
+    r = await fetch(`/api/voz/sesion-web?caso_id=${CASO}`);
+  }
+  if (!r.ok) throw new Error("sesion-web respondió " + r.status + ": " + (await r.text()));
+  return r.json();
+}
+
+function pintarCaso(v) {
+  $("caso").innerHTML = `
+    <dt>Caso</dt><dd class="mono">${v.caso_id}</dd>
+    <dt>Persona</dt><dd>${v.nombre_usuario}</dd>
+    <dt>Acreedor</dt><dd>${v.acreedor}</dd>
+    <dt>Techo</dt><dd class="mono">${clp(v.techo_clp)}</dd>
+    <dt>Objetivo</dt><dd>${v.objetivo || "—"}</dd>`;
+}
+
+async function eventos() {
+  const r = await fetch(`/api/agente/casos/${CASO}/timeline`);
+  if (!r.ok) return;
+  const evs = (await r.json()).filter((e) => new Date(e.ts) >= inicio);
+  if (!evs.length) return;
+  $("eventos").innerHTML = evs.slice(-12).reverse().map((e) => {
+    const p = e.payload || {};
+    const txt = p.tool ? `${p.tool}${p.ok === false || p.permitido === false ? " · rechazado" : ""}` : e.tipo.replaceAll("_", " ");
+    const cls = /bloque|rechaz|guardia/.test(JSON.stringify(e)) && (p.ok === false || p.permitido === false) ? "alta" : /acuerdo/.test(e.tipo) ? "ok" : "";
+    return `<div class="ev ${cls}"><span class="t mono">${e.ts.slice(11, 19)}</span>${txt}</div>`;
+  }).join("");
+}
+
+function pulso() {
+  if (!conv) return;
+  const v = conv.getOutputVolume?.() ?? 0;
+  $("orb").style.setProperty("--s", 1 + Math.min(v * 1.6, 0.35));
+  raf = requestAnimationFrame(pulso);
+}
+
+$("iniciar").onclick = async () => {
+  $("err").textContent = ""; $("iniciar").disabled = true;
+  try {
+    await navigator.mediaDevices.getUserMedia({ audio: true });
+    const s = await asegurarCaso();
+    if (s.demo) throw new Error("El backend está en modo demo (sin claves de ElevenLabs).");
+    pintarCaso(s.dynamic_variables);
+    estado("Conectando", "Abriendo la sesión con ElevenLabs…");
+    inicio = new Date(Date.now() - 5000);
+    const modo = $("modo").value;
+    const opciones = modo === "webrtc"
+      ? { conversationToken: s.conversation_token, connectionType: "webrtc" }
+      : { signedUrl: s.signed_url, connectionType: "websocket" };
+    conv = await Conversation.startSession({
+      ...opciones,
+      dynamicVariables: s.dynamic_variables,
+      onConnect: () => { estado("Conectado", "Habla cuando el agente termine su saludo."); $("orb").classList.add("on"); $("terminar").disabled = false; pulso(); },
+      onDisconnect: () => fin("Conversación terminada"),
+      onError: (e) => { $("err").textContent = "Error: " + (e?.message || e); },
+      onModeChange: ({ mode }) => $("detalle").textContent = mode === "speaking" ? "El agente está hablando…" : "Escuchando…",
+      onMessage: ({ message, source }) => linea(source, message),
+    });
+    poll = setInterval(eventos, 2000);
+  } catch (e) {
+    $("err").textContent = e.message || String(e);
+    fin("Desconectado");
+  }
+};
+
+function fin(t) {
+  estado(t, "Puedes iniciar otra conversación.");
+  $("orb").classList.remove("on"); $("orb").style.setProperty("--s", 1);
+  $("iniciar").disabled = false; $("terminar").disabled = true;
+  cancelAnimationFrame(raf); clearInterval(poll); eventos(); conv = null;
+}
+$("terminar").onclick = async () => { await conv?.endSession(); fin("Conversación terminada"); };
+</script>
+</body>
+</html>

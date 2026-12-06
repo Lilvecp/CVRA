@@ -9,7 +9,7 @@ import httpx
 
 from app.agente import casos
 from app.agente.casos import Caso
-from app.agente.orquestador import deudas_resumen
+from app.agente.orquestador import deudas_resumen, objetivo
 from app.agente.redactor import ESTUDIO
 from app.agente.reglas_adapter import techo_negociacion
 from app.config import env, modo_demo
@@ -20,8 +20,9 @@ API = "https://api.elevenlabs.io/v1"
 def variables_dinamicas(caso: Caso) -> dict:
     d = caso.deuda()
     techo = techo_negociacion(d, caso.hallazgos)
+    # nombre_estudio se mantiene por compatibilidad con el agente ya creado hasta re-correr configurar_agente.
     return {"caso_id": caso.id, "nombre_usuario": caso.usuario.nombre, "nombre_estudio": ESTUDIO["nombre"],
-            "acreedor": d.acreedor,
+            "acreedor": d.acreedor, "objetivo": objetivo(caso),
             "techo_clp": str(techo or 0), "deudas_resumen": deudas_resumen(caso)}
 
 

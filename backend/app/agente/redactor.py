@@ -21,9 +21,13 @@ PLANTILLAS_AGENTE = Path(__file__).parent / "plantillas"
 _env = Environment(loader=ChoiceLoader([FileSystemLoader(PLANTILLAS_AGENTE), FileSystemLoader(PLANTILLAS_DIR)]),
                    undefined=StrictUndefined, autoescape=True)
 
-MARCA = {"nombre": "Defensor", "bajada": "La ley, de tu lado"}
-ESTUDIO = {"nombre": "Estudio Lenis & Bufadel", "abogado": "Paula Rojas",
-           "email": "casos@estudio-ejemplo.cl", "direccion": "Santiago, Chile"}
+MARCA = {"nombre": "Quita", "bajada": "La ley, de tu lado"}  # docs/marca.md
+# Pivote B2C (docs/embudo.md): Quita trabaja para la persona. Los documentos de etapa 3 (demanda)
+# los firma un abogado verificado al que se deriva el caso; mientras no se asigna, queda el marcador.
+ESTUDIO = {"nombre": "Quita", "abogado": "Equipo Quita",
+           "email": "casos@quita.cl", "direccion": "Santiago, Chile"}
+ABOGADO_VERIFICADO = {"nombre": "[Abogado verificado por asignar]", "abogado": "[Abogado verificado por asignar]",
+                      "email": "[correo del abogado]", "direccion": "[domicilio del abogado]"}
 TIPOS = {"pagare": "Pagaré", "tarjeta": "Tarjeta de crédito", "credito_consumo": "Crédito de consumo", "otro": "Otro"}
 TITULOS = {
     "R02": "Gastos de cobranza sobre el tope legal",
@@ -124,7 +128,7 @@ def datos_demanda_prescripcion(caso: Caso, deuda_id: str, citas: list, hoy: date
                         + "): puede haber interrumpido la prescripción (art. 2518 CC). Confirmar antes de demandar.")
     revision.append("Completar representante legal y domicilio del demandado, y definir procedimiento y tribunal competente.")
     fuente = f"página {d.fuente.pagina}" if d.fuente else "sin página"
-    return {**_comun(caso, hoy),
+    return {**_comun(caso, hoy), "estudio": ABOGADO_VERIFICADO,
             "deuda": {"acreedor": d.acreedor, "rut_acreedor": d.rut_acreedor, "cobrador": d.cobrador,
                       "tipo_articulo": "un pagaré" if es_pagare else f"un {TIPOS.get(d.tipo, d.tipo).lower()}",
                       "es_pagare": es_pagare, "operacion": d.id, "hay_reconocimiento": hay_reconocimiento,

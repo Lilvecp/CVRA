@@ -73,11 +73,11 @@ Revisa los nombres de las opciones con la versión instalada del SDK: en version
 
 ## 3. Estado del caso durante y después de la llamada
 
-- El acuerdo, los bloqueos de la guardia y las citas quedan en `GET /api/casos/{id}/timeline`. Consulta ese endpoint cada 2 s mientras la sesión esté abierta para pintar "acuerdo registrado" y "guardia bloqueó pago a cuenta personal" en vivo.
+- El acuerdo, los bloqueos de la guardia y las citas quedan en `GET /api/casos/{id}/timeline` (store de Renato, en main; en desarrollo local con dev_andy es `/api/agente/casos/{id}/timeline`). Consulta ese endpoint cada 2 s mientras la sesión esté abierta para pintar "acuerdo registrado" y "guardia bloqueó pago a cuenta personal" en vivo.
 - Al terminar, ElevenLabs manda la transcripción a `POST /api/webhooks/elevenlabs`. Hay que configurarlo una vez en el workspace de ElevenLabs, en Settings → Webhooks (post-call), con la URL del túnel y `ELEVENLABS_WEBHOOK_SECRET`.
 
 ## En la demo
 
-Quien hace de cobrador (el juez) habla por el micrófono del computador. El agente se presenta como asistente del estudio, consulta el caso, cita la ley, valida cada oferta y registra el acuerdo. Si le piden pagar a otra cuenta, llama a `verificar_destino` y cierra la conversación.
+Quien hace de cobrador (el juez) habla por el micrófono del computador. El agente se presenta como Quita, en representación de la persona. Consulta el caso y su objetivo según la etapa (etapa 1: repactar antes de los 90 días de mora; etapa 2: rebajar cobros ilegales), cita la ley, valida cada oferta y registra el acuerdo. Si le piden pagar a otra cuenta, llama a `verificar_destino` y cierra la conversación.
 
 `POST /api/voz/llamadas` (teléfono) sigue existiendo, pero responde 501 "telefonía no configurada" mientras no haya `ELEVENLABS_PHONE_NUMBER_ID`.

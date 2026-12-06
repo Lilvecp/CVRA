@@ -48,7 +48,7 @@ def _asegurar_voz(voice_id: str) -> str:
     if compartida.get("live_moderation_enabled"):
         sys.exit(f"La voz {voice_id} tiene live moderation y ElevenLabs no la permite en agentes. Elige otra.")
     r = httpx.post(f"{API}/voices/add/{compartida['public_owner_id']}/{voice_id}", headers=_h(), timeout=30,
-                   json={"new_name": f"Defensor - {compartida['name']}"})
+                   json={"new_name": f"Quita - {compartida['name']}"})
     r.raise_for_status()
     return r.json().get("voice_id", voice_id)
 

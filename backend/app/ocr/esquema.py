@@ -29,6 +29,8 @@ class Deuda(BaseModel):
     fecha_vencimiento: str = Field(description="Fecha ISO AAAA-MM-DD del primer vencimiento impago")
     reconocimientos: list[Reconocimiento] = []
     demanda_notificada: bool = False
+    dias_mora: int | None = Field(None, description="Días de mora al día del informe, si aparece (o el tramo inferior, p. ej. 30 para '30 a 59 días')")
+    origen: Literal["cmf", "dicom", "otro"] = Field("cmf", description="Informe del que sale la deuda")
     fuente: Fuente | None = None
 
 
@@ -53,6 +55,12 @@ class ResultadoOCR(BaseModel):
 
 class _AnotacionInforme(BaseModel):
     """Lo que se le pide a Mistral para el informe CMF."""
+    deudas: list[Deuda]
+
+
+class _AnotacionDicom(BaseModel):
+    """Lo que se le pide a Mistral para el informe DICOM de Equifax: cada morosidad publicada
+    (acreedor o librador, tipo de documento, monto en pesos y fecha de vencimiento)."""
     deudas: list[Deuda]
 
 
