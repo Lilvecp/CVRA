@@ -174,6 +174,11 @@ def test_recorrido_etapa_1_plan_propuesta_acuerdo_y_pago(client):
     assert acuerdo.status_code == 201, acuerdo.text
     docs = client.get(f"/api/casos/{caso['id']}/documentos").json()
     assert any(d["tipo"] == "propuesta_repactacion" for d in docs)
+    # El estudio genera las cartas y el borrador: la propuesta y su link "Ver documento" siguen ahí.
+    assert client.post(f"/api/casos/{caso['id']}/documentos").status_code == 201
+    docs = client.get(f"/api/casos/{caso['id']}/documentos").json()
+    assert prop["id"] in [d["id"] for d in docs]
+    assert client.get(f"/api/casos/{caso['id']}/documentos/{prop['id']}").status_code == 200
 
 
 def test_propuesta_de_repactacion_fuera_de_etapa_1_es_409(client):

@@ -316,8 +316,10 @@ async def generar_documentos(request: Request, caso_id: str, trace_id: Trace) ->
 
     def publicar():
         _comprobar_caso(caso)
-        acuerdos = [d for d in _DOCUMENTOS.get(caso_id, []) if d["tipo"] == "acuerdo_pago"]
-        _DOCUMENTOS[caso_id] = acuerdos + copia.documentos
+        # El acuerdo y la propuesta de repactación salen de sus propios endpoints: regenerar las cartas no los
+        # borra (la persona tiene el link "Ver documento" de la propuesta; prueba del barrido, 6 dic).
+        propios = [d for d in _DOCUMENTOS.get(caso_id, []) if d["tipo"] in ("acuerdo_pago", "propuesta_repactacion")]
+        _DOCUMENTOS[caso_id] = propios + copia.documentos
         for deuda_id, citas in copia.citas.items():
             store.evento(caso, "cita_obtenida", "sistema", trace_id,
                          {"deuda_id": deuda_id, "normas": [f"{c['norma']} art. {c['articulo']}" for c in citas]})
