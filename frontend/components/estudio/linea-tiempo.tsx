@@ -289,7 +289,7 @@ export function LineaDeTiempo({ eventos }: { eventos: Evento[] }) {
       <div className="grid gap-4 px-5 pt-5 pb-5 sm:px-6">
         <ol className="relative grid gap-5 pl-6 before:absolute before:top-1.5 before:bottom-1.5 before:left-[5px] before:w-px before:bg-linea">
           {mostradas.map((f) => (
-            <li key={f.id} className="relative grid gap-1.5">
+            <li key={f.id} className="relative grid min-w-0 grid-cols-1 gap-1.5">
               <span
                 aria-hidden="true"
                 className={`absolute top-1.5 -left-6 h-[11px] w-[11px] rounded-full ring-4 ring-panel ${f.tono === "acento" ? "bg-acento" : TONO[f.tono].punto}`}
@@ -306,7 +306,7 @@ export function LineaDeTiempo({ eventos }: { eventos: Evento[] }) {
               {f.detalle && <p className="text-sm leading-snug text-suave">{f.detalle}</p>}
               {f.chips && f.chips.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
-                  {f.chips.map((c) => (/^R\d{2}b?$/.test(c) ? <CodigoRegla key={c} codigo={c} tono="alerta" /> : <Mono key={c}>{c}</Mono>))}
+                  {f.chips.map((c) => (/^R\d{2}b?$/.test(c) ? <CodigoRegla key={c} codigo={c} tono="alerta" /> : <Mono key={c} title={c} className="max-w-full"><span className="truncate">{c}</span></Mono>))}
                 </div>
               )}
             </li>

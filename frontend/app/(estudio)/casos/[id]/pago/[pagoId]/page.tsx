@@ -54,7 +54,18 @@ export default function PagoPage() {
 
   if (error) return <PantallaError mensaje={error} accion={{ href: `/casos/${id}`, texto: "Volver al caso" }} />;
   if (!datos) return <PantallaCargando texto="Cargando el pago…" />;
-  if (!pago) return <PantallaError mensaje="Este pago no existe en el caso." accion={{ href: `/casos/${id}`, texto: "Volver al caso" }} />;
+  if (!pago)
+    return (
+      <Pagina>
+        <Tarjeta className="grid max-w-xl gap-4 p-6">
+          <h1 className="titular">No encontramos este pago</h1>
+          <p className="text-[15px] leading-relaxed text-suave">Puede que el enlace esté incompleto o que el pago sea de otro caso. Vuelve al caso para ver sus pagos.</p>
+          <Boton variante="secundario" href={`/casos/${id}`} direccion="atras" className="w-fit">
+            Volver al caso
+          </Boton>
+        </Tarjeta>
+      </Pagina>
+    );
 
   const { caso } = datos;
   const acuerdo = datos.acuerdos.find((a) => a.id === pago.acuerdo_id);
