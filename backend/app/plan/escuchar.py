@@ -228,13 +228,15 @@ def precalentar(carpeta_explicaciones: Path | None = None) -> None:
     """Audio de cada explicación aprobada que ya está en backend/cache/explicaciones (las de la demo se
     commitean junto con backend/cache/tts). Para sumar un plan: ábrelo una vez con la app corriendo."""
     from app.plan import opciones
+    from app.plan.en_simple import limpiar_explicacion
 
     for f in sorted((carpeta_explicaciones or opciones.CACHE_DIR).glob("*.json")):
         try:
             r = json.loads(f.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
-        texto = (r.get("explicacion") or "").strip() if isinstance(r, dict) else ""
+        # El mismo texto que sirve opciones._leer_cache (saneado), si no la clave del audio no calza.
+        texto = limpiar_explicacion(r.get("explicacion")) if isinstance(r, dict) else ""
         if not texto or not r.get("revisado_por"):
             continue
         audio = audio_de(texto)

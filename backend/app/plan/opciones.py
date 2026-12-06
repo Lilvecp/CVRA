@@ -290,8 +290,12 @@ def armar_plan(deudas: list[Deuda], contactos: list[Contacto], hallazgos: list[d
 
 
 SISTEMA_EXPLICAR = (
-    "Eres Quita. Explicas un plan de deudas a una persona chilena sin estudios de derecho, en 4 frases simples, "
-    "tuteando. No agregues cifras, normas ni promesas que no estén en el plan. Cada vez que hables de prescripción "
+    "Eres Quita. Explicas un plan de deudas a una persona chilena sin estudios de derecho, en 4 frases simples. "
+    "Háblale de tú con naturalidad, sin anunciarlo: no escribas 'te tuteo', 'hola' ni 'te explico en simple'; parte "
+    "directo por lo más importante del plan. No metas descargos ni advertencias genéricas ('no es asesoría', 'no soy "
+    "abogado', 'consulta a un profesional', 'no te prometo un resultado'): no van en este texto. Sí puedes "
+    "decir que una deuda la revise un abogado si el plan lo indica. "
+    "No agregues cifras, normas ni promesas que no estén en el plan. Cada vez que hables de prescripción "
     "escribe exactamente 'posiblemente prescrita' (nunca 'prescrita', 'prescrito' ni 'prescribió' solos). No uses las "
     "palabras borrar, eliminar, quitar ni limpiar, ni siquiera para negarlas: habla de rebaja negociada o de lo que "
     'corresponde por ley. Responde JSON: {"explicacion": "..."}'
@@ -343,18 +347,19 @@ def clave_cache(plan: Plan) -> str:
 
 
 def _leer_cache(clave: str, hechos: dict, carpeta: Path | None = None) -> dict | None:
-    """Explicación aprobada guardada. Se vuelve a pasar por el chequeo determinista: si no calza con los hechos
-    de hoy, se ignora."""
+    """Explicación aprobada guardada, saneada (en_simple.limpiar_explicacion) y vuelta a pasar por el chequeo
+    determinista: si no calza con los hechos de hoy, se ignora."""
     from app.llm.revisor import chequeo_reglas
+    from app.plan.en_simple import limpiar_explicacion
 
     try:
         r = json.loads(((carpeta or CACHE_DIR) / f"{clave}.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    texto = r.get("explicacion") if isinstance(r, dict) else None
-    if not isinstance(texto, str) or not texto.strip() or chequeo_reglas(texto, hechos):
+    texto = limpiar_explicacion(r.get("explicacion")) if isinstance(r, dict) else ""
+    if not texto or chequeo_reglas(texto, hechos):
         return None
-    return r
+    return {**r, "explicacion": texto}
 
 
 def _guardar_cache(clave: str, r: dict, carpeta: Path | None = None) -> None:
@@ -395,9 +400,11 @@ def _explicar_en_vivo(datos: str, hechos: dict, fin: float, reserva: float) -> d
     """Redacta y revisa hasta `fin`. Si el revisor rechaza, UN intento más si queda tiempo. None si no hay
     explicación aprobada dentro del plazo."""
     from app.llm.revisor import revisar_texto
+    from app.plan.en_simple import limpiar_explicacion
 
     for _ in range(2):
         texto, modelo = _redactar(datos, fin - reserva)
+        texto = limpiar_explicacion(texto)  # sin "te tuteo" ni descargos; solo borra, el revisor ve el texto final
         if not texto:
             return None
         rev = revisar_texto(texto, hechos, deadline=fin)
