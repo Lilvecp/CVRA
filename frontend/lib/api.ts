@@ -207,6 +207,48 @@ export async function api<T>(ruta: string, init?: { method?: "GET" | "POST"; bod
   return datos as T;
 }
 
+/* ---------- "¿Por qué?" (D76): texto vigente del artículo, GET /plan/por-que ---------- */
+
+/** Respuesta de GET /api/plan/por-que (backend/app/plan/por_que.py). */
+export interface PorQue {
+  norma: string;
+  articulo: string;
+  texto: string;
+  /** "LeyChile vía Croma, versión AAAA-MM-DD", "Referencia (sin texto en Croma)" o "... (demo)". */
+  fuente: string;
+  url: string;
+  /** DD-MM-AAAA */
+  fecha_consulta: string;
+  /** false: Croma no tiene el texto; se muestra solo la referencia. */
+  disponible: boolean;
+  /** Texto de ejemplo (backend sin clave de Croma), no el artículo real. */
+  demo?: boolean;
+}
+
+/** Plan B sin red (C-10): con `?api=off` en la URL no se llama a la API para lo opcional. */
+export function apiApagada(): boolean {
+  return typeof window !== "undefined" && new URLSearchParams(window.location.search).get("api") === "off";
+}
+
+const PORQUE_CACHE = new Map<string, PorQue>();
+
+/**
+ * Texto vigente de un artículo citado. Solo se llama cuando la persona toca la norma (no suma esperas).
+ * Con `?api=off` no pide nada: responde `disponible: false` y la pantalla muestra el aviso con la referencia.
+ * Lanza ErrorApi si la API falla (404 si el artículo no está entre los que cita Quita, 502 si Croma no responde).
+ */
+export async function porQue(norma: string, art: string): Promise<PorQue> {
+  const k = `${norma}|${art}`;
+  const guardado = PORQUE_CACHE.get(k);
+  if (guardado) return guardado;
+  if (apiApagada()) {
+    return { norma, articulo: art, texto: "", fuente: "Sin conexión", url: "", fecha_consulta: "", disponible: false };
+  }
+  const r = await api<PorQue>(`/plan/por-que?norma=${encodeURIComponent(norma)}&art=${encodeURIComponent(art)}`);
+  if (r.disponible && !r.demo) PORQUE_CACHE.set(k, r);
+  return r;
+}
+
 export const clp = (n: number) => "$" + Math.round(n).toLocaleString("es-CL");
 
 export const TIPO_DEUDA: Record<Deuda["tipo"], string> = {

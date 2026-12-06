@@ -3,10 +3,11 @@
 // Alertas con fecha y norma (C37, D83): GET /casos/:id/alertas. Deterministas, desde el informe y el motor;
 // ordenadas urgente → importante → aviso. Las que piden abogado llevan a /mi/[id]/abogado.
 import { useParams } from "next/navigation";
-import { IconoChevron, IconoFlechaDerecha } from "@/components/iconos";
+import { IconoFlechaDerecha } from "@/components/iconos";
 import { Aparecer, Escalonado } from "@/components/movimiento";
 import { AyudaRapida, TarjetaLateral } from "@/components/panel-caso";
-import { Antetitulo, Norma, PantallaPersona, PersonaCargando, PersonaError } from "@/components/quita";
+import { NormasPorQue } from "@/components/plan/por-que";
+import { Antetitulo, PantallaPersona, PersonaCargando, PersonaError } from "@/components/quita";
 import { Boton } from "@/components/ui";
 import { useAlertas } from "@/lib/alertas";
 import { fecha, mensajeHumano } from "@/lib/api";
@@ -127,21 +128,7 @@ function TarjetaAlerta({ alerta: a, id }: { alerta: Alerta; id: string }) {
         <p className="max-w-[62ch] text-[15px] leading-relaxed text-suave">{a.texto}</p>
 
         {a.norma && (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <Norma norma={a.norma.norma} art={a.norma.art} />
-            {a.norma.cita && (
-              <details className="group basis-full [&_summary::-webkit-details-marker]:hidden">
-                <summary className="-ml-2 inline-flex h-9 cursor-pointer list-none items-center gap-1 rounded-full px-2 text-sm font-medium text-suave transition-colors duration-150 hover:bg-hundido hover:text-texto">
-                  Qué dice la ley
-                  <IconoChevron className="h-3.5 w-3.5 transition-transform duration-150 group-open:rotate-90" />
-                </summary>
-                <blockquote className="mt-1 border-l-2 border-acento/30 pl-4 text-sm leading-relaxed text-texto">
-                  {a.norma.cita}
-                  {a.norma.fuente && <span className="mt-1.5 block font-mono text-[10.5px] tracking-[0.06em] text-tenue uppercase">Fuente: {a.norma.fuente}</span>}
-                </blockquote>
-              </details>
-            )}
-          </div>
+          <NormasPorQue normas={[{ norma: a.norma.norma, art: a.norma.art, cita: a.norma.cita, fuente: a.norma.fuente, disponible: a.norma.disponible }]} />
         )}
 
         {ir && (

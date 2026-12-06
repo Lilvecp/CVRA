@@ -10,10 +10,11 @@ import { colorAccion, ErrorDiagnostico, FlechaSenal, GrillaSenal, MorphProximoPa
 import { pctConComa, useDiagnostico } from "@/components/diagnostico/datos";
 import { IconoAlerta, IconoChevron, IconoFlechaDerecha } from "@/components/iconos";
 import { Aparecer, Escalonado } from "@/components/movimiento";
-import { Antetitulo, Norma, PantallaPersona, PersonaCargando } from "@/components/quita";
+import { Antetitulo, PantallaPersona, PersonaCargando } from "@/components/quita";
 import { PanelSenal } from "@/components/senal";
 import { PRECIO_SUSCRIPCION } from "@/components/suscripcion";
 import { EscucharPlan } from "@/components/plan/escuchar";
+import { NormasPorQue } from "@/components/plan/por-que";
 import { Boton, TONO } from "@/components/ui";
 import { clp } from "@/lib/api";
 import { useCaso } from "@/lib/caso";
@@ -187,13 +188,7 @@ function ProximoPaso({ opcion }: { opcion: Opcion }) {
               {montoARevisar(opcion) ? "Monto a revisar con un abogado:" : "Evitas hasta"} <span className="cifra">{clp(cifraOpcion(opcion))}</span>
             </p>
           )}
-          {opcion.normas.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {opcion.normas.map((n) => (
-                <Norma key={n.norma + n.art} {...n} claro />
-              ))}
-            </div>
-          )}
+          {opcion.normas.length > 0 && <NormasPorQue normas={opcion.normas} claro />}
         </div>
       )}
     </div>
@@ -289,13 +284,7 @@ function FilaAccion({ opcion, id }: { opcion: Opcion; id: string }) {
           {opcion.detalle && <p className="max-w-[60ch] text-suave">{opcion.detalle}</p>}
           {explica && <p className="max-w-[60ch] text-texto">{explica}</p>}
           {opcion.ruta && <p className="max-w-[60ch] text-texto">{opcion.ruta}</p>}
-          {opcion.normas.length + (opcion.normas_ruta?.length ?? 0) > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {[...opcion.normas, ...(opcion.normas_ruta ?? [])].map((n) => (
-                <Norma key={n.norma + n.art} {...n} />
-              ))}
-            </div>
-          )}
+          {opcion.normas.length + (opcion.normas_ruta?.length ?? 0) > 0 && <NormasPorQue normas={[...opcion.normas, ...(opcion.normas_ruta ?? [])]} />}
         </div>
       </details>
       {PIDE_ABOGADO.has(opcion.accion) && (
