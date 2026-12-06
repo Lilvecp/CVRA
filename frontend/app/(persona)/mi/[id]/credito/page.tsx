@@ -289,6 +289,13 @@ function Resultado({ r }: { r: SimulacionCredito }) {
             }
           />
         )}
+        {r.promedio_mercado && (
+          <Dato
+            titulo="Promedio en Chile"
+            valor={pct(r.promedio_mercado.pct)}
+            nota={`Consumo en cuotas, ${r.promedio_mercado.mes_texto}`}
+          />
+        )}
       </dl>
 
       {antes &&
@@ -317,6 +324,8 @@ function Resultado({ r }: { r: SimulacionCredito }) {
         <p className="text-xs text-tenue">
           Tasa máxima convencional según el certificado CMF{" "}
           {r.tasa_maxima.certificado}.
+          {r.promedio_mercado &&
+            " Promedio en Chile: tasa promedio de los créditos de consumo en cuotas del Banco Central de Chile; es una referencia, no un límite legal."}
         </p>
       )}
     </Tarjeta>

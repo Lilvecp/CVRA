@@ -3,15 +3,19 @@
 - En el plan con semáforo verde: `prevencion`, cuánto puede sumar en cuotas antes de pasar a amarillo (30%,
   R10) y qué pasa si se atrasa (gastos de cobranza desde los 20 días, art. 37 Ley 19.496).
 - POST /api/prevencion/simular-credito: un crédito nuevo (monto, cuotas y valor de la cuota o CAE) → cuota,
-  costo total, tasa implícita, si supera la tasa máxima convencional del mes (config/tmc.json, como R09) y el
+  costo total, tasa implícita, si supera la tasa máxima convencional del mes (config/tmc.json, como R09), el
+  promedio del mercado para créditos de consumo en cuotas (Banco Central, config/tasas_promedio.json) y el
   semáforo antes y después.
 
 Todo determinista, sin red ni modelo.
 """
 from __future__ import annotations
 
+import json
 from datetime import date
 from decimal import Decimal
+from functools import lru_cache
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, model_validator
@@ -47,6 +51,41 @@ class TasaMaxima(BaseModel):
     tramo: str | None
 
 
+RUTA_PROMEDIO = Path(__file__).resolve().parents[2] / "config" / "tasas_promedio.json"
+SERIE_CUOTAS = "F022.CONCUOT.TIP.Z.NO.Z.M"  # tasa promedio, consumo, créditos en cuotas (en pesos)
+MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
+         "noviembre", "diciembre")
+
+
+class PromedioMercado(BaseModel):
+    """Promedio ponderado de lo que prestan los bancos (no la tasa de cada banco ni un techo legal)."""
+    pct: float
+    mes: str  # AAAA-MM
+    mes_texto: str  # "octubre de 2026"
+    serie: str
+    fuente: str
+
+
+@lru_cache
+def _series_promedio(ruta: Path = RUTA_PROMEDIO) -> dict[str, list[dict]]:
+    if not ruta.exists():
+        return {}
+    datos = json.loads(ruta.read_text(encoding="utf-8"))
+    return {s["codigo"]: s["meses"] for s in datos.get("series") or []}
+
+
+def promedio_mercado(fecha: date, serie: str = SERIE_CUOTAS) -> PromedioMercado | None:
+    """El último mes publicado por el Banco Central hasta `fecha` (publica con ~2 meses de rezago)."""
+    tope = f"{fecha.year}-{fecha.month:02d}"
+    meses = [m for m in _series_promedio().get(serie, []) if m["mes"] <= tope]
+    if not meses:
+        return None
+    m = max(meses, key=lambda x: x["mes"])
+    anio, mes = m["mes"].split("-")
+    return PromedioMercado(pct=float(m["pct"]), mes=m["mes"], mes_texto=f"{MESES[int(mes) - 1]} de {anio}",
+                           serie=serie, fuente="Banco Central de Chile, Base de Datos Estadísticos")
+
+
 class Simulacion(BaseModel):
     valor_cuota_clp: int
     costo_total_clp: int
@@ -54,6 +93,7 @@ class Simulacion(BaseModel):
     tasa_anual_pct: float  # implícita en la cuota (o la CAE si no hay cuota)
     tasa_maxima: TasaMaxima | None
     supera_tmc: bool | None
+    promedio_mercado: PromedioMercado | None = None
     semaforo_antes: Semaforo | None
     semaforo_despues: Semaforo | None
     texto: str
@@ -112,11 +152,17 @@ def simular(s: SimulacionIn, hoy: date) -> Simulacion:
     else:
         partes.append(f"{origen[0].upper() + origen[1:]} es {_num(anual)}% anual, bajo la tasa máxima convencional de "
                       f"{_num(tm.tmc_anual_pct)}% (CMF, certificado {tm.certificado}).")
+    prom = promedio_mercado(s.fecha or hoy)
+    if prom is not None:
+        comparado = ("sobre" if round(anual, 2) > prom.pct else "bajo")
+        partes.append(f"Como referencia, los créditos de consumo en cuotas se dieron en promedio a {_num(prom.pct)}% "
+                      f"anual en {prom.mes_texto} (Banco Central): este crédito está {comparado} ese promedio.")
     if despues and antes:
         partes.append(f"Tu carga pasaría de {_pct(antes.carga_pct)} a {_pct(despues.carga_pct)} de tu ingreso"
                       + (f": semáforo {despues.nivel}." if despues.nivel != antes.nivel else "."))
     return Simulacion(valor_cuota_clp=cuota, costo_total_clp=total, intereses_y_costos_clp=total - s.monto_clp,
-                      tasa_anual_pct=round(anual, 2), tasa_maxima=tm, supera_tmc=supera, semaforo_antes=antes,
+                      tasa_anual_pct=round(anual, 2), tasa_maxima=tm, supera_tmc=supera, promedio_mercado=prom,
+                      semaforo_antes=antes,
                       semaforo_despues=despues, texto=" ".join(partes),
                       normas=[NormaRef(norma="Ley 18.010", art="6")])
 

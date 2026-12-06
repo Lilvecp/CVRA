@@ -128,6 +128,8 @@ export interface SimulacionCredito {
   tasa_anual_pct: number;
   tasa_maxima: { tmc_anual_pct: number; corriente_anual_pct: number; certificado: string | null; tramo: string | null } | null;
   supera_tmc: boolean | null;
+  // Promedio del Banco Central para créditos de consumo en cuotas: referencia, no un techo legal.
+  promedio_mercado?: { pct: number; mes: string; mes_texto: string; serie: string; fuente: string } | null;
   semaforo_antes: Plan["semaforo"] | null;
   semaforo_despues: Plan["semaforo"] | null;
   texto: string;

@@ -64,3 +64,23 @@ def test_sin_tabla_para_la_fecha_no_inventa(client):
     r = client.post("/api/prevencion/simular-credito", json={
         "monto_clp": 1_000_000, "cuotas": 12, "valor_cuota_clp": 100_000, "fecha": "2031-01-01"}).json()
     assert r["tasa_maxima"] is None and r["supera_tmc"] is None and "revísala en la CMF" in r["texto"]
+
+
+def test_trae_el_promedio_del_mercado_del_banco_central(client):
+    r = client.post("/api/prevencion/simular-credito", json={
+        "monto_clp": 1_000_000, "cuotas": 12, "valor_cuota_clp": 110_000, "fecha": "2026-12-06"}).json()
+    prom = r["promedio_mercado"]
+    assert prom["serie"] == "F022.CONCUOT.TIP.Z.NO.Z.M" and prom["mes"] == "2026-10" and prom["pct"] == 14.43
+    assert "14,43% anual en octubre de 2026 (Banco Central)" in r["texto"] and "sobre ese promedio" in r["texto"]
+
+
+def test_el_promedio_es_el_ultimo_mes_publicado_hasta_la_fecha():
+    assert pv.promedio_mercado(pv.date(2024, 3, 10)).mes == "2024-03"
+    assert pv.promedio_mercado(pv.date(2023, 1, 1)) is None  # antes de la primera serie guardada
+    assert pv.promedio_mercado(pv.date(2026, 12, 6), serie="NO.EXISTE") is None
+
+
+def test_bajo_el_promedio_lo_dice(client):
+    r = client.post("/api/prevencion/simular-credito", json={
+        "monto_clp": 1_000_000, "cuotas": 24, "cae_pct": 10.0, "fecha": "2026-12-06"}).json()
+    assert "bajo ese promedio" in r["texto"]
