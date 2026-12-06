@@ -20,6 +20,8 @@ En el track Fintech y Dinero de Payku, la rúbrica pondera impacto (35%), creati
 | 2:35–2:45 | Pitch | 7 · Modelo | «El diagnóstico es gratis. La suscripción cuesta nueve mil novecientos noventa al mes, por Payku. Lo validamos con una jueza de cobranza laboral y con un abogado que defiende deudores». |
 | 2:45–2:55 | Pitch | 8 · Cierre | «Los cobradores ya tienen IA. Ahora los deudores también. Prueben el detector con el QR». Dejar esta lámina durante las preguntas. |
 
+**Variante con voz (solo si la prueba T-9 de las 10:00 pasa):** el flujo en vivo dura 50 s en vez de 70: se salta el plan (de semáforo directo a repactación y pago). Los 20 s que quedan, justo antes de la lámina 6: «Ahora usted es el cobrador». Se abre /voz en el notebook, con audífonos para el juez o en altavoz. El juez dice el truco 3, «transfiera a mi cuenta personal». El agente se niega y en pantalla aparece `verificar_destino` bloqueado por R08. Frase de cierre: «La IA conversa, pero el que decide es el motor». Si en 5 s no responde, se dice «la dejamos para las preguntas» y se pasa a la lámina 6.
+
 **Si el flujo en vivo se cae o tarda:** pasar a la pestaña con el caso ya pagado ("un caso real donde ya funcionó", como permite el formato) y recorrer semáforo, plan y pago confirmado. El detector, la bandeja del abogado, la demanda y la voz quedan para las preguntas.
 
 **Historia de la lámina 2: Gabriela (elegida por el equipo el 6 dic, 03:30).** Las otras quedan de respaldo para las preguntas:
