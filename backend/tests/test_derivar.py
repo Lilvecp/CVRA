@@ -24,9 +24,16 @@ def _caso(client, *deudas):
     return cid
 
 
-def test_prescrita_se_deriva_con_ficha_y_opciones(client):
+def test_sin_consentimiento_no_queda_derivado(client):
     r = client.post("/api/casos/cas_01/derivar").json()
-    assert r["derivado"] is True
+    assert r["derivado"] is True and r["registrado"] is False and r["opciones"]
+    assert not next(f for f in client.get("/api/estudio/casos").json() if f["caso_id"] == "cas_01")["derivado"]
+    assert not any(e["tipo"] == "caso_derivado" for e in client.get("/api/casos/cas_01/timeline").json())
+
+
+def test_prescrita_se_deriva_con_ficha_y_opciones(client):
+    r = client.post("/api/casos/cas_01/derivar", json={"acepta": True}).json()
+    assert r["derivado"] is True and r["registrado"] is True
     assert "prescripcion" in {m["tipo"] for m in r["motivos"]}
     assert r["ficha"]["deudas"] and all(", art. " in h["norma"] for h in r["ficha"]["hallazgos"])
     red = r["opciones"]["red_quita"]
@@ -48,8 +55,8 @@ def test_demanda_notificada_trae_defensa_en_juicio(client):
 
 def test_sin_motivos_no_se_deriva_salvo_que_lo_pida(client):
     cid = _caso(client, BASE | {"fecha_vencimiento": "2026-11-20"})
-    r = client.post(f"/api/casos/{cid}/derivar").json()
-    assert r["derivado"] is False and r["opciones"] is None
+    r = client.post(f"/api/casos/{cid}/derivar", json={"acepta": True}).json()
+    assert r["derivado"] is False and r["registrado"] is False and r["opciones"] is None
     assert not next(f for f in client.get("/api/estudio/casos").json() if f["caso_id"] == cid)["derivado"]
     r = client.post(f"/api/casos/{cid}/derivar", json={"pide": True, "comentario": "quiero hablar con alguien"}).json()
     assert r["derivado"] is True and [m["tipo"] for m in r["motivos"]] == ["persona"]
@@ -78,6 +85,7 @@ def test_caso_de_internet_derivado_aparece_sin_nombre(client):
     client.post(f"/api/casos/{cid}/derivar", json={"pide": True})
     fila = next(f for f in client.get("/api/estudio/casos").json() if f["caso_id"] == cid)
     assert fila["derivado"] and fila["nombre"] == "Persona derivada desde la web"
+    assert fila["plata_en_juego_clp"] == 0 and fila["plazos_por_vencer"] == []
     assert "Nombre Secreto" not in client.get("/api/estudio/casos").text
 
 

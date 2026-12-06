@@ -49,6 +49,7 @@ CORPORACIONES = [
 
 class SolicitudDerivar(BaseModel):
     pide: bool = Field(default=False, description="La persona pide un abogado aunque no haga falta según el motor.")
+    acepta: bool = Field(default=False, description="La persona acepta la derivación que propone el motor.")
     comentario: str | None = Field(default=None, max_length=500)
 
 
@@ -103,7 +104,8 @@ class Opciones(BaseModel):
 
 class Resultado(BaseModel):
     caso_id: str
-    derivado: bool
+    derivado: bool  # hace falta un abogado (hay motivos o la persona lo pidió)
+    registrado: bool = False  # la persona aceptó o pidió: el caso queda derivado y aparece en /estudio
     motivos: list[Motivo]
     resumen: str
     ficha: Ficha | None = None
@@ -197,7 +199,9 @@ async def endpoint_derivar(request: Request, caso_id: str, s: SolicitudDerivar |
         deudas, hallazgos = store.deudas_de(c), store.hallazgos_de(c)
         ms = motivos(deudas, hallazgos, puente._CUOTA_MAX.get(caso_id), s.pide)
         r = armar(caso_id, deudas, hallazgos, ms)
-        if r.derivado:
+        # Solo con el consentimiento de la persona (acepta o pide) el caso queda derivado y sale en /estudio.
+        if r.derivado and (s.acepta or s.pide):
+            r.registrado = True
             c.derivacion = Derivacion(fecha=datetime.now(timezone.utc), motivos=[m.tipo for m in ms],
                                       pedido_por_persona=s.pide, comentario=s.comentario)
             store.evento(c, "caso_derivado", "usuario" if s.pide else "sistema", "derivar",

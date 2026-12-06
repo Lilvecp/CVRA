@@ -480,7 +480,9 @@ def bandeja_estudio(dias_alerta: int = 90) -> list[ResumenCaso]:
     filas = casos.bandeja(store, dias_alerta=dias_alerta, excluir=publicos - derivados)
     for f in filas:
         if f.caso_id in derivados:
+            # La bandeja es pública por el front (D73): sin nombre, montos ni fechas; el estudio abre la ficha.
             f.nombre = "Persona derivada desde la web"
+            f.plazos_por_vencer, f.plata_en_juego_clp, f.plata_defendida_clp = [], 0, 0
     return filas
 
 
