@@ -7,7 +7,7 @@ import time
 from collections import defaultdict, deque
 from pathlib import Path
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
@@ -49,9 +49,37 @@ class SolicitudRevision(BaseModel):
 
 @router.post("/api/guardia/revisar", response_model=Revision)
 def revisar(s: SolicitudRevision, request: Request) -> Revision:
-    ip = request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (request.client.host if request.client else "?")
-    _limitar(ip)
+    _limitar(_ip(request))
     return revisar_propuesta(s.texto)
+
+
+MAX_FOTO = 6 * 1024 * 1024
+
+
+def _ip(request: Request) -> str:
+    return request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (request.client.host if request.client else "?")
+
+
+@router.post("/api/guardia/revisar-imagen", response_model=Revision)
+async def revisar_imagen(request: Request, foto: UploadFile = File(...)) -> Revision:
+    """Foto de un aviso o captura de un mensaje: Mistral OCR saca el texto y se revisa igual. No se guarda."""
+    _limitar(_ip(request))
+    from app.config import modo_demo
+    from app.ocr.mistral_ocr import texto_de_imagen
+    if modo_demo("MISTRAL_API_KEY"):
+        raise HTTPException(503, "La lectura de fotos necesita la clave de Mistral. Pega el texto del mensaje.")
+    contenido = await foto.read(MAX_FOTO + 1)
+    if len(contenido) > MAX_FOTO:
+        raise HTTPException(413, "La foto pesa más de 6 MB.")
+    try:
+        texto = texto_de_imagen(contenido, foto.filename or "foto.jpg")
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(502, "No pudimos leer la foto. Prueba pegando el texto.") from e
+    if not texto:
+        raise HTTPException(422, "No encontramos texto en la foto.")
+    r = revisar_propuesta(texto)
+    r.texto_leido = texto[:600]
+    return r
 
 
 @router.get("/detector", include_in_schema=False)

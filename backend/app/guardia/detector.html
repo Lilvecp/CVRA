@@ -31,6 +31,11 @@
       border-radius:14px;padding:15px;cursor:pointer;transition:transform .15s,filter .15s}
   .go:hover{filter:brightness(1.07)} .go:active{transform:scale(.985)}
   .go:disabled{opacity:.55;cursor:default}
+  .acciones{display:grid;grid-template-columns:1fr auto;gap:10px;margin-top:16px}
+  .acciones .go{margin-top:0}
+  .foto{display:flex;align-items:center;font:600 16px "IBM Plex Sans";color:var(--acc);background:var(--card);
+        border:1.5px solid var(--acc);border-radius:14px;padding:0 18px;cursor:pointer}
+  .leido{font-size:14px;color:var(--muted);margin:0 0 12px;white-space:pre-wrap}
   .priv{font-size:14px;color:var(--muted);margin:10px 0 0;text-align:center}
   #res{margin-top:26px}
   .card{background:var(--card);border-radius:18px;padding:20px;border:1px solid var(--line);animation:sube .35s cubic-bezier(.2,.8,.2,1)}
@@ -72,8 +77,11 @@
     <button data-t="Le recordamos que su cuota de diciembre vence el lunes 15. Puede pagar en nuestra web o sucursales.">Recordatorio normal</button>
   </div>
 
-  <button class="go" id="go">Revisar mensaje</button>
-  <p class="priv">No guardamos lo que pegas. Revisión con reglas fijas, sin IA.</p>
+  <div class="acciones">
+    <button class="go" id="go">Revisar mensaje</button>
+    <label class="foto" for="f">Subir foto<input id="f" type="file" accept="image/*,application/pdf" hidden></label>
+  </div>
+  <p class="priv">No guardamos lo que pegas ni tus fotos. La revisión usa reglas fijas; la IA solo lee el texto de la foto.</p>
 
   <div id="res" aria-live="polite"></div>
 
@@ -88,6 +96,21 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 
 document.querySelectorAll(".ej button").forEach((b) => b.onclick = () => { $("#t").value = b.dataset.t; revisar(); });
 $("#go").onclick = revisar;
+$("#f").onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const fd = new FormData(); fd.append("foto", f);
+  $("#go").disabled = true; $("#go").textContent = "Leyendo la foto…";
+  try {
+    const r = await fetch("/api/guardia/revisar-imagen", { method: "POST", body: fd });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.detail || "No pudimos leer la foto.");
+    pintar(j);
+  } catch (err) {
+    $("#res").innerHTML = `<p class="err">${esc(err.message)}</p>`;
+  } finally {
+    $("#go").disabled = false; $("#go").textContent = "Revisar mensaje"; e.target.value = "";
+  }
+};
 
 async function revisar() {
   const texto = $("#t").value.trim();
@@ -114,6 +137,7 @@ function pintar(v) {
     <div class="card ${tono}">
       <span class="tag">${ETIQUETA[tono]}</span>
       <h2>${esc(v.titulo)}</h2>
+      ${v.texto_leido ? `<p class="leido">Leímos: “${esc(v.texto_leido.slice(0, 220))}${v.texto_leido.length > 220 ? "…" : ""}”</p>` : ""}
       <p class="consejo">${esc(v.consejo)}</p>
       ${items ? `<ul>${items}</ul>` : ""}
     </div>`;

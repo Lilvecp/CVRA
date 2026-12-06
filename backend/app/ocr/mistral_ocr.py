@@ -10,6 +10,7 @@ para que el resto del equipo pueda trabajar sin claves.
 import base64
 import json
 import mimetypes
+import re
 from pathlib import Path
 
 import httpx
@@ -53,6 +54,19 @@ def _llamar_ocr(contenido: bytes, nombre: str, modelo_anotacion, nombre_esquema:
     )
     r.raise_for_status()
     return r.json()
+
+
+def texto_de_imagen(contenido: bytes, nombre: str) -> str:
+    """Texto plano de una foto o captura (sin esquema): para el detector de chantas."""
+    url, es_imagen = _data_url(contenido, nombre)
+    documento = {"type": "image_url", "image_url": url} if es_imagen else {"type": "document_url", "document_url": url}
+    r = httpx.post(OCR_URL, json={"model": env("MISTRAL_OCR_MODEL", "mistral-ocr-latest"), "document": documento},
+                   headers={"Authorization": f"Bearer {env('MISTRAL_API_KEY')}"}, timeout=60)
+    r.raise_for_status()
+    texto = "\n".join(pg.get("markdown", "") for pg in r.json().get("pages", []))
+    texto = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", texto)          # imágenes embebidas
+    texto = re.sub(r"(?m)^\s{0,3}#{1,6}\s*|[*_`|>]", "", texto)   # marcas de markdown
+    return re.sub(r"\n{3,}", "\n\n", texto).strip()
 
 
 def _mock() -> ResultadoOCR:

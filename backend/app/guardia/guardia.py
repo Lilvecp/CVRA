@@ -213,6 +213,7 @@ class Revision(BaseModel):
     titulo: str = ""
     alertas: list[Alerta] = []
     consejo: str = ""
+    texto_leido: str = ""  # solo en revisar-imagen: lo que leyó el OCR
 
 
 MAX_TEXTO = 3000
