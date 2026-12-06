@@ -6,7 +6,7 @@ Plan B del pitch: si la demo en vivo falla, se dice "esto es una grabación" y s
 
 - **Front:** el de Camilo (`frontend/`, origin/main). En local: `make api` y `make front-next`, y abrir `http://localhost:3000`. Si ya está en Vercel, usar esa URL (todavía no existe en el repo).
 - **Voz:** la página `/probar-voz` del backend de Andy (`dev_andy:app`): `http://127.0.0.1:8000/probar-voz`. El micrófono funciona en localhost o https.
-- **Detector:** `https://quita-api.onrender.com/detector` cuando Render responda; hoy, la URL del túnel (temporal, ver `lamina-8.md`).
+- **Detector:** `https://quita-api-7ier.onrender.com/detector` cuando Render responda; hoy, la URL del túnel (temporal, ver `lamina-8.md`).
 - Grabar en celular vertical o ventana de 390 px de ancho (el front es móvil), con QuickTime > Nueva grabación de pantalla, o Cmd+Shift+5.
 - Antes de cada toma, caso limpio: en local, reiniciar `make api` (vuelve a sembrar el caso de la demo). En Render, `make reiniciar-demo` de Renato (planificado, todavía no está en main).
 - Voz en off grabada aparte (mejor audio) y montada encima. Subtítulos con el mismo texto: el jurado puede verlo sin sonido.

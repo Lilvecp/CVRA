@@ -1,7 +1,7 @@
 """Genera el QR del detector para la lámina 8 (PNG ≥1000 px y SVG) y lo verifica leyéndolo de vuelta.
 
 Uso, desde backend/:
-    .venv/bin/python ../docs/andy/kit-valentin/generar-qr.py https://quita-api.onrender.com/detector [nombre]
+    .venv/bin/python ../docs/andy/kit-valentin/generar-qr.py https://quita-api-7ier.onrender.com/detector [nombre]
 
 Sale qr-<nombre>.png y qr-<nombre>.svg en esta carpeta (nombre por defecto: detector).
 Tinta #0B1020 sobre blanco (docs/marca.md), corrección de errores M, borde silencioso de 4 módulos.
