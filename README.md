@@ -88,7 +88,7 @@ flowchart LR
 - [Decisiones de Renato: API y motor de reglas](docs/decisiones-renato.md) y [decisiones de Camilo: front](docs/decisiones-camilo.md)
 - [Validación](docs/validacion.md): entrevistas a un [abogado](docs/transcripciones/abogado-2026-12-05.md) y a una [jueza](docs/transcripciones/jueza-2026-12-05.md)
 - [Plantillas de documentos](plantillas/README.md)
-- [Plan de acción por persona](docs/plan-de-accion.md)
+- [Tareas del domingo](docs/tareas-domingo.md) y [plan de acción por persona](docs/plan-de-accion.md)
 - Contexto anterior al giro al embudo temprano (modelo B2B para estudios, $15.000 por caso): [dossier](docs/dossier.md) y [alianzas](docs/alianzas.md)
 
 ## Equipo

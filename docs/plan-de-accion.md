@@ -1,5 +1,7 @@
 # Plan de acción
 
+**Domingo desde la 01:00: las tareas vigentes están en [tareas-domingo.md](tareas-domingo.md).**
+
 Horas de Chile. Demo de punta a punta a las 04:00 del domingo; entrega domingo 13:00. Valentin y Camilo parten por lo visual y toman además Payku y los documentos; Renato y Andy llevan el núcleo del sistema.
 
 ## Estado (revisado el sáb 5 dic, 22:40: todas las ramas están integradas en main)
