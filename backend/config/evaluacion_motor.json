@@ -78,8 +78,8 @@
     "marcados": 0
   },
   "ms_por_caso": {
-    "mediana": 0.05,
-    "p95": 0.1
+    "mediana": 0.02,
+    "p95": 0.04
   },
   "cobros_de_mas_clp": 21016402,
   "posiblemente_prescrito_clp": 131295000,
