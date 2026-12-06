@@ -132,3 +132,19 @@ def test_derivar_sin_telefono_sigue_igual(client):
     r = client.post("/api/casos/cas_01/derivar", json={"acepta": True}).json()
     assert r["registrado"] is True and r["telefono_contacto"] is None
     assert client.get("/api/casos/cas_01").json()["derivacion"]["telefono_contacto"] is None
+
+
+def test_al_volver_a_la_pantalla_sigue_derivado(client):
+    client.post("/api/casos/cas_01/derivar", json={"acepta": True, "telefono": "950155569"})
+    r = client.post("/api/casos/cas_01/derivar").json()
+    assert r["registrado"] is True and r["telefono_contacto"] == "+56950155569"
+    eventos = [e for e in client.get("/api/casos/cas_01/timeline").json() if e["tipo"] == "caso_derivado"]
+    assert len(eventos) == 1
+
+
+def test_pedido_por_la_persona_sigue_derivado_al_volver(client):
+    cid = _caso(client, BASE | {"fecha_vencimiento": "2026-11-20"})
+    client.post(f"/api/casos/{cid}/derivar", json={"pide": True, "comentario": "me llegó una carta"})
+    r = client.post(f"/api/casos/{cid}/derivar").json()
+    assert r["derivado"] is True and r["registrado"] is True
+    assert [m["tipo"] for m in r["motivos"]] == ["persona"]

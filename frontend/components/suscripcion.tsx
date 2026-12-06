@@ -9,7 +9,8 @@
  *   <TarjetaSuscripcion casoId suscripcion recargar continuar? simulado? autoContinuar? className?>
  *       Columna de acción, sin caja propia: la página la pone dentro de su tarjeta partida (o pasa
  *       className con su propio panel). Rótulo mono con el estado arriba.
- *       sin suscripción: correo (etiqueta arriba) y "Activar por $9.990 al mes".
+ *       sin suscripción: correo (etiqueta arriba), canal de alertas (Correo o WhatsApp, con celular; D96)
+ *         y "Activar por $9.990 al mes".
  *         simulado: chip "Usar correo de prueba" (llena demo+<caso><hora>@quita.cl, único para Payku).
  *       pending real: QR (escritorio) y "Inscribir mi tarjeta en Payku"; verifica cada 3 s.
  *       pending simulada (payku_id "mock_…"): se confirma sola a los 900 ms; botón de respaldo.
@@ -31,6 +32,7 @@ import { useReducirMovimiento } from "@/components/landing/reducir";
 import { Cambio } from "@/components/movimiento";
 import { Aviso, Boton, Girando, Tarjeta } from "@/components/ui";
 import { api, clp, ErrorApi, mensajeHumano, type Suscripcion } from "@/lib/api";
+import { celularChileno, TELEFONO_DEMO, telefonoLegible } from "@/lib/whatsapp";
 
 export const PRECIO_SUSCRIPCION = 9990;
 
@@ -79,6 +81,10 @@ export function TarjetaSuscripcion({
   const [email, setEmail] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [errorCorreo, setErrorCorreo] = useState<string | null>(null);
+  // Canal de las alertas (D96): correo por defecto; WhatsApp pide el celular. Todavía no se envía nada.
+  const [canal, setCanal] = useState<"correo" | "whatsapp">("correo");
+  const [whatsapp, setWhatsapp] = useState("");
+  const [errorWhatsapp, setErrorWhatsapp] = useState<string | null>(null);
   const [fallo, setFallo] = useState<Fallo | null>(null);
   const [autoFallo, setAutoFallo] = useState(false);
   const sus = suscripcion;
@@ -141,12 +147,19 @@ export function TarjetaSuscripcion({
       setErrorCorreo("Revisa tu correo. Escríbelo completo, por ejemplo nombre@correo.cl.");
       return;
     }
+    const celular = canal === "whatsapp" ? celularChileno(whatsapp) : null;
+    if (canal === "whatsapp" && !celular) {
+      setErrorWhatsapp("Escribe un celular chileno: +56 9 y 8 dígitos.");
+      return;
+    }
     setOcupado(true);
     setErrorCorreo(null);
+    setErrorWhatsapp(null);
     setFallo(null);
     setAutoFallo(false);
     try {
-      await api<Suscripcion>(`/casos/${casoId}/suscripcion`, { method: "POST", body: { email: correo } });
+      const cuerpo = celular ? { email: correo, canal_alertas: "whatsapp", whatsapp: celular } : { email: correo };
+      await api<Suscripcion>(`/casos/${casoId}/suscripcion`, { method: "POST", body: cuerpo });
       await recargar();
     } catch (e) {
       if (e instanceof ErrorApi && e.status === 422) setErrorCorreo("Revisa tu correo. Escríbelo completo, por ejemplo nombre@correo.cl.");
@@ -239,6 +252,70 @@ export function TarjetaSuscripcion({
                   </p>
                 )}
               </div>
+              <fieldset className="grid gap-2">
+                <legend className="mb-2 text-sm font-medium text-texto">Tus alertas te llegan por</legend>
+                <div role="radiogroup" className="flex w-fit gap-1 rounded-full bg-hover p-1 ring-1 ring-linea ring-inset">
+                  {(["correo", "whatsapp"] as const).map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      role="radio"
+                      aria-checked={canal === c}
+                      onClick={() => {
+                        setCanal(c);
+                        setErrorWhatsapp(null);
+                      }}
+                      className={`h-8 rounded-full px-4 text-sm font-medium transition-colors duration-150 active:scale-[0.98] ${
+                        canal === c ? "bg-panel text-texto shadow-panel" : "text-suave hover:text-texto"
+                      }`}
+                    >
+                      {c === "correo" ? "Correo" : "WhatsApp"}
+                    </button>
+                  ))}
+                </div>
+                {canal === "whatsapp" && (
+                  <div className="grid gap-2">
+                    <div className="flex min-h-7 flex-wrap items-center justify-between gap-2">
+                      <label htmlFor={`${idCampo}-wsp`} className="text-sm font-medium text-texto">
+                        Tu WhatsApp
+                      </label>
+                      {simulado && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setWhatsapp(telefonoLegible(TELEFONO_DEMO));
+                            setErrorWhatsapp(null);
+                          }}
+                          className="inline-flex h-7 max-w-full items-center rounded-full bg-acentosuave px-3 text-xs font-medium text-acento transition-colors duration-150 hover:bg-acento hover:text-white active:scale-[0.98]"
+                        >
+                          Usar número de prueba
+                        </button>
+                      )}
+                    </div>
+                    <input
+                      id={`${idCampo}-wsp`}
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
+                      maxLength={20}
+                      value={whatsapp}
+                      onChange={(e) => {
+                        setWhatsapp(e.target.value);
+                        if (errorWhatsapp) setErrorWhatsapp(null);
+                      }}
+                      placeholder="+56 9 1234 5678"
+                      aria-invalid={errorWhatsapp ? true : undefined}
+                      aria-describedby={`${idCampo}-wsp-ayuda`}
+                      className={`h-12 w-full rounded-[10px] bg-panel px-3.5 text-[16px] text-texto ring-1 transition-shadow duration-150 ring-inset outline-none placeholder:text-tenue hover:ring-tinta/25 focus-visible:ring-2 focus-visible:ring-acento ${
+                        errorWhatsapp ? "ring-ilegal" : "ring-linea"
+                      }`}
+                    />
+                  </div>
+                )}
+                <p id={`${idCampo}-wsp-ayuda`} className={`text-[13px] ${errorWhatsapp ? "font-medium text-ilegal" : "text-suave"}`}>
+                  {errorWhatsapp ?? "Plazos, cobros fuera de la ley y fechas que importan. En la demo todavía no se envía nada."}
+                </p>
+              </fieldset>
               <div className="grid gap-3">
                 <Boton type="submit" tamano="lg" cargando={ocupado} className={`w-full ${BOTON_FLEXIBLE}`}>
                   {ocupado ? "Activando…" : `Activar por ${clp(monto)} al mes`}

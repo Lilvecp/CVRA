@@ -16,7 +16,7 @@ export function telefonoLegible(t: string): string {
   return m ? `+56 ${m[1]} ${m[2]} ${m[3]}` : t;
 }
 
-/** https://wa.me/56950155569?text=… */
-export function enlaceWhatsApp(telefono: string, texto: string): string {
-  return `https://wa.me/${telefono.replace(/\D/g, "")}?text=${encodeURIComponent(texto)}`;
+/** https://wa.me/56950155569?text=…; sin teléfono (null), WhatsApp abre con el mensaje y la persona elige el chat. */
+export function enlaceWhatsApp(telefono: string | null, texto: string): string {
+  return `https://wa.me/${(telefono ?? "").replace(/\D/g, "")}?text=${encodeURIComponent(texto)}`;
 }

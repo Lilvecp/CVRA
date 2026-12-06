@@ -24,7 +24,6 @@ consentimiento y sale en la ficha del caso, nunca en la bandeja.
 from __future__ import annotations
 
 import json
-import re
 from datetime import datetime, timezone
 from functools import lru_cache
 
@@ -36,6 +35,7 @@ from app.config import BACKEND_DIR
 from app.eventos.store import NoEncontrado
 from app.guardia.guardia import detectar_chanta
 from app.modelos import Derivacion
+from app.telefono import celular_chileno
 
 CUOTAS_MAX = 24  # mismo tope de la propuesta (D82)
 RUTA_ABOGADOS = BACKEND_DIR / "config" / "abogados.json"
@@ -64,16 +64,6 @@ class SolicitudDerivar(BaseModel):
     def _celular_chileno(cls, v: str | None) -> str | None:
         return celular_chileno(v)
 
-
-def celular_chileno(v: str | None) -> str | None:
-    """'+56 9 5015 5569', '56950155569' o '950155569' → '+56950155569'. Vacío → None. Otro formato: error."""
-    if v is None or not v.strip():
-        return None
-    digitos = re.sub(r"[\s().-]", "", v.strip())
-    m = re.fullmatch(r"(?:\+?56)?(9\d{8})", digitos)
-    if not m:
-        raise ValueError("Escribe un celular chileno: +56 9 y 8 dígitos.")
-    return f"+56{m.group(1)}"
 
 
 class Motivo(BaseModel):
@@ -222,8 +212,16 @@ async def endpoint_derivar(request: Request, caso_id: str, s: SolicitudDerivar |
     def hacer() -> Resultado:
         c = store.caso(caso_id)
         deudas, hallazgos = store.deudas_de(c), store.hallazgos_de(c)
-        ms = motivos(deudas, hallazgos, puente._CUOTA_MAX.get(caso_id), s.pide)
+        previa = c.derivacion
+        # Si ya lo pidió antes, "Pediste hablar con un abogado" sigue siendo un motivo al volver a la pantalla.
+        pidio = s.pide or bool(previa and previa.pedido_por_persona)
+        ms = motivos(deudas, hallazgos, puente._CUOTA_MAX.get(caso_id), pidio)
         r = armar(caso_id, deudas, hallazgos, ms)
+        if previa and not (s.acepta or s.pide):
+            # Consultar de nuevo (recargar la pantalla) no borra ni repite la derivación: la muestra como está.
+            r.registrado = True
+            r.telefono_contacto = previa.telefono_contacto
+            return r
         # Solo con el consentimiento de la persona (acepta o pide) el caso queda derivado y sale en /estudio.
         if r.derivado and (s.acepta or s.pide):
             r.registrado = True
