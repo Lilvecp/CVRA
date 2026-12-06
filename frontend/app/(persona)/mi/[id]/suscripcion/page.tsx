@@ -41,36 +41,46 @@ export default function SuscripcionPersona() {
       <LineaDeValor casoId={id} precio={precio} />
 
       {/* Tarjeta partida, como "Pruébalo con tus números" de la portada: a la izquierda el plan sobre un
-          lavado azul con grilla fina; a la derecha, la acción. */}
-      <section aria-label="Suscripción mensual" className="grid overflow-hidden rounded-xl bg-panel shadow-panel md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="relative isolate grid content-start gap-6 border-b border-linea bg-acentosuave/45 p-5 sm:p-7 md:border-r md:border-b-0">
-          <div aria-hidden="true" className={`pointer-events-none absolute inset-0 -z-10 ${GRILLA} [mask-image:linear-gradient(180deg,#000,transparent_70%)]`} />
-          <div className="grid gap-2">
-            <p className="rotulo">Quita negocia</p>
-            <p className="flex flex-wrap items-baseline gap-x-2">
-              <Cifra valor={precio} className="text-[44px] leading-none font-medium tracking-[-0.05em] text-acento sm:text-[52px]" />
-              <span className="text-[15px] text-suave">al mes</span>
+          lavado azul con grilla fina; a la derecha, la acción. Se parte en dos columnas según el ancho
+          real de la columna (container query), no el de la ventana: con el menú y el panel lateral, a
+          1280 px quedan ~536 px y la acción no cabe en media tarjeta. Más angosta, se apila; entre 30 y
+          42 rem el plan va en horizontal (precio | qué incluye) para que la acción quede más arriba. */}
+      <div className="@container">
+        <section
+          aria-label="Suscripción mensual"
+          className="grid overflow-clip rounded-xl bg-panel shadow-panel @min-[42rem]:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]"
+        >
+          <div className="relative isolate grid min-w-0 content-start gap-6 border-b border-linea bg-acentosuave/45 p-5 sm:p-7 @min-[30rem]:grid-cols-[12rem_minmax(0,1fr)] @min-[30rem]:gap-x-8 @min-[42rem]:grid-cols-1 @min-[42rem]:border-r @min-[42rem]:border-b-0">
+            <div aria-hidden="true" className={`pointer-events-none absolute inset-0 -z-10 ${GRILLA} [mask-image:linear-gradient(180deg,#000,transparent_70%)]`} />
+            <div className="grid content-start gap-2">
+              <p className="rotulo">Quita negocia</p>
+              <p className="flex flex-wrap items-baseline gap-x-2">
+                <Cifra valor={precio} className="text-[44px] leading-none font-medium tracking-[-0.05em] text-acento sm:text-[52px]" />
+                <span className="text-[15px] text-suave">al mes</span>
+              </p>
+            </div>
+            <div className="min-w-0">
+              <QueIncluye />
+            </div>
+          </div>
+
+          <div className="grid min-w-0 content-between">
+            <TarjetaSuscripcion
+              casoId={id}
+              suscripcion={caso.suscripcion}
+              recargar={recargar}
+              // Correo de prueba: en casos simulados y mientras la suscripción no sea real de Payku (demo).
+              simulado={caso.simulado || !caso.suscripcion?.payku_id || caso.suscripcion.payku_id.startsWith("mock_")}
+              autoContinuar
+              continuar={{ href: destino, texto: vaARepactar ? "Seguir con la repactación" : "Volver a mi plan" }}
+              className="p-5 sm:p-7"
+            />
+            <p className="border-t border-linea px-5 py-4 text-[13px] leading-relaxed text-tenue sm:px-7">
+              Quita no vende créditos ni cobra a los acreedores: solo trabaja para ti. Cancelas cuando quieras.
             </p>
           </div>
-          <QueIncluye />
-        </div>
-
-        <div className="grid content-between">
-          <TarjetaSuscripcion
-            casoId={id}
-            suscripcion={caso.suscripcion}
-            recargar={recargar}
-            // Correo de prueba: en casos simulados y mientras la suscripción no sea real de Payku (demo).
-            simulado={caso.simulado || !caso.suscripcion?.payku_id || caso.suscripcion.payku_id.startsWith("mock_")}
-            autoContinuar
-            continuar={{ href: destino, texto: vaARepactar ? "Seguir con la repactación" : "Volver a mi plan" }}
-            className="p-5 sm:p-7"
-          />
-          <p className="border-t border-linea px-5 py-4 text-[13px] leading-relaxed text-tenue sm:px-7">
-            Quita no vende créditos ni cobra a los acreedores: solo trabaja para ti. Cancelas cuando quieras.
-          </p>
-        </div>
-      </section>
+        </section>
+      </div>
     </PantallaPersona>
   );
 }

@@ -150,25 +150,32 @@ export default function PagoPersona() {
         <Aparecer retraso={0.14} className="mt-4 grid gap-4">
           {pago.url_pago ? (
             <>
-              {/* La acción: tarjeta lavada de azul con el botón de Payku y, en escritorio, el QR. */}
-              <section aria-label="Pagar" className="relative isolate grid gap-6 overflow-hidden rounded-xl bg-acentosuave/45 p-5 shadow-panel sm:p-7 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
-                <div aria-hidden="true" className={`pointer-events-none absolute inset-0 -z-10 ${GRILLA} [mask-image:linear-gradient(90deg,transparent_35%,#000)]`} />
-                <div className="grid justify-items-start gap-3.5">
-                  <Boton tamano="lg" href={pago.url_pago} externo className="w-full sm:w-fit">
-                    Pagar {clp(total_clp)} con Payku
-                    <IconoExterno className="h-[18px] w-[18px]" />
-                  </Boton>
-                  <PagoSeguro />
-                  <AvisoSandbox />
-                  <p role="status" className="flex items-center gap-2 text-sm text-suave">
-                    <Girando className="h-3.5 w-3.5 text-acento" />
-                    Esperando la confirmación de Payku…
-                  </p>
-                </div>
-                <div className="hidden lg:block">
-                  <QrPayku url={pago.url_pago} />
-                </div>
-              </section>
+              {/* La acción: tarjeta lavada de azul con el botón de Payku y, en escritorio, el QR. El QR va
+                  al lado solo si la columna mide 33 rem o más (container query: con el menú y el lateral,
+                  a 1024 px quedan ~328 px); más angosta, va debajo del texto, nunca encima. */}
+              <div className="@container">
+                <section
+                  aria-label="Pagar"
+                  className="relative isolate grid gap-6 overflow-clip rounded-xl bg-acentosuave/45 p-5 shadow-panel sm:p-7 lg:@min-[33rem]:grid-cols-[minmax(0,1fr)_auto] lg:@min-[33rem]:items-center"
+                >
+                  <div aria-hidden="true" className={`pointer-events-none absolute inset-0 -z-10 ${GRILLA} [mask-image:linear-gradient(90deg,transparent_35%,#000)]`} />
+                  <div className="grid min-w-0 justify-items-start gap-3.5">
+                    <Boton tamano="lg" href={pago.url_pago} externo className="!h-auto min-h-14 w-full max-w-full py-3 text-center !whitespace-normal text-balance sm:w-fit @max-[33rem]:!px-5">
+                      Pagar {clp(total_clp)} con Payku
+                      <IconoExterno className="h-[18px] w-[18px] flex-none" />
+                    </Boton>
+                    <PagoSeguro />
+                    <AvisoSandbox />
+                    <p role="status" className="flex items-center gap-2 text-sm text-suave">
+                      <Girando className="h-3.5 w-3.5 flex-none text-acento" />
+                      Esperando la confirmación de Payku…
+                    </p>
+                  </div>
+                  <div className="hidden lg:block">
+                    <QrPayku url={pago.url_pago} />
+                  </div>
+                </section>
+              </div>
               <AtajoDemo ruta={`/casos/${id}/pagos/${pagoId}/simular-confirmacion`} texto="Simular el pago" onListo={recargar} />
               {/* Con R08 el link ya va al RUT del acreedor del informe: lo puede pagar otra persona (C-8). */}
               <PideAyuda url={pago.url_pago} acreedor={acreedor} rut={deuda?.rut_acreedor ?? null} montoClp={total_clp} />

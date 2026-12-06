@@ -115,13 +115,14 @@ export function PagoSeguro({ className = "" }: { className?: string }) {
   );
 }
 
-/** C-12: el pago real corre en el sandbox de Payku (track Payku: solo sandbox). Se dice siempre junto al QR. */
+/** C-12: el pago real corre en el sandbox de Payku (track Payku: solo sandbox). Se dice siempre junto al QR.
+ *  En pantalla, "modo de prueba" (no "sandbox"). */
 export function AvisoSandbox({ que = "pago", className = "" }: { que?: "pago" | "inscripción"; className?: string }) {
   return (
-    <p className={`flex items-start gap-1.5 text-[13px] leading-snug text-suave ${className}`}>
+    <p className={`flex min-w-0 items-start gap-1.5 text-[13px] leading-snug text-suave ${className}`}>
       <span className="mt-[5px] h-1.5 w-1.5 flex-none rounded-full bg-alerta" aria-hidden="true" />
-      <span>
-        <span className="font-medium text-texto">Payku en modo sandbox.</span> El {que} es real en Payku, pero con una tarjeta de prueba: no se mueve plata.
+      <span className="min-w-0">
+        <span className="font-medium text-texto">Payku en modo de prueba.</span> {que === "pago" ? "El pago es real" : "La inscripción es real"} en Payku, pero con una tarjeta de prueba: no se mueve plata.
       </span>
     </p>
   );
@@ -134,10 +135,11 @@ export function QrPayku({ url }: { url: string }) {
       target="_blank"
       rel="noreferrer"
       aria-label="Abrir el pago en Payku"
-      className="grid w-fit justify-items-center gap-2.5 rounded-lg bg-panel p-3.5 shadow-panel transition-shadow duration-150 hover:shadow-[0_0_0_1px_rgb(1_72_246/0.35)]"
+      className="grid w-fit flex-none justify-items-center gap-2.5 rounded-lg bg-panel p-3.5 shadow-panel transition-shadow duration-150 hover:shadow-[0_0_0_1px_rgb(1_72_246/0.35)]"
     >
       <QRCodeSVG value={url} size={132} marginSize={1} fgColor="#0B1020" bgColor="#FFFFFF" />
-      <span className="font-mono text-[10px] tracking-[0.08em] text-tenue uppercase">o escanéalo con tu celular</span>
+      {/* Del ancho del QR: así la columna del QR no le quita espacio al texto. */}
+      <span className="w-[132px] text-center font-mono text-[10px] leading-snug tracking-[0.08em] text-balance text-tenue uppercase">o escanéalo con tu celular</span>
     </a>
   );
 }

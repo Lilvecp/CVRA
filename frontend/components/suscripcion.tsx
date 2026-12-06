@@ -49,6 +49,9 @@ const VERIFICAR_CADA_MS = 3000;
 
 type Fallo = { titulo: string; motivos: string[] };
 
+/** Botón grande que parte línea si la columna es angosta (Boton trae alto fijo y nowrap). Nunca se corta. */
+const BOTON_FLEXIBLE = "!h-auto min-h-14 max-w-full py-3 text-center !whitespace-normal text-balance";
+
 export function TarjetaSuscripcion({
   casoId,
   suscripcion,
@@ -175,7 +178,7 @@ export function TarjetaSuscripcion({
       : { texto: "Activa Quita", punto: "bg-acento" };
 
   return (
-    <section className={`grid content-start gap-5 ${className}`} aria-labelledby={`${idCampo}-titulo`}>
+    <section className={`grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-5 ${className}`} aria-labelledby={`${idCampo}-titulo`}>
       <h2 id={`${idCampo}-titulo`} className="sr-only">
         Activar Quita
       </h2>
@@ -184,8 +187,8 @@ export function TarjetaSuscripcion({
         <span className={`h-1.5 w-1.5 flex-none rounded-full ${rotulo.punto}`} />
         {rotulo.texto}
       </p>
-      <div aria-live="polite">
-        <Cambio clave={estado} className="grid gap-5">
+      <div aria-live="polite" className="min-w-0">
+        <Cambio clave={estado} className="grid grid-cols-[minmax(0,1fr)] gap-5">
           {sinSuscripcion && (
             <form onSubmit={activar} className="grid gap-5" noValidate>
               {estado === "cancelled" && <Aviso tono="neutro" titulo="Tu suscripción anterior se canceló" motivos={["Puedes activarla de nuevo cuando quieras."]} />}
@@ -201,7 +204,7 @@ export function TarjetaSuscripcion({
                         setEmail(correoPrueba(casoId));
                         setErrorCorreo(null);
                       }}
-                      className="inline-flex h-7 items-center rounded-full bg-acentosuave px-3 text-xs font-medium text-acento transition-colors duration-150 hover:bg-acento hover:text-white active:scale-[0.98]"
+                      className="inline-flex h-7 max-w-full items-center rounded-full bg-acentosuave px-3 text-xs font-medium text-acento transition-colors duration-150 hover:bg-acento hover:text-white active:scale-[0.98]"
                     >
                       Usar correo de prueba
                     </button>
@@ -237,7 +240,7 @@ export function TarjetaSuscripcion({
                 )}
               </div>
               <div className="grid gap-3">
-                <Boton type="submit" tamano="lg" cargando={ocupado} className="w-full">
+                <Boton type="submit" tamano="lg" cargando={ocupado} className={`w-full ${BOTON_FLEXIBLE}`}>
                   {ocupado ? "Activando…" : `Activar por ${clp(monto)} al mes`}
                 </Boton>
                 <PagoSeguro />
@@ -253,7 +256,7 @@ export function TarjetaSuscripcion({
               </div>
               {sus?.url_registro && (
                 <>
-                  <div className="hidden items-center gap-5 sm:flex">
+                  <div className="hidden min-w-0 items-center gap-5 sm:flex">
                     <a
                       href={sus.url_registro}
                       target="_blank"
@@ -263,10 +266,10 @@ export function TarjetaSuscripcion({
                     >
                       <QRCodeSVG value={sus.url_registro} size={132} marginSize={0} fgColor="#0B1020" bgColor="#FFFFFF" />
                     </a>
-                    <p className="text-sm text-suave">Escanéalo con tu celular o usa el botón.</p>
+                    <p className="min-w-0 text-sm text-suave">Escanéalo con tu celular o usa el botón.</p>
                   </div>
-                  <Boton href={sus.url_registro} externo tamano="lg" className="w-full">
-                    Inscribir mi tarjeta en Payku <IconoExterno className="h-4 w-4" />
+                  <Boton href={sus.url_registro} externo tamano="lg" className={`w-full ${BOTON_FLEXIBLE}`}>
+                    Inscribir mi tarjeta en Payku <IconoExterno className="h-4 w-4 flex-none" />
                   </Boton>
                 </>
               )}
@@ -283,13 +286,13 @@ export function TarjetaSuscripcion({
           {pendienteSimulada && (
             <div className="grid gap-4">
               {!autoFallo ? (
-                <p role="status" className="flex h-14 items-center justify-center gap-2.5 rounded-full bg-acentosuave text-[15px] font-medium text-acento">
+                <p role="status" className="flex min-h-14 items-center justify-center gap-2.5 rounded-full bg-acentosuave px-5 py-2 text-center text-[15px] font-medium text-acento">
                   <Girando />
                   Confirmando con Payku (simulado)…
                 </p>
               ) : null}
               <div className="flex justify-center">
-                <Boton variante={autoFallo ? "secundario" : "texto"} onClick={confirmarPrueba} cargando={ocupado} className={autoFallo ? "w-full" : "text-sm text-suave underline decoration-texto/30 underline-offset-4"}>
+                <Boton variante={autoFallo ? "secundario" : "texto"} onClick={confirmarPrueba} cargando={ocupado} className={autoFallo ? `w-full ${BOTON_FLEXIBLE}` : "text-sm text-suave underline decoration-texto/30 underline-offset-4"}>
                   Confirmar suscripción de prueba
                 </Boton>
               </div>
@@ -300,7 +303,7 @@ export function TarjetaSuscripcion({
           {activa && (
             <div className="grid gap-5">
               <div className="grid gap-1.5">
-                <p className="flex items-center gap-2.5 text-[22px] leading-tight font-medium tracking-[-0.03em]">
+                <p className="flex min-w-0 items-center gap-2.5 text-[22px] leading-tight font-medium tracking-[-0.03em]">
                   <span className="grid h-7 w-7 flex-none place-items-center rounded-full text-defendida ring-1 ring-defendida/40">
                     <IconoCheck className="h-4 w-4" />
                   </span>
@@ -313,8 +316,8 @@ export function TarjetaSuscripcion({
               </div>
               {continuar && (
                 <div className="grid gap-2">
-                  <Boton href={continuar.href} direccion="adelante" tamano="lg" className="w-full">
-                    {continuar.texto} <IconoFlechaDerecha className="h-[18px] w-[18px]" />
+                  <Boton href={continuar.href} direccion="adelante" tamano="lg" className={`w-full ${BOTON_FLEXIBLE}`}>
+                    {continuar.texto} <IconoFlechaDerecha className="h-[18px] w-[18px] flex-none" />
                   </Boton>
                   {avanzaSolo && <AvanceAutomatico reducir={reducir} />}
                 </div>
