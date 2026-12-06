@@ -39,6 +39,13 @@ export interface Sesion {
 export const CASO_EJEMPLO = "cas_24";
 export const EJEMPLO_RESPUESTAS = { ingreso_mensual_clp: 900_000, cuotas_mensuales_clp: 520_000, lo_llaman: true } as const;
 
+/**
+ * Adónde lleva "Entrar con la cuenta demo" de persona cuando no hay ruta de vuelta: el ejemplo del guion.
+ * /empezar arma el caso con los números y los informes de ejemplo ("Sí, me llaman") y lo analiza solo,
+ * así la cuenta demo muestra las mismas cifras que la demo en vivo y no el caso de Camila.
+ */
+export const DEMO_PERSONA = "/empezar?ejemplo=1";
+
 /** Destino por defecto al entrar. La persona cae en el semáforo del caso de ejemplo. */
 export const INICIO: Record<Rol, string> = {
   persona: `/mi/${CASO_EJEMPLO}/semaforo`,

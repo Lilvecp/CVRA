@@ -38,7 +38,7 @@ Diagnóstico y detector gratis. **Suscripción de $9.990 al mes por Payku** para
 
 | Parte | Estado | Detalle |
 | --- | --- | --- |
-| Motor de reglas | Real | R01–R13 como datos (`backend/app/reglas/reglas.yaml`), 659 tests (`make test`), CI en cada push |
+| Motor de reglas | Real | R01–R13 como datos (`backend/app/reglas/reglas.yaml`), 717 tests (`make test`) y evaluación con verdad conocida (`make evaluacion`), CI en cada push |
 | Evaluación del motor | Real, sin red | `make evaluacion`: 100 casos con verdad conocida, detección y precisión por regla, casos límite y ms por caso (`backend/config/evaluacion_motor.json`) |
 | Voz por navegador | Real, en línea | [quita-api-7ier.onrender.com/voz](https://quita-api-7ier.onrender.com/voz), sin número de teléfono |
 | Detector | Real, en línea | [quita-api-7ier.onrender.com/detector](https://quita-api-7ier.onrender.com/detector) |

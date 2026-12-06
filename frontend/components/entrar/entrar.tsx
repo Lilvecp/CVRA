@@ -32,6 +32,7 @@ import {
 import { guardarRespuestas, olvidarCasoGuardado } from "@/lib/quita";
 import {
   CASO_EJEMPLO,
+  DEMO_PERSONA,
   destinoSeguro,
   EJEMPLO_RESPUESTAS,
   entrar,
@@ -191,7 +192,9 @@ export function Entrar({
     const demo = DEMO[r];
     setErrores({});
     setVer(false);
-    const destino = destinoSeguro(r, r === rol ? next : null);
+    const pedido = r === rol ? next : null;
+    // Persona sin ruta de vuelta: al ejemplo del guion. Con ruta (p. ej. /empezar del guion) se respeta.
+    const destino = r === "persona" && !pedido ? DEMO_PERSONA : destinoSeguro(r, pedido);
     if (quieto) {
       setCorreo(demo.correo);
       setClave(demo.clave);
