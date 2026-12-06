@@ -15,3 +15,8 @@ backend/salida/
 
 # Cosechador de fallos reales: textos completos de sentencias (con nombres) y extracciones. Nunca al repo.
 backend/cache/fallos/
+# A-24: respuestas de Croma que se generan al correr tests o la app, y el cruce de fallos contra el motor.
+# Las de backend/cache/croma/ que ya están en el repo (citas sin red para la demo) siguen versionadas;
+# para sumar una nueva a propósito: git add -f.
+backend/cache/croma/
+backend/config/fallos_vs_motor.json

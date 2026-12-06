@@ -9,6 +9,7 @@ flowchart LR
     OCR --> R[Motor de reglas R01-R13<br/>código determinista + 951 tests]
     DET --> R
     C[Croma<br/>LeyChile y fallos PJUD] -.-> R
+    BC[CMF y Banco Central API<br/>TMC y tasas promedio] -.-> R
     R --> PL[Semáforo, plan y alertas<br/>cada cifra sale del motor]
     LLM[Mistral redacta<br/>chequeo determinista e Inkling revisan] -.-> PL
     PL --> N[Propuesta de repactación<br/>la envía la persona, o voz en el navegador]

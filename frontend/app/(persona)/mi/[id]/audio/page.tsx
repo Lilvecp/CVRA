@@ -6,6 +6,7 @@
 // contacto entra a la deuda, así el motor vuelve a contar R04 (frecuencia) y R05 (horario).
 // "Probar con un audio de ejemplo" sube public/ejemplo-cobrador.mp3 (voz sintética, el mismo del detector).
 // El audio y el texto no se guardan.
+import { refrescarAlertas } from "@/lib/alertas";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useId, useState } from "react";
@@ -182,7 +183,9 @@ export default function AudioCobrador() {
       } else if (archivo!.size > MAX_MB * 1024 * 1024) {
         throw new ErrorApi(413, "");
       }
-      setResultado(await subir(id, audio, nombre, deudaId, fechaHora));
+      const r = await subir(id, audio, nombre, deudaId, fechaHora);
+      if (r.hallazgos_nuevos?.length) refrescarAlertas(id); // /alertas no espera los 60 s de caché para mostrarla
+      setResultado(r);
     } catch (e) {
       setFallo(errorAudio(e));
     } finally {

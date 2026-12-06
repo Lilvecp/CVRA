@@ -3,7 +3,6 @@
 // Alertas con fecha y norma (C37, D83): GET /casos/:id/alertas. Deterministas, desde el informe y el motor;
 // ordenadas urgente → importante → aviso. Las que piden abogado llevan a /mi/[id]/abogado.
 import { useParams } from "next/navigation";
-import { AudioCobrador } from "@/components/alertas/audio-cobrador";
 import { IconoFlechaDerecha } from "@/components/iconos";
 import { Aparecer, Escalonado } from "@/components/movimiento";
 import { AyudaRapida, TarjetaLateral } from "@/components/panel-caso";
@@ -104,9 +103,22 @@ export default function AlertasPage() {
         </div>
       )}
 
-      {/* Audio del cobrador (D75): si la llamada rompe R04/R05, la alerta nueva aparece arriba sin recargar. */}
+      {/* Audio del cobrador (D75, A-22): una sola entrada, la pantalla /mi/[id]/audio. Al volver, la alerta nueva ya está. */}
       <Aparecer retraso={0.05}>
-        <AudioCobrador casoId={id} />
+        <section aria-labelledby="audio-cobrador" className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-panel p-5 shadow-panel sm:p-6">
+          <div className="grid min-w-0 gap-1">
+            <h2 id="audio-cobrador" className="subtitulo">
+              ¿Te llamó un cobrador?
+            </h2>
+            <p className="max-w-[52ch] text-sm leading-relaxed text-suave">
+              Sube el audio de la llamada: Quita revisa si hubo amenazas o llamados fuera de horario y lo suma a tus alertas.
+            </p>
+          </div>
+          <Boton variante="secundario" href={`/mi/${id}/audio`}>
+            Subir el audio
+            <IconoFlechaDerecha className="h-4 w-4" />
+          </Boton>
+        </section>
       </Aparecer>
 
       <Aparecer retraso={0.1} className="lg:hidden">
