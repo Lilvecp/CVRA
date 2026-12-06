@@ -8,7 +8,7 @@
  *   <PideAyuda url acreedor rut montoClp />
  */
 import { useState } from "react";
-import { IconoCheck, IconoExterno } from "@/components/iconos";
+import { IconoAlerta, IconoCheck, IconoExterno } from "@/components/iconos";
 import { Boton } from "@/components/ui";
 import { clp } from "@/lib/api";
 
@@ -30,9 +30,9 @@ export function PideAyuda({ url, acreedor, rut, montoClp }: { url: string; acree
   }
 
   return (
-    <section aria-labelledby="titulo-familiar" className="grid gap-3 rounded-2xl bg-fondo p-5 ring-1 ring-linea ring-inset">
+    <section aria-labelledby="titulo-familiar" className="grid gap-3.5 rounded-xl bg-panel p-5 shadow-panel sm:p-6">
       <div className="grid gap-1">
-        <h2 id="titulo-familiar" className="text-[15px] font-semibold">
+        <h2 id="titulo-familiar" className="text-[16px] font-medium tracking-[-0.015em]">
           ¿Te ayuda un familiar?
         </h2>
         <p className="max-w-[56ch] text-sm text-suave">
@@ -44,7 +44,7 @@ export function PideAyuda({ url, acreedor, rut, montoClp }: { url: string; acree
           Mandar por WhatsApp
           <IconoExterno className="h-4 w-4" />
         </Boton>
-        <Boton variante="texto" onClick={copiar} className="font-semibold">
+        <Boton variante="texto" onClick={copiar} className="font-medium text-acento!">
           {copiado ? (
             <>
               <IconoCheck className="h-4 w-4 text-defendida" />
@@ -55,7 +55,10 @@ export function PideAyuda({ url, acreedor, rut, montoClp }: { url: string; acree
           )}
         </Boton>
       </div>
-      <p className="text-[13px] text-tenue">Si alguien te pide que le transfieran a otra cuenta para “pagar tu deuda”, es una estafa.</p>
+      <p className="flex items-start gap-2 border-t border-linea pt-3 text-[13px] leading-snug text-tenue">
+        <IconoAlerta className="mt-px h-4 w-4 flex-none" />
+        Si alguien te pide que le transfieran a otra cuenta para “pagar tu deuda”, es una estafa.
+      </p>
     </section>
   );
 }

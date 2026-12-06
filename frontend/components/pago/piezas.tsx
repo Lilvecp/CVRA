@@ -9,11 +9,14 @@
  *   <ResumenAcuerdo acreedor montoClp cuotas>   lateral de escritorio: el acuerdo que se está pagando
  *   <PagoSeguro>                               candado + "Pago seguro con Payku"
  *   <QrPayku url>                              QR tinta sobre blanco para pagar desde el celular
- *   <SelloCheck>                               check blanco que entra como un timbre (panel verde)
+ *   <SelloCheck>                               check verde de línea en un círculo blanco con filete, que
+ *                                              entra como un timbre (tarjeta de pago confirmado)
+ *
+ * Lenguaje de la portada: tarjetas de 12 px con filete fino, filas separadas por filetes, rótulos mono.
  */
 import { motion } from "motion/react";
 import { QRCodeSVG } from "qrcode.react";
-import { IconoAlerta, IconoCandado, IconoCheck } from "@/components/iconos";
+import { IconoAlerta, IconoCandado, IconoCheck, IconoEscudo } from "@/components/iconos";
 import { clp } from "@/lib/api";
 
 export function DestinoPago({
@@ -34,14 +37,17 @@ export function DestinoPago({
       <h2 id="destino-titulo" className="subtitulo">
         A dónde va tu plata
       </h2>
-      <div className="overflow-hidden rounded-[20px] bg-panel shadow-panel">
+      <div className="overflow-hidden rounded-xl bg-panel shadow-panel">
         <ul className="divide-y divide-linea">
           <li className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1.5 px-5 py-4 sm:px-6">
-            <span className="font-semibold">{acreedor}</span>
-            <span className="cifra font-semibold">{clp(acreedorClp)}</span>
+            <span className="grid gap-0.5">
+              <span className="rotulo">Acreedor</span>
+              <span className="text-[16px] font-medium tracking-[-0.01em]">{acreedor}</span>
+            </span>
+            <span className="cifra self-end text-[16px] font-medium">{clp(acreedorClp)}</span>
             {rut && (
               <span className="col-span-2 flex items-start gap-2 text-sm text-suave">
-                <IconoCheck className="mt-px h-[18px] w-[18px] flex-none text-defendida" />
+                <IconoCheck className="mt-px h-4 w-4 flex-none text-defendida" />
                 <span>
                   RUT <span className="num text-texto">{rut}</span>, el mismo de tu informe CMF
                 </span>
@@ -51,20 +57,25 @@ export function DestinoPago({
           {otrosCargosClp > 0 && (
             <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-5 py-4 sm:px-6">
               <span className="font-medium">Otros cargos</span>
-              <span className="cifra font-semibold">{clp(otrosCargosClp)}</span>
+              <span className="cifra font-medium">{clp(otrosCargosClp)}</span>
             </li>
           )}
           {bloqueos.map((h, i) => (
             <li key={`${h}-${i}`} className="flex items-start gap-3 bg-ilegalbg px-5 py-3.5 text-sm text-ilegal sm:px-6">
               <IconoAlerta className="mt-px h-[18px] w-[18px] flex-none" />
               <span className="min-w-0 flex-1">
-                <span className="font-semibold">Quita bloqueó un pago a una cuenta que no es del acreedor.</span>{" "}
-                <span className="whitespace-nowrap">A las {h}.</span>
+                <span className="font-medium">Quita bloqueó un pago a una cuenta que no es del acreedor.</span>{" "}
+                <span className="whitespace-nowrap">
+                  A las <span className="num">{h}</span>.
+                </span>
               </span>
             </li>
           ))}
         </ul>
-        <p className="border-t border-linea bg-hover px-5 py-3 text-sm text-suave sm:px-6">Quita no toca tu plata: el pago va directo al acreedor.</p>
+        <p className="flex items-start gap-2 border-t border-linea bg-hover px-5 py-3 text-[13.5px] leading-snug text-suave sm:px-6">
+          <IconoEscudo className="mt-px h-4 w-4 flex-none text-acento" />
+          Quita no toca tu plata: el pago va directo al acreedor.
+        </p>
       </div>
     </section>
   );
@@ -72,24 +83,24 @@ export function DestinoPago({
 
 export function ResumenAcuerdo({ acreedor, montoClp, cuotas }: { acreedor: string; montoClp: number; cuotas: number }) {
   const cuota = Math.ceil(montoClp / Math.max(cuotas, 1));
+  const filas = [
+    { dt: "Con", dd: acreedor, cifra: false },
+    { dt: "Cuotas", dd: cuotas > 1 ? `${cuotas} de ${clp(cuota)}` : "1 pago", cifra: true },
+    { dt: "Total acordado", dd: clp(montoClp), cifra: true },
+  ];
   return (
-    <div className="grid gap-4 rounded-[20px] bg-panel p-6 text-[15px] shadow-panel">
-      <p className="text-[12px] font-semibold tracking-[0.08em] text-tenue uppercase">Tu acuerdo</p>
-      <dl className="grid gap-2.5">
-        <div>
-          <dt className="text-tenue">Con</dt>
-          <dd className="font-medium">{acreedor}</dd>
-        </div>
-        <div>
-          <dt className="text-tenue">Cuotas</dt>
-          <dd className="cifra font-medium">
-            {cuotas > 1 ? `${cuotas} de ${clp(cuota)}` : "1 pago"}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-tenue">Total acordado</dt>
-          <dd className="cifra font-medium">{clp(montoClp)}</dd>
-        </div>
+    <div className="overflow-hidden rounded-xl bg-panel text-[14.5px] shadow-panel">
+      <p className="rotulo flex items-center gap-2 border-b border-linea px-5 py-3">
+        <span className="h-1.5 w-1.5 rounded-full bg-acento" aria-hidden="true" />
+        Tu acuerdo
+      </p>
+      <dl className="grid px-5">
+        {filas.map((f, i) => (
+          <div key={f.dt} className={`flex items-baseline justify-between gap-4 py-3 ${i > 0 ? "border-t border-linea" : ""}`}>
+            <dt className="text-suave">{f.dt}</dt>
+            <dd className={`text-right font-medium ${f.cifra ? "cifra" : ""}`}>{f.dd}</dd>
+          </div>
+        ))}
       </dl>
     </div>
   );
@@ -97,7 +108,7 @@ export function ResumenAcuerdo({ acreedor, montoClp, cuotas }: { acreedor: strin
 
 export function PagoSeguro({ className = "" }: { className?: string }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 text-sm text-suave ${className}`}>
+    <span className={`inline-flex items-center gap-1.5 text-[13px] text-suave ${className}`}>
       <IconoCandado className="h-4 w-4 flex-none" />
       Pago seguro con Payku
     </span>
@@ -111,10 +122,10 @@ export function QrPayku({ url }: { url: string }) {
       target="_blank"
       rel="noreferrer"
       aria-label="Abrir el pago en Payku"
-      className="grid w-fit justify-items-center gap-2 rounded-[20px] bg-panel p-4 shadow-panel ring-1 ring-linea ring-inset transition-colors duration-150 hover:bg-hover"
+      className="grid w-fit justify-items-center gap-2.5 rounded-lg bg-panel p-3.5 shadow-panel transition-shadow duration-150 hover:shadow-[0_0_0_1px_rgb(1_72_246/0.35)]"
     >
-      <QRCodeSVG value={url} size={148} marginSize={1} fgColor="#0B1020" bgColor="#FFFFFF" />
-      <span className="text-xs text-suave">o escanéalo con tu celular</span>
+      <QRCodeSVG value={url} size={132} marginSize={1} fgColor="#0B1020" bgColor="#FFFFFF" />
+      <span className="font-mono text-[10px] tracking-[0.08em] text-tenue uppercase">o escanéalo con tu celular</span>
     </a>
   );
 }
@@ -124,7 +135,7 @@ export function SelloCheck() {
   return (
     <motion.span
       aria-hidden="true"
-      className="grid h-12 w-12 place-items-center rounded-full bg-white text-defendida"
+      className="grid h-12 w-12 place-items-center rounded-full bg-panel text-defendida ring-1 ring-defendida/35"
       initial={{ opacity: 0, scale: 1.12, rotate: -8 }}
       animate={{ opacity: 1, scale: 1, rotate: 0 }}
       transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1], delay: 0.08 }}

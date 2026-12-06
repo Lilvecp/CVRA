@@ -4,7 +4,7 @@
  * Señalética de Quita (spec 4.4 y 6.2). Una sola señal por pantalla.
  *
  *   <PanelSenal tono? as? className? ...atributos>
- *       Panel de color con filete blanco interior (28 px, filete a 8 px). tono: "azul" (por defecto),
+ *       Panel de color con filete blanco interior (16 px, filete a 6 px; ver .panel-senal). tono: "azul" (por defecto),
  *       "tinta", "roja" (solo "Posible estafa"), "verde" (solo acuerdo o pago confirmados).
  *       Trae padding propio (p-7 sm:p-9) salvo que className traiga uno (p-*, px-*, py-*...).
  *       Dentro, usar <Boton variante="invertido"> y <Norma claro>.
@@ -13,7 +13,8 @@
  *       tamano: "sm" (14 px) | "md" (28 px, por defecto) | "lg" (64 px). pruebaEncendido: al montar
  *       prende roja, ámbar y verde (220 ms cada una) y queda en el nivel (se salta con reduced motion).
  *   <Medidor pct nivel className?>
- *       Pista con zonas 0-30 / 30-50 / 50-100 y marcador de tinta que llega con resorte.
+ *       Pista fina con zonas 0-30 / 30-50 / 50-100, marcas de escala en mono (hoja técnica) y un marcador
+ *       de tinta con su chip mono que llega con resorte.
  *       pct > 100: el marcador queda al final y la etiqueta dice el valor real. pct null: sin marcador.
  *   <Sello>  "Revisada con la ley antes de enviarla" (o el texto que se pase), entra como un timbre.
  */
@@ -122,9 +123,9 @@ export function Medidor({ pct, nivel, className = "" }: { pct: number | null; ni
   const alineacion = posicion > 88 ? "right-0" : posicion < 12 ? "left-0" : "left-0 -translate-x-1/2";
   const texto = pct == null ? "" : `${pct.toLocaleString("es-CL", { maximumFractionDigits: 1 })}%`;
   return (
-    <div className={`grid gap-2 ${className}`}>
+    <div className={`grid gap-1.5 ${className}`}>
       <div className={`relative @container ${pct == null ? "" : "pt-9"}`}>
-        <div className="flex h-3 overflow-hidden rounded-full" aria-hidden="true">
+        <div className="flex h-2 overflow-hidden rounded-full" aria-hidden="true">
           {/* Zonas con el color de las lámparas: en un proyector los pasteles se leían como una barra gris. */}
           <span className="w-[30%] bg-luzverde" />
           <span className="w-[20%] border-x-2 border-panel bg-luzambar" />
@@ -132,26 +133,34 @@ export function Medidor({ pct, nivel, className = "" }: { pct: number | null; ni
         </div>
         {pct != null && (
           <motion.div
-            className="pointer-events-none absolute bottom-[-6px] left-0 h-0 w-0"
+            className="pointer-events-none absolute bottom-[-5px] left-0 h-0 w-0"
             initial={{ x: "0cqw" }}
             animate={{ x: `${posicion}cqw` }}
             transition={MUELLE}
             aria-hidden="true"
           >
-            <span className="absolute bottom-0 left-0 h-6 w-1 -translate-x-1/2 rounded-full bg-tinta" />
+            <span className="absolute bottom-0 left-0 h-[18px] w-[3px] -translate-x-1/2 rounded-full bg-tinta ring-2 ring-panel" />
             <span
-              className={`cifra absolute bottom-8 rounded-full bg-tinta px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-white ${alineacion}`}
+              className={`cifra absolute bottom-7 rounded-[4px] bg-tinta px-1.5 py-[4px] font-mono text-[11px] leading-none font-medium whitespace-nowrap text-white ${alineacion}`}
             >
               {texto}
             </span>
           </motion.div>
         )}
       </div>
-      <div className="relative h-4 text-[11px] text-tenue" aria-hidden="true">
-        <span className="absolute left-0">0</span>
-        <span className="absolute left-[30%] -translate-x-1/2">30%</span>
-        <span className="absolute left-[50%] -translate-x-1/2">50%</span>
-        <span className="absolute right-0">100%</span>
+      {/* Escala: marcas finas y cifras mono, como las fichas técnicas de la portada. */}
+      <div className="relative h-5 font-mono text-[10.5px] tracking-[0.04em] text-tenue" aria-hidden="true">
+        {[
+          { pos: "left-0 justify-items-start", texto: "0" },
+          { pos: "left-[30%] -translate-x-1/2 justify-items-center", texto: "30%" },
+          { pos: "left-[50%] -translate-x-1/2 justify-items-center", texto: "50%" },
+          { pos: "right-0 justify-items-end", texto: "100%" },
+        ].map((m) => (
+          <span key={m.texto} className={`absolute top-0 grid gap-0.5 ${m.pos}`}>
+            <span className="h-1.5 w-px bg-tinta/25" />
+            {m.texto}
+          </span>
+        ))}
       </div>
       {pct != null && (
         <span className="sr-only">
@@ -167,7 +176,7 @@ export function Medidor({ pct, nivel, className = "" }: { pct: number | null; ni
 export function Sello({ children = "Revisada con la ley antes de enviarla", className = "" }: { children?: React.ReactNode; className?: string }) {
   return (
     <motion.span
-      className={`inline-flex w-fit items-center gap-2 rounded-2xl bg-defendidabg px-3 py-2 text-sm font-semibold text-defendida ${className}`}
+      className={`inline-flex w-fit items-center gap-2 rounded-full bg-defendidabg py-1.5 pr-3.5 pl-2.5 text-sm font-medium text-defendida ring-1 ring-defendida/15 ring-inset ${className}`}
       initial={{ opacity: 0, scale: 1.06, rotate: -2 }}
       animate={{ opacity: 1, scale: 1, rotate: 0 }}
       transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}

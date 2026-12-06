@@ -58,7 +58,7 @@ export function LlamadoFinal() {
 
       <div className="mx-auto grid max-w-[720px] justify-items-center text-center">
         <motion.p {...entra(0)} className="portada-mono inline-flex items-center gap-2 text-suave">
-          <span className="h-1.5 w-1.5 rounded-full bg-luzverde" aria-hidden="true" />
+          <span className="h-1.5 w-1.5 rounded-full bg-acento" aria-hidden="true" />
           Tu sueldo, defendido
         </motion.p>
         <motion.h2 {...entra(0.06)} id="final-titulo" className="portada-h2 mt-5 text-[clamp(2.15rem,4.2vw,3.35rem)]! text-tinta">
@@ -71,7 +71,7 @@ export function LlamadoFinal() {
           <a
             href={`#${ID_HERO}`}
             onClick={irAPrueba}
-            className="group inline-flex h-11 items-center gap-2 rounded-full bg-tinta px-5 text-[14px] font-medium text-white transition-[background-color,transform] duration-150 hover:bg-[#1d2438] active:scale-[0.98]"
+            className="group inline-flex h-11 items-center gap-2 rounded-full bg-acento px-5 text-[14px] font-medium text-white transition-[background-color,transform] duration-150 hover:bg-acentohondo active:scale-[0.98]"
           >
             Ver mi semáforo gratis
             <IconoFlechaDerecha className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />

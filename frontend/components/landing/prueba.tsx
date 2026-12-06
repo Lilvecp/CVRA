@@ -8,6 +8,8 @@
  * Lenguaje de hoja técnica (wafer.ai): una tarjeta blanca partida en dos. Izquierda, las placas y los
  * botones; derecha, sobre gris tenue con grilla fina, el semáforo (el único objeto oscuro, como la lámpara
  * de una calle) con sus umbrales en chips mono, y la lectura del % en Onest 500 tabular.
+ * El semáforo se puede tocar: cada luz (y su chip) carga números de ejemplo de ese nivel, para que se
+ * entienda que es un simulador. Un aviso "Toca una luz para simular" se ve hasta que hay números.
  */
 import { AnimatePresence, motion, useInView } from "motion/react";
 import { useRouter } from "next/navigation";
@@ -25,12 +27,14 @@ import { useReducirMovimiento } from "@/components/landing/reducir";
 
 const NOTA = "Cálculo con tus números, en tu navegador. El diagnóstico completo sale de tu informe.";
 
-/** Umbrales de cada lámpara, en el orden real del semáforo (roja arriba). */
-const UMBRALES: { nivel: NivelLuz; texto: string }[] = [
-  { nivel: "rojo", texto: "50% o más" },
-  { nivel: "amarillo", texto: "30-50%" },
-  { nivel: "verde", texto: "bajo 30%" },
+/** Umbrales de cada lámpara, en el orden real del semáforo (roja arriba), y los números de ejemplo que
+ * carga cada una al tocarla (mismo ingreso; nivelLocal: rojo > 50%, ámbar 30-50%, verde < 30%). */
+const UMBRALES: { nivel: NivelLuz; texto: string; nombre: string; cuotas: number }[] = [
+  { nivel: "rojo", texto: "Más de 50%", nombre: "rojo", cuotas: 520_000 },
+  { nivel: "amarillo", texto: "30-50%", nombre: "ámbar", cuotas: 360_000 },
+  { nivel: "verde", texto: "Bajo 30%", nombre: "verde", cuotas: 180_000 },
 ];
+const INGRESO_SIMULADO = 900_000;
 
 /** Las placas vienen con la letra de los paneles; en la portada van livianas y con radio chico. */
 const PLACAS_HOJA =
@@ -42,32 +46,103 @@ const GRILLA =
 
 const ENTRADA = { opacity: 0, y: 12 };
 
-/** El semáforo con un chip mono por lámpara (el umbral); el chip del nivel actual se pone en tinta. */
-function Torre({ nivel, probar, tamano }: { nivel: NivelLuz | null; probar: boolean; tamano: "md" | "lg" }) {
-  const m = tamano === "lg" ? { fila: "h-16", gap: "gap-3.5", pad: "py-4", guia: "w-5" } : { fila: "h-7", gap: "gap-2", pad: "py-2.5", guia: "w-2.5" };
+/**
+ * El semáforo con un chip mono por lámpara (el umbral). Se puede tocar: cada luz y su chip simulan ese
+ * nivel con números de ejemplo. Al pasar el mouse, la luz se marca con un anillo y su chip se pone azul;
+ * el chip del nivel actual va en tinta. Los chips son los botones (teclado); las luces, el blanco grande
+ * para el mouse y el dedo.
+ */
+function Torre({
+  nivel,
+  probar,
+  tamano,
+  onSimular,
+}: {
+  nivel: NivelLuz | null;
+  probar: boolean;
+  tamano: "md" | "lg";
+  onSimular: (u: (typeof UMBRALES)[number]) => void;
+}) {
+  const [encima, setEncima] = useState<NivelLuz | null>(null);
+  const m =
+    tamano === "lg"
+      ? { fila: "h-16", gap: "gap-3.5", pad: "py-4", guia: "w-5", luz: "p-4 gap-3.5", aro: "h-16 w-16" }
+      : { fila: "h-7", gap: "gap-2", pad: "py-2.5", guia: "w-2.5", luz: "p-2.5 gap-2", aro: "h-7 w-7" };
   return (
-    <div className="relative flex flex-none items-start">
+    <div className="relative flex flex-none items-start" onPointerLeave={() => setEncima(null)}>
       {/* Sombra gris bajo el objeto, como en las ilustraciones de la portada */}
       <span aria-hidden="true" className="pointer-events-none absolute -bottom-4 left-1/2 h-7 w-[130%] -translate-x-1/2 bg-[radial-gradient(closest-side,rgb(11_16_32/0.12),transparent)]" />
-      <SenalSemaforo nivel={nivel} tamano={tamano} pruebaEncendido={probar} className="relative" />
-      <ul aria-hidden="true" className={`relative flex flex-col ${m.gap} ${m.pad}`}>
+      <div className="relative">
+        <SenalSemaforo nivel={nivel} tamano={tamano} pruebaEncendido={probar} className="relative" />
+        {/* Blancos de mouse/dedo sobre cada luz (el teclado usa los chips) */}
+        <div aria-hidden="true" className={`absolute inset-0 flex flex-col ${m.luz}`}>
+          {UMBRALES.map((u) => (
+            <button
+              key={u.nivel}
+              type="button"
+              tabIndex={-1}
+              onClick={() => onSimular(u)}
+              onPointerEnter={() => setEncima(u.nivel)}
+              className={`grid ${m.aro} cursor-pointer place-items-center rounded-full transition-[box-shadow,transform] duration-200 active:scale-95 ${
+                encima === u.nivel ? "shadow-[0_0_0_3px_rgba(255,255,255,0.55),0_0_22px_4px_rgba(169,194,255,0.45)]" : ""
+              }`}
+            />
+          ))}
+        </div>
+      </div>
+      <ul className={`relative flex flex-col ${m.gap} ${m.pad}`}>
         {UMBRALES.map((u) => {
           const activo = u.nivel === nivel;
+          const sobre = encima === u.nivel;
           return (
             <li key={u.nivel} className={`flex ${m.fila} items-center`}>
-              <span className={`h-px ${m.guia} border-t border-dashed ${activo ? "border-tinta/60" : "border-tinta/25"}`} />
-              <span
-                className={`rounded-[4px] px-1.5 py-[3px] font-mono text-[10px] leading-none tracking-[0.04em] whitespace-nowrap uppercase ring-1 transition-colors duration-300 ${
-                  activo ? "bg-tinta text-white ring-tinta" : "bg-white text-suave ring-linea"
+              <span aria-hidden="true" className={`h-px ${m.guia} border-t border-dashed transition-colors duration-200 ${activo || sobre ? "border-tinta/60" : "border-tinta/25"}`} />
+              <button
+                type="button"
+                onClick={() => onSimular(u)}
+                onPointerEnter={() => setEncima(u.nivel)}
+                onFocus={() => setEncima(u.nivel)}
+                onBlur={() => setEncima(null)}
+                aria-label={`Simular semáforo en ${u.nombre}: ${u.texto.toLowerCase()} del sueldo en cuotas`}
+                className={`cursor-pointer rounded-[4px] px-1.5 py-[3px] font-mono text-[10px] leading-none tracking-[0.04em] whitespace-nowrap uppercase ring-1 transition-[color,background-color,box-shadow,transform] duration-200 active:scale-95 ${
+                  activo
+                    ? "bg-tinta text-white ring-tinta"
+                    : sobre
+                      ? "bg-acentosuave text-acento ring-acento/40"
+                      : "bg-white text-suave ring-linea"
                 }`}
               >
                 {u.texto}
-              </span>
+              </button>
             </li>
           );
         })}
       </ul>
     </div>
+  );
+}
+
+/** Aviso de que el semáforo se toca: punto azul que late, en mono. Se va cuando ya hay números. */
+function AvisoSimular({ visible }: { visible: boolean }) {
+  const reducir = useReducirMovimiento();
+  return (
+    <AnimatePresence>
+      {visible && (
+        <motion.p
+          initial={{ opacity: 0, y: 4 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -4 }}
+          transition={{ duration: 0.35, ease: SALIDA }}
+          className="absolute top-4 left-1/2 z-10 inline-flex -translate-x-1/2 items-center gap-2 rounded-full bg-white/90 px-3 py-1.5 font-mono text-[10.5px] tracking-[0.08em] whitespace-nowrap text-acento uppercase shadow-[0_6px_18px_-10px_rgba(1,72,246,0.45)] ring-1 ring-acento/20 backdrop-blur sm:top-5"
+        >
+          <span className="relative flex h-1.5 w-1.5" aria-hidden="true">
+            {!reducir && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-acento opacity-60" />}
+            <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-acento" />
+          </span>
+          Toca una luz para simular
+        </motion.p>
+      )}
+    </AnimatePresence>
   );
 }
 
@@ -113,6 +188,13 @@ export function Prueba() {
   const nivel = calculo?.nivel ?? null;
   const pct = calculo?.pct ?? null;
 
+  function simular(u: (typeof UMBRALES)[number]) {
+    setIngreso(INGRESO_SIMULADO);
+    setCuotas(u.cuotas);
+    setEjemplo(true);
+    setError(null);
+  }
+
   function usarEjemplo() {
     setIngreso(EJEMPLO_NUMEROS.ingreso);
     setCuotas(EJEMPLO_NUMEROS.cuotas);
@@ -145,7 +227,7 @@ export function Prueba() {
     <Hoja id={ID_HERO} rotulo="Tu semáforo" etiqueta="prueba-titulo">
       <motion.div {...aparecer()} className="grid max-w-[620px] gap-4">
         <p className="portada-mono inline-flex items-center gap-2 text-suave">
-          <span className="h-1.5 w-1.5 rounded-full bg-luzverde" aria-hidden="true" />
+          <span className="h-1.5 w-1.5 rounded-full bg-acento" aria-hidden="true" />
           Gratis, sin registrarte
         </p>
         <h2 id="prueba-titulo" className="portada-h2 text-tinta">
@@ -162,12 +244,13 @@ export function Prueba() {
         {/* Lectura: arriba en móvil (se ve mientras escribes), a la derecha en escritorio. */}
         <div className="relative isolate flex items-center justify-center border-b border-linea bg-[#f6f7f9] px-5 py-8 sm:px-10 lg:order-last lg:border-b-0 lg:border-l lg:py-10">
           <div aria-hidden="true" className={`pointer-events-none absolute inset-0 -z-10 ${GRILLA} [mask-image:radial-gradient(75%_75%_at_50%_50%,#000_35%,transparent)]`} />
-          <div className="flex w-full max-w-[440px] items-center gap-6 sm:gap-9">
+          <AvisoSimular visible={pct == null} />
+          <div className="flex w-full max-w-[440px] items-center gap-6 pt-6 sm:gap-9 lg:pt-4">
             <div className="lg:hidden">
-              <Torre nivel={nivel} probar={probar} tamano="md" />
+              <Torre nivel={nivel} probar={probar} tamano="md" onSimular={simular} />
             </div>
             <div className="hidden lg:block">
-              <Torre nivel={nivel} probar={probar} tamano="lg" />
+              <Torre nivel={nivel} probar={probar} tamano="lg" onSimular={simular} />
             </div>
             <Lectura pct={pct} nivel={nivel} />
           </div>
@@ -215,7 +298,7 @@ export function Prueba() {
               type="submit"
               disabled={enviando}
               aria-busy={enviando || undefined}
-              className="group inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-tinta px-5 text-[14px] font-medium whitespace-nowrap text-white transition-[background-color,transform,opacity] duration-150 hover:bg-[#1d2438] active:scale-[0.98] disabled:opacity-70 aria-busy:cursor-progress sm:h-11 sm:w-auto"
+              className="group inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-acento px-5 text-[14px] font-medium whitespace-nowrap text-white transition-[background-color,transform,opacity] duration-150 hover:bg-acentohondo active:scale-[0.98] disabled:opacity-70 aria-busy:cursor-progress sm:h-11 sm:w-auto"
             >
               {enviando && <Girando />}
               Ver mi diagnóstico completo

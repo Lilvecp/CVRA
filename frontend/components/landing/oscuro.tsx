@@ -39,7 +39,8 @@ export function Hoja({
 /** Rótulo de sección: mono, en mayúsculas, en la esquina superior izquierda de la columna. */
 export function Rotulo({ children }: { children: React.ReactNode }) {
   return (
-    <span className="absolute top-0 left-0 z-10 border-r border-b border-linea bg-white px-2.5 py-1 font-mono text-[10.5px] tracking-[0.12em] text-suave uppercase">
+    <span className="absolute top-0 left-0 z-10 flex items-center gap-2 border-r border-b border-linea bg-white px-2.5 py-1 font-mono text-[10.5px] tracking-[0.12em] text-suave uppercase">
+      <span className="h-1.5 w-1.5 bg-acento" aria-hidden="true" />
       {children}
     </span>
   );

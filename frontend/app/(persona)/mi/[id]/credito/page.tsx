@@ -7,7 +7,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { IconoAlerta, IconoCheck } from "@/components/iconos";
 import { Cambio } from "@/components/movimiento";
-import { Norma, PantallaPersona } from "@/components/quita";
+import { Antetitulo, Norma, PantallaPersona } from "@/components/quita";
 import { Aviso, Boton, Tarjeta, TONO } from "@/components/ui";
 import { api, clp, mensajeHumano } from "@/lib/api";
 import {
@@ -40,19 +40,19 @@ function Campo({
   const id = useId();
   return (
     <div className="grid gap-1.5">
-      <label htmlFor={id} className="text-sm font-medium text-suave">
+      <label htmlFor={id} className="text-[13px] text-suave">
         {etiqueta}
       </label>
-      <div className="flex h-14 items-center gap-1 rounded-[14px] bg-fondo px-4 ring-1 ring-linea ring-inset focus-within:ring-2 focus-within:ring-acento">
-        {prefijo && <span className="text-suave">{prefijo}</span>}
+      <div className="flex h-14 items-center gap-1.5 rounded-[10px] bg-panel px-4 shadow-panel transition-shadow duration-150 focus-within:shadow-[inset_0_0_0_2px_var(--c-acento)]">
+        {prefijo && <span className="text-[18px] text-tenue">{prefijo}</span>}
         <input
           id={id}
           inputMode="decimal"
           value={valor}
           onChange={(e) => onCambio(e.target.value)}
-          className="cifra w-full bg-transparent text-[17px] outline-none"
+          className="cifra w-full min-w-0 bg-transparent text-[20px] font-medium tracking-[-0.03em] outline-none focus-visible:outline-none"
         />
-        {sufijo && <span className="text-suave">{sufijo}</span>}
+        {sufijo && <span className="text-[18px] text-tenue">{sufijo}</span>}
       </div>
       {ayuda && <p className="text-xs text-tenue">{ayuda}</p>}
     </div>
@@ -111,17 +111,18 @@ export default function CreditoPage() {
 
   return (
     <PantallaPersona lateral={false} ancho="completo" className="gap-6">
-      <div className="grid gap-2">
+      <div className="grid gap-3">
+        <Antetitulo>Simulador de crédito</Antetitulo>
         <h1 className="titular">¿Te conviene este crédito?</h1>
-        <p className="max-w-[60ch] text-[15px] text-suave">
+        <p className="max-w-[60ch] text-[15px] leading-relaxed text-suave">
           Escribe lo que te ofrecen. Te decimos cuánto pagas en total, si la
           tasa pasa el máximo legal y cómo queda tu semáforo.
         </p>
       </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-2 lg:gap-8">
-        <Tarjeta as="div" className="p-5 sm:p-7 lg:sticky lg:top-10">
-          <form onSubmit={simular} className="grid gap-4">
+        <Tarjeta as="div" className="bg-hover p-5 shadow-panel sm:p-7 lg:sticky lg:top-10">
+          <form onSubmit={simular} className="grid gap-5">
             <div className="grid gap-4 sm:grid-cols-2">
               <Campo
                 etiqueta="Monto que te prestan"
@@ -140,7 +141,7 @@ export default function CreditoPage() {
             <div
               role="radiogroup"
               aria-label="Qué dato tienes"
-              className="flex w-fit rounded-full bg-hundido p-1 text-sm font-medium"
+              className="flex w-fit gap-0.5 rounded-full bg-hundido p-1 text-sm font-medium"
             >
               {(["cuota", "cae"] as const).map((m) => (
                 <button
@@ -149,7 +150,7 @@ export default function CreditoPage() {
                   role="radio"
                   aria-checked={modo === m}
                   onClick={() => setModo(m)}
-                  className={`h-9 rounded-full px-4 transition-colors duration-150 ${modo === m ? "bg-panel text-texto shadow-sm" : "text-suave hover:text-texto"}`}
+                  className={`h-9 rounded-full px-4 transition-[background-color,color,box-shadow] duration-150 ${modo === m ? "bg-panel text-texto shadow-panel" : "text-suave hover:text-texto"}`}
                 >
                   {m === "cuota" ? "Sé el valor de la cuota" : "Sé la CAE"}
                 </button>
@@ -171,7 +172,7 @@ export default function CreditoPage() {
                 ayuda="La Carga Anual Equivalente aparece en la hoja de resumen del crédito."
               />
             )}
-            <p className="text-sm text-suave">
+            <p className="border-t border-linea pt-4 text-[13.5px] leading-relaxed text-suave">
               {respuestas
                 ? `Usamos tu ingreso de ${clp(respuestas.ingreso_mensual_clp)} y tus cuotas de ${clp(respuestas.cuotas_mensuales_clp)} al mes para el semáforo.`
                 : "Sin tu ingreso no podemos mostrar el semáforo: hazlo desde tu diagnóstico."}
@@ -210,6 +211,10 @@ export default function CreditoPage() {
   );
 }
 
+/** Rejilla fina (decorativa), la misma de la lectura del semáforo en la portada. */
+const GRILLA =
+  "bg-[linear-gradient(rgb(11_16_32/0.05)_1px,transparent_1px),linear-gradient(90deg,rgb(11_16_32/0.05)_1px,transparent_1px)] [background-size:22px_22px] [background-position:-1px_-1px]";
+
 /** Antes de simular: qué va a ver, para que el espacio no quede vacío. */
 function SinResultado() {
   const puntos = [
@@ -218,14 +223,13 @@ function SinResultado() {
     "Cómo queda tu semáforo si lo tomas",
   ];
   return (
-    <div className="grid gap-4 rounded-[20px] border-2 border-dashed border-linea p-6 sm:p-7">
-      <p className="font-display text-lg font-bold">Aquí verás el resultado</p>
-      <ul className="grid gap-3">
-        {puntos.map((t) => (
-          <li key={t} className="flex items-start gap-3 text-[15px] text-suave">
-            <span className="mt-px grid h-5 w-5 flex-none place-items-center rounded-full bg-acentosuave text-acento">
-              <IconoCheck className="h-3.5 w-3.5" />
-            </span>
+    <div className="relative isolate grid gap-5 overflow-hidden rounded-xl bg-acentosuave p-6 ring-1 ring-acento/10 ring-inset sm:p-8">
+      <div aria-hidden="true" className={`pointer-events-none absolute inset-0 -z-10 ${GRILLA} [mask-image:radial-gradient(80%_90%_at_100%_0%,#000_20%,transparent)]`} />
+      <Antetitulo className="text-acento">Aquí verás el resultado</Antetitulo>
+      <ul className="grid divide-y divide-acento/10">
+        {puntos.map((t, i) => (
+          <li key={t} className="flex items-center gap-4 py-3.5 text-[15px] text-texto first:pt-0 last:pb-0">
+            <span className="font-mono text-[11px] text-acento">{String(i + 1).padStart(2, "0")}</span>
             {t}
           </li>
         ))}
@@ -239,25 +243,25 @@ function Resultado({ r }: { r: SimulacionCredito }) {
   const antes = r.semaforo_antes;
   const despues = r.semaforo_despues;
   return (
-    <Tarjeta className="grid gap-5 p-5 sm:p-7">
+    <Tarjeta className="grid gap-6 p-5 sm:p-7">
       <div
-        className={`flex gap-3 rounded-2xl px-4 py-3.5 ${ilegal ? "bg-ilegalbg text-ilegal" : "bg-defendidabg text-defendida"}`}
+        className={`flex gap-3 rounded-lg px-4 py-3.5 ${ilegal ? "bg-ilegalbg text-ilegal" : "bg-defendidabg text-defendida"}`}
       >
         {ilegal ? (
           <IconoAlerta className="mt-0.5 h-5 w-5 flex-none" />
         ) : (
           <IconoCheck className="mt-0.5 h-5 w-5 flex-none" />
         )}
-        <p className="text-[15px] font-semibold">
+        <p className="text-[15px] font-medium">
           {ilegal
             ? "Este crédito cobra sobre la tasa máxima que permite la ley."
             : "La tasa está dentro del máximo legal."}
         </p>
       </div>
 
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-linea py-5 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
         <Dato titulo="Cuota al mes" valor={clp(r.valor_cuota_clp)} />
-        <Dato titulo="Pagas en total" valor={clp(r.costo_total_clp)} />
+        <Dato titulo="Pagas en total" valor={clp(r.costo_total_clp)} tono="text-acento" />
         <Dato
           titulo="Intereses y costos"
           valor={clp(r.intereses_y_costos_clp)}
@@ -284,8 +288,8 @@ function Resultado({ r }: { r: SimulacionCredito }) {
         despues &&
         antes.carga_pct != null &&
         despues.carga_pct != null && (
-          <div className="grid gap-2 border-t border-linea pt-4">
-            <p className="text-sm font-medium text-suave">Tu semáforo</p>
+          <div className="grid gap-2.5">
+            <p className="rotulo">Tu semáforo</p>
             <p className="flex flex-wrap items-center gap-2 text-[15px]">
               <Luz nivel={antes.nivel} pct={antes.carga_pct} />
               <span className="text-tenue">→</span>
@@ -324,9 +328,9 @@ function Dato({
   nota?: string;
 }) {
   return (
-    <div className="grid gap-0.5">
-      <dt className="text-xs text-tenue">{titulo}</dt>
-      <dd className={`cifra font-display text-lg font-bold ${tono ?? ""}`}>
+    <div className="grid content-start gap-1.5">
+      <dt className="font-mono text-[10px] tracking-[0.1em] text-tenue uppercase">{titulo}</dt>
+      <dd className={`cifra text-[22px] leading-none font-medium tracking-[-0.04em]! ${tono ?? ""}`}>
         {valor}
       </dd>
       {nota && <dd className="text-xs text-tenue">{nota}</dd>}
@@ -339,9 +343,9 @@ function Luz({ nivel, pct: p }: { nivel: string; pct: number }) {
   const color = TONO[info.tono].texto;
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full bg-hundido px-2.5 py-1 font-semibold ${color}`}
+      className={`inline-flex items-center gap-1.5 rounded-full bg-panel px-3 py-1 font-medium ring-1 ring-linea ring-inset ${color}`}
     >
-      <span className="h-2 w-2 rounded-full bg-current" aria-hidden="true" />
+      <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
       {pct(p)}
     </span>
   );

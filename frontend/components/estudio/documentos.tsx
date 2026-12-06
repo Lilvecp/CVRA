@@ -11,10 +11,11 @@
  *   <DocumentosCaso casoId docs />           todos los documentos ya generados
  */
 import { useCallback, useEffect, useState } from "react";
+import { CabeceraPanel, Kicker } from "@/components/estudio/piezas";
 import { CodigoRegla } from "@/components/estudio/reglas";
-import { IconoExterno } from "@/components/iconos";
+import { IconoDocumento, IconoExterno } from "@/components/iconos";
 import { Revelar } from "@/components/movimiento";
-import { Aviso, Boton, Chip, Tarjeta } from "@/components/ui";
+import { Aviso, Boton, Tarjeta } from "@/components/ui";
 import { api, mensajeHumano, type Deuda, type Documento } from "@/lib/api";
 
 export const TIPO_DOCUMENTO: Record<string, string> = {
@@ -75,15 +76,16 @@ function FilaDocumento({ casoId, doc, acreedor }: { casoId: string; doc: Documen
         href={urlDocumento(casoId, doc.id)}
         target="_blank"
         rel="noopener"
-        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl bg-fondo px-4 py-3 transition-colors duration-150 hover:bg-hundido"
+        className="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-3 transition-colors duration-150 focus-visible:-outline-offset-2"
       >
+        <IconoDocumento className="h-[18px] w-[18px] text-tenue transition-colors duration-150 group-hover:text-acento" />
         <span className="min-w-0">
-          <span className="block text-[15px] font-medium">{nombreDocumento(doc.tipo)}</span>
+          <span className="block text-[15px] leading-snug font-medium transition-colors duration-150 group-hover:text-acento">{nombreDocumento(doc.tipo)}</span>
           {acreedor && <span className="block truncate text-[13px] text-suave">{acreedor}</span>}
         </span>
         <span className="flex items-center gap-1.5 text-sm font-medium text-acento">
           Abrir
-          <IconoExterno className="h-3.5 w-3.5" />
+          <IconoExterno className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
         </span>
       </a>
     </li>
@@ -97,17 +99,17 @@ export function BorradorDemanda({ casoId, docs, deuda }: { casoId: string; docs:
   const error = docs.fallo ? mensajeHumano(docs.fallo, "general") : null;
 
   return (
-    <Tarjeta as="div" className="grid gap-5 p-5 sm:p-6" aria-labelledby="titulo-demanda">
-      <div className="grid gap-1.5">
-        <div className="flex flex-wrap items-center gap-2">
+    <Tarjeta as="div" className="overflow-hidden" aria-labelledby="titulo-demanda">
+      <div className="grid gap-3 px-5 pt-5 pb-5 sm:px-6">
+        <Kicker tono="prescrita">No se negocia</Kicker>
+        <div className="grid gap-1.5">
           <h2 id="titulo-demanda" className="subtitulo">
             Borrador de demanda
           </h2>
-          <Chip tono="prescrita">No se negocia</Chip>
+          <p className="text-sm leading-relaxed text-suave">
+            La deuda con {deuda.acreedor} es posiblemente prescrita. Negociarla o pagarla puede reconocerla; lo que corresponde es alegar la prescripción ante el juez.
+          </p>
         </div>
-        <p className="text-sm text-suave">
-          La deuda con {deuda.acreedor} es posiblemente prescrita. Negociarla o pagarla puede reconocerla; lo que corresponde es alegar la prescripción ante el juez.
-        </p>
         <div className="flex flex-wrap gap-1.5">
           <CodigoRegla codigo="R01" tono="prescrita" />
           <CodigoRegla codigo="R06" tono="prescrita" />
@@ -115,25 +117,26 @@ export function BorradorDemanda({ casoId, docs, deuda }: { casoId: string; docs:
         </div>
       </div>
 
-      {demanda ? (
-        <ul className="grid gap-2" aria-label={`Documentos de ${deuda.acreedor}`}>
-          {[demanda, ...propios.filter((d) => d !== demanda)].map((d) => (
-            <FilaDocumento key={d.id} casoId={casoId} doc={d} />
-          ))}
-        </ul>
-      ) : (
-        <div className="grid gap-2">
-          <Boton onClick={docs.generar} cargando={docs.generando} disabled={docs.generando || docs.lista === null}>
-            {docs.generando ? "Preparando los documentos…" : "Preparar borrador de demanda"}
-          </Boton>
-          <p className="text-[13px] text-suave">Sale con los datos del informe CMF y las normas citadas. Junto a la demanda se arma la carta al acreedor.</p>
-        </div>
-      )}
-
-      <p className="text-[13px] text-tenue">Es un borrador: un abogado lo revisa y lo firma antes de presentarlo.</p>
-      <Revelar visible={!!error} id="error-demanda">
-        {error && <Aviso tono="alerta" titulo={error.titulo} motivos={error.motivos} />}
-      </Revelar>
+      <div className="grid gap-3 border-t border-linea px-5 pt-4 pb-5 sm:px-6">
+        {demanda ? (
+          <ul className="grid divide-y divide-linea" aria-label={`Documentos de ${deuda.acreedor}`}>
+            {[demanda, ...propios.filter((d) => d !== demanda)].map((d) => (
+              <FilaDocumento key={d.id} casoId={casoId} doc={d} />
+            ))}
+          </ul>
+        ) : (
+          <div className="grid gap-2">
+            <Boton onClick={docs.generar} cargando={docs.generando} disabled={docs.generando || docs.lista === null}>
+              {docs.generando ? "Preparando los documentos…" : "Preparar borrador de demanda"}
+            </Boton>
+            <p className="text-[13px] leading-snug text-suave">Sale con los datos del informe CMF y las normas citadas. Junto a la demanda se arma la carta al acreedor.</p>
+          </div>
+        )}
+        <p className="text-[13px] text-tenue">Es un borrador: un abogado lo revisa y lo firma antes de presentarlo.</p>
+        <Revelar visible={!!error} id="error-demanda">
+          {error && <Aviso tono="alerta" titulo={error.titulo} motivos={error.motivos} />}
+        </Revelar>
+      </div>
     </Tarjeta>
   );
 }
@@ -143,18 +146,16 @@ export function DocumentosCaso({ casoId, docs, deudas }: { casoId: string; docs:
   if (!docs.lista?.length) return null;
   const acreedor = (id: string) => deudas.find((d) => d.id === id)?.acreedor;
   return (
-    <Tarjeta as="section" className="grid gap-3 p-5 sm:p-6" aria-labelledby="titulo-documentos">
-      <div className="grid gap-0.5">
-        <h2 id="titulo-documentos" className="subtitulo">
-          Documentos del caso
-        </h2>
-        <p className="text-sm text-suave">Se abren en otra pestaña, listos para revisar e imprimir.</p>
+    <Tarjeta as="section" className="overflow-hidden" aria-labelledby="titulo-documentos">
+      <CabeceraPanel id="titulo-documentos" titulo="Documentos del caso" meta={docs.lista.length === 1 ? "1 documento" : `${docs.lista.length} documentos`} />
+      <div className="px-5 pb-2 sm:px-6">
+        <p className="pt-3 text-sm text-suave">Se abren en otra pestaña, listos para revisar e imprimir.</p>
+        <ul className="grid divide-y divide-linea">
+          {docs.lista.map((d) => (
+            <FilaDocumento key={d.id} casoId={casoId} doc={d} acreedor={acreedor(d.deuda_id)} />
+          ))}
+        </ul>
       </div>
-      <ul className="grid gap-2">
-        {docs.lista.map((d) => (
-          <FilaDocumento key={d.id} casoId={casoId} doc={d} acreedor={acreedor(d.deuda_id)} />
-        ))}
-      </ul>
     </Tarjeta>
   );
 }

@@ -183,7 +183,7 @@ export function CurvaHeroe() {
               </motion.span>
               {/* Etiqueta y valor */}
               <motion.span
-                className="absolute bottom-[38px] -left-px grid gap-1 whitespace-nowrap [text-shadow:0_1px_10px_rgba(35,50,60,0.55),0_0_2px_rgba(35,50,60,0.35)]"
+                className="absolute bottom-[38px] -left-px grid gap-1 whitespace-nowrap [text-shadow:0_1px_2px_rgba(16,30,70,0.55),0_0_14px_rgba(16,30,70,0.6),0_0_28px_rgba(16,30,70,0.35)]"
                 initial={false}
                 animate={activa ? { y: 0 } : { y: 6 }}
                 transition={{ duration: 0.5, ease: SALIDA }}

@@ -1,21 +1,22 @@
 @import "tailwindcss";
 
-/* Quita: un solo tema claro. Fondo gris azulado, paneles blancos, un solo azul (el del logo)
-   para acciones, foco y paneles de señal. Los colores de estado van en texto, punto o lámpara;
-   sus fondos solo en avisos y sellos. */
+/* Quita: un solo tema claro, el de la portada (referencia: wafer.ai). Fondo gris frío con trama de
+   puntos, paneles blancos con filete fino, titulares livianos (Onest 500) y rótulos en mono. Un solo
+   azul (el del logo) para acciones, foco, lo activo y paneles de señal. Los colores de estado van en
+   texto, punto o lámpara; sus fondos solo en avisos y sellos. */
 :root {
   /* Marca (docs/marca.md). Un solo azul: el del logo. */
-  --c-fondo: #f4f5fb;
+  --c-fondo: #f4f6f9;
   --c-panel: #ffffff;
-  --c-hundido: #eaecf5;
-  --c-hover: #f8f9fd;
+  --c-hundido: #eceff4;
+  --c-hover: #f8f9fb;
   --c-texto: #0b1020; /* tinta */
   --c-suave: #4e5568; /* 6,8:1 sobre fondo */
   --c-tenue: #646b7e; /* 4,85:1 sobre fondo; 5,3:1 sobre blanco */
-  --c-linea: #e2e5ef;
+  --c-linea: #e3e6ee;
   --c-acento: #0148f6; /* azul Quita: botones, paneles de señal, foco */
   --c-acentohondo: #0035c2; /* hover y presionado */
-  --c-acentosuave: #e6edff; /* selección, burbuja propia */
+  --c-acentosuave: #e8eeff; /* selección, burbuja propia, fila activa */
   --c-acentotexto: #ffffff;
   --c-tinta: #0b1020; /* carcasa del semáforo, caja "En simple" */
   --c-lampara: #232b3f; /* lámpara apagada */
@@ -65,13 +66,15 @@
   --color-neutro: var(--c-neutro);
   --color-neutrobg: var(--c-neutrobg);
   --font-sans: var(--f-cuerpo), system-ui, sans-serif;
-  --font-display: var(--f-display), var(--f-cuerpo), system-ui, sans-serif;
+  /* Titulares en Onest, como la portada (Overpass queda solo para quien la pida con --f-display). */
+  --font-display: var(--f-cuerpo), system-ui, sans-serif;
   --font-mono: var(--f-mono), ui-monospace, monospace;
   --ease-salida: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-suave: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --shadow-panel: 0 1px 2px rgb(11 16 32 / 0.05), 0 1px 1px rgb(11 16 32 / 0.03);
+  /* Paneles: filete fino como las tarjetas de la portada, casi sin sombra. */
+  --shadow-panel: 0 0 0 1px rgb(11 16 32 / 0.07), 0 1px 2px rgb(11 16 32 / 0.03);
   --shadow-flotante: 0 24px 48px -24px rgb(11 16 32 / 0.28);
-  --shadow-senal: 0 20px 40px -20px rgb(1 72 246 / 0.45);
+  --shadow-senal: 0 18px 36px -22px rgb(1 72 246 / 0.4);
 }
 
 html {
@@ -79,8 +82,10 @@ html {
 }
 
 body {
+  /* Trama de puntos de la portada, muy tenue, y un velo azul arriba. */
   background:
-    radial-gradient(1100px 520px at 88% -8%, rgb(1 72 246 / 0.07), transparent 62%) fixed,
+    radial-gradient(1000px 420px at 85% -10%, rgb(1 72 246 / 0.06), transparent 60%) fixed,
+    radial-gradient(rgb(11 16 32 / 0.045) 0.6px, transparent 0.6px) 0 0 / 5px 5px fixed,
     var(--c-fondo);
   color: var(--c-texto);
   font-family: var(--f-cuerpo), system-ui, sans-serif;
@@ -97,23 +102,23 @@ a {
   text-underline-offset: 0.2em;
 }
 
-/* ---------- Tipografía (letra de ruta en titulares y cifras) ---------- */
+/* ---------- Tipografía: la de la portada (Onest 500, apretada) ---------- */
 
 .titular-hero {
-  font-family: var(--f-display), var(--f-cuerpo), system-ui, sans-serif;
-  font-weight: 800;
+  font-family: var(--f-cuerpo), system-ui, sans-serif;
+  font-weight: 500;
   /* Tope de 4rem: las dos líneas del titular caben en la columna 7fr del panel a 1280 px. */
-  font-size: clamp(2.25rem, 4.3vw, 4rem);
+  font-size: clamp(2.25rem, 4.3vw, 3.75rem);
   line-height: 1.02;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.045em;
   text-wrap: balance;
 }
 .titular {
-  font-family: var(--f-display), var(--f-cuerpo), system-ui, sans-serif;
-  font-weight: 800;
+  font-family: var(--f-cuerpo), system-ui, sans-serif;
+  font-weight: 500;
   font-size: 1.75rem;
   line-height: 1.08;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.04em;
   text-wrap: balance;
 }
 @media (min-width: 640px) {
@@ -122,20 +127,20 @@ a {
   }
 }
 .subtitulo {
-  font-family: var(--f-display), var(--f-cuerpo), system-ui, sans-serif;
-  font-weight: 700;
+  font-family: var(--f-cuerpo), system-ui, sans-serif;
+  font-weight: 500;
   font-size: 1.25rem;
   line-height: 1.2;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   text-wrap: balance;
 }
-/* Montos y % protagonistas. Overpass tiene cifras tabulares (tnum): cada dígito ocupa la misma celda. */
+/* Montos y % protagonistas, livianos como la cifra del carrusel de la portada; cifras tabulares. */
 .cifra-hero {
-  font-family: var(--f-display), var(--f-cuerpo), system-ui, sans-serif;
-  font-weight: 800;
+  font-family: var(--f-cuerpo), system-ui, sans-serif;
+  font-weight: 500;
   font-size: 3.25rem;
   line-height: 1;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.05em;
   font-variant-numeric: tabular-nums;
 }
 @media (min-width: 1024px) {
@@ -171,7 +176,7 @@ a {
 .panel-senal {
   position: relative;
   isolation: isolate;
-  border-radius: 28px;
+  border-radius: 16px;
   box-shadow: var(--shadow-senal);
 }
 .panel-senal[data-tono="tinta"] {
@@ -186,9 +191,9 @@ a {
 .panel-senal::after {
   content: "";
   position: absolute;
-  inset: 8px;
-  border: 2px solid rgb(255 255 255 / 0.85);
-  border-radius: 20px;
+  inset: 6px;
+  border: 1px solid rgb(255 255 255 / 0.45);
+  border-radius: 11px;
   pointer-events: none;
 }
 
@@ -462,9 +467,9 @@ a {
 .portada-h1 {
   font-family: var(--f-cuerpo), system-ui, sans-serif;
   font-weight: 500;
-  font-size: clamp(2.6rem, 5.4vw, 4.6rem);
-  line-height: 1;
-  letter-spacing: -0.045em;
+  font-size: clamp(2.5rem, 4.6vw, 4.1rem);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
   text-wrap: balance;
 }
 .portada-h2 {
@@ -488,6 +493,14 @@ a {
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+}
+/* Rótulo mono de la app (como los de las secciones de la portada). */
+.rotulo {
+  font-family: var(--f-mono), ui-monospace, monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--c-tenue);
 }
 /* Hoja de la portada: canaletas grises con trama de puntos y una columna clara entre dos filetes. */
 .portada-hoja {

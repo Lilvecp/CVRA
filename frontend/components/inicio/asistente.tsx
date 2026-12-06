@@ -10,11 +10,12 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { IconoAtras, IconoCandado, IconoCerrar, IconoChevron, IconoColgar, IconoTelefono } from "@/components/iconos";
+import { IconoAtras, IconoCandado, IconoCerrar, IconoChevron, IconoColgar, IconoFlechaDerecha, IconoTelefono } from "@/components/iconos";
 import { FilasAnalisis, type EstadoFila } from "@/components/inicio/analisis";
 import { Desplegable, FilaArchivo, ZonaInforme } from "@/components/inicio/informe";
 import { EJEMPLO_NUMEROS, frasePct, PlacasNumeros } from "@/components/inicio/placas";
 import { SALIDA, Transicion } from "@/components/movimiento";
+import { Antetitulo } from "@/components/quita";
 import { SenalSemaforo } from "@/components/senal";
 import { Aviso, Boton, Chip, Esqueleto } from "@/components/ui";
 import { ErrorApi, mensajeHumano, type Caso } from "@/lib/api";
@@ -69,24 +70,37 @@ function Titulo({ children, enfocar }: { children: React.ReactNode; enfocar: boo
   );
 }
 
+/** Avance del asistente: tramos finos (el actual en azul) y el contador en mono, como la portada. */
 function Puntos({ total, actual }: { total: number; actual: number }) {
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-3">
       <span className="sr-only">
         Paso {actual + 1} de {total}
       </span>
-      {Array.from({ length: total }, (_, i) => (
-        <span
-          key={i}
-          aria-hidden="true"
-          className={`h-2 rounded-full transition-[background-color,width] duration-200 ${
-            i === actual ? "w-6 bg-acento" : i < actual ? "w-2 bg-tinta" : "w-2 bg-linea"
-          }`}
-        />
-      ))}
+      <span aria-hidden="true" className="flex items-center gap-1">
+        {Array.from({ length: total }, (_, i) => (
+          <span
+            key={i}
+            className={`h-1 rounded-full transition-[background-color,width] duration-300 ease-[var(--ease-salida)] ${
+              i === actual ? "w-7 bg-acento" : i < actual ? "w-3.5 bg-tinta" : "w-3.5 bg-tinta/15"
+            }`}
+          />
+        ))}
+      </span>
+      <span aria-hidden="true" className="font-mono text-[11px] tracking-[0.08em] text-suave tabular-nums">
+        {String(actual + 1).padStart(2, "0")}/{String(total).padStart(2, "0")}
+      </span>
     </div>
   );
 }
+
+/** Rótulo de cada paso, sobre el titular. */
+const ROTULO: Record<Paso, string> = {
+  numeros: "Tu semáforo",
+  cobradores: "Cobranza",
+  informe: "Tu informe",
+  analisis: "Diagnóstico",
+};
 
 export function Asistente() {
   const router = useRouter();
@@ -313,7 +327,7 @@ export function Asistente() {
 
   return (
     <Transicion>
-      <main className="mx-auto grid w-full max-w-[560px] content-start gap-8 px-4 pt-4 pb-20 sm:px-6 sm:pt-8">
+      <main className="mx-auto grid w-full max-w-[600px] content-start gap-8 px-4 pt-4 pb-20 sm:px-6 sm:pt-10">
         <div className="flex h-10 items-center justify-between gap-4">
           {!listo ? (
             <Esqueleto className="h-8 w-24 rounded-full" />
@@ -321,18 +335,18 @@ export function Asistente() {
             <Link
               href="/"
               transitionTypes={["nav-back"]}
-              className="-ml-2 inline-flex h-10 items-center gap-1.5 rounded-full pr-3.5 pl-2 text-[15px] font-medium text-suave transition-colors duration-150 hover:bg-hundido hover:text-texto"
+              className="-ml-2 inline-flex h-10 items-center gap-1.5 rounded-full pr-3.5 pl-2 text-sm font-medium text-suave transition-colors duration-150 hover:bg-hundido hover:text-texto"
             >
-              <IconoAtras className="h-5 w-5" />
+              <IconoAtras className="h-[18px] w-[18px]" />
               Volver
             </Link>
           ) : mostrarAtras ? (
             <button
               type="button"
               onClick={atras}
-              className="-ml-2 inline-flex h-10 items-center gap-1.5 rounded-full pr-3.5 pl-2 text-[15px] font-medium text-suave transition-colors duration-150 hover:bg-hundido hover:text-texto"
+              className="-ml-2 inline-flex h-10 items-center gap-1.5 rounded-full pr-3.5 pl-2 text-sm font-medium text-suave transition-colors duration-150 hover:bg-hundido hover:text-texto"
             >
-              <IconoAtras className="h-5 w-5" />
+              <IconoAtras className="h-[18px] w-[18px]" />
               Volver
             </button>
           ) : (
@@ -345,8 +359,8 @@ export function Asistente() {
           <div className="grid gap-4" aria-hidden="true">
             <Esqueleto className="h-9 w-3/4" />
             <Esqueleto className="h-5 w-2/3" />
-            <Esqueleto className="mt-4 h-16 rounded-full" />
-            <Esqueleto className="h-16 rounded-full" />
+            <Esqueleto className="mt-4 h-20" />
+            <Esqueleto className="h-16" />
           </div>
         ) : (
           <AnimatePresence mode="wait" initial={false}>
@@ -360,9 +374,10 @@ export function Asistente() {
             >
               {paso === "numeros" && (
                 <form onSubmit={seguirNumeros} noValidate className="grid gap-7">
-                  <div className="grid gap-2">
+                  <div className="grid gap-3">
+                    <Antetitulo>{ROTULO.numeros}</Antetitulo>
                     <Titulo enfocar={navegado}>Tus números</Titulo>
-                    <p className="text-suave">Con esto calculamos cuánto de tu sueldo se va en cuotas.</p>
+                    <p className="text-[15px] leading-relaxed text-suave">Con esto calculamos cuánto de tu sueldo se va en cuotas.</p>
                   </div>
                   <div className="relative grid gap-4">
                     {numerosEjemplo && (
@@ -385,16 +400,24 @@ export function Asistente() {
                       }}
                       error={errorNumeros}
                     />
-                    <div className="flex items-center gap-3 text-[15px]" aria-live="polite">
-                      <SenalSemaforo nivel={calculo?.nivel ?? null} orientacion="horizontal" tamano="sm" />
-                      <span className={calculo ? "font-medium text-texto" : "text-tenue"}>
-                        {calculo ? `${calculo.pct.toLocaleString("es-CL", { maximumFractionDigits: 1 })}%. ${frasePct(calculo.nivel)}` : frasePct(null)}
-                      </span>
+                    {/* Lectura en vivo: el panel destacado (lavado azul), con el semáforo de la portada en chico. */}
+                    <div className="flex items-center gap-5 rounded-xl bg-acentosuave px-5 py-4 ring-1 ring-acento/10 ring-inset" aria-live="polite">
+                      <SenalSemaforo nivel={calculo?.nivel ?? null} orientacion="vertical" tamano="sm" />
+                      <div className="grid min-w-0 gap-1">
+                        <span className="font-mono text-[10.5px] tracking-[0.12em] text-acento uppercase">Parte de tu sueldo en cuotas</span>
+                        <span className="flex flex-wrap items-baseline gap-x-2.5">
+                          <span className={`cifra text-[1.75rem] leading-none font-medium tracking-[-0.045em]! ${calculo ? "text-texto" : "text-tenue/60"}`}>
+                            {calculo ? `${calculo.pct.toLocaleString("es-CL", { maximumFractionDigits: 1 })}%` : "—%"}
+                          </span>
+                          <span className={`text-sm ${calculo ? "text-suave" : "text-tenue"}`}>{frasePct(calculo?.nivel ?? null)}</span>
+                        </span>
+                      </div>
                     </div>
                   </div>
                   <div className="grid gap-4 sm:flex sm:items-center sm:gap-6">
-                    <Boton type="submit" tamano="lg" className="w-full sm:w-auto">
+                    <Boton type="submit" tamano="lg" className="group w-full sm:w-auto">
                       Seguir
+                      <IconoFlechaDerecha className="h-[18px] w-[18px] transition-transform duration-200 group-hover:translate-x-0.5" />
                     </Boton>
                     <button
                       type="button"
@@ -405,7 +428,7 @@ export function Asistente() {
                         setEjemplo(true);
                         setErrorNumeros(null);
                       }}
-                      className="justify-self-center rounded-md px-1 py-1 text-[15px] font-medium text-acento underline decoration-2 underline-offset-4 hover:text-acentohondo"
+                      className="justify-self-center rounded-md px-1 py-1 text-[15px] font-medium text-acento underline decoration-acento/30 underline-offset-4 transition-colors duration-150 hover:decoration-acento"
                     >
                       Usar un ejemplo
                     </button>
@@ -415,11 +438,12 @@ export function Asistente() {
 
               {paso === "cobradores" && (
                 <>
-                  <div className="grid gap-2">
+                  <div className="grid gap-3">
+                    <Antetitulo>{ROTULO.cobradores}</Antetitulo>
                     <Titulo enfocar={navegado}>¿Te están llamando cobradores?</Titulo>
-                    <p className="text-suave">Si te llaman, revisamos que respeten los horarios y la frecuencia que permite la ley.</p>
+                    <p className="text-[15px] leading-relaxed text-suave">Si te llaman, revisamos que respeten los horarios y la frecuencia que permite la ley.</p>
                   </div>
-                  <div className="grid gap-3" role="group" aria-label="¿Te están llamando cobradores?">
+                  <div className="grid gap-2.5" role="group" aria-label="¿Te están llamando cobradores?">
                     {[
                       { si: true, texto: "Sí, me llaman" },
                       { si: false, texto: "No me llaman" },
@@ -429,8 +453,8 @@ export function Asistente() {
                         type="button"
                         aria-pressed={loLlaman === o.si}
                         onClick={() => responderCobradores(o.si)}
-                        className={`group flex h-16 w-full items-center gap-4 rounded-full pr-5 pl-3 text-left text-[17px] font-semibold transition-[background-color,box-shadow,transform] duration-150 active:scale-[0.98] ${
-                          loLlaman === o.si ? "bg-acentosuave text-texto ring-2 ring-acento ring-inset" : "bg-panel shadow-panel ring-1 ring-linea ring-inset hover:bg-hover"
+                        className={`group flex h-[68px] w-full items-center gap-4 rounded-xl pr-5 pl-4 text-left text-[17px] font-medium tracking-[-0.015em] transition-[background-color,box-shadow,transform] duration-150 active:scale-[0.99] ${
+                          loLlaman === o.si ? "bg-acentosuave text-texto shadow-[inset_0_0_0_2px_var(--c-acento)]" : "bg-panel shadow-panel hover:bg-hover hover:shadow-[inset_0_0_0_1px_rgb(1_72_246/0.35)]"
                         }`}
                       >
                         <span
@@ -440,7 +464,7 @@ export function Asistente() {
                           {o.si ? <IconoTelefono className="h-5 w-5" /> : <IconoColgar className="h-5 w-5" />}
                         </span>
                         <span className="flex-1">{o.texto}</span>
-                        <IconoChevron className="h-5 w-5 text-tenue transition-transform duration-150 group-hover:translate-x-0.5" />
+                        <IconoChevron className="h-5 w-5 text-tenue transition-[transform,color] duration-150 group-hover:translate-x-0.5 group-hover:text-acento" />
                       </button>
                     ))}
                   </div>
@@ -449,9 +473,10 @@ export function Asistente() {
 
               {paso === "informe" && (
                 <>
-                  <div className="grid gap-2">
+                  <div className="grid gap-3">
+                    <Antetitulo>{ROTULO.informe}</Antetitulo>
                     <Titulo enfocar={navegado}>Tu informe de deudas</Titulo>
-                    <p className="text-suave">Con él vemos a quién le debes, cuánto y qué te protege la ley.</p>
+                    <p className="text-[15px] leading-relaxed text-suave">Con él vemos a quién le debes, cuánto y qué te protege la ley.</p>
                   </div>
 
                   <div className="grid gap-3">
@@ -486,7 +511,7 @@ export function Asistente() {
                       <button
                         type="button"
                         onClick={() => setEjemplo(true)}
-                        className="w-fit rounded-md py-1 text-[15px] font-medium text-acento underline decoration-2 underline-offset-4 hover:text-acentohondo"
+                        className="w-fit rounded-md py-1 text-[15px] font-medium text-acento underline decoration-acento/30 underline-offset-4 transition-colors duration-150 hover:decoration-acento"
                       >
                         Usar informes de ejemplo
                       </button>
@@ -520,22 +545,24 @@ export function Asistente() {
                     </Desplegable>
                   </div>
 
-                  <p className="flex items-start gap-2.5 text-sm text-suave">
-                    <IconoCandado className="mt-px h-[18px] w-[18px] flex-none text-tenue" />
+                  <p className="flex items-start gap-2.5 border-t border-linea pt-5 text-[13px] leading-relaxed text-tenue">
+                    <IconoCandado className="mt-px h-4 w-4 flex-none" />
                     Solo usamos lo que subes, para tu diagnóstico. Quita no consulta DICOM por su cuenta.
                   </p>
 
-                  <Boton tamano="lg" onClick={empezarAnalisis} disabled={!informe && !ejemplo} className="w-full">
+                  <Boton tamano="lg" onClick={empezarAnalisis} disabled={!informe && !ejemplo} className="group w-full">
                     Analizar mis deudas
+                    <IconoFlechaDerecha className="h-[18px] w-[18px] transition-transform duration-200 group-hover:translate-x-0.5" />
                   </Boton>
                 </>
               )}
 
               {paso === "analisis" && (
                 <>
-                  <div className="grid gap-2">
+                  <div className="grid gap-3">
+                    <Antetitulo punto={fallo ? "roja" : "acento"}>{ROTULO.analisis}</Antetitulo>
                     <Titulo enfocar={navegado}>{fallo ? "Algo no salió bien" : "Estamos revisando tus deudas"}</Titulo>
-                    <p className="text-suave">
+                    <p className="text-[15px] leading-relaxed text-suave">
                       {fallo
                         ? "No perdiste nada de lo que elegiste."
                         : demora

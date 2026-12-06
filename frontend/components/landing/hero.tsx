@@ -9,7 +9,7 @@
  */
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { IconoEscudo, IconoFlechaDerecha } from "@/components/iconos";
 import { CurvaHeroe } from "@/components/landing/curva";
 import { ID_HERO } from "@/components/landing/estilos";
@@ -172,6 +172,16 @@ function BotonRedondo({ etiqueta, onClick, marcado, children }: { etiqueta: stri
 
 export function HeroPortada() {
   const reducir = useReducirMovimiento();
+  // Dónde empiezan las nubes del cielo: un poco bajo el borde de arriba de la curva (se re-mide con el layout).
+  const curva = useRef<HTMLDivElement>(null);
+  const [horizonte, setHorizonte] = useState<number>();
+  useEffect(() => {
+    const el = curva.current;
+    if (!el?.parentElement) return;
+    const ro = new ResizeObserver(() => setHorizonte(el.offsetTop + 64));
+    ro.observe(el.parentElement);
+    return () => ro.disconnect();
+  }, []);
 
   const irAPrueba = (e: React.MouseEvent) => {
     const destino = document.getElementById(ID_HERO);
@@ -187,19 +197,20 @@ export function HeroPortada() {
   });
 
   return (
-    <section aria-labelledby="hero-titulo" className="relative isolate overflow-hidden bg-[#7f98a3] pt-[132px] pb-16 sm:pt-[150px] sm:pb-20">
+    <section aria-labelledby="hero-titulo" className="relative isolate overflow-hidden bg-[#6f8fae] pt-[124px] pb-16 sm:pt-[124px] sm:pb-20">
       {/* Cielo de mosaico (a sangre completa) y un velo apenas más oscuro arriba para leer el titular */}
       <div aria-hidden="true" className="absolute inset-0 -z-20">
-        <CieloMosaico tono="color" celda={4} posicion={[0.72, 0.96]} zoom={1.3} zoomMovil={0.85} />
+        {/* La foto al ancho con las nubes empezando a la altura de la curva: franja de lado a lado */}
+        <CieloMosaico tono="color" celda={4} posicion={[0.6, 0.96]} zoom={1.08} zoomMovil={2.4} horizonte={horizonte} />
       </div>
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(38,58,82,0.30)_0%,rgba(38,58,82,0.08)_34%,transparent_52%)]" />
 
-      <div className="mx-auto grid max-w-[880px] justify-items-center gap-6 px-5 text-center">
+      <div className="mx-auto grid max-w-[880px] justify-items-center gap-5 px-5 text-center">
         <motion.p
           {...entra(0)}
           className="inline-flex items-center gap-2 rounded-[5px] bg-white/10 px-2.5 py-1 font-mono text-[11px] tracking-[0.08em] text-white/95 uppercase ring-1 ring-white/25 backdrop-blur-md"
         >
-          <span className="h-1.5 w-1.5 rounded-full bg-[#3ee08f] shadow-[0_0_8px_1px_rgba(62,224,143,0.8)]" aria-hidden="true" />
+          <span className="h-1.5 w-1.5 rounded-full bg-[#a9c2ff] shadow-[0_0_8px_1px_rgba(169,194,255,0.9)]" aria-hidden="true" />
           4.011.868 personas morosas en Chile
         </motion.p>
         <h1 id="hero-titulo" className="portada-h1 text-white [text-shadow:0_1px_24px_rgba(30,45,70,0.18)]">
@@ -216,7 +227,7 @@ export function HeroPortada() {
             </span>
           ))}
         </h1>
-        <motion.p {...entra(0.32)} className="max-w-[44ch] text-[17px] leading-[1.55] text-pretty text-white/90 sm:text-[19px]">
+        <motion.p {...entra(0.32)} className="max-w-[42ch] text-[17px] leading-[1.5] text-balance text-white/90 sm:text-[18px]">
           Quita lee tu informe de la CMF, encuentra lo que te cobran de más, negocia por ti y te deja pagar directo al acreedor. El diagnóstico es gratis.
         </motion.p>
         <motion.div {...entra(0.42)} className="mt-1 flex flex-col items-center gap-3 sm:flex-row">
@@ -238,7 +249,7 @@ export function HeroPortada() {
       </div>
 
       {/* La curva, a lo ancho */}
-      <div className="relative mt-10 h-[260px] w-full sm:mt-12 sm:h-[320px] lg:h-[340px]">
+      <div ref={curva} className="relative mt-8 h-[260px] w-full sm:mt-6 sm:h-[320px] lg:h-[340px]">
         <CurvaHeroe />
       </div>
 

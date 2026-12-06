@@ -2,7 +2,8 @@
 
 /**
  * Placas de números (portada y /empezar). Dos campos de monto con etiqueta arriba, "$" en tenue y
- * formato es-CL mientras se escribe. Vacías por defecto (valor null).
+ * formato es-CL mientras se escribe. Vacías por defecto (valor null). Lenguaje de la portada: campo
+ * blanco de 10 px con filete fino, cifra en Onest 500 apretada, foco con filete azul de 2 px.
  *
  *   <PlacasNumeros ingreso cuotas onIngreso onCuotas error? idBase refIngreso? sobreAzul? apiladas? />
  *   EJEMPLO_NUMEROS   900.000 / 520.000 (el ejemplo simulado de la demo)
@@ -62,15 +63,15 @@ function PlacaMonto({
   });
   return (
     <div
-      className={`grid content-start gap-1 rounded-[14px] bg-panel px-4 pt-3 pb-3.5 transition-shadow duration-150 focus-within:shadow-[inset_0_0_0_2px_var(--c-acento)] ${
-        sobreAzul ? "" : "shadow-panel ring-1 ring-linea ring-inset"
-      } ${error ? "shadow-[inset_0_0_0_2px_var(--c-ilegal)]" : ""}`}
+      className={`grid content-start gap-1 rounded-[10px] bg-panel px-4 pt-3 pb-3.5 transition-shadow duration-150 ${
+        error ? "shadow-[inset_0_0_0_2px_var(--c-ilegal)]" : `focus-within:shadow-[inset_0_0_0_2px_var(--c-acento)] ${sobreAzul ? "" : "shadow-panel"}`
+      }`}
     >
-      <label htmlFor={id} className="text-sm text-suave">
+      <label htmlFor={id} className="text-[13px] text-suave">
         {etiqueta}
       </label>
       <div className="flex items-baseline gap-1.5">
-        <span className="font-display text-[22px] font-bold text-tenue" aria-hidden="true">
+        <span className="text-[20px] font-normal text-tenue" aria-hidden="true">
           $
         </span>
         <input
@@ -89,7 +90,7 @@ function PlacaMonto({
           }}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? idError : undefined}
-          className="cifra w-full min-w-0 bg-transparent font-display text-[28px] leading-[1.15] font-bold text-texto outline-none placeholder:text-tenue/60 focus-visible:outline-none"
+          className="cifra w-full min-w-0 bg-transparent text-[26px] leading-[1.15] font-medium tracking-[-0.035em]! text-texto outline-none placeholder:text-tenue/60 focus-visible:outline-none"
           placeholder="0"
         />
       </div>

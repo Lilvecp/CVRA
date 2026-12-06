@@ -1,13 +1,15 @@
 "use client";
 
 /**
- * Campo con borde y etiqueta flotante sobre el borde (estilo outlined). En reposo la etiqueta
- * vive dentro del campo; con foco o con texto sube al borde. Activo: borde y etiqueta en azul.
- * La etiqueta se mueve con translate y scale (nada de top ni font-size animados).
+ * Campo del login con el lenguaje de las placas de la portada: caja blanca con filete fino, la etiqueta
+ * chica arriba y el valor debajo. Con foco el filete se pone azul (y la etiqueta también); con error, rojo
+ * y el mensaje debajo con su ícono (no depende solo del color). El filete es un ring por fuera de la caja: así
+ * ni el input ni el relleno de autocompletar de Chrome lo tapan (antes se veía la caja partida en dos).
  *
- *   <Campo id etiqueta tipo? valor onCambio error? icono? accion? autoComplete? />
+ *   <Campo id etiqueta tipo? valor onCambio error? icono? accion? autoComplete? inputMode? placeholder? />
  */
 import { forwardRef } from "react";
+import { IconoAlerta } from "@/components/iconos";
 
 type Props = {
   id: string;
@@ -22,16 +24,29 @@ type Props = {
   accion?: React.ReactNode;
   autoComplete?: string;
   inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"];
+  placeholder?: string;
 };
 
 export const Campo = forwardRef<HTMLInputElement, Props>(function Campo(
-  { id, etiqueta, tipo = "text", valor, onCambio, error, icono, accion, autoComplete, inputMode },
+  { id, etiqueta, tipo = "text", valor, onCambio, error, icono, accion, autoComplete, inputMode, placeholder },
   ref,
 ) {
   const idError = `${id}-error`;
   return (
     <div>
-      <div className="relative">
+      <div
+        className={`group relative rounded-[10px] bg-white transition-[box-shadow] duration-150 ease-[var(--ease-suave)] ${
+          error ? "ring-[1.5px] ring-ilegal focus-within:ring-2" : "ring-1 ring-[#d5d9e2] hover:ring-[#b3b9c7] focus-within:ring-2 focus-within:ring-acento hover:focus-within:ring-acento"
+        }`}
+      >
+        <label
+          htmlFor={id}
+          className={`block px-4 pt-3 text-[12.5px] leading-none transition-colors duration-150 ${
+            error ? "font-medium text-ilegal" : "text-suave group-focus-within:text-acento"
+          }`}
+        >
+          {etiqueta}
+        </label>
         <input
           ref={ref}
           id={id}
@@ -39,27 +54,24 @@ export const Campo = forwardRef<HTMLInputElement, Props>(function Campo(
           type={tipo}
           value={valor}
           onChange={(e) => onCambio(e.target.value)}
-          placeholder=" "
+          placeholder={placeholder}
           autoComplete={autoComplete}
           inputMode={inputMode}
           spellCheck={false}
           autoCapitalize="none"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? idError : undefined}
-          className="peer block h-14 w-full rounded-[14px] border border-[#8f96aa] bg-panel pr-12 pl-4 text-[16px] text-texto caret-acento outline-none focus-visible:outline-none transition-[border-color,box-shadow] duration-150 ease-[var(--ease-suave)] autofill:shadow-[inset_0_0_0_1000px_#fff] hover:border-suave focus:border-acento focus:shadow-[inset_0_0_0_1px_var(--c-acento)] aria-invalid:border-ilegal aria-invalid:focus:shadow-[inset_0_0_0_1px_var(--c-ilegal)]"
+          className="block h-9 w-full rounded-b-[10px] bg-transparent pr-14 pb-1 pl-4 text-[16px] tracking-[-0.01em] text-texto caret-acento outline-none! placeholder:text-tenue/55 autofill:shadow-[inset_0_0_0_1000px_#fff]"
         />
-        <label
-          htmlFor={id}
-          className="pointer-events-none absolute top-7 left-3 origin-left -translate-y-[calc(50%_+_28px)] scale-[0.8] bg-panel px-1.5 text-[16px] leading-none font-medium text-suave transition-[translate,scale,color] duration-200 ease-[var(--ease-salida)] peer-placeholder-shown:-translate-y-1/2 peer-placeholder-shown:scale-100 peer-placeholder-shown:font-normal peer-placeholder-shown:text-tenue peer-focus:-translate-y-[calc(50%_+_28px)] peer-focus:scale-[0.8] peer-focus:font-medium peer-focus:text-acento peer-aria-invalid:text-ilegal"
+        <span
+          className={`absolute inset-y-0 right-1.5 flex items-center transition-colors duration-150 ${error ? "text-ilegal" : "text-tenue group-focus-within:text-acento"}`}
         >
-          {etiqueta}
-        </label>
-        <span className="absolute inset-y-0 right-1.5 flex items-center text-tenue transition-colors duration-150 peer-focus:text-acento">
           {accion ?? <span className="grid h-11 w-11 place-items-center">{icono}</span>}
         </span>
       </div>
       {error && (
-        <p id={idError} className="mt-1.5 pl-4 text-[13px] font-medium text-ilegal">
+        <p id={idError} className="mt-2 flex items-center gap-1.5 pl-1 text-[13px] font-medium text-ilegal">
+          <IconoAlerta className="h-4 w-4 flex-none" />
           {error}
         </p>
       )}

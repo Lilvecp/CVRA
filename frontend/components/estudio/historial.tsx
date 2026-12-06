@@ -1,8 +1,9 @@
 "use client";
 
 /**
- * Historial del caso para el estudio: cada evento en castellano, con la regla como Chip y su
- * nombre (reglaHumana), quién lo hizo y la hora. Nunca muestra el tipo crudo del evento ni ids.
+ * Historial del caso para el estudio: cada evento en castellano, con la regla como chip mono y su
+ * nombre (reglaHumana), quién lo hizo (rótulo mono) y la hora tabular. El color de estado va solo en
+ * el punto y en el chip. Nunca muestra el tipo crudo del evento ni ids.
  *
  *   <Historial datos limite? />   limite: muestra solo los últimos N (en orden)
  */
@@ -113,18 +114,18 @@ export function Historial({ datos, limite }: { datos: CasoCompleto; limite?: num
         const ultimo = i === eventos.length - 1;
         return (
           <li key={e.id} className="grid grid-cols-[44px_12px_minmax(0,1fr)] gap-3 sm:grid-cols-[52px_12px_minmax(0,1fr)]">
-            <time dateTime={e.ts} title={`${fecha(e.ts)} ${hora(e.ts)}`} className="num pt-px text-xs text-suave">
+            <time dateTime={e.ts} title={`${fecha(e.ts)} ${hora(e.ts)}`} className="num pt-px text-xs text-tenue tabular-nums">
               {hora(e.ts).slice(0, 5)}
             </time>
             <span className="relative flex justify-center" aria-hidden="true">
-              <span className={`mt-1.5 h-2 w-2 rounded-full ${TONO[l.tono].punto}`} />
+              <span className={`relative z-10 mt-1.5 h-2 w-2 rounded-full ring-4 ring-panel ${TONO[l.tono].punto}`} />
               {!ultimo && <span className="absolute top-4 -bottom-0.5 w-px bg-linea" />}
             </span>
-            <div className={`grid gap-1 ${ultimo ? "" : "pb-4"}`}>
+            <div className={`grid gap-1.5 ${ultimo ? "" : "pb-5"}`}>
               <p className="text-sm leading-snug">{l.texto}</p>
-              <p className="flex flex-wrap items-center gap-2 text-xs text-tenue">
+              <p className="flex flex-wrap items-center gap-2">
                 {l.regla && <CodigoRegla codigo={l.regla} tono={l.tono} />}
-                <span>{ACTOR[e.actor] ?? "Sistema"}</span>
+                <span className="rotulo">{ACTOR[e.actor] ?? "Sistema"}</span>
               </p>
             </div>
           </li>

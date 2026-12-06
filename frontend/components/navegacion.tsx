@@ -1,11 +1,11 @@
 "use client";
 
 /**
- * Barra pública (solo portada y no encontrado): logo, "Revisar un mensaje", "Soy estudio" y "Entrar"
- * (o "Ir a mi cuenta" si ya hay sesión). Dentro de la app cada rol tiene su riel lateral: components/carcasa.tsx.
+ * Barra pública (la usa la página de no encontrado; la portada tiene la suya en components/landing/barra.tsx):
+ * logo a color, "Soy estudio" y "Entrar" en píldora tinta (o "Ir a mi cuenta" si ya hay sesión), transparente
+ * arriba y con fondo y filete al bajar. Dentro de la app cada rol tiene su riel lateral: components/carcasa.tsx.
  *
- *   <LogoQuita variante? ("color" | "blanco" | "todo-blanco") className?>  por defecto 36 px de alto
- *   <DatosSimulados />  chip ámbar
+ *   <LogoQuita variante? ("color" | "blanco") className?>  por defecto 36 px de alto
  */
 import { motion, useScroll, useTransform } from "motion/react";
 import Image from "next/image";
@@ -16,18 +16,17 @@ import { INICIO, leerSesionCliente, type Sesion } from "@/lib/sesion";
 const LOGO = {
   color: "/quita-logo.png",
   blanco: "/quita-logo-blanco.png",
-  "todo-blanco": "/quita-logo-todo-blanco.png",
 } as const;
 
 /**
- * Logo oficial (docs/marca). "color" sobre fondo claro; "blanco" sobre tinta (la "a" queda azul);
- * "todo-blanco" sobre paneles azules.
+ * Logo oficial (docs/marca), siempre con el punto de la i y la "a" en azul: "color" sobre fondo claro,
+ * "blanco" (letras blancas) sobre fondos oscuros o el cielo de la portada.
  */
 export function LogoQuita({
   variante = "color",
   className = "h-9 w-auto",
 }: {
-  variante?: "color" | "blanco" | "todo-blanco";
+  variante?: "color" | "blanco";
   className?: string;
 }) {
   return (
@@ -39,17 +38,6 @@ export function LogoQuita({
       preload
       className={`flex-none ${className}`}
     />
-  );
-}
-
-export function DatosSimulados() {
-  return (
-    <span
-      title="Todo lo que ves en esta demo usa datos de ejemplo"
-      className="inline-flex items-center rounded-full bg-alertabg px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-alerta"
-    >
-      Datos simulados
-    </span>
   );
 }
 
@@ -86,20 +74,24 @@ function FondoAlScroll() {
 
 export function BarraPublica() {
   const sesion = useSesion();
+  // La píldora tinta de "Entrar" de la portada (la acción azul de cada página queda para su contenido).
+  const pildora =
+    "inline-flex h-9 items-center rounded-full bg-tinta px-4 text-[14px] font-medium text-white transition-[background-color,transform] duration-150 hover:bg-[#1d2438] active:scale-[0.98]";
   return (
     <header
       style={{ viewTransitionName: "site-header" }}
       className="sticky top-0 z-40 isolate"
     >
       <FondoAlScroll />
-      <div className="mx-auto flex h-16 max-w-[1280px] items-center gap-3 px-4 sm:px-6 lg:px-10">
+      {/* Mismo ancho y márgenes que la columna de la hoja: el logo cae alineado con el contenido. */}
+      <div className="mx-auto flex h-16 max-w-[1280px] items-center gap-3 px-5 sm:px-10 lg:px-[72px]">
         <Link
           href="/"
           transitionTypes={["nav-back"]}
           className="-ml-1 flex items-center rounded-lg p-1"
           aria-label="Quita, ir al inicio"
         >
-          <LogoQuita />
+          <LogoQuita className="h-8 w-auto" />
         </Link>
 
         <nav
@@ -110,7 +102,7 @@ export function BarraPublica() {
             <Link
               href={INICIO[sesion.rol]}
               transitionTypes={["nav-forward"]}
-              className={`${ENLACE} font-medium text-texto`}
+              className={pildora}
             >
               Ir a mi cuenta
             </Link>
@@ -119,22 +111,19 @@ export function BarraPublica() {
               <Link
                 href="/entrar?rol=estudio"
                 transitionTypes={["nav-forward"]}
-                className={`${ENLACE} hidden text-tenue hover:text-texto md:flex`}
+                className={`${ENLACE} hidden text-suave hover:text-texto md:flex`}
               >
                 Soy estudio
               </Link>
               <Link
                 href="/entrar"
                 transitionTypes={["nav-forward"]}
-                className={`${ENLACE} font-medium text-texto`}
+                className={pildora}
               >
                 Entrar
               </Link>
             </>
           )}
-          <span className="ml-1">
-            <DatosSimulados />
-          </span>
         </nav>
       </div>
     </header>

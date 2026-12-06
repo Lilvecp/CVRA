@@ -519,7 +519,7 @@ export function LeyPrimero() {
                     )}
                   </AnimatePresence>
                   {activo && !reducir && (
-                    <motion.span aria-hidden="true" className="absolute -bottom-px left-0 h-px w-full origin-left bg-tinta" style={{ scaleX: progreso }} />
+                    <motion.span aria-hidden="true" className="absolute -bottom-px left-0 h-px w-full origin-left bg-acento" style={{ scaleX: progreso }} />
                   )}
                 </div>
               );

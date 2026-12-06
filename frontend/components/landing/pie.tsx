@@ -84,7 +84,7 @@ export function Pie() {
             <aside aria-label="Sobre esta demo" className="h-fit rounded-lg border border-linea bg-white p-5">
               <LogoQuita className="h-8 w-auto" />
               <p className="mt-4 text-[13px] leading-relaxed text-suave">
-                Demo hecha en Hack Infra Futuro 2026. Todos los casos, montos y abogados que ves son <span className="font-medium text-alerta">datos simulados</span>; los pagos corren en el
+                Demo hecha en Hack Infra Futuro 2026. Todos los casos, montos y abogados que ves son datos simulados; los pagos corren en el
                 sandbox de Payku.
               </p>
             </aside>
@@ -95,7 +95,7 @@ export function Pie() {
 
         {/* "quita" de puntos grises, dentro de la columna */}
         <div aria-hidden="true" className="relative mt-6 h-[clamp(150px,34vw,470px)]">
-          <CampoPuntos modo="texto" texto="quita" paso={4} color="160,166,178" />
+          <CampoPuntos modo="texto" texto="quita" paso={4} color="146,164,214" />
         </div>
       </div>
 

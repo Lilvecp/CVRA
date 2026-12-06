@@ -14,7 +14,8 @@
  *   <RutaPasos actual orientacion?>   5 estaciones; muestra el nombre de la siguiente
  *   <PersonaCargando texto forma? paso?>   esqueleto con la forma final ("semaforo" | "lista" | "propuesta" | "pago")
  *   <PersonaError titulo? mensaje accion?={{ href, texto }}>   por defecto "Volver al inicio"
- *   <Norma norma art claro?>   norma citada; claro = sobre paneles azules
+ *   <Norma norma art claro?>   norma citada, chip mono como los de la portada; claro = sobre paneles azules
+ *   <Antetitulo punto?>   rótulo mono sobre el H1 (".rotulo" con un punto de color antes), como "● Gratis, sin registrarte"
  *   PASOS_RUTA, PasoRuta (0 Semáforo, 1 Plan, 2 Acuerdo, 3 Pago, 4 Listo)
  *   Compatibilidad: Movil, MovilCargando, MovilError (pantallas aún no migradas).
  */
@@ -67,7 +68,7 @@ export function RutaPasos({ actual, orientacion = "vertical" }: { actual: PasoRu
           return (
             <li key={nombre} aria-current={estado === "actual" ? "step" : undefined} className={`flex min-w-0 items-center gap-2 ${ultimo ? "flex-none" : "flex-auto"}`}>
               <Punto estado={estado} layoutId="ruta-actual-movil" />
-              {estado === "actual" && <span className="text-sm font-semibold whitespace-nowrap">{nombre}</span>}
+              {estado === "actual" && <span className="text-sm font-medium tracking-[-0.01em] whitespace-nowrap text-texto">{nombre}</span>}
               {siguiente && (
                 <span className="flex items-center gap-1 text-sm whitespace-nowrap text-suave">
                   {nombre}
@@ -75,7 +76,7 @@ export function RutaPasos({ actual, orientacion = "vertical" }: { actual: PasoRu
                 </span>
               )}
               {estado !== "actual" && !siguiente && <span className="sr-only">{nombre}</span>}
-              {!ultimo && <span aria-hidden="true" className={`h-0.5 min-w-2 flex-1 rounded-full ${i < actual ? "bg-tinta" : "bg-linea"}`} />}
+              {!ultimo && <span aria-hidden="true" className={`h-px min-w-2 flex-1 ${i < actual ? "bg-tinta" : "bg-linea"}`} />}
             </li>
           );
         })}
@@ -94,7 +95,7 @@ export function RutaPasos({ actual, orientacion = "vertical" }: { actual: PasoRu
             <Punto estado={estado} layoutId="ruta-actual" />
             <span
               className={`flex items-center gap-1.5 text-[15px] ${
-                estado === "actual" ? "font-semibold text-texto" : estado === "hecha" ? "text-texto" : siguiente ? "text-suave" : "text-tenue"
+                estado === "actual" ? "font-medium text-texto" : estado === "hecha" ? "text-texto" : siguiente ? "text-suave" : "text-tenue"
               }`}
             >
               {nombre}
@@ -177,17 +178,17 @@ const FORMAS: Record<"semaforo" | "lista" | "propuesta" | "pago", React.ReactNod
       </div>
       <Esqueleto className="mt-4 h-16 w-48" />
       <Esqueleto className="h-3 rounded-full" />
-      <Esqueleto className="mt-4 h-24 rounded-[20px]" />
-      <Esqueleto className="mt-2 h-40 rounded-[28px]" />
+      <Esqueleto className="mt-4 h-24 rounded-xl" />
+      <Esqueleto className="mt-2 h-40 rounded-xl" />
     </>
   ),
   lista: (
     <>
       <Esqueleto className="h-9 w-40" />
-      <Esqueleto className="h-24 rounded-[20px]" />
-      <Esqueleto className="h-48 rounded-[28px]" />
+      <Esqueleto className="h-24 rounded-xl" />
+      <Esqueleto className="h-48 rounded-xl" />
       <Esqueleto className="mt-4 h-6 w-28" />
-      <Esqueleto className="h-56 rounded-[20px]" />
+      <Esqueleto className="h-56 rounded-xl" />
     </>
   ),
   propuesta: (
@@ -196,7 +197,7 @@ const FORMAS: Record<"semaforo" | "lista" | "propuesta" | "pago", React.ReactNod
       <Esqueleto className="mt-2 h-16 w-52" />
       <Esqueleto className="h-5 w-64" />
       <Esqueleto className="h-9 w-72" />
-      <Esqueleto className="mt-4 h-28 rounded-[20px]" />
+      <Esqueleto className="mt-4 h-28 rounded-xl" />
       <Esqueleto className="mt-2 h-14 rounded-full" />
     </>
   ),
@@ -205,7 +206,7 @@ const FORMAS: Record<"semaforo" | "lista" | "propuesta" | "pago", React.ReactNod
       <Esqueleto className="h-9 w-56" />
       <Esqueleto className="mt-2 h-16 w-44" />
       <Esqueleto className="h-5 w-52" />
-      <Esqueleto className="mt-4 h-36 rounded-[20px]" />
+      <Esqueleto className="mt-4 h-36 rounded-xl" />
       <Esqueleto className="mt-2 h-14 rounded-full" />
     </>
   ),
@@ -237,16 +238,50 @@ export function PersonaError({ titulo, mensaje, accion }: { titulo?: string; men
   );
 }
 
-/** Norma citada (p. ej. "Ley 19.496 art. 37"). `claro` para usarla sobre paneles azules. */
+/**
+ * Norma citada (p. ej. "Ley 19.496 art. 37"), como los chips mono de la portada: radio chico y filete.
+ * `claro` para usarla sobre paneles azules.
+ */
 export function Norma({ norma, art, claro = false }: { norma: string; art: string; claro?: boolean }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ${
-        claro ? "bg-white/15 text-white ring-1 ring-white/35 ring-inset" : "bg-hundido text-suave"
+      className={`inline-flex items-center rounded-[4px] px-2 py-[5px] font-mono text-[11px] leading-none whitespace-nowrap ring-1 ring-inset ${
+        claro ? "bg-white/10 text-white ring-white/35" : "bg-panel text-tinta/80 ring-linea"
       }`}
     >
       {norma} art. {art}
     </span>
+  );
+}
+
+const PUNTO_ANTETITULO = {
+  acento: "bg-acento",
+  verde: "bg-luzverde",
+  ambar: "bg-luzambar",
+  roja: "bg-luzroja",
+  tinta: "bg-tinta",
+} as const;
+
+/** Rótulo mono sobre el titular, con un punto de color antes (como "● Gratis, sin registrarte" de la portada). */
+export function Antetitulo({
+  children,
+  punto = "acento",
+  as: Tag = "p",
+  id,
+  className = "",
+}: {
+  children: React.ReactNode;
+  punto?: keyof typeof PUNTO_ANTETITULO;
+  /** "h2" cuando el rótulo es el título de su sección. */
+  as?: "p" | "h2" | "h3" | "span";
+  id?: string;
+  className?: string;
+}) {
+  return (
+    <Tag id={id} className={`flex w-fit items-center gap-2 font-mono text-[10.5px] leading-normal tracking-[0.12em] uppercase ${/\btext-(?!\[)/.test(className) ? "" : "text-suave"} ${className}`}>
+      <span aria-hidden="true" className={`h-1.5 w-1.5 flex-none rounded-full ${PUNTO_ANTETITULO[punto]}`} />
+      {children}
+    </Tag>
   );
 }
 
@@ -285,8 +320,8 @@ export function MovilCargando({ texto }: { texto: string }) {
         {texto}
       </p>
       <Esqueleto className="h-8 w-40" />
-      <Esqueleto className="h-56 rounded-[20px]" />
-      <Esqueleto className="h-32 rounded-[20px]" />
+      <Esqueleto className="h-56 rounded-xl" />
+      <Esqueleto className="h-32 rounded-xl" />
     </Movil>
   );
 }
