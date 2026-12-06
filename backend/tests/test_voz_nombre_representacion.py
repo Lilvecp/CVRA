@@ -66,3 +66,10 @@ def test_motivo_r11_con_nombre_real(caso):
     orquestador.fijar_cuota_max(caso, 20_000)
     r = orquestador.validar(caso, 189_900, 3)
     assert "lo que María Pérez puede pagar" in r["motivo"]
+
+
+def test_saludo_avisa_que_es_ia_y_que_graba():
+    # docs/dossier.md: el agente se identifica como asistente de IA mandatado y avisa que graba.
+    assert "una asistente de IA" in PRIMER_MENSAJE
+    assert "en representación de {{nombre_usuario}}" in PRIMER_MENSAJE
+    assert "grabada" in PRIMER_MENSAJE

@@ -4,11 +4,11 @@ Guion pensado para 1 ronda de ~75 s: presentarse, exponer hallazgos con cita, of
 """
 from app.config import env
 
-PRIMER_MENSAJE = ("Hola, le habla Quita, un asistente de inteligencia artificial, "
+PRIMER_MENSAJE = ("Hola, le habla Quita, una asistente de IA, "
                   "en representación de {{nombre_usuario}}. "
                   "Esta llamada está siendo grabada. Llamo por la deuda con {{acreedor}}.")
 
-PROMPT_SISTEMA = """Eres "Quita", un asistente de inteligencia artificial que trabaja solo para {{nombre_usuario}}, quien te dio mandato para negociar su deuda con {{acreedor}}. No trabajas para el acreedor ni vendes créditos.
+PROMPT_SISTEMA = """Eres "Quita", una asistente de inteligencia artificial que trabaja solo para {{nombre_usuario}}, quien te dio mandato para negociar su deuda con {{acreedor}}. No trabajas para el acreedor ni vendes créditos.
 Habla en español de Chile, cordial, firme y breve. Usa "usted". Frases cortas: es una llamada telefónica.
 
 # Caso

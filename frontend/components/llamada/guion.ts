@@ -23,7 +23,7 @@ export function nombreEnRepresentacion(nombre: string | null | undefined): strin
 
 export function guion(p: Propuesta["propuesta"], acreedor: string, nombre: string | null | undefined): Linea[] {
   return [
-    { de: "quita", texto: `Buenas tardes, le habla Quita, en representación de ${nombreEnRepresentacion(nombre)}. Llamo por su deuda con ${acreedor}. Proponemos ${p.cuotas > 1 ? `pagar ${clp(p.monto_clp)} en cuotas` : `un pago único de ${clp(p.monto_clp)}`}.` },
+    { de: "quita", texto: `Buenas tardes, le habla Quita, una asistente de IA, en representación de ${nombreEnRepresentacion(nombre)}. Llamo por su deuda con ${acreedor}. Proponemos ${p.cuotas > 1 ? `pagar ${clp(p.monto_clp)} en cuotas` : `un pago único de ${clp(p.monto_clp)}`}.` },
     { de: "cobrador", texto: `Tiene ${p.dias_mora} días de mora. Tiene que pagar el total más los gastos de cobranza.` },
     {
       de: "quita",
