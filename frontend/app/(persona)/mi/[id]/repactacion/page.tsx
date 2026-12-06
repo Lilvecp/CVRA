@@ -66,24 +66,35 @@ export default function Repactacion() {
   const llamada = `/mi/${id}/llamada?deuda=${encodeURIComponent(deudaId)}&cuota=${cuotaMax}`;
 
   return (
-    <PantallaPersona paso={2} atras={plan} className="gap-8">
-      <div className="grid gap-5">
-        <div className="grid gap-3">
-          <Antetitulo>Propuesta de repactación</Antetitulo>
-          <h1 className="titular max-w-[22ch]">Tu propuesta a {nombre}</h1>
+    <PantallaPersona paso={2} atras={plan} ancho="completo" className="gap-6">
+      {/* Dos columnas desde lg: a la izquierda qué se propone y cuánto cuesta de verdad; a la derecha cómo se envía,
+          con el botón a la vista sin bajar (MacBook de 13" en adelante). En celular, una columna en el mismo orden. */}
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-10 xl:gap-14">
+        <div className="grid min-w-0 content-start gap-8">
+          <div className="grid gap-5">
+            <div className="grid gap-3">
+              <Antetitulo>Propuesta de repactación</Antetitulo>
+              <h1 className="titular max-w-[22ch]">Tu propuesta a {nombre}</h1>
+            </div>
+            <MontoPropuesta monto={monto_clp} cuotas={cuotas} cuota={cuota_clp} cuotaMax={cuotaMax || undefined} />
+          </div>
+
+          <FichaPropuesta monto={monto_clp} cuotas={cuotas} />
+
+          <Contraoferta casoId={id} deudaId={deudaId} acreedor={nombre} propuesta={{ cuotas, cuota_clp: cuota_clp }} />
         </div>
-        <MontoPropuesta monto={monto_clp} cuotas={cuotas} cuota={cuota_clp} cuotaMax={cuotaMax || undefined} />
+
+        <div className="grid min-w-0 content-start gap-5 lg:pt-2">
+          <div className="grid gap-7 rounded-2xl bg-panel p-5 shadow-panel sm:p-7">
+            <EnviarPropuesta llamada={llamada} acreedor={nombre} texto={propuesta.texto_corto} />
+            <div className="border-t border-linea pt-6">
+              <MensajePropuesta texto={propuesta.texto_corto} documento={`/api/backend/casos/${id}/documentos/${propuesta.id}`} />
+            </div>
+          </div>
+
+          <YaAcepto casoId={id} deudaId={deudaId} acreedor={acreedor} propuesta={{ monto_clp, cuotas }} />
+        </div>
       </div>
-
-      <FichaPropuesta monto={monto_clp} cuotas={cuotas} />
-
-      <MensajePropuesta texto={propuesta.texto_corto} documento={`/api/backend/casos/${id}/documentos/${propuesta.id}`} />
-
-      <EnviarPropuesta llamada={llamada} acreedor={nombre} texto={propuesta.texto_corto} />
-
-      <Contraoferta casoId={id} deudaId={deudaId} acreedor={nombre} propuesta={{ cuotas, cuota_clp: cuota_clp }} />
-
-      <YaAcepto casoId={id} deudaId={deudaId} acreedor={acreedor} propuesta={{ monto_clp, cuotas }} />
     </PantallaPersona>
   );
 }
