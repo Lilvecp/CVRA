@@ -1,6 +1,43 @@
-# Tareas del domingo 6 dic (revisiones de las 02:00, 02:20 y 03:00)
+# Tareas del domingo 6 dic
 
 Revisión completa de `main` (34655dc) contra la rúbrica oficial: 659 tests en verde, front compila, recorrido de persona y estudio con la API local, y `/detector` y `/voz` respondiendo en Render. **Corte de la demo: 10:30. Congelar: 11:00. Entrega: 13:00.** Cada uno marca su tarea como hecha en este archivo cuando la suba a `main`.
+
+## División desde las 04:00: Valentin y Andy en lo técnico, Camilo y Renato en el pitch
+
+Decisión de Valentin: él y Andy dejan listas y robustas las mejores funcionalidades. Camilo y Renato se dedican solo a **aprenderse el pitch**, con [estudio-pitch.md](estudio-pitch.md): el guion, las 7 cosas difíciles con su número, las preguntas del jurado y los clics de la demo. **Corte de la demo: 10:30. Último push a `main`: 11:00.**
+
+### Qué funciona de verdad hoy en la URL pública
+
+| Parte | Estado |
+| --- | --- |
+| Flujo /empezar → semáforo → plan → suscripción Payku (sandbox) → propuesta → pago → listo | En línea en https://quitainfra.vercel.app, en unos 18 s de máquina |
+| Motor R01–R13 con más de 700 tests y evaluación con verdad conocida (`make evaluacion`) | Real. 100 casos y 240 deudas: 0 falsas alarmas en 24 deudas limpias, 0 de 22 pagarés marcados como prescritos antes de tiempo, precisión 100% en cada regla. R09 detecta 23 de 25: en 2 no hay TMC oficial del mes (nov. y dic. de 2023) y se abstiene |
+| "En simple" (Mistral redacta, Inkling revisa, más chequeo determinista) | Real, con caché revisada para la demo |
+| Citas de Croma en los chips de norma | Real |
+| Detector (texto, foto, link y audio) y voz por navegador | En línea en Render |
+| Bandeja del estudio con 100 casos y borrador de demanda | En línea; los casos son simulados y se dice |
+| Aceptación del acreedor y pago | Simulados en sandbox, con el atajo de la demo |
+
+### Técnico: Valentin y Andy (en orden)
+
+| # | Quién | Tarea | Por qué sube la nota |
+| --- | --- | --- | --- |
+| T-1 | Andy | Mezclar `andy/agente-voz` (4 commits: detector y /voz con la marca nueva) y probar el QR del detector con un celular con datos móviles (A-15, A-17) | Es lo que el juez abre al final |
+| T-2 | Valentin | Cargar la TMC de nov. y dic. de 2023 con `scripts/tmc_cmf.py` en el Mac (tiene red) y volver a correr `make evaluacion` | R09 pasa de 23/25 a 25/25 y la lámina 6 queda con todo en 100% |
+| T-3 | Valentin | `make auditoria` con las claves reales de Mistral y Croma en el Mac | Permite decir "0 cifras inventadas en 100 casos" con la IA real, no solo con el texto fijo |
+| T-4 | Valentin | Número propio: `make contador DIR=…` con los informes reales que consigan | Impacto (35%): el único número que todavía no es nuestro |
+| T-5 | Andy | Video de respaldo nuevo con el flujo completo en la URL pública (lo graba quien maneje la pantalla) | Requisito 2 del formato si falla la red |
+| T-6 | Valentin | Lámina 6 con los números de la evaluación (`backend/config/evaluacion_motor.json`) y link público del deck (V-10) | Complejidad técnica (15%) mostrada sin código |
+| T-7 | Andy | Solo si T-1 a T-6 están listas: las dos puertas de prevención en /empezar | Es una decisión de producto que toca el flujo en vivo. Si entra tarde, mejor no |
+
+### Pitch: Camilo y Renato
+
+| # | Quién | Tarea |
+| --- | --- | --- |
+| P-1 | Los dos | Estudiar [estudio-pitch.md](estudio-pitch.md): tres pasadas del guion con cronómetro (meta 2:45) y preguntas cruzadas al azar hasta responder en menos de 20 s |
+| P-2 | Quien presente | Clics de la demo sin mirar, en la URL pública |
+| P-3 | Renato | A las 13:00, la [checklist de mesas](checklist-mesas.md): `make despertar` y `make reiniciar-demo` 5 minutos antes de cada mesa. Es lo único técnico que le queda |
+| P-4 | Los dos | Ensayo final a las 12:30 con Valentin y Andy de jurado |
 
 ## Formato oficial de la Fase 1 (llegó a las 03:20): manda sobre todo lo demás
 

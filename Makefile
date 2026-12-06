@@ -1,6 +1,6 @@
 PY := backend/.venv/bin
 
-.PHONY: setup api test demo humo reiniciar-demo despertar auditoria contador front front-next api-sin-red front-build front-sin-red
+.PHONY: setup api test demo humo reiniciar-demo despertar auditoria evaluacion contador front front-next api-sin-red front-build front-sin-red
 
 setup:
 	python3 -m venv backend/.venv
@@ -19,6 +19,10 @@ demo:
 # Auditoría "cero cifras inventadas" (D79). Con las claves de backend/.env audita la redacción de Mistral.
 auditoria:
 	cd backend && .venv/bin/python scripts/auditoria.py -n $(or $(N),100)
+
+# Evaluación del motor con verdad conocida: detección y precisión por regla, casos límite y ms por caso. Sin red.
+evaluacion:
+	cd backend && .venv/bin/python scripts/evaluacion_motor.py --n $(or $(N),100) --semilla $(or $(SEMILLA),42)
 
 # Contador con informes CMF reales (D80): solo el agregado, nada por persona. Necesita MISTRAL_API_KEY.
 contador:

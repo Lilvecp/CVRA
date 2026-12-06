@@ -1,0 +1,49 @@
+# Estudio del pitch (Camilo y Renato)
+
+Para aprenderse de memoria antes de las 13:45. El guion exacto de 3 minutos está en [demo-y-pitch.md](demo-y-pitch.md), y las notas de cada lámina están en el deck. Aquí va lo que hay que poder decir **sin leer**.
+
+## Cómo estudiarlo (de 08:00 a 12:30)
+
+1. **Guion completo:** cada uno lo dice entero tres veces, con cronómetro. Meta: 2:45.
+2. **Preguntas:** uno lee una pregunta al azar de la lista de abajo y el otro responde en menos de 20 segundos. Se cambia de rol. Una respuesta pasa cuando se dice sin "eh" y con el número.
+3. **Clics de la demo:** el que presenta practica los clics en https://quitainfra.vercel.app/empezar hasta hacerlos sin mirar: "Entrar con la cuenta demo" → "Usar un ejemplo" → "Seguir" → "Sí, me llaman" → "Analizar mis deudas" → semáforo → plan → "Que Quita negocie por mí" → atajo de la demo → propuesta → pago → "Simular el pago".
+4. **Ensayo final:** a las 12:30, con Valentin y Andy haciendo de jurado y con preguntas difíciles.
+
+## Las 7 cosas difíciles que construimos (bloque de 40 s, lámina 6)
+
+Hay que saber explicar cada una en una frase y con su número:
+
+1. **La ley convertida en código.** Trece reglas (prescripción, gastos de cobranza, horarios, tasa máxima) escritas como datos, con más de 700 tests. Un cambio de ley es un cambio en un archivo, no en el programa.
+2. **El motor evaluado con verdad conocida.** En 100 casos con 240 deudas a las que les pusimos problemas a propósito, el motor no dio **ni una falsa alarma** en las 24 deudas limpias. Además, **no marcó como prescrito ninguno de los 22 pagarés** a los que les faltaban días para prescribir, y toda regla que disparó era correcta. Cuando no hay tasa máxima oficial para un mes, no adivina: se abstiene. Analiza un caso en **0,05 milisegundos**. (`make evaluacion`)
+3. **Dos IA que se vigilan.** Mistral redacta e Inkling revisa con instrucciones distintas. Encima va un chequeo determinista: si un texto trae una cifra o una ley que el motor no calculó, se descarta.
+4. **Lectura de documentos reales.** Mistral OCR lee el informe de deudas de la CMF y el de DICOM.
+5. **Citas que no se inventan.** Cada ley y cada fallo viene de Croma (LeyChile y Poder Judicial). El chip de la norma abre el texto vigente del artículo.
+6. **Plata que no se desvía.** El pago va por Payku directo al acreedor que aparece en el informe de la CMF. Si alguien pide pagar a otra cuenta, Quita lo bloquea (regla R08). Quita nunca toca la plata.
+7. **Un agente que no se deja engañar.** Si un cobrador esconde instrucciones para la IA en un mensaje, la guardia las detecta. En la voz, el agente no puede aceptar un acuerdo que la ley no permite: el motor lo bloquea en vivo (R07).
+
+## Las preguntas que siempre hacen
+
+| Pregunta | Respuesta para memorizar |
+| --- | --- |
+| ¿Qué es real y qué es simulado? | Real: el motor con sus tests, la lectura de documentos, las citas de Croma, la redacción y la revisión con IA, y el pago con Payku en modo de prueba. Simulado: el caso de la demo, los 100 casos de la bandeja y la respuesta del acreedor. Lo decimos al empezar. |
+| ¿Por qué no es un wrapper de ChatGPT? | Porque la IA no decide nada. Los montos y los plazos los calcula un motor de reglas con más de 700 tests. La IA solo redacta, y otra IA más un chequeo revisan que no invente. |
+| ¿Cómo saben que el motor acierta? | Lo evaluamos con 100 casos y 240 deudas con problemas puestos a propósito: cero falsas alarmas en deudas limpias y ningún pagaré marcado como prescrito antes de tiempo. Los casos límite (un día antes y un día después del plazo) también están probados. |
+| ¿Qué pasa si se equivoca? | Ante la duda dice "posiblemente prescrita", no negocia esa deuda y la deriva a un abogado. Ninguna oferta sale sin pasar por el motor. Lo peor que puede pasar es que derive de más, nunca que te haga reconocer una deuda prescrita. |
+| ¿Quién paga? | La persona: $9.990 al mes con Payku, y el diagnóstico es gratis. Un solo cobro ilegal suele valer más que eso: en la demo, $78.090 de Tienda Rubí. Después, empleadores y cajas que lo pagan por sus trabajadores. |
+| ¿Por qué no lo hace el banco? | Porque el banco es el que cobra. Su incentivo es cobrar lo máximo. |
+| ¿Es legal? | Negociar a nombre de alguien solo requiere un mandato. La parte temprana es asesoría crediticia: antes de cobrar nos inscribimos en la CMF (Ley Fintec). |
+| ¿Tocan la plata? | No. Payku le paga directo al acreedor del informe de la CMF. |
+| ¿Tienen alianzas? | Ninguna firmada. Validamos con un abogado que defiende deudores y con una jueza de cobranza. |
+| ¿Qué fue lo más difícil? | Que nada reconozca una deuda prescrita, porque reconocerla hace que vuelva a correr el plazo. Por eso hay reglas con tests, validación de cada acuerdo y frases prohibidas en todo lo que se escribe. |
+| ¿Por qué Payku? | Para la suscripción y para pagar la cuota directo al acreedor, sin que Quita custodie plata. |
+| ¿Qué datos guardan? | Solo lo que la persona sube, con su consentimiento y para su caso. Se borra al cerrarlo. |
+
+Si preguntan algo que no está aquí, la respuesta completa suele estar en "Respuestas preparadas" de [demo-y-pitch.md](demo-y-pitch.md). Nunca inventar un número: si no lo sabes, di "lo medimos con el motor y te lo muestro" y abre la bandeja.
+
+## Números que hay que saber de memoria
+
+- **4.011.868** personas morosas en Chile.
+- **57,8%** del sueldo en cuotas en el caso de la demo (semáforo rojo).
+- **$95.181** que la ley protege en la demo, de los cuales **$78.090** son el cobro de más de Tienda Rubí. Los **$850.000** posiblemente prescritos van aparte.
+- **$9.990** al mes.
+- **13** reglas, más de **700** tests, **100** casos evaluados con **0** falsas alarmas.

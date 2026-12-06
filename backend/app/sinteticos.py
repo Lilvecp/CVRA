@@ -125,13 +125,24 @@ def _deuda(rng: random.Random, perfil: str, hoy: date, ruts: dict[str, str]) -> 
 
 
 def generar(n: int, hoy: date, semilla: int = 42) -> list[CasoCrear]:
+    return [caso for caso, _ in generar_etiquetado(n, hoy, semilla)]
+
+
+def generar_etiquetado(n: int, hoy: date, semilla: int = 42) -> list[tuple[CasoCrear, list[str]]]:
+    """Como generar(), con el perfil de cada deuda (la "verdad" para scripts/evaluacion_motor.py).
+    Mismos sorteos en el mismo orden: los casos son idénticos a los de generar()."""
     rng = random.Random(semilla)
     ruts = {nombre: _rut_ficticio(rng) for par in ACREEDORES for nombre in par if nombre}
     perfiles, pesos = zip(*PERFILES)
     casos = []
     for i in range(1, n + 1):
-        deudas = [_deuda(rng, rng.choices(perfiles, pesos)[0], hoy, ruts) for _ in range(rng.randint(1, 4))]
-        casos.append(
+        elegidos = []
+        deudas = []
+        for _ in range(rng.randint(1, 4)):
+            perfil = rng.choices(perfiles, pesos)[0]
+            elegidos.append(perfil)
+            deudas.append(_deuda(rng, perfil, hoy, ruts))
+        casos.append((
             CasoCrear(
                 usuario=Usuario(
                     rut=f"SIM-{i:04d}",
@@ -140,6 +151,7 @@ def generar(n: int, hoy: date, semilla: int = 42) -> list[CasoCrear]:
                 ),
                 techo_clp=None,
                 deudas=deudas,
-            )
-        )
+            ),
+            elegidos,
+        ))
     return casos
