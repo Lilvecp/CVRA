@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import os
+import secrets
 from dataclasses import dataclass
 from datetime import date, datetime
 
@@ -66,9 +67,11 @@ def hoy() -> date:
     return date.fromisoformat(fijo) if fijo else datetime.now(ZONA).date()
 
 
-def crear_caso(s: Store, datos: CasoCrear, trace_id: str, simulado: bool = False) -> Caso:
-    """`simulado` lo decide el servidor (solo el endpoint de demo), nunca el cliente."""
-    caso = Caso(id=s.nuevo_id("cas"), usuario=datos.usuario, techo_clp=datos.techo_clp, simulado=simulado)
+def crear_caso(s: Store, datos: CasoCrear, trace_id: str, simulado: bool = False, publico: bool = False) -> Caso:
+    """`simulado` lo decide el servidor (solo el endpoint de demo), nunca el cliente.
+    `publico`: caso creado desde internet (desde-ocr): id que no se puede adivinar (D73)."""
+    caso_id = f"cas_{secrets.token_hex(8)}" if publico else s.nuevo_id("cas")
+    caso = Caso(id=caso_id, usuario=datos.usuario, techo_clp=datos.techo_clp, simulado=simulado)
     s.casos[caso.id] = caso
     s.evento(caso, "caso_creado", "usuario", trace_id, {"techo_clp": datos.techo_clp, "simulado": simulado})
     if datos.deudas:
@@ -408,11 +411,15 @@ def completo(s: Store, caso: Caso) -> CasoCompleto:
     )
 
 
-def bandeja(s: Store, dias_alerta: int = 90, fecha: date | None = None) -> list[ResumenCaso]:
-    """Resumen de todos los casos para el estudio: lo que un abogado revisaría a mano."""
+def bandeja(s: Store, dias_alerta: int = 90, fecha: date | None = None,
+            excluir: frozenset[str] | set[str] = frozenset()) -> list[ResumenCaso]:
+    """Resumen de todos los casos para el estudio: lo que un abogado revisaría a mano.
+    `excluir`: los casos de personas creados desde internet no salen en la bandeja (D73)."""
     fecha = fecha or hoy()
     filas = []
     for caso in s.casos.values():
+        if caso.id in excluir:
+            continue
         deudas = s.deudas_de(caso)
         hallazgos = s.hallazgos_de(caso)
         plazos = []

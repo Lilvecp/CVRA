@@ -173,7 +173,7 @@ async def crear_desde_ocr(
 def _guardar_ocr(datos: CasoCrear, ocr: esquema.ResultadoOCR, trace_id: str) -> Caso:
     ahora = time.time()
     purgar_casos_publicos(ahora)
-    caso = casos_r.crear_caso(store, datos, trace_id)
+    caso = casos_r.crear_caso(store, datos, trace_id, publico=True)
     _CASOS_PUBLICOS[caso.id] = ahora
     _guardia_capturas(caso, ocr, trace_id)
     return casos_r.diagnosticar_caso(store, caso, trace_id)

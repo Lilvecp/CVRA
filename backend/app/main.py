@@ -220,9 +220,10 @@ RUTAS_CON_SUBIDA = {"/api/casos/desde-ocr", "/api/guardia/revisar-imagen"}
 async def tope_de_subida(request: Request, call_next):
     if request.url.path in RUTAS_CON_SUBIDA:
         try:
-            largo = int(request.headers.get("content-length", "0"))
-        except ValueError:
-            largo = 0
+            largo = int(request.headers["content-length"])
+        except (KeyError, ValueError):
+            # Sin largo declarado (subida por partes) no se sabe cuánto va a pesar: se pide declararlo.
+            return JSONResponse(status_code=411, content={"detail": "Falta el largo de la subida (Content-Length)."})
         if largo > limites.MAX_CUERPO:
             return JSONResponse(status_code=413, content={"detail": "La subida pesa demasiado."})
     return await call_next(request)
@@ -456,8 +457,9 @@ async def notificacion_suscripcion(request: Request, trace_id: Trace) -> dict:
 
 @app.get("/api/estudio/casos")
 def bandeja_estudio(dias_alerta: int = 90) -> list[ResumenCaso]:
-    """Todos los casos con prescritas, plazos por vencer, interrupciones (R01b) y plata en juego."""
-    return casos.bandeja(store, dias_alerta=dias_alerta)
+    """Todos los casos con prescritas, plazos por vencer, interrupciones (R01b) y plata en juego.
+    Sin los casos de personas creados desde internet: la ruta está abierta por el front (D73)."""
+    return casos.bandeja(store, dias_alerta=dias_alerta, excluir=set(puente._CASOS_PUBLICOS))
 
 
 # --- Línea de tiempo ---------------------------------------------------------

@@ -112,3 +112,26 @@ def test_sesion_de_voz_con_tope(client):
     codigos = [client.get("/api/voz/sesion-web", params={"caso_id": "cas_01"}).status_code
                for _ in range(limites.VOZ.por_ip + 1)]
     assert codigos[-1] == 429 and 429 not in codigos[:-1]
+
+
+def test_casos_de_internet_no_se_pueden_adivinar_ni_salen_en_la_bandeja(client):
+    a = client.post("/api/casos/desde-ocr", files={"informe": PDF}).json()["id"]
+    b = client.post("/api/casos/desde-ocr", files={"informe": PDF}).json()["id"]
+    assert a != b and len(a) >= 20 and not a.startswith("cas_0")
+    bandeja = {f["caso_id"] for f in client.get("/api/estudio/casos").json()}
+    assert "cas_01" in bandeja and a not in bandeja and b not in bandeja
+    assert client.get(f"/api/casos/{a}/completo").status_code == 200  # quien tiene el id sí lo ve
+
+
+def test_subida_sin_largo_declarado_se_rechaza(client):
+    def por_partes():
+        yield b"--x\r\n"
+
+    r = client.post("/api/casos/desde-ocr", content=por_partes(),
+                    headers={"Content-Type": "multipart/form-data; boundary=x"})
+    assert r.status_code == 411
+
+
+def test_pdf_tiene_que_empezar_como_pdf():
+    assert limites.es_pdf(b"%PDF-1.7\n...")
+    assert not limites.es_pdf(b"<html>%PDF-1.7")

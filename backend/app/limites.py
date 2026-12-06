@@ -100,7 +100,7 @@ _IMAGENES = (b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"GIF87a", b"GIF89a")
 
 
 def es_pdf(contenido: bytes) -> bool:
-    return b"%PDF" in contenido[:1024]
+    return contenido.startswith(b"%PDF-")
 
 
 def es_imagen(contenido: bytes) -> bool:
