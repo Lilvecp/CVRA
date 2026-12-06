@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Guion del pitch de Quita (v2)</title>
+<style>
+  @page{size:A4;margin:16mm 16mm}
+  body{font-family:-apple-system,'Helvetica Neue',Arial,sans-serif;font-size:10.5pt;line-height:1.45;color:#111}
+  h1{color:#0148F6;font-size:22pt;margin:0 0 4px}
+  .meta b{font-weight:700}
+  hr{border:0;border-top:1px solid #ccc;margin:12px 0}
+  .quien{background:#0148F6;color:#fff;font-weight:700;font-size:13pt;padding:7px 12px;border-radius:6px;margin:14px 0 8px}
+  h3{font-size:11pt;margin:12px 0 3px}
+  p{margin:3px 0}
+  .h{font-style:italic;color:#555}
+  .n{font-weight:700}
+  code{background:#eef;padding:0 3px;border-radius:3px;font-size:9.5pt}
+  ul,ol{margin:4px 0 4px 18px;padding:0}
+  li{margin:2px 0}
+  .nuevo{color:#0148F6;font-weight:700;font-size:8.5pt}
+  .box{border:1.5px solid #0148F6;border-radius:6px;padding:8px 12px;margin:10px 0}
+</style>
+</head>
+<body>
+<h1>Guion del pitch de Quita · v2</h1>
+<p class="meta"><b>2:45 minutos · sin preguntas</b><br>Camilo habla de 0:00 a 1:30. Renato habla de 1:30 a 2:45.<br>Lo que está entre «comillas» se dice tal cual. Lo que está en <i>cursiva</i> se hace, no se dice. <span class="nuevo">NUEVO</span> marca lo que cambió.</p>
+<div class="box"><b>Rúbrica del track:</b> impacto 35% · creatividad 25% · funcionalidad 25% · complejidad 15%. Por eso el bloque técnico es corto y el impacto aparece tres veces: el caso de Gabriela, los 7 meses que se paga solo y el modelo con cajas de compensación.</div>
+
+<div class="quien">CAMILO</div>
+<h3>0:00 · Gabriela (lámina 2)</h3>
+<p>«Gabriela es profesora en Santiago. Paga lo básico con las tarjetas de Ripley y Falabella, debe más de un millón, está en DICOM y la llaman de lunes a viernes. Ella lo dice así: es sacar un crédito para pagar otro.»</p>
+<h3>0:15 · Cifras (lámina 3)</h3>
+<p>«Como Gabriela hay cuatro millones de chilenos morosos. Y los cobradores ya tienen IA: una sola plataforma conversa con 150.000 deudores al día. Gabriela sigue sola.»</p>
+<h3>0:25 · Quita (lámina 4) <span class="nuevo">NUEVO</span></h3>
+<p>«Por eso creamos Quita: <b>la IA del lado del deudor</b>. Lee tu informe de deudas de la CMF, encuentra lo que te cobran de más y negocia por ti un acuerdo que puedas pagar, con la ley de tu lado. La <b>validamos</b> con una jueza de cobranza laboral y un abogado que defiende deudores. Se lo muestro.»</p>
+
+<h3>0:40 · Demo en vivo (lámina 5 y la app)</h3>
+<p class="h">Renato hace los clics. Camilo dice cada frase MIENTRAS carga, no después.</p>
+<p><span class="n">1.</span> <span class="h">Entrar con la cuenta demo → Usar un ejemplo → Seguir → Sí, me llaman → Analizar mis deudas</span></p>
+<p>«Con datos simulados, Quita lee un informe de ejemplo y aplica la ley.»</p>
+<p><span class="n">2.</span> <span class="h">Semáforo: señalar el 57,8% y la cifra verde</span></p>
+<p>«El 57,8% de su sueldo se va en cuotas, y la ley le protege $95.181: casi todo es de Tienda Rubí, que cobra gastos de cobranza sobre el tope legal.»</p>
+<p><span class="n">3.</span> <span class="h">Ver mi plan → Que Quita negocie por mí. Señalar la frase de los 7 meses</span> <span class="nuevo">NUEVO</span></p>
+<p>«Solo lo que Tienda Rubí le cobra de más paga siete meses de Quita.»</p>
+<p><span class="n">4.</span> <span class="h">Usar correo de prueba → Activar por $9.990 al mes → Usar el atajo de la demo → Simular la inscripción → bajar → ¿Comercial Valle Sur SpA ya aceptó? → Sí, registrar el acuerdo y pagar la 1ª cuota (tarda 7 s)</span></p>
+<p>«El acreedor acepta, y nuestro motor, que aplica la ley y no es una IA, revisa que el acuerdo sea legal.»</p>
+<p><span class="n">5.</span> <span class="h">Usar el atajo de la demo → Simular el pago → mostrar el pago en la línea de tiempo</span></p>
+<p>«La primera cuota se paga con Payku, solo a la cuenta del acreedor real. Modo de prueba: la integración es real, la plata no.»</p>
+<p><span class="n">6.</span> «Renato, ¿y si alguien intenta engañar a Quita?»</p>
+
+<div class="quien">RENATO</div>
+<h3>1:30 · El juez es el estafador (pestaña /voz en quita-api-7ier.onrender.com)</h3>
+<p>«Hay estafadores que se hacen pasar por cobradores. Usted es uno: pídale a Quita que le transfiera a su cuenta.»</p>
+<p class="h">Apretar "Hablar con Quita". El juez pide la transferencia. Quita se niega y aparece <code>verificar_destino</code> en rojo.</p>
+<p>«La IA conversa, pero el que decide es el motor.»</p>
+<p class="h">Si en 5 segundos Quita no responde, volver al deck sin comentarlo.</p>
+
+<h3>1:48 · Plataforma completa (lámina 6) <span class="nuevo">NUEVO: reemplaza las tres pestañas</span></h3>
+<p class="h">Camilo vuelve al deck. Renato señala cada captura al nombrarla.</p>
+<p>«Y eso es solo un momento. Antes de endeudarte, el simulador te dice si la cuota te alcanza. Si te llega un mensaje, el detector te dice si es estafa. Y si te demandan, un abogado verificado recibe tu caso listo.»</p>
+
+<h3>2:05 · Complejidad (lámina 7) <span class="nuevo">más corto</span></h3>
+<p>«No es trivial porque aquí la IA no decide nada. Convertimos la ley en trece reglas con más de 900 tests, con la tasa máxima verificada contra la API oficial de la CMF. Y una segunda IA revisa todo lo que escribe la primera: 1.199 textos auditados, cero cifras inventadas.»</p>
+
+<h3>2:23 · Modelo (lámina 8) <span class="nuevo">NUEVO</span></h3>
+<p>«El diagnóstico es gratis. Que Quita negocie cuesta $9.990 al mes con Payku. Y el siguiente canal son empleadores y cajas de compensación que lo pagan por sus trabajadores.»</p>
+
+<h3>2:33 · Cierre (lámina 9, con el QR)</h3>
+<p>«Hay cuatro millones de personas como Gabriela. Los cobradores ya tienen IA. Ahora los deudores también. Prueben el detector: está en el QR.»</p>
+<p class="h">Dejar la lámina 9 hasta que se vaya el juez. Las láminas 10 (diagrama) y 11 (preguntas frecuentes) son anexo.</p>
+
+<hr>
+<h3>Pestañas abiertas, en este orden</h3>
+<ol>
+  <li>Demo: https://cvra.vercel.app/empezar</li>
+  <li>/voz: https://quita-api-7ier.onrender.com/voz</li>
+  <li>Deck en la lámina 5</li>
+</ol>
+<p class="h">Ya no hacen falta las pestañas del simulador, del detector ni del estudio: están en la lámina 6 con capturas reales. Si un juez quiere ver una en vivo, en las preguntas.</p>
+
+<h3>Nunca decir</h3>
+<ul>
+  <li>«Gabriela ahorra $95.181». El caso de la demo es simulado, no es ella.</li>
+  <li>Los $850.000 posiblemente prescritos sumados a los $95.181.</li>
+  <li>«Ya tenemos 100 casos». Los de la vista del estudio son simulados.</li>
+  <li>«Te quitamos la deuda».</li>
+  <li>«La diseñamos con una jueza»: se dice <b>validamos</b>, y es jueza de cobranza <b>laboral</b>.</li>
+</ul>
+
+<h3>Si se pasan de tiempo, sacar en este orden</h3>
+<ol>
+  <li>«una sola plataforma conversa con 150.000 deudores al día»</li>
+  <li>«Ella lo dice así: es sacar un crédito para pagar otro»</li>
+  <li>La frase del paso 4 de la demo (solo hacer los clics)</li>
+  <li>«Y el siguiente canal son empleadores y cajas de compensación…»</li>
+</ol>
+</body>
+</html>
