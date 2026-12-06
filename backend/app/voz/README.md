@@ -6,8 +6,10 @@ Durante la conversación, el agente llama a nuestras tools (`/api/voz/*`) a trav
 ## 1. Pedir la sesión al backend
 
 ```
-GET /api/voz/sesion-web?caso_id=cas_01
+GET /api/voz/sesion-web?caso_id=cas_01&cuota_max_clp=20000
 ```
+
+`cuota_max_clp` (opcional) es la cuota mensual de la opción "repactar" del plan (`POST /api/plan`). Queda guardada en el caso: la voz la recibe como techo de cuota y `validar_oferta` / `registrar_acuerdo` rechazan con la regla R11 cualquier repactación cuya cuota la supere. También se puede fijar antes con `POST /api/voz/plan/cuota-max?caso_id=..&cuota_max_clp=..`. Recorrido: semáforo → plan → llamada → pago.
 
 ```json
 {
@@ -16,7 +18,7 @@ GET /api/voz/sesion-web?caso_id=cas_01
   "conversation_id": "conv_...",
   "demo": false,                            // true = sin claves: no hay sesión real, mostrar transcripción simulada
   "dynamic_variables": { "caso_id": "cas_01", "nombre_estudio": "...", "nombre_usuario": "...",
-                         "acreedor": "...", "techo_clp": "803932", "deudas_resumen": "..." }
+                         "acreedor": "...", "techo_clp": "803932", "cuota_max_clp": "20000", "deudas_resumen": "..." }
 }
 ```
 

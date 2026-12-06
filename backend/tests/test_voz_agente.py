@@ -15,6 +15,15 @@ from app.voz.router import router as voz_router
 HOY = date(2026, 12, 6)
 
 
+@pytest.fixture(autouse=True)
+def _cache_redaccion_aislada(monkeypatch, tmp_path):
+    """Los tests nunca leen ni escriben la caché real de backend/data/cache."""
+    from app.agente import redactor
+    monkeypatch.setattr(redactor, "CACHE_DIR", tmp_path)
+    monkeypatch.setattr(redactor, "CACHE_REDACCION_ARCHIVO", tmp_path / "redaccion.json")
+    monkeypatch.setattr(redactor, "_CACHE_REDACCION", {})
+
+
 @pytest.fixture
 def caso():
     return orquestador.analizar(_mock(), caso_id="cas_test", hoy=HOY)
@@ -280,3 +289,42 @@ def test_citar_fallo_apelaciones_evita_rechazados_y_exige_cobranza(monkeypatch):
     assert rutas[-1] == "/cl/pjud/appeals-court-rulings-search/v1"
     cliente.citar_fallo("x")  # por defecto sigue en la Suprema
     assert rutas[-1] == "/cl/pjud/supreme-court-rulings-search/v1"
+
+
+def test_del_plan_a_la_llamada_cuota_max(cliente):
+    # El plan fija la cuota máxima; la sesión web la lleva a la voz; validar y registrar la exigen (R11).
+    s = cliente.get("/api/voz/sesion-web", params={"caso_id": "cas_api", "cuota_max_clp": 20_000}).json()
+    assert s["dynamic_variables"]["cuota_max_clp"] == "20000"
+    assert cliente.get("/api/voz/casos/cas_api", headers=H).json()["cuota_max_clp"] == 20_000
+    r = cliente.post("/api/voz/ofertas/validar", json={"caso_id": "cas_api", "monto_clp": 189_900, "cuotas": 3}, headers=H).json()
+    assert not r["ok"] and r["regla"] == "R11" and r["cuotas_minimas"] == 10
+    assert cliente.post("/api/voz/ofertas/validar", json={"caso_id": "cas_api", "monto_clp": 189_900, "cuotas": 10}, headers=H).json()["ok"]
+    no = cliente.post("/api/voz/acuerdos", json={"caso_id": "cas_api", "monto_clp": 189_900, "cuotas": 2}, headers=H).json()
+    assert not no["ok"] and no["regla"] == "R11"
+    si = cliente.post("/api/voz/acuerdos", json={"caso_id": "cas_api", "monto_clp": 189_900, "cuotas": 12}, headers=H).json()
+    assert si["ok"]
+
+
+def test_cuota_max_por_endpoint_y_sin_dato_es_cero(cliente):
+    assert cliente.get("/api/voz/sesion-web", params={"caso_id": "cas_api"}).json()["dynamic_variables"]["cuota_max_clp"] == "0"
+    assert cliente.post("/api/voz/plan/cuota-max", params={"caso_id": "cas_api", "cuota_max_clp": 50_000}).json()["cuota_max_clp"] == 50_000
+    doc = cliente.post("/api/agente/casos/cas_api/propuesta-repactacion").json()
+    assert doc["propuesta"]["cuotas"] == 4  # usa la cuota máxima guardada en el caso
+
+
+def test_cache_redaccion_persiste_en_disco(monkeypatch, tmp_path):
+    from app.agente import redactor
+    monkeypatch.setattr(redactor, "CACHE_DIR", tmp_path)
+    monkeypatch.setattr(redactor, "CACHE_REDACCION_ARCHIVO", tmp_path / "redaccion.json")
+    monkeypatch.setattr(redactor, "_CACHE_REDACCION", {})
+    llamadas = []
+    monkeypatch.setattr(redactor, "chat_json", lambda *a, **k: llamadas.append(1) or
+                        {"hallazgos": [{"titulo": "Gastos", "texto": "Se cobraron $150.000 con tope $71.910."}]})
+    h = [{"regla": "R02", "texto": "Cobran $150.000, tope $71.910."}]
+    primera = redactor._hallazgos_redactados(h, "Tienda X")
+    assert primera[0]["texto"].startswith("Se cobraron") and (tmp_path / "redaccion.json").exists()
+    # "Sin internet": memoria vacía, Mistral caído → sale del disco.
+    monkeypatch.setattr(redactor, "_CACHE_REDACCION", {})
+    monkeypatch.setattr(redactor, "chat_json", lambda *a, **k: None)
+    redactor._cargar_cache()
+    assert redactor._hallazgos_redactados(h, "Tienda X") == primera and len(llamadas) == 1

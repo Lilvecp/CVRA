@@ -252,6 +252,7 @@ def resumen_para_voz(caso: Caso) -> dict:
         "cobrador": d.cobrador,
         "monto_cobrado_clp": d.monto_capital_clp + d.gastos_cobranza_cobrados_clp,
         "techo_clp": techo,
+        "cuota_max_clp": caso.cuota_max_clp,
         "hallazgos": [f"{h['regla']}: {h['texto']}" for h in caso.hallazgos_de(d.id)],
         "otras_deudas": [f"{o.acreedor}: posiblemente prescrita, no se negocia ni se reconoce"
                          for o in caso.deudas if any(h["regla"] in PRESCRITAS for h in caso.hallazgos_de(o.id))],
@@ -273,9 +274,31 @@ def deudas_resumen(caso: Caso) -> str:
     return " ".join(partes)
 
 
+def fijar_cuota_max(caso: Caso, cuota_max_clp: int | None) -> None:
+    """Lo llama el plan (opción repactar) o la sesión web: deja la cuota máxima en el caso para la voz."""
+    if cuota_max_clp and cuota_max_clp > 0:
+        caso.cuota_max_clp = int(cuota_max_clp)
+        casos.evento(caso, "tool_call", "sistema", {"cuota_max_clp": caso.cuota_max_clp, "origen": "plan"})
+
+
+def _validar_con_cuota(caso: Caso, d, monto_clp: int, cuotas: int) -> dict:
+    """validar_oferta (R07) + techo de cuota del plan (R11): en una repactación ninguna cuota supera lo que
+    la persona puede pagar al mes."""
+    r = validar_oferta(d, caso.hallazgos, int(monto_clp), int(cuotas))
+    if r.get("ok") and caso.cuota_max_clp and r.get("tipo") == "repactacion":
+        cuota = r.get("cuota_clp") or round(int(monto_clp) / max(int(cuotas), 1))
+        if cuota > caso.cuota_max_clp:
+            minimas = cuotas_sugeridas(int(monto_clp), caso.cuota_max_clp)
+            return {"ok": False, "regla": "R11", "tipo": "repactacion", "cuota_clp": cuota,
+                    "cuota_max_clp": caso.cuota_max_clp, "cuotas_minimas": minimas,
+                    "motivo": f"La cuota de {clp(cuota)} supera lo que {caso.usuario.nombre.rstrip('.')} puede pagar al mes "
+                              f"({clp(caso.cuota_max_clp)}). Con {minimas} cuotas sí alcanza."}
+    return r
+
+
 def validar(caso: Caso, monto_clp: int, cuotas: int = 1, deuda_id: str | None = None) -> dict:
     d = caso.deuda(deuda_id)
-    r = validar_oferta(d, caso.hallazgos, int(monto_clp), int(cuotas))
+    r = _validar_con_cuota(caso, d, monto_clp, cuotas)
     casos.evento(caso, "tool_call", "agente_voz", {"tool": "validar_oferta", "deuda_id": d.id,
                                                    "monto_clp": monto_clp, "cuotas": cuotas, "resultado": r})
     return r
@@ -285,7 +308,7 @@ def registrar_acuerdo(caso: Caso, monto_clp: int, cuotas: int, condiciones: list
                       conversation_id: str = "", deuda_id: str | None = None) -> dict:
     """Revalida (nunca confía en que la voz ya validó) y escribe el acuerdo + evento."""
     d = caso.deuda(deuda_id)
-    v = validar_oferta(d, caso.hallazgos, int(monto_clp), int(cuotas))
+    v = _validar_con_cuota(caso, d, monto_clp, cuotas)
     if not v.get("ok"):
         casos.evento(caso, "guardia_bloqueo", "sistema", {"tool": "registrar_acuerdo", "deuda_id": d.id,
                                                           "monto_clp": monto_clp, "resultado": v})
@@ -332,8 +355,10 @@ def propuesta_repactacion(caso: Caso, deuda_id: str | None = None, cuotas: int |
     d = caso.deuda(deuda_id)
     if etapa(caso, d, hoy) != 1:
         raise ValueError(f"La deuda {d.id} no está en etapa 1 (repactación temprana): no corresponde una propuesta de repactación.")
-    n = int(cuotas or cuotas_sugeridas(d.monto_capital_clp, cuota_max_clp))
-    v = validar_oferta(d, caso.hallazgos, d.monto_capital_clp, n)
+    if cuota_max_clp:
+        fijar_cuota_max(caso, cuota_max_clp)
+    n = int(cuotas or cuotas_sugeridas(d.monto_capital_clp, caso.cuota_max_clp))
+    v = _validar_con_cuota(caso, d, d.monto_capital_clp, n)
     if not v.get("ok"):
         casos.evento(caso, "guardia_bloqueo", "sistema", {"documento": "propuesta_repactacion", "deuda_id": d.id, "resultado": v})
         raise ValueError(v.get("motivo", "La propuesta no pasa la validación R07."))
