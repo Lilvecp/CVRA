@@ -68,12 +68,12 @@ export default function Listo() {
   const siguientes = (plan?.opciones ?? []).filter((o) => !(o.deuda_id === deuda?.id && o.accion === "repactar")).slice(0, 4);
 
   return (
-    <PantallaPersona paso={4}>
+    <PantallaPersona paso={4} ancho="completo">
       <Aparecer>
         <section aria-labelledby="listo-titulo" className="overflow-hidden rounded-xl bg-panel shadow-panel">
           {/* Cielo de la portada en mosaico, con un velo apenas más oscuro arriba para leer el titular. */}
           {/* El encuadre va arriba (cielo) y las nubes asoman abajo: el titular nunca queda sobre ellas. */}
-          <div className="relative isolate flex min-h-[256px] flex-col gap-4 overflow-hidden bg-[#6f8fae] p-6 sm:min-h-[300px] sm:p-9">
+          <div className="relative isolate flex min-h-[220px] flex-col gap-4 overflow-hidden bg-[#6f8fae] p-6 sm:min-h-[240px] sm:p-9">
             <div aria-hidden="true" className="absolute inset-0 -z-20">
               <CieloMosaico tono="color" celda={4} posicion={[0.5, 0]} zoom={1} zoomMovil={1.15} />
             </div>
@@ -84,7 +84,7 @@ export default function Listo() {
             </p>
             <h1
               id="listo-titulo"
-              className="max-w-[15ch] text-[2rem] leading-[1.04] font-medium tracking-[-0.045em] text-balance text-white [text-shadow:0_1px_24px_rgba(30,45,70,0.22)] sm:text-[2.75rem] xl:text-[3.25rem]"
+              className="max-w-[15ch] text-[2rem] leading-[1.04] lg:max-w-[24ch] font-medium tracking-[-0.045em] text-balance text-white [text-shadow:0_1px_24px_rgba(30,45,70,0.22)] sm:text-[2.75rem] xl:text-[3.25rem]"
             >
               Acuerdo cerrado con {acreedor}.
             </h1>
@@ -101,47 +101,54 @@ export default function Listo() {
         </section>
       </Aparecer>
 
-      {acuerdo && cuotas > 1 && (
-        <Aparecer retraso={0.08} className="mt-4 grid gap-4">
-          {/* D97: el calendario del acuerdo, con las cuotas ya pagadas (de los pagos reales) y lo que queda. */}
-          <section aria-labelledby="calendario" className="grid gap-3 rounded-xl bg-panel p-5 shadow-panel sm:p-7">
-            <h2 id="calendario" className="subtitulo">
-              Tu calendario de pagos
-            </h2>
-            <TablaDesarrollo
-              filas={tablaSinInteres(acuerdo.monto_clp, cuotas, evento?.ts ?? null)}
-              pagadas={yaPagadas}
-              resumen="Ver las cuotas, con fecha y lo que te queda"
-            />
-          </section>
-          {/* D99: el aviso de la próxima cuota, por el canal que eligió en la suscripción (D96), con el RUT (R08). */}
-          {proxima <= cuotas && (
-            <AlertaEjemplo
-              casoId={id}
-              nombre={datos.caso.usuario.nombre}
-              acreedor={acreedor}
-              rut={deuda?.rut_acreedor ?? ""}
-              cuota={cuota}
-              numero={proxima}
-              total={cuotas}
-              fecha={fechas[proxima - 1]}
-              canalSuscripcion={datos.caso.suscripcion?.canal_alertas}
-              whatsapp={datos.caso.suscripcion?.whatsapp_alertas ?? null}
-            />
+      {/* Desde lg, dos columnas bajo el cielo: a la izquierda la plata protegida y lo que sigue; a la derecha el
+          calendario y el aviso de la próxima cuota. En celular, una columna. */}
+      <div className="mt-4 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-6">
+        <div className="grid min-w-0 content-start gap-5">
+          <Aparecer retraso={0.12}>
+            {/* Con el plan, la misma cifra y desglose del semáforo; sin él, lo que calculó el motor del caso. */}
+            <PlataProtegida valor={plan ? totalProtegido(plan) : cobrosDeMas(datos.caso)} extraClp={extra} registro={registro} detalle={plan ? desglose(plan) : null} />
+          </Aparecer>
+
+          <Aparecer retraso={0.2}>
+            <LoQueSigue opciones={siguientes} href={alPlan} cargando={!plan && !errorPlan} />
+          </Aparecer>
+        </div>
+        <div className="grid min-w-0 content-start gap-5">
+          {acuerdo && cuotas > 1 && (
+            <Aparecer retraso={0.08} className="grid gap-4">
+              {/* D97: el calendario del acuerdo, con las cuotas ya pagadas (de los pagos reales) y lo que queda. */}
+              <section aria-labelledby="calendario" className="grid gap-3 rounded-xl bg-panel p-5 shadow-panel sm:p-7">
+                <h2 id="calendario" className="subtitulo">
+                  Tu calendario de pagos
+                </h2>
+                <TablaDesarrollo
+                  filas={tablaSinInteres(acuerdo.monto_clp, cuotas, evento?.ts ?? null)}
+                  pagadas={yaPagadas}
+                  resumen="Ver las cuotas, con fecha y lo que te queda"
+                />
+              </section>
+              {/* D99: el aviso de la próxima cuota, por el canal que eligió en la suscripción (D96), con el RUT (R08). */}
+              {proxima <= cuotas && (
+                <AlertaEjemplo
+                  casoId={id}
+                  nombre={datos.caso.usuario.nombre}
+                  acreedor={acreedor}
+                  rut={deuda?.rut_acreedor ?? ""}
+                  cuota={cuota}
+                  numero={proxima}
+                  total={cuotas}
+                  fecha={fechas[proxima - 1]}
+                  canalSuscripcion={datos.caso.suscripcion?.canal_alertas}
+                  whatsapp={datos.caso.suscripcion?.whatsapp_alertas ?? null}
+                />
+              )}
+            </Aparecer>
           )}
-        </Aparecer>
-      )}
+        </div>
+      </div>
 
-      <Aparecer retraso={0.12} className="mt-4">
-        {/* Con el plan, la misma cifra y desglose del semáforo; sin él, lo que calculó el motor del caso. */}
-        <PlataProtegida valor={plan ? totalProtegido(plan) : cobrosDeMas(datos.caso)} extraClp={extra} registro={registro} detalle={plan ? desglose(plan) : null} />
-      </Aparecer>
-
-      <Aparecer retraso={0.2} className="mt-4">
-        <LoQueSigue opciones={siguientes} href={alPlan} cargando={!plan && !errorPlan} />
-      </Aparecer>
-
-      <Aparecer retraso={0.26} className="mt-4 flex flex-col gap-3 sm:flex-row">
+      <Aparecer retraso={0.26} className="mt-2 flex flex-col gap-3 sm:flex-row">
         <Boton tamano="lg" href={alPlan} direccion="atras" className="w-full sm:w-fit">
           Volver a mi plan
         </Boton>

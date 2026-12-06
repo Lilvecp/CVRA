@@ -97,118 +97,124 @@ export default function PagoPersona() {
   const errorPago = fallo ? mensajeHumano(fallo, "pago") : null;
 
   return (
-    <PantallaPersona paso={3} lateral={acuerdo && deuda ? <ResumenAcuerdo acreedor={deuda.acreedor} montoClp={acuerdo.monto_clp} cuotas={cuotas} /> : undefined}>
-      <div aria-live="polite">
-        <Cambio clave={pago.estado}>
-          {pago.estado === "success" ? (
-            <section aria-labelledby="pago-titulo" className="overflow-hidden rounded-xl bg-panel shadow-panel">
-              <div className="flex items-center justify-between gap-3 border-b border-linea px-5 py-2.5 sm:px-7">
-                <p className="rotulo flex items-center gap-2 !text-defendida">
-                  <span className="h-1.5 w-1.5 rounded-full bg-defendida" aria-hidden="true" />
-                  {pago.confirmado_en_demo || simulado ? "Pago simulado" : "Pago confirmado"}
-                </p>
-                <span className="rotulo">{cuotas > 1 ? `Cuota 1 de ${cuotas}` : "Pago único"}</span>
-              </div>
-              <div className="grid gap-5 bg-acentosuave/45 p-6 sm:p-8">
-                <SelloCheck />
-                <div className="grid gap-2">
-                  <h1 id="pago-titulo" className="titular">
-                    {pago.confirmado_en_demo || simulado ? "Pago registrado en la demo" : "Payku confirmó tu pago"}
-                  </h1>
-                  <p className="max-w-[52ch] text-[15px] leading-relaxed text-suave">
-                    <span className="cifra font-medium text-texto">{clp(total_clp)}</span>
-                    {cuotas > 1 ? `, cuota 1 de ${cuotas}. ` : ". "}
-                    {pago.confirmado_en_demo || simulado ? "Pago simulado en la demo: no se movió plata." : "Confirmado consultando a Payku."}
-                  </p>
-                </div>
-                <Boton tamano="lg" href={`/mi/${id}/listo`} direccion="adelante" className="w-full sm:w-fit">
-                  Ver cómo quedaste
-                  <IconoFlechaDerecha className="h-5 w-5" />
-                </Boton>
-              </div>
-            </section>
-          ) : (
-            <div className="grid gap-4">
-              <p className="rotulo flex items-center gap-2">
-                <span className={`h-1.5 w-1.5 rounded-full ${pago.estado === "failed" ? "bg-alerta" : "bg-acento"}`} aria-hidden="true" />
-                RUT del acreedor verificado
-              </p>
-              <h1 className="titular">Paga tu primera cuota</h1>
-              <div className="grid gap-2">
-                <Cifra valor={total_clp} className="cifra-hero block" />
-                <p className="text-[15px] text-suave">
-                  {cuotas > 1 ? `Cuota 1 de ${cuotas} a ` : "Pago único a "}
-                  <span className="font-medium text-texto">{acreedor}</span>
-                </p>
-              </div>
-            </div>
-          )}
-        </Cambio>
-      </div>
-
-      {pago.estado === "failed" && (
-        <Aparecer className="grid justify-items-start gap-3">
-          <Aviso tono="alerta" titulo="El pago no se completó" motivos={["No se te cobró nada."]} />
-          <Boton variante="secundario" href={propuesta} direccion="atras">
-            Volver a mi propuesta
-          </Boton>
-        </Aparecer>
-      )}
-
-      <Aparecer retraso={0.08} className="mt-4">
-        <DestinoPago acreedor={acreedor} rut={deuda?.rut_acreedor ?? null} acreedorClp={acreedor_clp} otrosCargosClp={honorarios_estudio_clp} bloqueos={bloqueos} />
-      </Aparecer>
-
-      {pago.estado === "pending" && (
-        <Aparecer retraso={0.14} className="mt-4 grid gap-4">
-          {pago.url_pago ? (
-            <>
-              {/* La acción: tarjeta lavada de azul con el botón de Payku y, en escritorio, el QR. El QR va
-                  al lado solo si la columna mide 33 rem o más (container query: con el menú y el lateral,
-                  a 1024 px quedan ~328 px); más angosta, va debajo del texto, nunca encima. */}
-              <div className="@container">
-                <section
-                  aria-label="Pagar"
-                  className="relative isolate grid gap-6 overflow-clip rounded-xl bg-acentosuave/45 p-5 shadow-panel sm:p-7 lg:@min-[33rem]:grid-cols-[minmax(0,1fr)_auto] lg:@min-[33rem]:items-center"
-                >
-                  <div aria-hidden="true" className={`pointer-events-none absolute inset-0 -z-10 ${GRILLA} [mask-image:linear-gradient(90deg,transparent_35%,#000)]`} />
-                  <div className="grid min-w-0 justify-items-start gap-3.5">
-                    <Boton tamano="lg" href={pago.url_pago} externo className="!h-auto min-h-14 w-full max-w-full py-3 text-center !whitespace-normal text-balance sm:w-fit @max-[33rem]:!px-5">
-                      Pagar {clp(total_clp)} con Payku
-                      <IconoExterno className="h-[18px] w-[18px] flex-none" />
-                    </Boton>
-                    <PagoSeguro />
-                    <AvisoSandbox />
-                    <p role="status" className="flex items-center gap-2 text-sm text-suave">
-                      <Girando className="h-3.5 w-3.5 flex-none text-acento" />
-                      Esperando la confirmación de Payku…
+    <PantallaPersona paso={3} ancho="completo" className="gap-6">
+      {/* Dos columnas desde lg: a la izquierda cuánto y a quién se paga; a la derecha la acción de pagar y el
+          acuerdo. En un MacBook de 13" todo queda a la vista sin bajar. En celular, una columna. */}
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-10 xl:gap-14">
+        <div className="grid min-w-0 content-start gap-7">
+          <div aria-live="polite">
+            <Cambio clave={pago.estado}>
+              {pago.estado === "success" ? (
+                <section aria-labelledby="pago-titulo" className="overflow-hidden rounded-xl bg-panel shadow-panel">
+                  <div className="flex items-center justify-between gap-3 border-b border-linea px-5 py-2.5 sm:px-7">
+                    <p className="rotulo flex items-center gap-2 !text-defendida">
+                      <span className="h-1.5 w-1.5 rounded-full bg-defendida" aria-hidden="true" />
+                      {pago.confirmado_en_demo || simulado ? "Pago simulado" : "Pago confirmado"}
                     </p>
+                    <span className="rotulo">{cuotas > 1 ? `Cuota 1 de ${cuotas}` : "Pago único"}</span>
                   </div>
-                  <div className="hidden lg:block">
-                    <QrPayku url={pago.url_pago} />
+                  <div className="grid gap-5 bg-acentosuave/45 p-6 sm:p-8">
+                    <SelloCheck />
+                    <div className="grid gap-2">
+                      <h1 id="pago-titulo" className="titular">
+                        {pago.confirmado_en_demo || simulado ? "Pago registrado en la demo" : "Payku confirmó tu pago"}
+                      </h1>
+                      <p className="max-w-[52ch] text-[15px] leading-relaxed text-suave">
+                        <span className="cifra font-medium text-texto">{clp(total_clp)}</span>
+                        {cuotas > 1 ? `, cuota 1 de ${cuotas}. ` : ". "}
+                        {pago.confirmado_en_demo || simulado ? "Pago simulado en la demo: no se movió plata." : "Confirmado consultando a Payku."}
+                      </p>
+                    </div>
+                    <Boton tamano="lg" href={`/mi/${id}/listo`} direccion="adelante" className="w-full sm:w-fit">
+                      Ver cómo quedaste
+                      <IconoFlechaDerecha className="h-5 w-5" />
+                    </Boton>
                   </div>
                 </section>
-              </div>
-              <AtajoDemo ruta={`/casos/${id}/pagos/${pagoId}/simular-confirmacion`} texto="Simular el pago" onListo={recargar} />
-              {/* Con R08 el link ya va al RUT del acreedor del informe: lo puede pagar otra persona (C-8). */}
-              <PideAyuda url={pago.url_pago} acreedor={acreedor} rut={deuda?.rut_acreedor ?? null} montoClp={total_clp} />
-            </>
-          ) : (
-            <section aria-label="Pagar" className="grid justify-items-start gap-3.5 rounded-xl bg-acentosuave/45 p-5 shadow-panel sm:p-7">
-              <p className="flex items-start gap-2 text-[13px] leading-snug font-medium text-alerta">
-                <span className="mt-[5px] h-1.5 w-1.5 flex-none rounded-full bg-alerta" aria-hidden="true" />
-                Pago simulado: en esta demo no se mueve plata real.
-              </p>
-              <Boton tamano="lg" onClick={confirmarPrueba} cargando={confirmando} className="w-full sm:w-fit">
-                Confirmar pago de prueba
+              ) : (
+                <div className="grid gap-4">
+                  <p className="rotulo flex items-center gap-2">
+                    <span className={`h-1.5 w-1.5 rounded-full ${pago.estado === "failed" ? "bg-alerta" : "bg-acento"}`} aria-hidden="true" />
+                    RUT del acreedor verificado
+                  </p>
+                  <h1 className="titular">Paga tu primera cuota</h1>
+                  <div className="grid gap-2">
+                    <Cifra valor={total_clp} className="cifra-hero block" />
+                    <p className="text-[15px] text-suave">
+                      {cuotas > 1 ? `Cuota 1 de ${cuotas} a ` : "Pago único a "}
+                      <span className="font-medium text-texto">{acreedor}</span>
+                    </p>
+                  </div>
+                </div>
+              )}
+            </Cambio>
+          </div>
+          {pago.estado === "failed" && (
+            <Aparecer className="grid justify-items-start gap-3">
+              <Aviso tono="alerta" titulo="El pago no se completó" motivos={["No se te cobró nada."]} />
+              <Boton variante="secundario" href={propuesta} direccion="atras">
+                Volver a mi propuesta
               </Boton>
-              <PagoSeguro />
-            </section>
+            </Aparecer>
           )}
-        </Aparecer>
-      )}
+          <Aparecer retraso={0.08}>
+            <DestinoPago acreedor={acreedor} rut={deuda?.rut_acreedor ?? null} acreedorClp={acreedor_clp} otrosCargosClp={honorarios_estudio_clp} bloqueos={bloqueos} />
+          </Aparecer>
+        </div>
 
-      {errorPago && <Aviso tono="alerta" titulo={errorPago.titulo} motivos={errorPago.motivos} />}
+        <div className="grid min-w-0 content-start gap-5 lg:pt-2">
+          {pago.estado === "pending" && (
+            <Aparecer retraso={0.14} className="grid gap-4">
+              {pago.url_pago ? (
+                <>
+                  {/* La acción: tarjeta lavada de azul con el botón de Payku y, en escritorio, el QR. El QR va
+                      al lado solo si la columna mide 33 rem o más (container query: con el menú y el lateral,
+                      a 1024 px quedan ~328 px); más angosta, va debajo del texto, nunca encima. */}
+                  <div className="@container">
+                    <section
+                      aria-label="Pagar"
+                      className="relative isolate grid gap-6 overflow-clip rounded-xl bg-acentosuave/45 p-5 shadow-panel sm:p-7 lg:@min-[33rem]:grid-cols-[minmax(0,1fr)_auto] lg:@min-[33rem]:items-center"
+                    >
+                      <div aria-hidden="true" className={`pointer-events-none absolute inset-0 -z-10 ${GRILLA} [mask-image:linear-gradient(90deg,transparent_35%,#000)]`} />
+                      <div className="grid min-w-0 justify-items-start gap-3.5">
+                        <Boton tamano="lg" href={pago.url_pago} externo className="!h-auto min-h-14 w-full max-w-full py-3 text-center !whitespace-normal text-balance sm:w-fit @max-[33rem]:!px-5">
+                          Pagar {clp(total_clp)} con Payku
+                          <IconoExterno className="h-[18px] w-[18px] flex-none" />
+                        </Boton>
+                        <PagoSeguro />
+                        <AvisoSandbox />
+                        <p role="status" className="flex items-center gap-2 text-sm text-suave">
+                          <Girando className="h-3.5 w-3.5 flex-none text-acento" />
+                          Esperando la confirmación de Payku…
+                        </p>
+                      </div>
+                      <div className="hidden lg:block">
+                        <QrPayku url={pago.url_pago} />
+                      </div>
+                    </section>
+                  </div>
+                  <AtajoDemo ruta={`/casos/${id}/pagos/${pagoId}/simular-confirmacion`} texto="Simular el pago" onListo={recargar} />
+                  {/* Con R08 el link ya va al RUT del acreedor del informe: lo puede pagar otra persona (C-8). */}
+                  <PideAyuda url={pago.url_pago} acreedor={acreedor} rut={deuda?.rut_acreedor ?? null} montoClp={total_clp} />
+                </>
+              ) : (
+                <section aria-label="Pagar" className="grid justify-items-start gap-3.5 rounded-xl bg-acentosuave/45 p-5 shadow-panel sm:p-7">
+                  <p className="flex items-start gap-2 text-[13px] leading-snug font-medium text-alerta">
+                    <span className="mt-[5px] h-1.5 w-1.5 flex-none rounded-full bg-alerta" aria-hidden="true" />
+                    Pago simulado: en esta demo no se mueve plata real.
+                  </p>
+                  <Boton tamano="lg" onClick={confirmarPrueba} cargando={confirmando} className="w-full sm:w-fit">
+                    Confirmar pago de prueba
+                  </Boton>
+                  <PagoSeguro />
+                </section>
+              )}
+            </Aparecer>
+          )}
+          {acuerdo && deuda && <ResumenAcuerdo acreedor={deuda.acreedor} montoClp={acuerdo.monto_clp} cuotas={cuotas} />}
+          {errorPago && <Aviso tono="alerta" titulo={errorPago.titulo} motivos={errorPago.motivos} />}
+        </div>
+      </div>
     </PantallaPersona>
   );
 }
