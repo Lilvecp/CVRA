@@ -168,6 +168,7 @@ export default function PlanPage() {
           {[
             { href: `/mi/${id}/alertas`, texto: "Mira tus alertas y sus fechas" },
             { href: `/mi/${id}/abogado`, texto: "¿Prefieres hablar con un abogado?" },
+            { href: `/mi/${id}/audio`, texto: "¿Te amenazaron por teléfono? Sube el audio" },
             ...(plan.prevencion ? [] : [{ href: `/mi/${id}/credito`, texto: "¿Te ofrecen un crédito? Simúlalo antes de firmar" }]),
             { href: "/revisar", texto: "¿Te llegó un mensaje raro? Revísalo" },
           ].map((l) => (
@@ -226,10 +227,17 @@ function AccionPaso({ id, opcion, estado, precio }: { id: string; opcion: Opcion
   if (opcion.accion !== "repactar" || opcion.cuota_max_clp == null) {
     const { queHace } = accionDe(opcion.accion);
     const abogado = PIDE_ABOGADO.has(opcion.accion);
-    if (!queHace && !abogado) return null;
+    const reclamo = opcion.accion === "reclamar_exceso";
+    if (!queHace && !abogado && !reclamo) return null;
     return (
       <div className="grid gap-4 border-t border-white/20 pt-6">
         {queHace && <p className="max-w-[58ch] text-[15px] leading-relaxed text-white">{queHace}</p>}
+        {reclamo && (
+          <Boton href={urlReclamo(id, opcion.deuda_id)} direccion="adelante" variante="invertido" tamano="lg" className="w-full sm:w-fit">
+            Armar mi reclamo
+            <FlechaSenal />
+          </Boton>
+        )}
         {abogado && (
           <Boton href={`/mi/${id}/abogado`} direccion="adelante" variante="invertido" tamano="lg" className="w-full sm:w-fit">
             Hablar con un abogado
@@ -351,6 +359,9 @@ function PasoHecho({ id, avance }: { id: string; avance: Avance }) {
 /** Acciones del plan que se resuelven con un abogado (prescripción, revisión): llevan a /mi/[id]/abogado (C38). */
 const PIDE_ABOGADO = new Set(["no_pagar_derivar", "revisar_abogado"]);
 
+/** "Armar mi reclamo" (reclamar_exceso): el texto para el SERNAC con la norma y el monto. */
+const urlReclamo = (id: string, deudaId: string) => `/mi/${id}/reclamo?deuda=${encodeURIComponent(deudaId)}`;
+
 function FilaAccion({ opcion, id, hecha = false }: { opcion: Opcion; id: string; hecha?: boolean }) {
   const { etiqueta, queHace, tono } = accionDe(opcion.accion);
   // El detalle del backend a veces ya dice lo mismo que queHace: no repetirlo.
@@ -393,6 +404,16 @@ function FilaAccion({ opcion, id, hecha = false }: { opcion: Opcion; id: string;
           {opcion.normas.length + (opcion.normas_ruta?.length ?? 0) > 0 && <NormasPorQue normas={[...conFoco(opcion.normas, opcion.reglas), ...(opcion.normas_ruta ?? [])]} />}
         </div>
       </details>
+      {opcion.accion === "reclamar_exceso" && !hecha && (
+        <Link
+          href={urlReclamo(id, opcion.deuda_id)}
+          transitionTypes={["nav-forward"]}
+          className="inline-flex w-fit items-center gap-1 text-sm font-medium text-acento underline decoration-acento/30 underline-offset-4 transition-colors duration-150 hover:decoration-acento"
+        >
+          Armar mi reclamo
+          <IconoFlechaDerecha className="h-3.5 w-3.5" />
+        </Link>
+      )}
       {PIDE_ABOGADO.has(opcion.accion) && (
         <Link
           href={`/mi/${id}/abogado`}

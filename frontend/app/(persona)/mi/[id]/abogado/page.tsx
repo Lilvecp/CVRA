@@ -5,6 +5,8 @@
 //   { acepta: true }: la persona acepta la derivación que se le mostró → el caso aparece en /estudio.
 //   { pide: true, comentario }: la persona pide un abogado aunque el motor no lo vea necesario.
 // Solo se deriva con consentimiento: el botón lo aprieta la persona, nunca la pantalla sola.
+// Ya derivado (caso.derivacion de GET /completo): seguimiento "Enviado → Tomado por el estudio" (D100),
+// que se vuelve a consultar cada 8 s mientras ningún estudio lo toma.
 import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { IconoCheck, IconoEscudo, IconoExterno } from "@/components/iconos";
@@ -13,7 +15,8 @@ import { FechasQueImportan } from "@/components/panel-caso";
 import { Antetitulo, PantallaPersona, PersonaCargando, PersonaError } from "@/components/quita";
 import { PanelSenal } from "@/components/senal";
 import { Aviso, Boton, Chip } from "@/components/ui";
-import { api, clp, mensajeHumano } from "@/lib/api";
+import { api, clp, mensajeHumano, type Derivacion as DerivacionCaso } from "@/lib/api";
+import { useCaso } from "@/lib/caso";
 import type { Derivacion } from "@/lib/quita";
 
 type Opciones = NonNullable<Derivacion["opciones"]>;
@@ -35,6 +38,44 @@ function agruparMotivos(motivos: Motivo[]): { clave: string; motivo: Motivo; acr
     grupos.set(clave, g);
   }
   return [...grupos.values()];
+}
+
+const FECHA = new Intl.DateTimeFormat("es-CL", { timeZone: "America/Santiago", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const cuando = (iso: string) => FECHA.format(new Date(iso)).replace(",", " a las");
+const ESPERA_MS = 8000;
+
+/** Enviado al estudio → tomado por el estudio. */
+function Seguimiento({ derivacion }: { derivacion: DerivacionCaso }) {
+  const tomada = !!derivacion.tomada_en;
+  const pasos = [
+    { hecho: true, titulo: "Enviado a la bandeja de los estudios", detalle: cuando(derivacion.fecha) },
+    tomada
+      ? { hecho: true, titulo: `${derivacion.tomada_por ?? "Un estudio"} tomó tu caso`, detalle: `${cuando(derivacion.tomada_en!)}. Te va a contactar para la primera conversación.` }
+      : { hecho: false, titulo: "Esperando que un estudio lo tome", detalle: "Te avisamos aquí apenas lo tomen." },
+  ];
+  return (
+    <section aria-labelledby="seguimiento" className="grid gap-4 rounded-xl bg-panel p-6 shadow-panel sm:p-7">
+      <h2 id="seguimiento" className="rotulo">
+        Tu caso en el estudio
+      </h2>
+      <ol className="grid gap-4" aria-live="polite">
+        {pasos.map((p) => (
+          <li key={p.titulo} className="flex gap-3">
+            <span
+              aria-hidden="true"
+              className={`mt-0.5 grid h-6 w-6 flex-none place-items-center rounded-full ${p.hecho ? "bg-defendida text-white" : "ring-2 ring-linea ring-inset"}`}
+            >
+              {p.hecho ? <IconoCheck className="h-3.5 w-3.5" /> : <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-acento" />}
+            </span>
+            <span className="grid gap-0.5">
+              <span className={`text-[15px] font-medium tracking-[-0.01em] ${p.hecho ? "text-texto" : "text-suave"}`}>{p.titulo}</span>
+              <span className="text-sm text-suave">{p.detalle}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
 }
 
 /** Corporaciones de Asistencia Judicial: gratis, siempre a mano (columna derecha en escritorio). */
@@ -75,6 +116,15 @@ export default function AbogadoPage() {
   const [comentario, setComentario] = useState("");
   const pedido = useRef(false);
   const ruta = `/casos/${encodeURIComponent(id)}/derivar`;
+  const { datos: caso, recargar } = useCaso(id);
+  const derivacion = caso?.caso.derivacion ?? null;
+  const esperando = !!derivacion && !derivacion.tomada_en;
+
+  useEffect(() => {
+    if (!esperando) return;
+    const t = setInterval(recargar, ESPERA_MS);
+    return () => clearInterval(t);
+  }, [esperando, recargar]);
 
   useEffect(() => {
     if (pedido.current) return; // StrictMode monta dos veces: una sola consulta
@@ -89,6 +139,7 @@ export default function AbogadoPage() {
     setErrorEnvio(null);
     try {
       setD(await api<Derivacion>(ruta, { method: "POST", body: cuerpo }));
+      void recargar();
     } catch (e) {
       setErrorEnvio(mensajeHumano(e, "general"));
     } finally {
@@ -103,6 +154,8 @@ export default function AbogadoPage() {
   if (!d) return <PersonaCargando texto="Revisando si necesitas un abogado…" forma="lista" />;
 
   const grupos = agruparMotivos(d.motivos);
+  // Volver a la pantalla ya derivado: POST /derivar sin cuerpo dice registrado: false, pero el caso ya lo está.
+  const registrado = d.registrado || !!derivacion;
   // El resumen de la API cuenta un motivo por deuda ("por 4 motivos"): se corrige a los motivos distintos.
   const resumen = grupos.length > 0 ? d.resumen.replace(/por \d+ motivos?/, `por ${grupos.length} ${grupos.length === 1 ? "motivo" : "motivos"}`) : d.resumen;
 
@@ -121,12 +174,12 @@ export default function AbogadoPage() {
       }
     >
       <Aparecer className="grid gap-3">
-        <Antetitulo punto={d.registrado ? "verde" : "acento"}>{d.registrado ? "Caso derivado" : "Solo con tu sí"}</Antetitulo>
+        <Antetitulo punto={registrado ? "verde" : "acento"}>{registrado ? "Caso derivado" : "Solo con tu sí"}</Antetitulo>
         <h1 className="titular">Hablar con un abogado</h1>
         <p className="max-w-[60ch] text-[15px] leading-relaxed text-suave">{resumen}</p>
       </Aparecer>
 
-      {d.registrado ? (
+      {registrado ? (
         <PanelSenal tono="verde" className="grid gap-3 p-7 sm:p-9">
           <p className="flex items-center gap-2.5 text-[1.5rem] leading-tight font-medium tracking-[-0.035em] text-white">
             <IconoCheck className="h-6 w-6 flex-none" /> Tu caso quedó derivado
@@ -161,7 +214,9 @@ export default function AbogadoPage() {
         )
       )}
 
-      {!d.registrado &&
+      {registrado && derivacion && <Seguimiento derivacion={derivacion} />}
+
+      {!registrado &&
         (d.derivado ? (
           <div className="grid gap-3">
             <Boton tamano="lg" cargando={enviando} onClick={() => enviar({ acepta: true })} className="w-full sm:w-fit">

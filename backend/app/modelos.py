@@ -43,6 +43,7 @@ TipoEvento = Literal[
     "audio_transcrito",
     "alerta_emitida",
     "caso_derivado",
+    "caso_tomado",  # D100: el estudio tomó el caso derivado
     "texto_revisado",  # C-11: un texto de un LLM pasó el segundo revisor (reglas y, si respondió, Inkling)
 ]
 Actor = Literal["sistema", "agente_llm", "agente_voz", "usuario"]
@@ -158,6 +159,9 @@ class Derivacion(BaseModel):
     motivos: list[str]  # prescripcion | demanda | no_cabe | persona
     pedido_por_persona: bool = False
     comentario: str | None = None
+    # El estudio lo tomó (D100): la persona lo ve en /mi/{id}/abogado.
+    tomada_en: datetime | None = None
+    tomada_por: str | None = None
 
 
 class Caso(BaseModel):
@@ -294,3 +298,4 @@ class ResumenCaso(BaseModel):
     posiblemente_prescrito_clp: int = 0
     derivado: bool = False  # D84: derivado a un abogado
     motivos_derivacion: list[str] = []
+    tomado: bool = False

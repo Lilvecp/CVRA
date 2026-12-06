@@ -11,6 +11,7 @@ const PERMITIDAS: Record<"GET" | "POST", string[]> = {
   GET: ["casos/:id/completo", "casos/:id/documentos", "casos/:id/documentos/:id", "estudio/casos", "voz/sesion-web", "plan/por-que", "casos/:id/alertas"],
   POST: [
     "casos/desde-ocr",
+    "casos/manual",
     "plan",
     "plan/escuchar",
     "guardia/revisar",
@@ -18,6 +19,8 @@ const PERMITIDAS: Record<"GET" | "POST", string[]> = {
     "casos/:id/ofertas/validar",
     "casos/:id/propuesta-repactacion",
     "casos/:id/derivar",
+    "casos/:id/derivacion/tomar",
+    "casos/:id/audio-cobrador",
     "casos/:id/documentos",
     "prevencion/simular-credito",
     "casos/:id/acuerdos",

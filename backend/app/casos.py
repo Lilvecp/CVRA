@@ -490,6 +490,7 @@ def bandeja(s: Store, dias_alerta: int = 90, fecha: date | None = None,
                 posiblemente_prescrito_clp=caso.posiblemente_prescrito_clp,
                 derivado=caso.derivacion is not None,
                 motivos_derivacion=caso.derivacion.motivos if caso.derivacion else [],
+                tomado=bool(caso.derivacion and caso.derivacion.tomada_en),
             )
         )
     return filas

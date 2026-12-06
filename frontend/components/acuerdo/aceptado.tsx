@@ -8,6 +8,8 @@
  *       POST /acuerdos {deuda_id, monto_clp, cuotas} y POST /pagos {acuerdo_id, beneficiario_rut}
  *       (el RUT del acreedor del informe), y avanza a /mi/{id}/pago/{pago.id}.
  *       Si el acuerdo se registró pero el cobro falló, el reintento solo crea el cobro.
+ *   useCerrarAcuerdo(casoId, deudaId, acreedor)  { cerrar(propuesta), ocupado, fallo }: lo mismo, como
+ *       hook, para la contraoferta (components/acuerdo/contraoferta.tsx).
  *   Tarjeta de 12 px con filete; al abrirse, un filete separa la pregunta del contenido.
  */
 import { useRouter } from "next/navigation";
@@ -33,6 +35,51 @@ function falloAcuerdo(e: unknown): Fallo {
   return mensajeHumano(e, "acuerdo");
 }
 
+/**
+ * Registra el acuerdo (R07 lo revalida) y crea el cobro de la 1ª cuota al RUT del acreedor del informe;
+ * si el acuerdo quedó pero el cobro falló, el reintento solo crea el cobro. Lo usan "¿Ya aceptó?" y
+ * la contraoferta que Quita dio por buena.
+ */
+export function useCerrarAcuerdo(casoId: string, deudaId: string, acreedor: { nombre: string; rut: string } | null) {
+  const router = useRouter();
+  const [ocupado, setOcupado] = useState(false);
+  const [fallo, setFallo] = useState<Fallo | null>(null);
+  const acuerdo = useRef<{ id: string; clave: string } | null>(null);
+
+  async function cerrar(propuesta: { monto_clp: number; cuotas: number }) {
+    if (!acreedor) return;
+    setOcupado(true);
+    setFallo(null);
+    const clave = `${propuesta.monto_clp}x${propuesta.cuotas}`;
+    try {
+      if (acuerdo.current?.clave !== clave) {
+        const a = await api<Acuerdo>(`/casos/${casoId}/acuerdos`, {
+          method: "POST",
+          body: { deuda_id: deudaId, monto_clp: propuesta.monto_clp, cuotas: propuesta.cuotas },
+        });
+        acuerdo.current = { id: a.id, clave };
+      }
+    } catch (e) {
+      setFallo(falloAcuerdo(e));
+      setOcupado(false);
+      return;
+    }
+    try {
+      const pago = await api<Pago>(`/casos/${casoId}/pagos`, {
+        method: "POST",
+        body: { acuerdo_id: acuerdo.current.id, beneficiario_rut: acreedor.rut },
+      });
+      router.push(`/mi/${casoId}/pago/${pago.id}`, { transitionTypes: ["nav-forward"] });
+    } catch (e) {
+      const h = mensajeHumano(e, "pago");
+      setFallo({ titulo: h.titulo, motivos: ["Tu acuerdo quedó registrado. Falta crear el cobro de la 1ª cuota.", ...h.motivos] });
+      setOcupado(false);
+    }
+  }
+
+  return { cerrar, ocupado, fallo };
+}
+
 export function YaAcepto({
   casoId,
   deudaId,
@@ -44,41 +91,9 @@ export function YaAcepto({
   acreedor: { nombre: string; rut: string } | null;
   propuesta: { monto_clp: number; cuotas: number };
 }) {
-  const router = useRouter();
-  const [ocupado, setOcupado] = useState(false);
-  const [fallo, setFallo] = useState<Fallo | null>(null);
-  const acuerdoId = useRef<string | null>(null);
+  const { cerrar, ocupado, fallo } = useCerrarAcuerdo(casoId, deudaId, acreedor);
   const nombre = acreedor?.nombre ?? "tu acreedor";
-
-  async function registrarYPagar() {
-    if (!acreedor) return;
-    setOcupado(true);
-    setFallo(null);
-    try {
-      if (!acuerdoId.current) {
-        const acuerdo = await api<Acuerdo>(`/casos/${casoId}/acuerdos`, {
-          method: "POST",
-          body: { deuda_id: deudaId, monto_clp: propuesta.monto_clp, cuotas: propuesta.cuotas },
-        });
-        acuerdoId.current = acuerdo.id;
-      }
-    } catch (e) {
-      setFallo(falloAcuerdo(e));
-      setOcupado(false);
-      return;
-    }
-    try {
-      const pago = await api<Pago>(`/casos/${casoId}/pagos`, {
-        method: "POST",
-        body: { acuerdo_id: acuerdoId.current, beneficiario_rut: acreedor.rut },
-      });
-      router.push(`/mi/${casoId}/pago/${pago.id}`, { transitionTypes: ["nav-forward"] });
-    } catch (e) {
-      const h = mensajeHumano(e, "pago");
-      setFallo({ titulo: h.titulo, motivos: ["Tu acuerdo quedó registrado. Falta crear el cobro de la 1ª cuota.", ...h.motivos] });
-      setOcupado(false);
-    }
-  }
+  const registrarYPagar = () => cerrar(propuesta);
 
   return (
     <details className="group overflow-hidden rounded-xl bg-panel shadow-panel">

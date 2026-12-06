@@ -1,10 +1,12 @@
 "use client";
 
 // Etapa 1 (spec 8.6): la propuesta de repactación revisada con la ley, el mensaje listo para enviar y
-// un solo camino siguiente: que Quita llame. Si el acreedor ya aceptó, acuerdo + cobro de la 1ª cuota.
+// un solo camino siguiente: que Quita llame. Si el acreedor ya aceptó, acuerdo + cobro de la 1ª cuota;
+// si contestó con otra oferta, Quita la revisa con la ley y el sueldo ("Te conviene" / "No la firmes").
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { YaAcepto } from "@/components/acuerdo/aceptado";
+import { MeOfrecieron } from "@/components/acuerdo/contraoferta";
 import { EnviarPropuesta, MensajePropuesta, MontoPropuesta } from "@/components/acuerdo/propuesta";
 import { Antetitulo, PantallaPersona, PersonaCargando, PersonaError } from "@/components/quita";
 import { api, ErrorApi, mensajeHumano, type CasoCompleto } from "@/lib/api";
@@ -77,7 +79,10 @@ export default function Repactacion() {
 
       <EnviarPropuesta llamada={llamada} acreedor={nombre} texto={propuesta.texto_corto} />
 
-      <YaAcepto casoId={id} deudaId={deudaId} acreedor={acreedor} propuesta={{ monto_clp, cuotas }} />
+      <div className="grid gap-3">
+        <YaAcepto casoId={id} deudaId={deudaId} acreedor={acreedor} propuesta={{ monto_clp, cuotas }} />
+        <MeOfrecieron casoId={id} deudaId={deudaId} acreedor={acreedor} cuotaMax={cuotaMax} propia={{ monto_clp, cuotas }} />
+      </div>
     </PantallaPersona>
   );
 }

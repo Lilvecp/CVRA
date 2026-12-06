@@ -212,3 +212,23 @@ async def endpoint_derivar(request: Request, caso_id: str, s: SolicitudDerivar |
         return await en_candado(request.app, hacer)
     except NoEncontrado as e:
         raise HTTPException(404, str(e)) from e
+
+
+class TomarIn(BaseModel):
+    estudio: str = Field(default="", max_length=80)
+
+
+@router.post("/api/casos/{caso_id}/derivacion/tomar")
+def tomar_caso(caso_id: str, datos: TomarIn | None = None) -> Derivacion:
+    """El estudio toma un caso derivado (D100). Idempotente: si ya lo tomó, devuelve lo mismo.
+    Sin derivación con consentimiento responde 409. Corre con el candado de la API (D63)."""
+    from app.eventos.store import store
+
+    c = store.caso(caso_id)
+    if c.derivacion is None:
+        raise HTTPException(409, "Este caso no fue derivado a un abogado.")
+    if c.derivacion.tomada_en is None:
+        c.derivacion.tomada_en = datetime.now(timezone.utc)
+        c.derivacion.tomada_por = (datos.estudio.strip() if datos else "") or "Estudio en validación"
+        store.evento(c, "caso_tomado", "usuario", "derivar", {"estudio": c.derivacion.tomada_por})
+    return c.derivacion

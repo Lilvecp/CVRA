@@ -102,6 +102,7 @@ function plazo(c: ResumenCaso): string | null {
 function Hallazgos({ c }: { c: ResumenCaso }) {
   const items: [Tono, string][] = [];
   if (c.derivado) items.push(["defendida", c.motivos_derivacion?.length ? `derivado: ${motivoDerivacion(c.motivos_derivacion[0]).toLowerCase()}` : "derivado a un abogado"]);
+  if (c.derivado) items.push(c.tomado ? ["defendida", "tomado por el estudio"] : ["alerta", "sin tomar"]);
   if (c.posiblemente_prescritas) items.push(["prescrita", plural(c.posiblemente_prescritas, "posiblemente prescrita", "posiblemente prescritas")]);
   if (c.interrupciones_r01b) items.push(["alerta", "revisión del plazo"]);
   if (c.cobros_ilegales) items.push(["ilegal", plural(c.cobros_ilegales, "cobro ilegal", "cobros ilegales")]);

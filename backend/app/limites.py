@@ -108,6 +108,10 @@ AUDIO_DETECTOR = Limite("revisar-audio", por_ip=6, global_por_hora=60)
 TODOS = TODOS + (AUDIO_DETECTOR,)
 
 # Voz del QR del juez (A-2, /voz, D87): cada sesión crea una copia del caso de demo y gasta minutos de ElevenLabs.
+# Deudas escritas a mano (sin informe): no gasta OCR, pero crea casos en memoria.
+MANUAL = Limite("casos/manual", por_ip=10, global_por_hora=300)
+TODOS = TODOS + (MANUAL,)
+
 VOZ_JUEZ = Limite("voz/demo", por_ip=3, global_por_hora=30)
 # Lo que hizo el motor en esa llamada: /voz lo consulta cada 2 s y solo lee memoria.
 VOZ_JUEZ_EVENTOS = Limite("voz/demo/eventos", por_ip=120, global_por_hora=20_000)

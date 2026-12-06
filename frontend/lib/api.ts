@@ -103,6 +103,9 @@ export interface Derivacion {
   motivos: string[];
   pedido_por_persona: boolean;
   comentario: string | null;
+  /** D100: cuándo y quién del estudio tomó el caso (null mientras espera). */
+  tomada_en?: string | null;
+  tomada_por?: string | null;
 }
 
 /** Documento generado para el caso: POST/GET /casos/{id}/documentos (C-2). */
@@ -152,6 +155,8 @@ export interface ResumenCaso {
   /** Derivado a un abogado (D84). */
   derivado?: boolean;
   motivos_derivacion?: string[];
+  /** D100: el estudio ya tomó el caso derivado. */
+  tomado?: boolean;
   /** D89: las dos partes de plata_defendida_clp; mostrarlas por separado, sin sumar. */
   cobros_de_mas_clp?: number;
   posiblemente_prescrito_clp?: number;
