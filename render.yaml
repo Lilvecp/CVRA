@@ -32,6 +32,9 @@ services:
         sync: false
       - key: PAYKU_TOKEN_PRIVADO
         sync: false
+      # Plan de la suscripción de $9.990 (D70). Sin él, la suscripción queda simulada.
+      - key: PAYKU_PLAN_ID
+        sync: false
       - key: MISTRAL_API_KEY
         sync: false
       - key: CROMA_API_KEY
