@@ -1,0 +1,30 @@
+{
+  "reglas": 14,
+  "ids_reglas": [
+    "R01",
+    "R01b",
+    "R02",
+    "R03",
+    "R04",
+    "R05",
+    "R06",
+    "R07",
+    "R08",
+    "R09",
+    "R10",
+    "R11",
+    "R12",
+    "R13"
+  ],
+  "normas_citadas": 7,
+  "normas": [
+    "Código Civil",
+    "Código de Procedimiento Civil",
+    "Ley 18.010",
+    "Ley 18.092",
+    "Ley 19.496",
+    "Ley 19.628",
+    "Ley 21.320"
+  ],
+  "tests_backend": 664
+}

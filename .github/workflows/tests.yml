@@ -18,5 +18,7 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements-dev.txt
       - run: pip install -r requirements-dev.txt
-      - run: pytest -q
+      - run: pytest -q --junitxml=.pytest_cache/resultados.xml
+      - run: python scripts/metricas_tecnicas.py
+      - run: git diff --exit-code -- config/metricas_tecnicas.json
       - run: python scripts/demo.py

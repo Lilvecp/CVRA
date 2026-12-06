@@ -6,7 +6,7 @@
 //
 // Helpers (spec 7):
 //   accionDe(a) / semaforoDe(n)        nunca devuelven undefined (acciones o niveles nuevos del backend)
-//   totalProtegido(plan)               "Hasta $X": protegido + posiblemente prescrito (D8)
+//   totalProtegido(plan)               cobros de más y gastos evitables (D90)
 //   nivelLocal(ingreso, cuotas)        espejo del R10 del backend, para el hero (null si ingreso <= 0)
 //   proximoPaso(plan)                  primera "repactar" con cuota_max_clp; si no, la primera opción
 //   guardarBorrador / leerBorrador     números de la portada, nunca en la URL
@@ -26,7 +26,8 @@ export interface Opcion {
   detalle: string;
   deuda_id: string;
   acreedor: string;
-  ahorro_estimado_clp: number;
+  ahorro_estimado_clp: number | null;
+  monto_a_revisar_clp?: number | null;
   reglas: string[];
   normas: { norma: string; art: string }[];
   /** Solo superir: qué pasa si no hay acuerdo (liquidación) y qué protege la ley. */
@@ -189,17 +190,14 @@ export function semaforoDe(n: string): InfoSemaforo {
   return (SEMAFORO as Record<string, InfoSemaforo>)[n] ?? SEMAFORO.sin_datos;
 }
 
-/**
- * Cifra grande de "La ley te protege" (D89, decisión del 6 dic): solo los cobros de más y gastos que se
- * pueden reclamar (total_protegido_clp). Lo posiblemente prescrito va aparte en el desglose, nunca sumado.
- * Si la API no trae los totales, usa el "hasta $X" del resumen y, si tampoco, la suma de ahorros.
- */
+/** Los planes antiguos guardaban el capital posiblemente prescrito en el campo de ahorro. */
+export function ahorroEstimado(opcion: Opcion): number {
+  if (opcion.accion === "no_pagar_derivar" || opcion.accion === "revisar_abogado") return 0;
+  return opcion.ahorro_estimado_clp ?? 0;
+}
+
 export function totalProtegido(plan: Plan): number {
-  if (plan.total_protegido_clp != null || plan.total_posiblemente_prescrito_clp != null)
-    return plan.total_protegido_clp ?? 0;
-  const m = plan.resumen.match(/hasta \$([\d.]+)/);
-  if (m) return Number(m[1].replace(/\./g, ""));
-  return plan.opciones.reduce((s, o) => s + o.ahorro_estimado_clp, 0);
+  return plan.total_protegido_clp ?? plan.opciones.reduce((total, opcion) => total + ahorroEstimado(opcion), 0);
 }
 
 /** Espejo del R10 del backend: > 50% rojo, >= 30% amarillo, si no verde; 1 decimal. Null si no hay ingreso. */

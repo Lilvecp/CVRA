@@ -221,3 +221,51 @@ def test_plata_defendida_desglosada_en_caso_y_bandeja(client):
     assert caso["plata_defendida_clp"] == caso["cobros_de_mas_clp"] + caso["posiblemente_prescrito_clp"]
     fila = next(f for f in client.get("/api/estudio/casos").json() if f["caso_id"] == "cas_01")
     assert (fila["cobros_de_mas_clp"], fila["posiblemente_prescrito_clp"]) == (123_090, 850_000)
+
+
+def test_metricas_tecnicas_publican_el_alcance(client):
+    r = client.get("/api/metricas/tecnicas")
+    assert r.status_code == 200
+    m = r.json()
+    assert m["tests_backend"] > 0
+    assert m["reglas"] == len(set(m["ids_reglas"]))
+    assert {"R01", "R01b", "R13"} <= set(m["ids_reglas"])
+    assert m["normas_citadas"] == len(set(m["normas"]))
+    assert {"Ley 19.496", "Código Civil"} <= set(m["normas"])
+    assert "Política interna" not in m["normas"]
+
+
+def test_contador_detector_cuenta_revisiones_completas_y_sobrevive_reinicio_demo(client):
+    ruta = "/api/guardia/estadisticas"
+    antes = client.get(ruta)
+    assert antes.status_code == 200
+    textos = ["Hola", "Te borramos de DICOM en 48 horas", "Llamaremos a tu empleador"]
+    for texto in textos:
+        assert client.post("/api/guardia/revisar", json={"texto": texto}).status_code == 200
+    assert client.post("/api/guardia/revisar", json={}).status_code == 422
+    assert client.post("/api/demo/reiniciar").status_code == 200
+    base = antes.json()
+    assert client.get(ruta).json() == {
+        "revisiones": base["revisiones"] + 3,
+        "chanta_o_ilegal": base["chanta_o_ilegal"] + 2,
+    }
+
+
+def test_arranque_demo_con_estado_vacio_y_segundo_arranque(tmp_path, monkeypatch):
+    from app import main
+    from app.eventos.persistencia import Persistencia
+    from app.eventos.store import Store
+
+    ruta = tmp_path / "demo.db"
+    db = Persistencia(ruta)
+    vacio = Store()
+    vacio.nuevo_id("cas")  # contador que dejó un caso ya borrado
+    db.guardar(vacio)
+    db.cerrar()
+    monkeypatch.setattr(main, "DB_PATH", str(ruta))
+    monkeypatch.setattr(main, "store", Store())
+    for _ in range(2):
+        with TestClient(main.app) as c:
+            casos = c.get("/api/casos").json()
+            assert [caso["id"] for caso in casos] == ["cas_01"]
+            assert casos[0]["estado"] == "analizado"

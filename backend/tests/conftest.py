@@ -5,6 +5,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 # Los tests corren en modo demo (seed, reinicio, pago simulado) y sin API key.
+os.environ["PYTHON_DOTENV_DISABLED"] = "1"
+os.environ.pop("VOZ_WEBHOOK_SECRET", None)
 os.environ["MODO_DEMO"] = "1"
 os.environ.pop("API_KEY", None)
 
@@ -13,7 +15,7 @@ for _k in ("PAYKU_TOKEN_PUBLICO", "PAYKU_TOKEN_PRIVADO", "PAYKU_PLAN_ID"):
     os.environ.pop(_k, None)
 
 # Parte de Andy sin claves: OCR, Croma, Mistral y voz en modo demo.
-os.environ.setdefault("DEFENSOR_MOCK", "1")
+os.environ["DEFENSOR_MOCK"] = "1"
 
 
 import pytest  # noqa: E402

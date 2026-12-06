@@ -15,7 +15,7 @@ import { EscucharPlan } from "@/components/plan/escuchar";
 import { Boton, Tarjeta } from "@/components/ui";
 import { clp } from "@/lib/api";
 import { useCaso } from "@/lib/caso";
-import { accionDe, type Opcion, proximoPaso } from "@/lib/quita";
+import { accionDe, ahorroEstimado, type Opcion, proximoPaso } from "@/lib/quita";
 
 export default function PlanPage() {
   const { id } = useParams<{ id: string }>();
@@ -161,11 +161,11 @@ function ProximoPaso({ opcion }: { opcion: Opcion }) {
         <h2 className="font-display text-[1.5rem] leading-[1.12] font-extrabold tracking-[-0.03em] text-balance sm:text-[1.75rem]">{opcion.titulo}</h2>
       </div>
       {opcion.detalle && <p className="max-w-[58ch] text-[15px] leading-relaxed text-white/85">{opcion.detalle}</p>}
-      {(opcion.ahorro_estimado_clp > 0 || opcion.normas.length > 0) && (
+      {(ahorroEstimado(opcion) > 0 || opcion.normas.length > 0) && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1">
-          {opcion.ahorro_estimado_clp > 0 && (
+          {ahorroEstimado(opcion) > 0 && (
             <p className="font-display text-lg font-bold">
-              Evitas hasta <span className="cifra">{clp(opcion.ahorro_estimado_clp)}</span>
+              Evitas hasta <span className="cifra">{clp(ahorroEstimado(opcion))}</span>
             </p>
           )}
           {opcion.normas.length > 0 && (
@@ -250,10 +250,10 @@ function FilaAccion({ opcion, id }: { opcion: Opcion; id: string }) {
           <span className={`text-[13px] font-semibold ${colorAccion(opcion.accion)}`}>{etiqueta}</span>
           <h3 className="text-[15px] leading-snug font-semibold">{opcion.titulo}</h3>
         </div>
-        {opcion.ahorro_estimado_clp > 0 && (
+        {ahorroEstimado(opcion) > 0 && (
           <p className="grid flex-none text-right">
             <span className="text-xs text-tenue">Evitas hasta</span>
-            <span className="cifra font-display text-[17px] font-bold text-defendida">{clp(opcion.ahorro_estimado_clp)}</span>
+            <span className="cifra font-display text-[17px] font-bold text-defendida">{clp(ahorroEstimado(opcion))}</span>
           </p>
         )}
       </div>

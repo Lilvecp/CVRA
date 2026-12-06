@@ -85,12 +85,12 @@ async def lifespan(app_: FastAPI):
     _ultima_consulta_webhook.clear()
     if not MODO_DEMO and not API_KEY:
         raise RuntimeError("Falta API_KEY. Defínela, o usa MODO_DEMO=1 para desarrollo local.")
-    cargado = False
     if DB_PATH:
         persistencia = Persistencia(DB_PATH)
-        cargado = persistencia.cargar(store)
+        persistencia.cargar(store)
         puente.reconstruir_casos_publicos()
-    if MODO_DEMO and not cargado:
+    if MODO_DEMO and not store.casos:
+        store.reiniciar()  # un estado vacío puede conservar el contador de un caso ya borrado
         sembrar_demo()
         if persistencia:
             persistencia.guardar(store)
@@ -115,6 +115,8 @@ RUTAS_ELEVENLABS = {
 
 
 def ruta_publica(metodo: str, plantilla: str) -> bool:
+    if metodo == "GET" and plantilla in {"/api/guardia/estadisticas", "/api/metricas/tecnicas"}:
+        return True
     return plantilla in RUTAS_PUBLICAS or (metodo, plantilla) in RUTAS_ELEVENLABS
 
 
@@ -291,6 +293,12 @@ Trace = Annotated[str, Depends(trace)]
 @app.api_route("/api/salud", methods=["GET", "HEAD"])
 def salud() -> dict:
     return {"ok": True, "casos": len(store.casos)}
+
+
+@app.get("/api/metricas/tecnicas")
+def metricas_tecnicas() -> dict:
+    archivo = Path(__file__).resolve().parents[1] / "config" / "metricas_tecnicas.json"
+    return json.loads(archivo.read_text(encoding="utf-8"))
 
 
 # --- Caso --------------------------------------------------------------------

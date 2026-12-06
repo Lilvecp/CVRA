@@ -69,14 +69,14 @@ Recorrido completo en https://quitainfra.vercel.app como persona, más landing, 
 
 | # | Tipo | Tarea | Detalle |
 | --- | --- | --- | --- |
-| R-1 | Crítico | Render en verde | La prueba de humo en Render pasó los 11 pasos, incluido el pago simulado. Queda comprobar las dependencias del último despliegue de `main` y la respuesta de Inkling (revisor) y Firecrawl («Pegar link»). |
+| R-1 | Crítico | Render en verde | Humo de 11 pasos en verde. Firecrawl leyó el aviso ficticio y el detector lo marcó. El plan de prueba llegó con Inkling como modelo y revisor. Pendiente de contrastar la instalación con el log del último despliegue. |
 | R-5 | Crítico | Demo limpia antes de cada mesa | **Pendiente mientras seguimos desarrollando.** Avisar al grupo antes de correr `make reiniciar-demo` a las 13:30. Entre mesas, repetir si hace falta. Cada despliegue de `main` reinicia los casos. |
-| R-9 | Crítico | Nadie empuja a `main` durante las mesas | Cada despliegue borra los casos. Acordar en el grupo: último push a `main` a las 11:00, y entre 13:00 y 15:45 cero pushes (trabajar en ramas). Si se puede, que la API cree el caso de demo al arrancar, para que nunca quede vacía |
-| R-10 | Crítico | Sin ahorro en lo posiblemente prescrito | La opción R01 del plan trae `ahorro_estimado_clp` = $850.000 y el front lo muestra como "Evitas hasta". Dejarlo en `null` (o un campo aparte como monto a revisar) para las opciones de deuda posiblemente prescrita, con un test |
-| R-11 | Mejora | Tests aislados del `.env` | En `backend/tests/conftest.py`, sacar también `VOZ_WEBHOOK_SECRET` del entorno, como ya se hace con `API_KEY` y `PAYKU_*` |
-| R-6 | Mejora | Contador de uso del detector | Un contador agregado y anónimo (solo cuántas revisiones y cuántas marcadas como chanta o ilegal, nada del contenido) para decir en el pitch "hoy X personas del evento revisaron un mensaje". Impacto medido en vivo |
-| R-7 | Mejora | Tests de lo nuevo de Andy | Casos borde de `revisar-audio`, `ocr/contrato` y colectivas (sin red, con mocks), para que el juez que lea el repo vea todo cubierto |
-| R-8 | Mejora | Endpoint de métricas para la lámina | Total de reglas, tests y normas citadas, servido por la API, para que la lámina técnica no tenga números escritos a mano |
+| R-9 | Crítico | Congelamiento de main | Pendiente de acordar en el grupo. Último push previsto a las 11:00. Entre 13:00 y 15:45 se trabaja en ramas. En renato/api, la API de demo también siembra el caso cuando carga una copia vacía de SQLite. El segundo arranque conserva el caso. |
+| R-10 | Crítico | Sin ahorro en lo posiblemente prescrito | Listo en renato/api con test. La opción de Banco Austral trae ahorro nulo y $850.000 en `monto_a_revisar_clp`. El monto protegido del plan sigue en $95.181. Camilo puede usar el nuevo campo en C-16. |
+| R-11 | Mejora | Tests aislados del .env | Listo en renato/api. Pytest ignora el .env local y aísla el secreto de voz heredado. |
+| R-6 | Mejora | Contador de uso del detector | Listo en renato/api. `GET /api/guardia/estadisticas` entrega las revisiones completadas desde el arranque del proceso y cuántas tuvieron señales de chanta o cobranza ilegal. Se cuentan revisiones, incluso si una persona hace varias. |
+| R-7 | Mejora | Tests de lo nuevo de Andy | Listo en renato/api. Casos borde cubiertos sin red para audio con varias alertas, foto de contrato ilegible y acreedor cuyo único PVC fracasó. |
+| R-8 | Mejora | Endpoint de métricas para la lámina | Listo en renato/api. `GET /api/metricas/tecnicas` entrega las reglas del catálogo, sus normas citadas y el número de pruebas del backend. `make test` actualiza la ficha tras pasar la suite completa. |
 
 ## Andy · front y voz
 
