@@ -12,13 +12,25 @@ Del organizador (docs/transcripciones/organizador-2026-12-05.md): evaluación el
 | --- | --- | --- | --- | --- |
 | Todos | 18:00 | Kickoff y contrato de datos | Hecho | Contrato en docs/especificacion-tecnica.md. |
 | Valentin | 18:30 | Mesas de Payku, Croma y organización | Hecho | Pitch: 1 a 2 min por mesa, máximo 3 (organizador, docs/transcripciones/organizador-2026-12-05.md). Payku probado por Camilo. |
-| Valentin | 19:15 | Documentos reales del caso | En curso | Falta confirmar quién sube su informe CMF real en la demo. |
+| Valentin | 19:15 | Documentos reales del caso | Pendiente de voluntarios | La demo usa informes simulados. Los informes CMF reales para validación requieren consentimiento. |
 | Valentin | 19:45 | Identidad y pantallas 1 y 2 | Hecho | Nombre Quita, logo y paleta en docs/marca.md. |
 | Valentin | 21:00 | Pantallas del embudo | Hecho | Wireframes de las 5 pantallas en docs/wireframes/etapa-1.html, con endpoints y campos reales. |
-| Valentin | 22:30 | Plantillas PDF: demanda de prescripción, reclamo SERNAC y acuerdo | Hecho | Plantillas en backend/app/agente/plantillas. Falta el bloque de fallos de la Corte Suprema en la demanda. |
-| Valentin | 00:00 | Deck del pitch y diagrama | Hecho | Deck nuevo en [Canva](https://www.canva.com/d/TEoI5_VeoH3jZbO): 9 láminas con Quita, $9.990, diagrama "la IA redacta, la ley decide" y preguntas de respaldo. Falta poner el QR del detector de Andy en la lámina 8. |
-| Valentin | 01:30 | Guion, QA visual y prueba de punta a punta | En curso | Guion de 90 s y recorrido de la demo en docs/demo-y-pitch.md. Falta ensayarlo con cronómetro. |
-| Valentin | 06:00 | Deck final, sondeo y video de respaldo | En curso | El deck ya es B2C. Faltan el sondeo y el video de respaldo. |
+| Valentin | 22:30 | Plantillas PDF: demanda de prescripción, reclamo SERNAC y acuerdo | Hecho | Las plantillas están en el repo y Andy ya integró el bloque de fallos de la Corte Suprema. |
+| Valentin | 00:00 | Deck del pitch y diagrama | En curso | El [deck B2C](https://www.canva.com/d/TEoI5_VeoH3jZbO) tiene nueve láminas y muestra un QR en la 8. Falta confirmar ese destino e incorporar la nueva lámina. |
+| Valentin | 01:30 | Guion, QA visual y prueba de punta a punta | En curso | Guion actualizado y flujo local comprobado. Quedan el ensayo presencial y la prueba con proyector. |
+| Valentin | 06:00 | Deck final, sondeo y video de respaldo | En curso | Sondeo publicado y video exportado. Quedan la cifra del sondeo y los cambios en Canva. |
+
+### Avance de Valentin · domingo 6 dic
+
+| Tarea | Estado |
+| --- | --- |
+| Sondeo y QR | [Google Forms publicado](https://forms.gle/N61zix5voakkyT15A), con siete preguntas y correo desactivado. [QR para las mesas](entrega/qr-sondeo.png). Pendientes la difusión en el evento, las respuestas y el agregado del sondeo. |
+| Guion, rúbrica, track y preguntas | [Guion de 90 segundos](demo-y-pitch.md) actualizado con los tres temas de Payku, una cifra de impacto del caso simulado y la pregunta sobre ChaoDeudas. Pendientes el ensayo de Valentin y la prueba con el proyector. |
+| QA y video | Recorrido comprobado en la app local con datos simulados, incluida la confirmación del pago y el detector. [Video Full HD de 60 s](entrega/quita-demo-respaldo.mp4) con locución sintética y subtítulos. El video cubre repactación y pago por pantalla y el detector por texto. |
+| QR del detector y lámina de las tres puertas | [QR comprobado en Render](andy/kit-valentin/lamina-8.md) y [lámina lista](entrega/tres-puertas.png). Pendientes la incorporación de la lámina y la verificación del QR existente en Canva. |
+| Publicación | [Borrador para LinkedIn, tres capturas y QR](demo-y-pitch.md#borrador-para-linkedin) listos. Pendiente publicar desde la cuenta de Valentin. |
+| Informes CMF y entrevistas | Pendientes los informes de voluntarios con consentimiento y las entrevistas. Para la demo se usaron solo los informes de ejemplo. |
+| Claves de Render | Pendiente contar con las credenciales de Inkling y Firecrawl para el servicio de Render. |
 | Camilo | 18:30 | Base del front | En curso | Next.js hecho con marca Quita. Falta desplegar en Vercel con BACKEND_URL público (espera la URL del backend). |
 | Camilo | 19:45 | Pantallas 1 y 2 contra el mock | Hecho | Bandeja (ahora en /estudio) y caso hechos. Subir documentos al OCR desde el inicio (C26). |
 | Camilo | 22:00 | Payku sandbox: suscripción y pago | Hecho | Cuenta sandbox nueva. Suscripción de $9.990/mes probada hasta active (plan QUITA-MENSUAL, C23) y cuota pagada (success). Falta ofrecer la suscripción en el recorrido de la persona. |

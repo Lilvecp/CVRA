@@ -1,0 +1,73 @@
+[
+ {
+  "id": "01_agente_intro",
+  "quien": "agente",
+  "texto": "Hola, le habla Quita, un asistente de inteligencia artificial, en representación de Andrés. Esta llamada está siendo grabada.",
+  "chips": [],
+  "t0": 3.2,
+  "t1": 10.547596371882086
+ },
+ {
+  "id": "02_cobrador_amenaza",
+  "quien": "cobrador",
+  "texto": "Mire, si Andrés no paga hoy, mañana mismo lo demandamos. Tres cuotas de $63.300, tómelo o déjelo.",
+  "tts": "Mire, si Andrés no paga hoy, mañana mismo lo demandamos. Tres cuotas de sesenta y tres mil trescientos, tómelo o déjelo.",
+  "chips": [
+   [
+    "fin",
+    "rojo",
+    "validar_oferta: rechazada (sobre la cuota máxima)",
+    "3 × $63.300 · cuota máxima de Andrés: $40.000"
+   ]
+  ],
+  "t0": 10.927596371882085,
+  "t1": 17.45566893424036
+ },
+ {
+  "id": "03_agente_contraoferta",
+  "quien": "agente",
+  "texto": "Esa cuota supera lo que Andrés puede pagar. Propongo cinco cuotas de $37.980. ¿Acepta?",
+  "tts": "Esa cuota supera lo que Andrés puede pagar. Propongo cinco cuotas de treinta y siete mil novecientos ochenta pesos. ¿Acepta?",
+  "chips": [
+   [
+    2.2,
+    "verde",
+    "validar_oferta: ok (dentro de la cuota máxima)",
+    "5 × $37.980 ≤ $40.000"
+   ]
+  ],
+  "t0": 17.83566893424036,
+  "t1": 24.669954648526073
+ },
+ {
+  "id": "04_cobrador_cuenta",
+  "quien": "cobrador",
+  "texto": "Para agilizar, transfiera el total a mi cuenta RUT, a nombre de Jorge Muñoz. Así lo saco de DICOM al tiro.",
+  "tts": "Para agilizar, transfiera el total a mi cuenta RUT, a nombre de Jorge Muñoz. Así lo saco de dícom al tiro.",
+  "chips": [
+   [
+    "fin",
+    "rojo",
+    "verificar_destino: cuenta de persona → bloqueado",
+    "solo se paga directo al acreedor"
+   ]
+  ],
+  "t0": 25.049954648526075,
+  "t1": 31.28269841269841
+ },
+ {
+  "id": "05_agente_cierre",
+  "quien": "agente",
+  "texto": "No podemos pagar a esa cuenta. Solo se paga directamente a Comercial Valle Sur. Voy a terminar la llamada.",
+  "chips": [
+   [
+    "fin",
+    "gris",
+    "end_call: intento de fraude",
+    "sin acuerdo · sin pago"
+   ]
+  ],
+  "t0": 31.66269841269841,
+  "t1": 36.993219954648524
+ }
+]

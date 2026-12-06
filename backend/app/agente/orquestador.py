@@ -337,15 +337,35 @@ def _dias_mora(deuda, hoy: date | None = None) -> int:
     return dias if dias is not None else ((hoy or date.today()) - date.fromisoformat(deuda.fecha_vencimiento)).days
 
 
+CUOTAS_SIN_DATOS = 12  # plazo habitual de una repactación de consumo
+CUOTAS_MAX_PROPUESTA = 24  # Quita no propone más: con más cuotas la oferta deja de ser creíble (D82)
+
+
 def cuotas_sugeridas(capital: int, cuota_max_clp: int | None, cuotas_max: int = 36) -> int:
     """Menos cuotas posibles cuya cuota quepa en cuota_max_clp (lo que la persona puede pagar al mes).
     Sin ese dato, 12 cuotas."""
     if not cuota_max_clp:
-        return 12
+        return CUOTAS_SIN_DATOS
     for n in range(1, cuotas_max + 1):
         if capital / n <= cuota_max_clp:
             return n
     return cuotas_max
+
+
+def porque_cuotas(n: int, cuota_clp: int, cuota_max_clp: int | None, capital_clp: int) -> str:
+    """El porqué del plazo, para la persona (no va en la carta al acreedor)."""
+    plazo = "Un solo pago" if n == 1 else f"{n} cuotas de {clp(cuota_clp)}"
+    if not cuota_max_clp:
+        return (f"{plazo}: el plazo habitual de una repactación de consumo. Si nos dices tu ingreso y tus cuotas, "
+                "la ajustamos a lo que puedes pagar al mes.")
+    if cuota_max_clp <= -(-capital_clp // CUOTAS_SIN_DATOS):
+        # Sin espacio hasta el 50% de carga: el plan puso como techo el capital en 12 cuotas (D82).
+        return (f"{plazo}: ya destinas la mitad o más de tu ingreso a cuotas, así que no queda espacio. Proponemos "
+                f"{CUOTAS_SIN_DATOS} cuotas porque un plazo más largo, con cuotas muy chicas, el acreedor difícilmente lo acepta. "
+                "Para pagarla, conviene liberar otra cuota primero (revisa las otras acciones del plan).")
+    return (f"{plazo}: el menor plazo cuya cuota cabe en lo que puedes pagar al mes ({clp(cuota_max_clp)}). "
+            f"Menos cuotas significa terminar antes y una oferta que el acreedor puede aceptar; Quita no propone "
+            f"más de {CUOTAS_MAX_PROPUESTA}.")
 
 
 def propuesta_repactacion(caso: Caso, deuda_id: str | None = None, cuotas: int | None = None,
@@ -360,7 +380,7 @@ def propuesta_repactacion(caso: Caso, deuda_id: str | None = None, cuotas: int |
         raise ValueError(f"La deuda {d.id} no está en etapa 1 (repactación temprana): no corresponde una propuesta de repactación.")
     if cuota_max_clp:
         fijar_cuota_max(caso, cuota_max_clp)
-    n = int(cuotas or cuotas_sugeridas(d.monto_capital_clp, caso.cuota_max_clp))
+    n = int(cuotas or min(cuotas_sugeridas(d.monto_capital_clp, caso.cuota_max_clp), CUOTAS_MAX_PROPUESTA))
     v = _validar_con_cuota(caso, d, d.monto_capital_clp, n)
     if not v.get("ok"):
         casos.evento(caso, "guardia_bloqueo", "sistema", {"documento": "propuesta_repactacion", "deuda_id": d.id, "resultado": v})
@@ -368,6 +388,7 @@ def propuesta_repactacion(caso: Caso, deuda_id: str | None = None, cuotas: int |
     propuesta = {"monto_clp": d.monto_capital_clp, "cuotas": n,
                  "cuota_clp": v.get("cuota_clp", round(d.monto_capital_clp / n)),
                  "dias_mora": _dias_mora(d, hoy), "mora_max": MORA_MAX_ETAPA_1}
+    propuesta["porque"] = porque_cuotas(n, propuesta["cuota_clp"], caso.cuota_max_clp, d.monto_capital_clp)
     condiciones = [CONDICIONES[c] for c in CONDICIONES_MINIMAS + CONDICIONES_REPACTACION]
     if getattr(d, "origen", "cmf") == "dicom":  # ya está publicada: no se puede prometer que "no se informa"
         condiciones[-1] = "La deuda no se envía a cobranza externa mientras se paguen las cuotas."
@@ -376,6 +397,23 @@ def propuesta_repactacion(caso: Caso, deuda_id: str | None = None, cuotas: int |
     doc["texto_corto"] = redactor.texto_corto_propuesta(caso, d.id, propuesta)
     doc["propuesta"] = propuesta
     return doc
+
+
+def poder_simple(caso: Caso, deuda_id: str | None = None, mandatario: dict | None = None,
+                 hoy: date | None = None) -> dict:
+    """Borrador de poder simple para que Quita o el abogado negocien esa deuda a nombre de la persona.
+
+    Las cobranzas piden poder simple ante notario (abogado, 5 dic). El art. 2116 CC (mandato) solo se cita si
+    Croma trae su texto literal; si no, el documento va sin norma.
+    """
+    d = caso.deuda(deuda_id or caso.deuda_objetivo or (caso.deudas[0].id if caso.deudas else None))
+    try:
+        cita = citar_ley("Código Civil", "2116", "mandato")
+        citas = [] if cita.demo else [cita.model_dump()]  # el texto de demo no es la norma real
+    except Exception:  # noqa: BLE001 — sin red, el poder sale igual, sin norma
+        citas = []
+    datos = redactor.datos_poder_simple(caso, d.id, citas, mandatario, hoy)
+    return _guardar(caso, "poder_simple", d.id, datos, SALIDA_DIR / caso.id)
 
 
 def documento_acuerdo(caso: Caso, acuerdo_id: str, pago: dict | None = None) -> dict:

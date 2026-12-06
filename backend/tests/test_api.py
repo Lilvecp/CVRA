@@ -204,3 +204,10 @@ def test_peticiones_concurrentes_no_corrompen_el_estado(tmp_path, monkeypatch):
         assert set(codigos) <= {200, 201}
         assert len(c.get("/api/casos").json()) == 1 + 100
     assert oct(db.stat().st_mode & 0o777) == "0o600"
+
+
+def test_salud_responde_a_head_para_los_monitores():
+    from fastapi.testclient import TestClient
+    from app.main import app
+    with TestClient(app) as c:
+        assert c.head("/api/salud").status_code == 200

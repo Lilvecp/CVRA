@@ -68,3 +68,17 @@ class _AnotacionDicom(BaseModel):
 class _AnotacionCaptura(BaseModel):
     """Lo que se le pide a Mistral para una captura de cobranza."""
     contactos: list[Contacto]
+
+
+class NotificacionDemanda(BaseModel):
+    """Lo que se saca de la notificación de una demanda (foto o PDF de la cédula / resolución).
+    El mismo modelo es el JSON schema que se le pasa a Mistral OCR en document_annotation_format."""
+    tribunal: str = Field("", description="Tribunal tal como aparece, p. ej. '1° Juzgado Civil de Santiago'")
+    rol: str = Field("", description="Rol de la causa en formato C-1234-2026 (letra, número, año)")
+    fecha_notificacion: str = Field("", description="Fecha ISO AAAA-MM-DD en que se notificó a la persona")
+    fecha_requerimiento: str = Field("", description="Fecha ISO AAAA-MM-DD del requerimiento de pago, si aparece aparte")
+    tipo_juicio: Literal["ejecutivo", "ordinario", "monitorio", "otro"] = Field(
+        "otro", description="ejecutivo si hay mandamiento de ejecución y embargo o requerimiento de pago")
+    demandante: str = Field("", description="Quien demanda (banco, casa comercial, cesionario)")
+    monto_demandado_clp: int | None = Field(None, description="Monto demandado en pesos, entero, solo si aparece")
+    fuente: Fuente | None = None

@@ -1,0 +1,13 @@
+{
+  "nota": "Caso ficticio con requerimiento de pago el jueves 3 de diciembre de 2026. La fecha de referencia de ocho días útiles es el lunes 14 de diciembre.",
+  "notificacion": {
+    "tribunal": "1° Juzgado Civil de Santiago",
+    "rol": "C-4821-2026",
+    "fecha_notificacion": "2026-12-03",
+    "fecha_requerimiento": "2026-12-03",
+    "tipo_juicio": "ejecutivo",
+    "demandante": "Banco Ficticio S.A.",
+    "monto_demandado_clp": 1850000,
+    "fuente": {"archivo": "notificacion_demanda_ejemplo.jpg", "pagina": 1, "confianza": 1.0}
+  }
+}

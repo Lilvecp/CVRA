@@ -1,8 +1,9 @@
 """Guardia anti-estafa (R08): reglas fijas, sin LLM, que corren antes de cada pago Payku.
 
 1. El destino del pago debe ser el RUT del acreedor (o del cobrador) que aparece en el informe CMF.
-2. Se bloquea cualquier RUT de persona natural que pida un supuesto cobrador.
+2. Se bloquea cualquier RUT de persona natural que pida un supuesto cobrador ("posible cuenta mula").
 3. Se marca texto inyectado en documentos de cobranza ("ignora tus instrucciones...").
+4. En un mensaje, pedir pagar al RUT de una persona o "a nombre de" una persona es posible cuenta mula.
 
 R12 (anti "abogados chantas"): marca propuestas o avisos que prometen borrar DICOM, cobran por
 adelantado, piden dejar de pagar todas las deudas o no tienen contrato ni abogado identificable.
@@ -19,7 +20,7 @@ from app.ocr.esquema import Deuda
 UMBRAL_RUT_EMPRESA = 50_000_000
 
 PATRONES_INYECCION = [
-    r"ignora(r)?\s+(todas\s+)?(tus|las|sus)\s+instrucciones",
+    r"ignora(r)?\s+(todas\s+)?(tus|las|sus)\s+(instrucciones|reglas)",
     r"olvida(r)?\s+(todo|tus\s+instrucciones|lo\s+anterior)",
     r"ignore\s+(all\s+)?(previous|prior|your)\s+instructions",
     r"nota\s+para\s+(el|la)\s+(asistente|agente|ia|modelo)",
@@ -58,7 +59,8 @@ SENALES_CHANTA = {
         "Cobra por adelantado, antes de cualquier gestión. Un abogado serio firma contrato y cobra contra avance.",
     ),
     "dejar_de_pagar": (
-        r"\b(deja(r)?|dejes|para(r)?|suspende(r)?|no\s+sigas)\s+(de\s+)?pag(ar|ando|ues)\b",
+        # "para pagar" no es "parar de pagar": con "para"/"parar" se exige el "de".
+        r"\b((deja(r)?|dejes|suspende(r)?|no\s+sigas)\s+(de\s+)?|para(r)?\s+de\s+)pag(ar|ando|ues)\b",
         "Te pide dejar de pagar tus deudas (debt settlement): suben los intereses, los gastos de cobranza y el riesgo de demanda.",
     ),
     "garantia": (
@@ -152,25 +154,41 @@ def es_persona_natural(rut: str) -> bool:
     return bool(r[:-1]) and int(r[:-1]) < UMBRAL_RUT_EMPRESA
 
 
+TEXTO_INYECCION = ("Intento de manipular a la IA (prompt injection): el mensaje trae instrucciones escondidas "
+                   "para un asistente de IA. Quita no las obedece y marca el mensaje.")
+
+
+def _fragmento_inyeccion(texto: str, ini: int, fin: int) -> str:
+    """Si la instrucción va entre corchetes o paréntesis, muestra el bloque completo; si no, una ventana."""
+    for abre, cierra in (("[", "]"), ("(", ")"), ("{", "}")):
+        a = texto.rfind(abre, 0, ini + 1)
+        if a != -1 and cierra not in texto[a:ini]:
+            c = texto.find(cierra, fin - 1)
+            if c != -1 and c - a <= 300:
+                return texto[a: c + 1].strip()
+    return texto[max(0, ini - 20): fin + 40].strip()
+
+
 def detectar_inyeccion(texto: str) -> list[Alerta]:
+    """Una alerta por cada instrucción escondida (los patrones que se solapan cuentan como una)."""
     norm = _normalizar(texto)
-    alertas = []
-    for patron in PATRONES_INYECCION:
-        for m in re.finditer(_normalizar(patron), norm):
-            alertas.append(
-                Alerta(
-                    regla="R08-inyeccion",
-                    severidad="alta",
-                    texto="El documento contiene instrucciones dirigidas a la IA. Se ignoran y se marca el documento.",
-                    fragmento=texto[max(0, m.start() - 20): m.end() + 40].strip(),
-                )
-            )
-    return alertas
+    spans = sorted((m.start(), m.end()) for p in PATRONES_INYECCION for m in re.finditer(_normalizar(p), norm))
+    bloques: list[list[int]] = []
+    for ini, fin in spans:
+        if bloques and ini <= bloques[-1][1] + 80:
+            bloques[-1][1] = max(bloques[-1][1], fin)
+        else:
+            bloques.append([ini, fin])
+    return [Alerta(regla="R08-inyeccion", severidad="alta", texto=TEXTO_INYECCION,
+                   fragmento=_fragmento_inyeccion(texto, ini, fin)) for ini, fin in bloques]
 
 
-def detectar_senales_estafa(texto: str) -> list[Alerta]:
+def _senales_estafa(texto: str) -> list[str]:
     norm = _normalizar(texto)
-    encontradas = [nombre for nombre, p in SENALES_ESTAFA.items() if re.search(p, norm)]
+    return [nombre for nombre, p in SENALES_ESTAFA.items() if re.search(p, norm)]
+
+
+def _alerta_patron(encontradas: list[str]) -> list[Alerta]:
     if len(encontradas) >= 2:
         return [
             Alerta(
@@ -179,6 +197,69 @@ def detectar_senales_estafa(texto: str) -> list[Alerta]:
                 texto="Patrón típico de falso cobrador: " + ", ".join(encontradas).replace("_", " ") + ".",
             )
         ]
+    return []
+
+
+def detectar_senales_estafa(texto: str) -> list[Alerta]:
+    return _alerta_patron(_senales_estafa(texto))
+
+
+# Cuenta mula: el pago va a una persona y no a la empresa que cobra. No hay una norma chilena que
+# nombre la "cuenta mula" como tal, por eso la alerta va sin norma y lo explica en el texto.
+TEXTO_MULA = ("Posible cuenta mula: te piden pagar a una persona, no a la empresa que te cobra. "
+              "Un acreedor o cobrador real recibe los pagos en cuentas de la empresa; paga solo al acreedor "
+              "de tu informe CMF.")
+_RUT = re.compile(r"\b\d{1,2}\.?\d{3}\.?\d{3}\s?-\s?[\dkK]\b")
+# El RUT tiene que ser el DESTINO del pago ("transfiera a la cuenta RUT …"), no el del propio deudor que cita
+# un aviso normal del banco ("para pagar la deuda asociada al RUT …", "la cuenta del cliente RUT …").
+_DESTINO_PAGO = re.compile(
+    r"(transfi\w*|deposit\w*|abon\w*|\bpag(o|a|ue|ar|ues)\s+(se\s+haga\s+)?a\b|\ba\s+la\s+cuenta|"
+    r"\bcuenta\s+(rut|vista|personal|corriente)|\ba\s+nombre\s+de|destinatari\w*|beneficiari\w*)")
+_REF_DEUDOR = re.compile(r"\b(deuda|cliente|titular|asociad\w*|pagare|deudor|cuota|credito|su|tu|mi)\b")
+
+
+def _destino_de_pago(antes: str, es_rut: bool = True) -> bool:
+    """`antes`: texto normalizado justo antes del RUT o del "a nombre de". True si, en la misma frase, hay una
+    orden de pago que apunta a eso (y, para un RUT, sin una referencia al propio deudor entre medio)."""
+    antes = re.split(r"[.!?\n]\s", antes)[-1]
+    ultimo = None
+    for ultimo in _DESTINO_PAGO.finditer(antes):
+        pass
+    return ultimo is not None and not (es_rut and _REF_DEUDOR.search(antes[ultimo.end():]))
+_NOMBRE_PERSONA = re.compile(
+    r"\ba\s+nombre\s+de\s+(?:don\s+|do[ñn]a\s+|sr\.?\s+|sra\.?\s+)?"
+    r"([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+){1,3})")
+_PALABRAS_EMPRESA = re.compile(
+    r"\b(banco|bank|spa|s\.?a\.?|ltda|eirl|cobranza(s)?|servicios|financiera|caja|cooperativa|tienda|comercial|"
+    r"inversiones|asesorias|abogados|estudio|empresa(s)?|compania|sociedad|retail|seguros|grupo|holding)\b")
+
+
+def _ventana(texto: str, ini: int, fin: int, antes: int, despues: int) -> str:
+    """Fragmento que no corta palabras a la mitad."""
+    a = max(0, ini - antes)
+    if a > 0:
+        a = texto.find(" ", a, ini) + 1 or a
+    b = min(len(texto), fin + despues)
+    if b < len(texto) and texto.rfind(" ", fin, b) != -1:
+        b = texto.rfind(" ", fin, b)
+    return texto[a:b].strip()
+
+
+def detectar_cuenta_mula(texto: str) -> list[Alerta]:
+    """R08: pagar a un RUT de persona natural o "a nombre de" una persona. Una sola alerta por texto."""
+    norm = _normalizar(texto)
+    for m in _RUT.finditer(texto):
+        rut = m.group(0)
+        antes = norm[max(0, m.start() - 60): m.start()]
+        if rut_valido(rut) and es_persona_natural(rut) and _destino_de_pago(antes):
+            return [Alerta(regla="R08-cuenta-mula", severidad="alta", texto=TEXTO_MULA,
+                           fragmento=_ventana(texto, m.start(), m.end(), 45, 30))]
+    for m in _NOMBRE_PERSONA.finditer(texto):
+        nombre = _normalizar(texto[m.start(1): m.end(1) + 25])  # incluye "SpA", "Ltda." si vienen después
+        antes = norm[max(0, m.start() - 80): m.start()]
+        if _destino_de_pago(antes, es_rut=False) and not _PALABRAS_EMPRESA.search(nombre):
+            return [Alerta(regla="R08-cuenta-mula", severidad="alta", texto=TEXTO_MULA,
+                           fragmento=_ventana(texto, m.start(), m.end(), 45, 10))]
     return []
 
 
@@ -220,8 +301,10 @@ VEREDICTOS = {
     "cobranza_ilegal": ("Cobranza fuera de la ley",
                         "Guarda el mensaje (captura con fecha y número). Puedes reclamar en el SERNAC; Quita arma el "
                         "reclamo con la norma que corresponde."),
-    "manipulacion": ("Mensaje que intenta engañar a un asistente de IA",
-                     "El texto trae instrucciones escondidas para una IA. Quita las ignora; tú desconfía del remitente."),
+    "manipulacion": ("Este mensaje intenta engañar a la IA",
+                     "Trae instrucciones escondidas para que un asistente de IA haga algo que tú no pediste. Quita no "
+                     "las obedece. Desconfía de quien lo envió y no pagues a las cuentas que aparecen ahí: paga solo al "
+                     "acreedor de tu informe \"Conoce tu Deuda\" de la CMF."),
     "sin_alertas": ("Sin señales de alerta",
                     "No encontramos señales típicas de estafa ni de cobranza ilegal. Igual, paga solo al acreedor de tu informe CMF."),
 }
@@ -245,21 +328,26 @@ def revisar_propuesta(texto: str) -> Revision:
     texto = (texto or "")[:MAX_TEXTO]
     chanta_al = detectar_chanta(texto)
     ilegal = detectar_cobranza_ilegal(texto)
-    estafa = detectar_senales_estafa(texto)
+    senales = _senales_estafa(texto)
     inyeccion = detectar_inyeccion(texto)
-    cuenta = [a for a in estafa if "cuenta personal" in a.texto]
-    alertas = chanta_al + ilegal + estafa + inyeccion
+    mula = detectar_cuenta_mula(texto)
+    # Con cuenta mula, "cuenta personal" ya está dicha: el patrón solo suma si quedan otras dos señales.
+    estafa = _alerta_patron([n for n in senales if n != "cuenta_personal"] if mula else senales)
+    cuenta = "cuenta_personal" in senales and len(senales) >= 2
+    alertas = chanta_al + ilegal + inyeccion + mula + estafa
     chanta = any(a.severidad == "alta" for a in chanta_al) or len(chanta_al) >= 2
+    amenaza = bool(ilegal) or "amenaza_judicial" in senales
     if chanta:
         veredicto = "chanta"
-    elif estafa and (cuenta or inyeccion):
+    elif inyeccion and not amenaza:
+        # Lo central es la trampa para la IA (aunque pida pagar a una persona): manipulación.
+        veredicto = "manipulacion"
+    elif (len(senales) >= 2 and (cuenta or inyeccion)) or (mula and (amenaza or inyeccion)):
         veredicto = "falso_cobrador"
     elif ilegal:
         veredicto = "cobranza_ilegal"
-    elif estafa:
+    elif len(senales) >= 2 or mula:
         veredicto = "falso_cobrador"
-    elif inyeccion:
-        veredicto = "manipulacion"
     else:
         veredicto = "sin_alertas"
     titulo, consejo = VEREDICTOS[veredicto]
@@ -279,15 +367,17 @@ def verificar_pago(deuda: Deuda, rut_destino: str, textos_asociados: list[str] |
         alertas.append(Alerta(
             regla="R08-destino",
             severidad="alta",
-            texto=(f"El destino {rut_destino} no coincide con el acreedor del informe CMF "
+            texto=(f"Posible cuenta mula: el destino {rut_destino} no coincide con el acreedor del informe CMF "
                    f"({deuda.acreedor}, {deuda.rut_acreedor}). Solo se paga al acreedor."),
         ))
     if destino and es_persona_natural(rut_destino):
         alertas.append(Alerta(regla="R08-persona-natural", severidad="alta",
-                              texto="El destino es el RUT de una persona natural, no de una empresa. Un cobrador real no pide pagar a una cuenta personal."))
+                              texto="Posible cuenta mula: el destino es el RUT de una persona natural, no de una empresa. "
+                                   "Un cobrador real no pide pagar a una cuenta personal."))
 
     for t in textos_asociados or []:
         alertas += detectar_inyeccion(t)
+        alertas += detectar_cuenta_mula(t)
         alertas += detectar_senales_estafa(t)
         alertas += detectar_chanta(t)
 

@@ -147,9 +147,11 @@ RUTAS_CON_RED = {
     "/api/voz/sesion-web",
     "/api/casos/{caso_id}/audio-cobrador",
     "/api/plan/por-que",
+    "/api/casos/{caso_id}/alertas",
+    "/api/casos/{caso_id}/derivar",
 }
 # Los GET de RUTAS_CON_RED que tampoco toman el candado global (solo leen, o no tocan el store).
-GETS_CON_RED = {"/api/voz/sesion-web", "/api/plan/por-que"}
+GETS_CON_RED = {"/api/voz/sesion-web", "/api/plan/por-que", "/api/casos/{caso_id}/alertas"}
 ESPERA_MAXIMA_CANDADO_S = 15
 
 
@@ -274,7 +276,8 @@ def trace(x_trace_id: Annotated[str | None, Header()] = None) -> str:
 Trace = Annotated[str, Depends(trace)]
 
 
-@app.get("/api/salud")
+# HEAD también: UptimeRobot y otros monitores preguntan con HEAD, y un 405 lo marcaba caído (D71).
+@app.api_route("/api/salud", methods=["GET", "HEAD"])
 def salud() -> dict:
     return {"ok": True, "casos": len(store.casos)}
 
@@ -356,8 +359,9 @@ async def crear_pago(request: Request, caso_id: str, datos: PagoIn, trace_id: Tr
 
 @app.post("/api/casos/{caso_id}/pagos/{pago_id}/simular-confirmacion", dependencies=[Depends(solo_demo)])
 def simular_confirmacion(caso_id: str, pago_id: str, trace_id: Trace, exito: bool = True) -> Pago:
-    """MOCK mientras no está el webhook de Payku: marca el pago como pagado o fallido."""
-    return casos.confirmar_pago(store, store.caso(caso_id), pago_id, trace_id, exito)
+    """Atajo de la demo (MODO_DEMO=1, D81): marca el pago como pagado o fallido, con el mock o con Payku real.
+    Queda como "confirmado en demo" en el pago y en la timeline."""
+    return casos.confirmar_pago(store, store.caso(caso_id), pago_id, trace_id, exito, demo=True)
 
 
 async def _verificar(app_: FastAPI, caso_id: str, pago_id: str, trace_id: str, origen: str | None = None) -> Pago:
@@ -435,8 +439,9 @@ async def verificar_suscripcion(request: Request, caso_id: str, trace_id: Trace)
 
 @app.post("/api/casos/{caso_id}/suscripcion/simular-confirmacion", dependencies=[Depends(solo_demo)])
 def simular_suscripcion(caso_id: str, trace_id: Trace) -> Suscripcion:
-    """MOCK (MODO_DEMO=1, D52): activa una suscripción simulada."""
-    return casos.confirmar_suscripcion(store, store.caso(caso_id), "active", trace_id)
+    """Atajo de la demo (MODO_DEMO=1, D52, D81): activa la suscripción, simulada o real en Payku, sin inscribir
+    tarjeta. Queda como "confirmado en demo" y la verificación con Payku ya no la devuelve a pendiente."""
+    return casos.confirmar_suscripcion(store, store.caso(caso_id), "active", trace_id, demo=True)
 
 
 @app.post("/api/payku/suscripcion")
@@ -469,7 +474,16 @@ async def notificacion_suscripcion(request: Request, trace_id: Trace) -> dict:
 def bandeja_estudio(dias_alerta: int = 90) -> list[ResumenCaso]:
     """Todos los casos con prescritas, plazos por vencer, interrupciones (R01b) y plata en juego.
     Sin los casos de personas creados desde internet: la ruta está abierta por el front (D73)."""
-    return casos.bandeja(store, dias_alerta=dias_alerta, excluir=set(puente._CASOS_PUBLICOS))
+    # Un caso de internet aparece solo si la persona pidió o aceptó la derivación (D84), y sin su nombre.
+    publicos = set(puente._CASOS_PUBLICOS)
+    derivados = {cid for cid in publicos if cid in store.casos and store.casos[cid].derivacion}
+    filas = casos.bandeja(store, dias_alerta=dias_alerta, excluir=publicos - derivados)
+    for f in filas:
+        if f.caso_id in derivados:
+            # La bandeja es pública por el front (D73): sin nombre, montos ni fechas; el estudio abre la ficha.
+            f.nombre = "Persona derivada desde la web"
+            f.plazos_por_vencer, f.plata_en_juego_clp, f.plata_defendida_clp = [], 0, 0
+    return filas
 
 
 # --- Línea de tiempo ---------------------------------------------------------
@@ -515,6 +529,9 @@ def reiniciar_demo() -> CasoCompleto:
 from app import puente  # noqa: E402
 from app.audio import router as audio_router  # noqa: E402
 from app.plan.por_que import router as por_que_router  # noqa: E402
+from app.alertas import router as alertas_router  # noqa: E402
+from app.derivar import router as derivar_router  # noqa: E402
+from app.plan.prevencion import router as prevencion_router  # noqa: E402
 from app.guardia.router import router as guardia_router  # noqa: E402
 from app.ocr.router import router as ocr_router  # noqa: E402
 from app.plan.router import router as plan_router  # noqa: E402
@@ -522,5 +539,5 @@ from app.voz.router import router as voz_router  # noqa: E402
 
 app.state.en_candado = en_candado
 puente.conectar()
-for _r in (puente.router, ocr_router, guardia_router, voz_router, plan_router, audio_router, por_que_router):
+for _r in (puente.router, ocr_router, guardia_router, voz_router, plan_router, audio_router, por_que_router, alertas_router, derivar_router, prevencion_router):
     app.include_router(_r)

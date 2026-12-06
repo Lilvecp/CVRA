@@ -41,6 +41,11 @@ def configurado() -> bool:
     return bool(os.getenv("PAYKU_TOKEN_PUBLICO"))
 
 
+def es_sandbox() -> bool:
+    """Payku de pruebas (des.payku.cl, el valor por defecto). El atajo de la demo solo corre aquí (D81)."""
+    return "://des.payku.cl" in os.getenv("PAYKU_BASE_URL", "https://des.payku.cl/api")
+
+
 class Payku:
     def __init__(self, base_url: str | None = None, token_publico: str | None = None, token_privado: str | None = None):
         self.base_url = (base_url or os.getenv("PAYKU_BASE_URL", "https://des.payku.cl/api")).rstrip("/")

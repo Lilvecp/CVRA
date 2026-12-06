@@ -1,5 +1,6 @@
 from datetime import date
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.agente.reglas_adapter import diagnosticar
@@ -7,6 +8,13 @@ from app.ocr.mistral_ocr import _mock, _mock_dicom, unir_dicom
 from app.plan.opciones import armar_plan, semaforo
 
 HOY = date(2026, 12, 5)
+
+
+@pytest.fixture(autouse=True)
+def cache_aislada(monkeypatch, tmp_path):
+    from app.plan import opciones
+    monkeypatch.setattr(opciones, "CACHE_DIR", tmp_path / "explicaciones")
+    monkeypatch.setattr(opciones, "CALENTAR_EN_FONDO", False)
 
 
 def _caso():
@@ -60,7 +68,7 @@ def test_endpoint_plan_demo():
 
 def test_repactar_trae_cuota_que_cabe():
     from app.plan.opciones import cuota_que_cabe
-    assert cuota_que_cabe(900_000, 520_000, 189_900) == 5_275          # sin espacio: capital / 36
+    assert cuota_que_cabe(900_000, 520_000, 189_900) == 15_825         # sin espacio: capital / 12 (D82)
     assert cuota_que_cabe(900_000, 400_000, 189_900) == 50_000         # espacio hasta el 50%
     assert cuota_que_cabe(None, None, 189_900) is None
     deudas, contactos, hallazgos = _caso()
@@ -84,3 +92,26 @@ def test_plan_con_caso_fija_cuota_para_la_voz():
     r = c.post("/api/plan", json={"caso_id": caso_id, "ingreso_mensual_clp": 900000, "cuotas_mensuales_clp": 400000})
     assert r.status_code == 200
     assert casos.obtener(caso_id).cuota_max_clp == 50_000
+
+
+def test_endpoint_plan_responde_rapido_con_y_sin_explicar(monkeypatch):
+    """Semáforo y opciones al tiro; la explicación nunca pasa del presupuesto aunque Inkling se cuelgue."""
+    import time
+    from app.llm import inkling
+    from app.plan import opciones
+    from dev_andy import app
+
+    def colgado(*a, deadline=None, **k):
+        time.sleep(max(0.0, (deadline or time.monotonic() + 5) - time.monotonic()))
+        return None
+    monkeypatch.setattr(inkling, "chat_json", colgado)
+    monkeypatch.setattr(opciones, "PRESUPUESTO_S", 0.5)
+    c = TestClient(app)
+    cuerpo = {"ingreso_mensual_clp": 900000, "cuotas_mensuales_clp": 520000, "hoy": "2026-12-05"}
+    t = time.monotonic()
+    assert c.post("/api/plan", json=cuerpo).json()["semaforo"]["nivel"] == "rojo"
+    assert time.monotonic() - t < 0.5
+    t = time.monotonic()
+    j = c.post("/api/plan", json={**cuerpo, "explicar": True}).json()
+    assert time.monotonic() - t < 1.0
+    assert j["explicacion"] == "" and j["explicacion_modelo"] == "" and j["opciones"] and j["resumen"]

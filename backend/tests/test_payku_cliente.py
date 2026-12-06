@@ -185,3 +185,24 @@ def test_webhook_de_suscripcion_con_ids_inventados_no_acumula_estado(client):
     for i in range(50):
         assert client.post("/api/payku/suscripcion", json={"id": f"su_inventado_{i}"}).json() == {"ok": True}
     assert m._ultima_consulta_webhook == {}
+
+
+def test_atajo_de_demo_con_payku_real_marca_el_pago_y_la_verificacion_no_lo_deshace(client):
+    """D81: con Payku real y MODO_DEMO, simular-confirmacion confirma sin pasar por Payku y queda marcado."""
+    pago = _crear_pago(client)
+    r = client.post(f"/api/casos/cas_01/pagos/{pago['id']}/simular-confirmacion").json()
+    assert r["estado"] == "success" and r["confirmado_en_demo"] is True and r["payku_tx"] == "trx_falso_1"
+    # Payku sigue diciendo pending: ni la verificación ni el webhook lo devuelven atrás
+    client.post(f"/api/casos/cas_01/pagos/{pago['id']}/verificar")
+    client.post(f"/api/payku/notificacion?caso=cas_01&pago={pago['id']}", json={})
+    assert _estado_pago(client, pago["id"]) == "success"
+    ev = [e for e in client.get("/api/casos/cas_01/timeline").json() if e["tipo"] == "pago_confirmado"][-1]
+    assert ev["payload"]["confirmado_en_demo"] is True and ev["payload"]["payku_real"] is True
+
+
+
+def test_atajo_de_demo_no_corre_con_payku_de_produccion(client, monkeypatch):
+    pago = _crear_pago(client)
+    monkeypatch.setenv("PAYKU_BASE_URL", "https://app.payku.cl/api")
+    assert client.post(f"/api/casos/cas_01/pagos/{pago['id']}/simular-confirmacion").status_code == 400
+    assert _estado_pago(client, pago["id"]) == "pending"

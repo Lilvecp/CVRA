@@ -9,8 +9,8 @@ services:
     plan: free
     region: virginia
     branch: main
-    # Deploy a mano: cada deploy reinicia el proceso y borra los casos en memoria (vuelve a sembrar cas_01).
-    autoDeployTrigger: "off"
+    # Despliega cuando pasan los checks de main. Cada despliegue reinicia los casos en memoria.
+    autoDeployTrigger: checksPass
     buildCommand: pip install -r backend/requirements.txt
     # Un solo proceso: el estado vive en memoria con un candado asyncio (D63). No agregar --workers.
     startCommand: cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'

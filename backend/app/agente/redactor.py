@@ -27,8 +27,10 @@ _env = Environment(loader=ChoiceLoader([FileSystemLoader(PLANTILLAS_AGENTE), Fil
 MARCA = {"nombre": "Quita", "bajada": "La ley, de tu lado"}  # docs/marca.md
 # Pivote B2C (docs/embudo.md): Quita trabaja para la persona. Los documentos de etapa 3 (demanda)
 # los firma un abogado verificado al que se deriva el caso; mientras no se asigna, queda el marcador.
+# Correo de contacto de Quita: QUITA_EMAIL_CONTACTO. Sin él los documentos no muestran ningún marcador
+# "[correo…]": la respuesta llega por el mismo medio por el que se envió (D82).
 ESTUDIO = {"nombre": "Quita", "abogado": "Equipo Quita",
-           "email": "[correo de contacto]", "direccion": "Santiago, Chile"}
+           "email": env("QUITA_EMAIL_CONTACTO") or "", "direccion": "Santiago, Chile"}
 ABOGADO_VERIFICADO = {"nombre": "[Abogado verificado por asignar]", "abogado": "[Abogado verificado por asignar]",
                       "email": "[correo del abogado]", "direccion": "[domicilio del abogado]"}
 TIPOS = {"pagare": "Pagaré", "tarjeta": "Tarjeta de crédito", "credito_consumo": "Crédito de consumo", "otro": "Otro"}
@@ -215,7 +217,7 @@ def datos_demanda_prescripcion(caso: Caso, deuda_id: str, citas: list, hoy: date
         peticiones.append("Que, en consecuencia, la obligación se encuentra extinguida respecto del demandante.")
     else:
         revision.append(f"Han pasado {_tiempo(d.fecha_vencimiento, hoy)} desde el vencimiento: la acción ordinaria o causal "
-                        "del crédito podría subsistir (5 años, art. 2515 CC). La demanda solo pide lo ya prescrito.")
+                        "del crédito podría subsistir (5 años, art. 2515 CC). La demanda solo pide declarar la prescripción de las acciones cuyo plazo ya venció.")
     reconocimientos = [f"{_dmy(r.fecha)} por {r.medio}" for r in d.reconocimientos if r.fecha > d.fecha_vencimiento]
     reconocimientos += [f"{_dmy(c.fecha)} por {c.medio}" for c in caso.contactos
                         if c.deuda_id == d.id and getattr(c, "reconoce_deuda", False)]
@@ -263,6 +265,55 @@ def datos_propuesta_repactacion(caso: Caso, deuda_id: str, propuesta: dict, cond
             "condiciones": condiciones}
 
 
+MANDATARIO_VACIO = "[nombre del mandatario]"
+_INFORMACION = ("Solicitar información sobre la deuda: capital, intereses, gastos de cobranza, fecha de vencimiento, "
+                "pagos registrados y copia de los documentos que la respaldan.")
+FACULTADES_PODER = [
+    "Negociar con el acreedor, o con la empresa de cobranza que actúe por él, las condiciones de pago de la obligación.",
+    "Proponer repactaciones, rebajas o planes de pago, que el mandante deberá aprobar por escrito antes de que se acuerden.",
+    _INFORMACION,
+]
+# Deuda posiblemente prescrita: pedir repactar o proponer un pago puede interrumpir la prescripción
+# (interrupción natural, abogado 5 dic; R01b). El poder no da facultades de negociar: lo decide el abogado.
+FACULTADES_PODER_PRESCRITA = [
+    _INFORMACION,
+    "Recibir las comunicaciones del acreedor o de la empresa de cobranza sobre esta obligación y hacérselas llegar al mandante.",
+]
+# Lo que el poder NO permite: clave en deudas posiblemente prescritas, donde reconocer o abonar
+# puede interrumpir la prescripción (R01b). Se repite tal cual en el documento.
+EXCLUSIONES_PODER = [
+    "Reconocer la deuda, en todo o en parte, ni firmar documentos que importen reconocimiento.",
+    "Renunciar a la prescripción, ni expresa ni tácitamente.",
+    "Transigir.",
+    "Percibir dinero ni recibir pagos a nombre del mandante.",
+    "Pagar ni abonar a la deuda a nombre del mandante.",
+    "Aceptar o firmar un acuerdo de pago sin la aprobación previa y por escrito del mandante.",
+]
+
+
+def datos_poder_simple(caso: Caso, deuda_id: str | None, citas: list, mandatario: dict | None = None,
+                       hoy: date | None = None) -> dict:
+    """Borrador de poder simple para que Quita o el abogado verificado negocien a nombre de la persona.
+
+    Facultades acotadas (negociar, proponer, pedir información); si la deuda está posiblemente prescrita, solo
+    pedir y recibir información. Sin firma: lo revisa el abogado y,
+    si la cobranza lo pide, se firma ante notario. Solo cita normas con texto literal de Croma.
+    """
+    hoy = hoy or date.today()
+    d = caso.deuda(deuda_id)
+    reglas = {h["regla"] for h in caso.hallazgos_de(d.id)}
+    mandatario = mandatario or {}
+    prescrita = bool(reglas & {"R01", "R01b", "R06"})
+    return {**_comun(caso, hoy),
+            "deuda": {"acreedor": d.acreedor, "rut_acreedor": d.rut_acreedor, "tipo": TIPOS.get(d.tipo, d.tipo),
+                      "operacion": _operacion(d), "posiblemente_prescrita": prescrita},
+            "facultades": FACULTADES_PODER_PRESCRITA if prescrita else FACULTADES_PODER,
+            "mandatario": {"nombre": (mandatario.get("nombre") or "").strip() or MANDATARIO_VACIO,
+                           "rut": (mandatario.get("rut") or "").strip()},
+            "exclusiones": EXCLUSIONES_PODER,
+            "citas": _citas(citas)}
+
+
 def texto_corto_propuesta(caso: Caso, deuda_id: str, propuesta: dict) -> str:
     """Versión para WhatsApp o correo. Copy según docs/marca.md: rebaja negociada, nunca 'borrar' deudas."""
     d = caso.deuda(deuda_id)
@@ -275,7 +326,8 @@ def texto_corto_propuesta(caso: Caso, deuda_id: str, propuesta: dict) -> str:
             + (f" (operación {_operacion(d)})" if _numero_operacion(d) else "") + f" {plan}, "
             f"sin gastos de cobranza ni recargos, y sin que la deuda pase a cobranza externa{morosidad} "
             "mientras se paguen las cuotas. Adjuntamos la propuesta formal. "
-            f"Quedamos atentos a su respuesta en {ESTUDIO['email']}.")
+            + (f"Quedamos atentos a su respuesta en {ESTUDIO['email']}." if ESTUDIO["email"]
+               else "Quedamos atentos a su respuesta por este mismo medio."))
 
 
 # Caché de redacción en memoria y en disco (backend/data/cache/, gitignored): mismos hechos → misma

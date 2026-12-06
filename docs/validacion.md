@@ -4,16 +4,19 @@ Objetivo: tener un número propio en el pitch, además de los datos oficiales. D
 
 ## Encuesta (Google Forms, anónima, QR en mesas y escenario, meta n ≥ 50 esta noche)
 
-Actualizada el sáb 5 dic, 22:20, al modelo B2C de $9.990. Título del formulario: **"¿Cuánto de tu sueldo se va en deudas? (1 minuto, anónima)"**. Descripción: "Encuesta de un equipo de la Hack Infra Futuro 2026. No pedimos nombre, RUT ni correo."
+El [formulario anónimo](https://forms.gle/N61zix5voakkyT15A) está abierto para cualquier persona con el enlace. Participar es voluntario. Google Forms tiene desactivada la recopilación de correo y permite responder sin iniciar sesión. [QR para las mesas](entrega/qr-sondeo.svg).
 
 1. ¿Tienes deudas que pagas en cuotas (crédito de consumo, tarjeta, casas comerciales)? (Sí / No)
-2. Más o menos, ¿cuánto de tu sueldo se va en cuotas cada mes? (Menos de un tercio / Entre un tercio y la mitad / Más de la mitad / No sé)
+2. Más o menos, ¿cuánto de tu sueldo se va en cuotas cada mes? Si no pagas cuotas, puedes saltar esta pregunta. (Menos de un tercio / Entre un tercio y la mitad / Más de la mitad / No sé)
 3. ¿Has recibido cobranza fuera de horario, más de una llamada por semana o llamadas a tus familiares o a tu trabajo? (Sí / No / No sé)
 4. ¿Sabías que una deuda puede prescribir y que los gastos de cobranza tienen un tope legal? (Sabía las dos / Solo una / Ninguna)
 5. ¿Te ha llegado un mensaje o aviso que prometía borrarte de DICOM o que sospechaste que era un cobro falso? (Sí / No)
 6. Si una app revisara gratis tus deudas, te dijera qué cobros son ilegales y negociara por ti, ¿pagarías $9.990 al mes por el plan y la negociación? (Sí / Solo si me ahorra más de lo que cuesta / Solo si lo paga mi empleador o caja / No)
+7. Antes de pedir un crédito o avance, ¿revisas qué parte de tu sueldo se iría en cuotas? (Siempre / A veces / Nunca / No he pedido un crédito o avance)
 
-Cifras para el pitch: la 2 ("X% de los que respondieron destina más de la mitad del sueldo a cuotas"; comparable con el 14,1% de la CMF), la 4 ("X% no conocía sus derechos") y la 6 (disposición a pagar). La 3 y la 5 sirven para las preguntas del jurado.
+Para el pitch se puede usar la pregunta 2 entre quienes pagan cuotas y pudieron estimar la carga, la 4 sobre conocimiento de derechos o la 6 sobre disposición declarada a pagar. La 7 mide hábitos de prevención. Reportar el denominador de cada respuesta. La CMF usa otra población y metodología. [Informe de Endeudamiento 2025 de la CMF](https://www.cmfchile.cl/portal/prensa/625/w4-article-102984.html).
+
+Con respuestas reales, descargar el CSV y ejecutar `python3 docs/andy/kit-valentin/cifra-propia.py ruta/al/archivo.csv`. La cifra propia queda pendiente hasta contar con respuestas o con el agregado de informes CMF consentidos.
 
 ## Entrevistas (5 personas, 5 minutos cada una)
 

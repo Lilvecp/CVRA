@@ -5,13 +5,24 @@ Determinista: las opciones, montos y normas salen de las reglas, nunca de un LLM
 puede reescribir el resumen en lenguaje simple (explicar=True) y no puede agregar normas.
 Copy según docs/marca.md: nunca prometer borrar o eliminar deudas ni DICOM.
 """
+import hashlib
+import json
+import logging
+import os
 import re
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FuturesTimeout
 from datetime import date
+from pathlib import Path
 
 from pydantic import BaseModel
 
 from app.agente.reglas_adapter import UF_CLP, _clp, es_repactacion, tope_gastos
 from app.ocr.esquema import Contacto, Deuda
+
+log = logging.getLogger(__name__)
 
 MORA_ETAPA_1 = 90
 SUPERIR_MIN_UF = 80  # Ley 20.720, art. 260: 2 o más deudas vencidas por más de 90 días, sobre 80 UF
@@ -53,6 +64,7 @@ class Plan(BaseModel):
     explicacion: str = ""
     explicacion_modelo: str = ""  # "inkling" | "mistral" | "" (sin explicación: queda el resumen determinista)
     revisado_por: list[str] = []  # quién aprobó la explicación: "reglas" y, si respondió, "inkling"
+    prevencion: "Prevencion | None" = None  # D85: solo con semáforo verde
 
 
 NO_HACER = [
@@ -86,19 +98,59 @@ def semaforo(ingreso_clp: int | None, cuotas_clp: int | None) -> Semaforo:
     carga = round(cuotas_clp / ingreso_clp * 100, 1)
     if carga > 50:
         return Semaforo(nivel="rojo", carga_pct=carga,
-                        texto=f"Destinas {carga}% de tu ingreso a cuotas: más de la mitad. Es el grupo de mayor riesgo según la CMF.")
+                        texto=f"Destinas {_pct(carga)} de tu ingreso a cuotas: más de la mitad. Es el grupo de mayor riesgo según la CMF.")
     if carga >= 30:
         return Semaforo(nivel="amarillo", carga_pct=carga,
-                        texto=f"Destinas {carga}% de tu ingreso a cuotas. Todavía hay margen, pero conviene actuar antes de atrasarte.")
-    return Semaforo(nivel="verde", carga_pct=carga, texto=f"Destinas {carga}% de tu ingreso a cuotas: carga sana.")
+                        texto=f"Destinas {_pct(carga)} de tu ingreso a cuotas. Todavía hay margen, pero conviene actuar antes de atrasarte.")
+    return Semaforo(nivel="verde", carga_pct=carga, texto=f"Destinas {_pct(carga)} de tu ingreso a cuotas: carga sana.")
+
+
+def _pct(x: float) -> str:
+    """Porcentaje con coma decimal, formato chileno: 57,8%."""
+    return f"{x:g}".replace(".", ",") + "%"
+
+
+UMBRAL_AMARILLO = 0.30  # R10: verde < 30%
+
+
+class NormaRef(BaseModel):
+    norma: str
+    art: str
+
+
+class Prevencion(BaseModel):
+    margen_cuota_clp: int
+    texto: str
+    si_te_atrasas: str
+    fuente: str = "CMF, Informe de Endeudamiento (umbral del 30% y 50% de carga)"
+    normas: list[NormaRef] = [NormaRef(norma="Ley 19.496", art="37")]
+
+
+def prevencion(ingreso_clp: int | None, cuotas_clp: int | None, sem: Semaforo) -> Prevencion | None:
+    """Solo con semáforo verde: la mayor cuota nueva que mantiene la carga bajo el 30%."""
+    if sem.nivel != "verde" or not ingreso_clp or cuotas_clp is None:
+        return None
+    # La mayor carga total que el semáforo sigue mostrando verde (mismo redondeo que `semaforo`).
+    tope = int(ingreso_clp * UMBRAL_AMARILLO)
+    while tope > 0 and semaforo(ingreso_clp, tope).nivel != "verde":
+        tope -= 1
+    margen = max(0, tope - cuotas_clp)
+    return Prevencion(
+        margen_cuota_clp=margen,
+        texto=(f"Puedes sumar una cuota de hasta {_clp(margen)} al mes y seguir en verde (bajo el 30% de tu ingreso). "
+               "Antes de pedir un crédito, simúlalo: te decimos cuánto pagas en total y si la tasa es legal."),
+        si_te_atrasas=("Si no te alcanza, no dejes de pagar sin avisar: desde los 20 días de atraso pueden cobrarte "
+                       "gastos de cobranza (art. 37 de la Ley 19.496). Pide repactar antes; Quita te ayuda a proponerlo."))
+
 
 
 def cuota_que_cabe(ingreso_clp: int | None, cuotas_clp: int | None, capital_clp: int) -> int | None:
-    """Cuota máxima de la repactación: el espacio hasta el 50% de carga (R10). Si ya no hay espacio,
-    la cuota mínima razonable es el capital en 36 cuotas. Sin datos de ingreso: None (el agente usa 12 cuotas)."""
+    """Cuota máxima de la repactación: el espacio hasta el 50% de carga (R10). Si ya no hay espacio, la cuota
+    mínima es el capital en 12 cuotas: un plazo que un acreedor puede aceptar (antes eran 36 cuotas, y salían
+    propuestas como 36 de $5.275, D82). Sin datos de ingreso: None (el agente usa 12 cuotas)."""
     if not ingreso_clp or cuotas_clp is None:
         return None
-    minima = -(-capital_clp // 36)
+    minima = -(-capital_clp // 12)
     espacio = ingreso_clp // 2 - cuotas_clp
     return max(espacio, minima)
 
@@ -193,13 +245,15 @@ def armar_plan(deudas: list[Deuda], contactos: list[Contacto], hallazgos: list[d
                if opciones else
                "No encontramos cobros fuera de la ley ni deudas por repactar. Sigue al día y revisa tu informe cada mes.")
     return Plan(semaforo=sem, opciones=opciones, no_hacer=no_hacer, resumen=resumen,
+                prevencion=prevencion(ingreso_mensual_clp, cuotas_mensuales_clp, sem),
                 total_protegido_clp=total - prescrito, total_posiblemente_prescrito_clp=prescrito)
 
 
 SISTEMA_EXPLICAR = (
     "Eres Quita. Explicas un plan de deudas a una persona chilena sin estudios de derecho, en 4 frases simples, "
-    "tuteando. No agregues cifras, normas ni promesas que no estén en el plan. Nunca digas 'prescrita' sin "
-    "'posiblemente'. Nunca prometas borrar, eliminar ni quitar deudas ni DICOM: habla de rebaja negociada o de lo que "
+    "tuteando. No agregues cifras, normas ni promesas que no estén en el plan. Cada vez que hables de prescripción "
+    "escribe exactamente 'posiblemente prescrita' (nunca 'prescrita', 'prescrito' ni 'prescribió' solos). No uses las "
+    "palabras borrar, eliminar, quitar ni limpiar, ni siquiera para negarlas: habla de rebaja negociada o de lo que "
     'corresponde por ley. Responde JSON: {"explicacion": "..."}'
 )
 
@@ -217,33 +271,156 @@ def hechos_plan(plan: Plan) -> dict:
     })
 
 
-def explicar_con_modelo(plan: Plan) -> tuple[str, str]:
-    """(texto, modelo). Inkling primero, luego Mistral; si ninguno responde, ("", "")."""
+# Presupuesto de la explicación (Inkling + revisor, "plan en menos de 2 segundos"): el plan del motor sale al
+# tiro y la explicación solo se agrega si cabe en PRESUPUESTO_S. Si no, queda el resumen determinista y se calienta
+# la caché en segundo plano para que la próxima llamada con el mismo plan responda instantáneo y sin red.
+# Medido el 5-dic: redactar con Inkling toma 2,4-3,2 s, revisar 1,4-1,8 s y Mistral (large) más de 10 s, así que
+# en vivo casi nunca cabe; con 3 s la persona esperaba ~3 s para nada. 1,8 s deja la respuesta bajo 2 s (la meta
+# "semáforo en menos de 2 s", con el corte de 3 s como tope) y lo normal es caché o calentado en segundo plano.
+PRESUPUESTO_S = 1.8
+RESERVA_REVISOR_S = 0.8   # lo que se guarda para el revisor al redactar
+MIN_MISTRAL_S = 1.0       # Mistral solo entra si queda al menos esto del presupuesto
+FONDO_PLAZO_S = 50.0      # plazo total del calentado en segundo plano (cada llamada a Inkling igual corta a los 8 s)
+CALENTAR_EN_FONDO = True
+CACHE_DIR = Path(__file__).resolve().parents[2] / "cache" / "explicaciones"
+_VERSION_CACHE = "v1"
+_POOL = ThreadPoolExecutor(max_workers=8, thread_name_prefix="explicar")
+_POOL_FONDO = ThreadPoolExecutor(max_workers=2, thread_name_prefix="calentar")  # no le quita hilos a las peticiones
+_CALENTANDO: set[str] = set()
+_LOCK = threading.Lock()
+
+
+def clave_cache(plan: Plan) -> str:
+    """Hash del contenido del plan que se explica: semáforo y opciones con sus montos."""
+    contenido = plan.model_dump(mode="json", include={
+        "semaforo": True,
+        "opciones": {"__all__": {"accion", "deuda_id", "titulo", "detalle", "ahorro_estimado_clp", "cuota_max_clp"}},
+    })
+    crudo = json.dumps([_VERSION_CACHE, contenido], ensure_ascii=False, sort_keys=True)
+    return hashlib.sha256(crudo.encode()).hexdigest()[:24]
+
+
+def _leer_cache(clave: str, hechos: dict, carpeta: Path | None = None) -> dict | None:
+    """Explicación aprobada guardada. Se vuelve a pasar por el chequeo determinista: si no calza con los hechos
+    de hoy, se ignora."""
+    from app.llm.revisor import chequeo_reglas
+
+    try:
+        r = json.loads(((carpeta or CACHE_DIR) / f"{clave}.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    texto = r.get("explicacion") if isinstance(r, dict) else None
+    if not isinstance(texto, str) or not texto.strip() or chequeo_reglas(texto, hechos):
+        return None
+    return r
+
+
+def _guardar_cache(clave: str, r: dict, carpeta: Path | None = None) -> None:
+    carpeta = carpeta or CACHE_DIR
+    try:
+        carpeta.mkdir(parents=True, exist_ok=True)
+        tmp = carpeta / f".{clave}.{threading.get_ident()}.tmp"
+        tmp.write_text(json.dumps(r, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        os.replace(tmp, carpeta / f"{clave}.json")
+    except OSError as e:
+        log.warning("No se pudo guardar la explicación en caché: %s", type(e).__name__)
+
+
+def _redactar(datos: str, deadline: float) -> tuple[str, str]:
+    """(texto, modelo). Inkling hasta `deadline`; Mistral solo si queda presupuesto. ("", "") si nadie alcanza."""
     from app.agente import mistral
     from app.llm import inkling
 
-    datos = _datos_explicar(plan)
-    for modelo, chat in (("inkling", inkling.chat_json), ("mistral", mistral.chat_json)):
-        r = chat(SISTEMA_EXPLICAR, datos)
+    r = inkling.chat_json(SISTEMA_EXPLICAR, datos, deadline=deadline)
+    texto = r.get("explicacion", "") if isinstance(r, dict) else ""
+    if isinstance(texto, str) and texto.strip():
+        return texto.strip(), "inkling"
+    queda = deadline - time.monotonic()
+    if queda >= MIN_MISTRAL_S:
+        r = mistral.chat_json(SISTEMA_EXPLICAR, datos, timeout=queda)
         texto = r.get("explicacion", "") if isinstance(r, dict) else ""
         if isinstance(texto, str) and texto.strip():
-            return texto.strip(), modelo
+            return texto.strip(), "mistral"
     return "", ""
 
 
-def explicar(plan: Plan) -> str:
-    """Resumen en lenguaje simple (Inkling, si no Mistral) que pasa por el segundo revisor. Solo reescribe: si
-    falla o el revisor lo rechaza devuelve "" y queda el resumen determinista. Deja en el plan explicacion_modelo
-    y revisado_por."""
+def explicar_con_modelo(plan: Plan, deadline: float | None = None) -> tuple[str, str]:
+    """(texto, modelo). Inkling primero, luego Mistral si queda tiempo; si ninguno responde, ("", "")."""
+    return _redactar(_datos_explicar(plan), deadline if deadline is not None else time.monotonic() + PRESUPUESTO_S)
+
+
+def _explicar_en_vivo(datos: str, hechos: dict, fin: float, reserva: float) -> dict | None:
+    """Redacta y revisa hasta `fin`. Si el revisor rechaza, UN intento más si queda tiempo. None si no hay
+    explicación aprobada dentro del plazo."""
     from app.llm.revisor import revisar_texto
 
-    texto, modelo = explicar_con_modelo(plan)
+    for _ in range(2):
+        texto, modelo = _redactar(datos, fin - reserva)
+        if not texto:
+            return None
+        rev = revisar_texto(texto, hechos, deadline=fin)
+        if time.monotonic() >= fin:
+            return None  # el revisor no alcanzó a responder dentro del presupuesto
+        if rev["aprobado"]:
+            return {"explicacion": texto, "modelo": modelo,
+                    "revisado_por": ["reglas", "inkling"] if rev["revisor"] == "inkling" else ["reglas"]}
+        if fin - time.monotonic() <= reserva:
+            return None
+    return None
+
+
+def _calentar(clave: str, datos: str, hechos: dict, carpeta: Path) -> None:
+    try:
+        r = _explicar_en_vivo(datos, hechos, time.monotonic() + FONDO_PLAZO_S, RESERVA_REVISOR_S)
+        if r:
+            _guardar_cache(clave, r, carpeta)
+            log.warning("Explicación %s calentada en caché (%s)", clave, r["modelo"])
+        else:
+            log.warning("Calentado de explicación %s sin texto aprobado", clave)
+    except Exception as e:  # noqa: BLE001 — el calentado en fondo nunca debe romper nada
+        log.warning("Calentado de explicación falló: %s", type(e).__name__)
+    finally:
+        with _LOCK:
+            _CALENTANDO.discard(clave)
+
+
+def _calentar_en_fondo(clave: str, datos: str, hechos: dict) -> None:
+    from app.llm import inkling
+
+    if not CALENTAR_EN_FONDO or not inkling.disponible():
+        return
+    with _LOCK:
+        if clave in _CALENTANDO:
+            return
+        _CALENTANDO.add(clave)
+    _POOL_FONDO.submit(_calentar, clave, datos, hechos, CACHE_DIR)
+
+
+def explicar(plan: Plan, presupuesto: float | None = None) -> str:
+    """Resumen en lenguaje simple (Inkling, si no Mistral) que pasa por el segundo revisor. Solo reescribe: si
+    falla, el revisor lo rechaza o no cabe en `presupuesto` segundos devuelve "" y queda el resumen determinista.
+    Primero mira la caché en disco (backend/cache/explicaciones, por hash del plan). Deja en el plan
+    explicacion_modelo y revisado_por."""
     plan.explicacion_modelo, plan.revisado_por = "", []
-    if not texto:
-        return ""
-    rev = revisar_texto(texto, hechos_plan(plan))
-    if not rev["aprobado"]:
-        return ""
-    plan.explicacion_modelo = modelo
-    plan.revisado_por = ["reglas", "inkling"] if rev["revisor"] == "inkling" else ["reglas"]
-    return texto
+    clave, hechos, datos = clave_cache(plan), hechos_plan(plan), _datos_explicar(plan)
+    r = _leer_cache(clave, hechos)
+    if r is None:
+        presupuesto = PRESUPUESTO_S if presupuesto is None else presupuesto
+        fin = time.monotonic() + presupuesto
+        futuro = _POOL.submit(_explicar_en_vivo, datos, hechos, fin, min(RESERVA_REVISOR_S, presupuesto / 3))
+        try:
+            # Guardia de pared además de los timeouts de httpx (p. ej. DNS colgado).
+            r = futuro.result(timeout=max(0.0, fin - time.monotonic()) + 0.2)
+        except FuturesTimeout:
+            r = None
+        if r:
+            _guardar_cache(clave, r)
+        else:
+            _calentar_en_fondo(clave, datos, hechos)
+            return ""
+    plan.explicacion_modelo = r.get("modelo", "")
+    plan.revisado_por = list(r.get("revisado_por") or ["reglas"])
+    return r["explicacion"]
+
+
+Plan.model_rebuild()
