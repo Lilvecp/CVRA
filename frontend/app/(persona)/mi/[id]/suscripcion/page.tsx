@@ -28,7 +28,7 @@ export default function SuscripcionPersona() {
   const precio = caso.suscripcion?.monto_clp ?? PRECIO_SUSCRIPCION;
 
   return (
-    <PantallaPersona paso={2} atras={`/mi/${id}/plan`} className="gap-6">
+    <PantallaPersona paso={2} atras={`/mi/${id}/plan`} ancho="completo" className="gap-6">
       <header className="grid gap-3">
         <p className="rotulo flex items-center gap-2">
           <span className="h-1.5 w-1.5 rounded-full bg-acento" aria-hidden="true" />
