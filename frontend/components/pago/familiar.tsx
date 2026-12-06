@@ -2,8 +2,8 @@
 
 /**
  * "Pídele ayuda a un familiar" (C-8): la persona comparte por WhatsApp el link de pago de Payku de su
- * cuota. El familiar paga directo al acreedor del informe (la guardia R08 sigue aplicando: el link
- * ya está creado para ese RUT), nunca a la persona ni a un cobrador.
+ * cuota. El link ya pasó la guardia R08 (creado solo para el RUT del acreedor del informe), así que el
+ * familiar no le paga a la persona ni a un cobrador.
  *
  *   <PideAyuda url acreedor rut montoClp />
  */

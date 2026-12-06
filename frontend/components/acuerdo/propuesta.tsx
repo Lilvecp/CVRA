@@ -6,7 +6,7 @@
  *   <MontoPropuesta monto cuotas cuota cuotaMax?>   cifra grande, cuotas, sello (entra como timbre
  *                                                   cuando la cifra terminó de contar) y "Cabe en tu sueldo".
  *   <MensajePropuesta texto documento>              burbuja propia con "Copiar" y "Ver documento".
- *   <EnviarPropuesta llamada acreedor texto>        "Que Quita llame por mí" y "La envío yo por WhatsApp".
+ *   <EnviarPropuesta llamada acreedor texto>        "Que Quita negocie por voz" y "La envío yo por WhatsApp".
  *
  * Lenguaje de la portada: Onest 500 en cifras y textos fuertes, el dato clave (la cuota) en azul, la
  * burbuja propia lavada de azul con radio de 12 px y una esquina chica.
@@ -104,7 +104,7 @@ export function EnviarPropuesta({ llamada, acreedor, texto }: { llamada: string;
       <div className="grid gap-2">
         <Boton href={llamada} direccion="adelante" tamano="lg" className="w-full sm:w-fit">
           <IconoTelefono className="h-5 w-5" />
-          Que Quita llame por mí
+          Que Quita negocie por voz
         </Boton>
         <p className="text-sm text-suave">Nuestro agente de voz negocia con tu cuota como tope.</p>
       </div>

@@ -211,7 +211,7 @@ export default function PagoPage() {
                     </li>
                   )}
                 </ul>
-                <p className="border-t border-linea px-5 py-3 text-sm text-suave sm:px-6">Quita no toca la plata: el pago va directo al acreedor.</p>
+                <p className="border-t border-linea px-5 py-3 text-sm text-suave sm:px-6">Quita solo crea el cobro si el destinatario es el acreedor del informe CMF (R08); cualquier otro RUT se bloquea.</p>
               </Tarjeta>
             </Entra>
 

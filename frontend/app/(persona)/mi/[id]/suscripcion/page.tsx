@@ -35,7 +35,7 @@ export default function SuscripcionPersona() {
           El diagnóstico sigue siendo gratis
         </p>
         <h1 className="titular">Para que Quita negocie por ti</h1>
-        <p className="max-w-[52ch] text-[15px] leading-relaxed text-pretty text-suave">Solo pagas si quieres que Quita negocie: la propuesta, la llamada y el pago directo al acreedor.</p>
+        <p className="max-w-[52ch] text-[15px] leading-relaxed text-pretty text-suave">Solo pagas si quieres que Quita negocie: la propuesta, la negociación por voz y el cobro de la cuota con el RUT del acreedor verificado.</p>
       </header>
 
       <LineaDeValor casoId={id} precio={precio} />
