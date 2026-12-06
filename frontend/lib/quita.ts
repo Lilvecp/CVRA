@@ -132,6 +132,50 @@ export interface SimulacionCredito {
   semaforo_despues: Plan["semaforo"] | null;
   texto: string;
   normas: NormaRef[];
+  /** Tabla de desarrollo (D97): cuota por cuota. */
+  tabla?: FilaTabla[];
+}
+
+/* ---------- Transparencia del crédito (D97): tabla de desarrollo, CAE y contraoferta ---------- */
+
+export interface FilaTabla {
+  numero: number;
+  /** ISO (aaaa-mm-dd), o null si no hay fecha de inicio. */
+  fecha: string | null;
+  saldo_inicial_clp: number;
+  interes_clp: number;
+  capital_clp: number;
+  costos_clp: number;
+  cuota_clp: number;
+  saldo_final_clp: number;
+}
+
+export interface FichaCredito {
+  capital_clp: number;
+  cuotas: number;
+  valor_cuota_clp: number;
+  costos_mensuales_clp: number;
+  costo_total_clp: number;
+  sobre_capital_clp: number;
+  intereses_clp: number;
+  costos_clp: number;
+  tasa_mensual_pct: number;
+  tasa_anual_pct: number;
+  cae_pct: number;
+  tasa_maxima: SimulacionCredito["tasa_maxima"];
+  supera_tmc: boolean | null;
+  tabla: FilaTabla[];
+}
+
+/** POST /casos/{id}/ofertas/comparar: la contraoferta del acreedor contra lo que se debe y la propuesta de Quita. */
+export interface Comparacion {
+  veredicto: "no_negocies" | "no_firmes" | "revisa" | "conviene";
+  titulo: string;
+  motivos: string[];
+  debes_clp: number;
+  oferta: FichaCredito;
+  propuesta: FichaCredito | null;
+  pagas_de_mas_vs_propuesta_clp: number | null;
 }
 
 export interface Respuestas {

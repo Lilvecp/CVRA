@@ -58,6 +58,7 @@ class Simulacion(BaseModel):
     semaforo_despues: Semaforo | None
     texto: str
     normas: list[NormaRef]
+    tabla: list["FilaTabla"] = []  # tabla de desarrollo (D97): cuota por cuota
 
 
 def cuota_frances(monto: int, tasa_mensual: float, n: int) -> int:
@@ -78,6 +79,36 @@ def tasa_mensual_implicita(monto: int, cuota: int, n: int) -> float:
         else:
             alto = medio
     return (bajo + alto) / 2
+
+
+class FilaTabla(BaseModel):
+    numero: int
+    fecha: date | None = None
+    saldo_inicial_clp: int
+    interes_clp: int
+    capital_clp: int
+    costos_clp: int
+    cuota_clp: int
+    saldo_final_clp: int
+
+
+def tabla_desarrollo(monto: int, tasa_mensual: float, cuotas: int, costos_mensuales_clp: int = 0,
+                     inicio: date | None = None, cuota_sin_costos: int | None = None) -> list[FilaTabla]:
+    """Sistema francés. El capital suma exacto `monto` y el saldo final es $0 (la última cuota ajusta).
+    `cuota_sin_costos`: la cuota que ofrecieron (sin seguros ni comisiones), para que la tabla muestre esa cifra
+    y no la recalculada con la tasa implícita, que puede diferir en $1 por redondeo."""
+    base = cuota_sin_costos or cuota_frances(monto, tasa_mensual, cuotas)
+    saldo, filas = monto, []
+    for n in range(1, cuotas + 1):
+        interes = round(saldo * tasa_mensual)
+        capital = saldo if n == cuotas else max(0, min(saldo, base - interes))
+        filas.append(FilaTabla(
+            numero=n, fecha=motor.sumar_meses(inicio, n) if inicio else None, saldo_inicial_clp=saldo,
+            interes_clp=interes, capital_clp=capital, costos_clp=costos_mensuales_clp,
+            cuota_clp=interes + capital + costos_mensuales_clp, saldo_final_clp=saldo - capital,
+        ))
+        saldo -= capital
+    return filas
 
 
 def _num(x: float) -> str:
@@ -118,7 +149,8 @@ def simular(s: SimulacionIn, hoy: date) -> Simulacion:
     return Simulacion(valor_cuota_clp=cuota, costo_total_clp=total, intereses_y_costos_clp=total - s.monto_clp,
                       tasa_anual_pct=round(anual, 2), tasa_maxima=tm, supera_tmc=supera, semaforo_antes=antes,
                       semaforo_despues=despues, texto=" ".join(partes),
-                      normas=[NormaRef(norma="Ley 18.010", art="6")])
+                      normas=[NormaRef(norma="Ley 18.010", art="6")],
+                      tabla=tabla_desarrollo(s.monto_clp, anual / 12 / 100, s.cuotas, 0, s.fecha or hoy))
 
 
 router = APIRouter(prefix="/api/prevencion", tags=["prevencion"])
@@ -132,3 +164,6 @@ def endpoint_simular(s: SimulacionIn) -> Simulacion:
         return simular(s, hoy())
     except (ValueError, ZeroDivisionError) as e:
         raise HTTPException(400, str(e)) from e
+
+
+Simulacion.model_rebuild()

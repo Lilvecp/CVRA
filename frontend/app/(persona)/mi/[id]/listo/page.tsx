@@ -11,6 +11,7 @@ import { desglose } from "@/components/diagnostico/piezas";
 import { CieloMosaico } from "@/components/landing/mosaico";
 import { LoQueSigue, PlataProtegida } from "@/components/pago/cierre";
 import { PantallaPersona, PersonaCargando, PersonaError } from "@/components/quita";
+import { TablaDesarrollo, tablaSinInteres } from "@/components/transparencia";
 import { Boton } from "@/components/ui";
 import { clp, fecha, hora, cobrosDeMas } from "@/lib/api";
 import { useCaso, vistaDeuda } from "@/lib/caso";
@@ -89,6 +90,22 @@ export default function Listo() {
           </p>
         </section>
       </Aparecer>
+
+      {acuerdo && cuotas > 1 && (
+        <Aparecer retraso={0.08} className="mt-4">
+          {/* D97: el calendario del acuerdo, con la 1ª cuota pagada y lo que queda debiendo. */}
+          <section aria-labelledby="calendario" className="grid gap-3 rounded-xl bg-panel p-5 shadow-panel sm:p-7">
+            <h2 id="calendario" className="subtitulo">
+              Tu calendario de pagos
+            </h2>
+            <TablaDesarrollo
+              filas={tablaSinInteres(acuerdo.monto_clp, cuotas, evento?.ts ?? null)}
+              pagadas={1}
+              resumen="Ver las cuotas, con fecha y lo que te queda"
+            />
+          </section>
+        </Aparecer>
+      )}
 
       <Aparecer retraso={0.12} className="mt-4">
         {/* Con el plan, la misma cifra y desglose del semáforo; sin él, lo que calculó el motor del caso. */}
