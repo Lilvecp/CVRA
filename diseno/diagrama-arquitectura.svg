@@ -142,7 +142,7 @@
   <path class="ad" d="M700 198 V226"/>
   <path class="ad" d="M1395 198 V226"/>
   <text class="l" x="1025" y="218">«¿Por qué?» y citas</text>
-  <text class="l" x="1405" y="218">textos revisados</text>
+  <text class="l" x="1405" y="218">revisa cada texto</text>
 
   <!-- Línea de tiempo -->
   <rect x="570" y="760" width="1000" height="56" rx="10" fill="#E6E9FF" stroke="#3D5AFE" stroke-width="1.5"/>

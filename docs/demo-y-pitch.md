@@ -4,7 +4,7 @@ Formato oficial de la **Fase 1**: un juez pasa por la mesa y tenemos **3 minutos
 
 1. **Pitch con presentación de apoyo, con link público.** [Deck en Canva, link de solo ver](https://www.canva.com/d/SF7uyFLmKwyqZTC). Antes de entregar: en Canva, Compartir → acceso "Cualquier persona con el enlace" y probarlo en una ventana de incógnito.
 2. **El flujo principal de principio a fin.** Si cabe en menos de 1 minuto se corre en vivo; si no, se muestra un caso real donde ya funcionó. Nuestro flujo es: ejemplo de informe CMF → semáforo → plan con la norma → repactación validada → primera cuota pagada con Payku. Hoy el análisis tarda unos 15 s (C-14), así que cabe si no hay pausas: **se corre en vivo**, y en otra pestaña queda un caso ya pagado como respaldo.
-3. **Por qué es técnicamente complejo.** Bloque propio de 40 s con la lámina 6, sin código.
+3. **Por qué es técnicamente complejo.** Bloque propio de 40 s con la lámina 6, sin código, y la lámina 7 «Así funciona por dentro» (diagrama simple: [diseno/diagrama-pitch.png](../diseno/diagrama-pitch.png)) para recorrerlo con el dedo en 15 s si hay tiempo. El deck ahora tiene 10 láminas: modelo de negocio en la 8, cierre con el QR en la 9 y preguntas frecuentes en la 10.
 
 En el track Fintech y Dinero de Payku, la rúbrica pondera impacto (35%), creatividad (25%), funcionalidad (25%) y complejidad técnica (15%). Las mesas del domingo son de 13:45 a 15:45. Las notas de cada lámina tienen el texto exacto. [Revisión del formato](revision-2026-12-05-noche.md).
 

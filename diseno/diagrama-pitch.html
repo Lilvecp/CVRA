@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<!-- Diagrama para el pitch (lámina 7 del deck). 1920x1080, estilo del deck. PNG: diseno/diagrama-pitch.png -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{width:1920px;height:1080px;background:#fff;font-family:'Onest',sans-serif;color:#0B1020;position:relative;overflow:hidden}
+  .k{font-size:15px;font-weight:700;letter-spacing:.08em;color:#1F4BFF;text-transform:uppercase;margin-bottom:10px}
+  h1{position:absolute;left:96px;top:110px;font-size:68px;font-weight:700;line-height:1.05;letter-spacing:-.02em}
+  h1 span{color:#1F4BFF}
+  .sub{position:absolute;left:96px;top:200px;font-size:27px;color:#55607F}
+  .c{position:absolute;background:#fff;border:2px solid #DDE2F0;border-radius:20px;padding:26px 26px}
+  .c h2{font-size:27px;font-weight:700;line-height:1.15;margin-bottom:10px}
+  .c p{font-size:20px;line-height:1.35;color:#55607F}
+  .fuente{background:#F4F6FC;border:2px dashed #C3CBE3;padding:18px 22px}
+  .fuente h2{font-size:21px;margin-bottom:6px}
+  .fuente p{font-size:18px}
+  .motor{background:#0B1020;border-color:#0B1020}
+  .motor .k{color:#8EA6FF}
+  .motor h2{color:#fff;font-size:36px}
+  .motor p{color:#C9D1F2}
+  .pill{display:inline-block;margin-top:18px;background:#1F4BFF;color:#fff;font-weight:700;font-size:22px;padding:9px 18px;border-radius:999px}
+  .azul{border-color:#1F4BFF}
+  .rojo{border-color:#E5484D;background:#FFF6F6}
+  .rojo h2{color:#C62A2F}
+  .pie{position:absolute;left:96px;bottom:54px;font-size:18px;color:#7A84A3}
+  .pie b{color:#0B1020;font-weight:600}
+  svg{position:absolute;left:0;top:0}
+</style>
+</head>
+<body>
+  <h1>Así funciona <span>por dentro</span></h1>
+  <div class="sub">Ningún monto, plazo ni artículo sale de la IA: todo lo calcula el motor.</div>
+
+  <!-- Fuentes oficiales -->
+  <div class="c fuente" style="left:746px;top:268px;width:430px;height:96px">
+    <h2>Datos oficiales por API</h2>
+    <p>CMF: tasa máxima · Banco Central: promedio</p>
+  </div>
+  <div class="c fuente" style="left:1236px;top:268px;width:350px;height:96px">
+    <h2>LeyChile y Poder Judicial</h2>
+    <p>Citas vigentes, vía Croma</p>
+  </div>
+
+  <!-- Carril principal -->
+  <div class="c" style="left:96px;top:440px;width:250px;height:230px">
+    <h2>Tu informe</h2>
+    <p>CMF, DICOM, fotos y mensajes del cobrador</p>
+  </div>
+  <div class="c" style="left:406px;top:440px;width:280px;height:230px">
+    <div class="k">Documentos reales</div>
+    <h2>Mistral OCR</h2>
+    <p>Cada deuda: acreedor, monto, tasa y mora</p>
+  </div>
+  <div class="c motor" style="left:746px;top:410px;width:430px;height:290px">
+    <div class="k">La ley, hecha código</div>
+    <h2>Motor de reglas</h2>
+    <p>13 reglas, cada una con su artículo.<br>Sin IA: Python y tests.</p>
+    <div class="pill">956 tests</div>
+  </div>
+  <div class="c" style="left:1236px;top:440px;width:350px;height:230px">
+    <div class="k">IA con barandas</div>
+    <h2>Mistral redacta,<br>Inkling revisa</h2>
+    <p>¿Cada cifra vino del motor? Si no, el texto no se muestra.</p>
+  </div>
+  <div class="c azul" style="left:1646px;top:440px;width:230px;height:230px">
+    <h2>Lo que ves</h2>
+    <p>Semáforo, plan y repactación, con la ley citada</p>
+  </div>
+
+  <!-- Carril del pago -->
+  <div class="c rojo" style="left:346px;top:790px;width:340px;height:170px">
+    <h2>Bloqueado</h2>
+    <p>«Transfiera a mi cuenta personal»: no se paga</p>
+  </div>
+  <div class="c azul" style="left:746px;top:770px;width:430px;height:210px">
+    <div class="k">Nada sale sin el motor</div>
+    <h2>Guardia de pago</h2>
+    <p>Solo cobra si el RUT es el del acreedor que aparece en tu informe CMF</p>
+  </div>
+  <div class="c" style="left:1236px;top:790px;width:350px;height:170px">
+    <h2>Payku</h2>
+    <p>La cuota va directo al acreedor. Quita no toca la plata.</p>
+  </div>
+
+  <svg width="1920" height="1080" viewBox="0 0 1920 1080">
+    <defs>
+      <marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="#3D4766"/></marker>
+      <marker id="fr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="#E5484D"/></marker>
+      <marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="#1F4BFF"/></marker>
+    </defs>
+    <g stroke="#3D4766" stroke-width="3" fill="none" marker-end="url(#f)">
+      <path d="M350 555 H400"/>
+      <path d="M690 555 H740"/>
+      <path d="M1180 555 H1230"/>
+      <path d="M1590 555 H1640"/>
+    </g>
+    <g stroke="#3D4766" stroke-width="2.5" fill="none" stroke-dasharray="7 6" marker-end="url(#f)">
+      <path d="M961 368 V404"/>
+      <path d="M1411 368 V434"/>
+    </g>
+    <path d="M961 704 V764" stroke="#1F4BFF" stroke-width="3" fill="none" marker-end="url(#fa)"/>
+    <path d="M1180 875 H1230" stroke="#1F4BFF" stroke-width="3" fill="none" marker-end="url(#fa)"/>
+    <path d="M742 875 H692" stroke="#E5484D" stroke-width="3" fill="none" marker-end="url(#fr)"/>
+  </svg>
+
+  <div class="pie"><b>Real:</b> motor, OCR, APIs de la CMF y el Banco Central, Inkling y Payku en modo de prueba. <b>Simulado:</b> los casos de la demo.</div>
+</body>
+</html>
