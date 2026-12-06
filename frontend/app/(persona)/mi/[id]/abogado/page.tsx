@@ -9,6 +9,7 @@
 // Solo se deriva con consentimiento: el botón lo aprieta la persona, nunca la pantalla sola.
 import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { EstadoDerivacion } from "@/components/estado-derivacion";
 import { IconoCheck, IconoEscudo, IconoExterno, IconoWhatsApp } from "@/components/iconos";
 import { Aparecer } from "@/components/movimiento";
 import { FechasQueImportan } from "@/components/panel-caso";
@@ -227,6 +228,8 @@ export default function AbogadoPage() {
           </section>
         )
       )}
+
+      {d.registrado && <EstadoDerivacion casoId={id} />}
 
       {!d.registrado &&
         (d.derivado ? (
