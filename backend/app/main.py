@@ -61,7 +61,9 @@ RUTAS_PUBLICAS = {"/api/salud", "/api/payku/notificacion", "/api/payku/suscripci
                   # A-5: nota de voz del cobrador (Voxtral, tope propio limites.AUDIO_DETECTOR) y su ejemplo estático.
                   "/api/guardia/revisar-audio", "/detector/ejemplo-nota-voz",
                   # A-2 (D87): la voz del QR del juez. La sesión no recibe caso (copia nueva del de demo) y tiene tope propio.
-                  "/voz", "/api/voz/demo/sesion", "/api/voz/demo/eventos"}
+                  "/voz", "/api/voz/demo/sesion", "/api/voz/demo/eventos",
+                  # T-11: resumen de la llamada de /voz (Inkling con respaldo determinista, tope VOZ_JUEZ_EVENTOS).
+                  "/api/voz/demo/resumen"}
 API_KEY = os.getenv("API_KEY")
 # DB_PATH: archivo SQLite donde se guarda el estado tras cada escritura. Sin él, solo memoria.
 DB_PATH = os.getenv("DB_PATH")
@@ -194,6 +196,7 @@ RUTAS_CON_RED = {
     "/api/voz/llamadas",
     "/api/voz/sesion-web",
     "/api/voz/demo/sesion",
+    "/api/voz/demo/resumen",  # T-11: solo lee el store; espera hasta 4 s a Inkling sin el candado global
     "/api/casos/{caso_id}/audio-cobrador",
     "/api/plan/por-que",
     "/api/plan/escuchar",

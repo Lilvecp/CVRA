@@ -11,6 +11,11 @@ Son casos de internet (D73): id que no se adivina, fuera de la bandeja y se borr
 
 `GET /api/voz/demo/eventos?caso_id=…`: lo que hizo el motor desde que empezó la llamada, ya resumido para
 mostrar (sin transcripción ni RUT completos). Solo responde por casos creados aquí.
+
+`POST /api/voz/demo/resumen?caso_id=…` (T-11): al colgar, 1 o 2 frases de lo que hizo el motor en esa llamada.
+Inkling (Velum) las redacta desde los eventos (no desde la transcripción) en menos de 4 s; si no, la plantilla
+de app/voz/resumen.py. Lee el store sin el candado global: en main va en RUTAS_CON_RED para no tomarlo
+mientras espera a Inkling.
 """
 from __future__ import annotations
 
@@ -30,7 +35,7 @@ from app.config import env, modo_demo
 from app.eventos.store import store
 from app.modelos import CasoCrear, Evento, Usuario
 from app.ocr.mistral_ocr import MARCA_EJEMPLO, leer_caso
-from app.voz import llamada
+from app.voz import llamada, resumen
 from app.voz.eventos import sin_ruts
 from app.voz.router import _con_estado
 
@@ -128,11 +133,27 @@ def _para_juez(e: Evento) -> dict | None:
             "titulo": titulo, "detalle": sin_ruts(" ".join(detalle.split()))}
 
 
-@router.get("/api/voz/demo/eventos", dependencies=[Depends(limites.VOZ_JUEZ_EVENTOS)])
-def eventos_demo(caso_id: str) -> dict:
+def _de_la_llamada(caso_id: str) -> tuple[list[Evento], bool]:
+    """Los eventos desde la última llamada_iniciada de un caso creado aquí, y si quedó acuerdo."""
     if caso_id not in _CASOS or caso_id not in store.casos:
         raise HTTPException(404, "Esa prueba ya no existe. Vuelve a empezar.")
-    caso = store.caso(caso_id)
-    evs = store.timeline(caso)
+    try:
+        caso = store.caso(caso_id)
+        evs = store.timeline(caso)
+    except LookupError:  # se borró justo ahora (24 h, D73)
+        raise HTTPException(404, "Esa prueba ya no existe. Vuelve a empezar.") from None
     inicio = max((i for i, e in enumerate(evs) if e.tipo == "llamada_iniciada"), default=len(evs))
-    return {"eventos": [x for x in map(_para_juez, evs[inicio:]) if x], "acuerdo": bool(caso.acuerdos)}
+    return evs[inicio:], bool(caso.acuerdos)
+
+
+@router.get("/api/voz/demo/eventos", dependencies=[Depends(limites.VOZ_JUEZ_EVENTOS)])
+def eventos_demo(caso_id: str) -> dict:
+    evs, acuerdo = _de_la_llamada(caso_id)
+    return {"eventos": [x for x in map(_para_juez, evs) if x], "acuerdo": acuerdo}
+
+
+@router.post("/api/voz/demo/resumen", dependencies=[Depends(limites.VOZ_JUEZ_EVENTOS)])
+def resumen_demo(caso_id: str) -> dict:
+    """{texto, fuente: "inkling" | "plantilla" | None, ms}. Nunca tarda más de ~4 s ni falla por Inkling."""
+    evs, _ = _de_la_llamada(caso_id)
+    return resumen.resumir(resumen.hechos(evs), clave=caso_id)
