@@ -161,7 +161,7 @@ function BotonRedondo({ etiqueta, onClick, marcado, children }: { etiqueta: stri
       type="button"
       aria-label={etiqueta}
       onClick={onClick}
-      className={`grid h-9 w-9 place-items-center rounded-full text-white backdrop-blur-md transition-colors duration-150 hover:bg-white/30 ${marcado ? "bg-white/10 ring-1 ring-white/70" : "bg-white/15 ring-1 ring-white/20"}`}
+      className={`grid h-9 w-9 place-items-center rounded-full bg-[rgba(16,30,70,0.42)] text-white backdrop-blur-md transition-colors duration-150 hover:bg-[rgba(16,30,70,0.6)] [@media(prefers-reduced-transparency:reduce)]:bg-[#2a3d66] ${marcado ? "ring-1 ring-white/70" : "ring-1 ring-white/25"}`}
     >
       {children}
     </button>
