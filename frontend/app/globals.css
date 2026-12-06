@@ -301,3 +301,197 @@ a {
     display: none;
   }
 }
+
+/* ---------- Portada: animaciones propias (todas se apagan con reduced motion, bloque de arriba) ---------- */
+
+/* Cinta de sponsors: dos filas iguales; se corre la mitad y vuelve sin salto. */
+.marquesina-pista {
+  animation: marquesina 48s linear infinite;
+}
+@keyframes marquesina {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Barras del informe: un barrido las ilumina de izquierda a derecha. */
+.barrido {
+  animation: barrido 2.8s ease-in-out infinite;
+  transform-origin: bottom;
+}
+@keyframes barrido {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scaleY(1);
+  }
+  12% {
+    opacity: 1;
+    transform: scaleY(1.12);
+  }
+}
+
+/* Alertas de la curva "Te sigue cuidando": se encienden cuando pasa la luz (ciclo de 7 s). */
+.alerta-titila {
+  animation: titila 7s ease-out infinite;
+}
+@keyframes titila {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+  4% {
+    opacity: 1;
+    transform: scale(1.5);
+  }
+  14% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Tarjetas isométricas: el semáforo cambia de luz, el teléfono emite ondas, el sello baja, sube un caso. */
+.luz-iso {
+  opacity: 0.25;
+  animation: luz 4.5s steps(1) infinite;
+}
+.luz-1 {
+  animation-delay: 0s;
+}
+.luz-2 {
+  animation-delay: -3s;
+}
+.luz-3 {
+  animation-delay: -1.5s;
+}
+@keyframes luz {
+  0% {
+    opacity: 1;
+  }
+  33% {
+    opacity: 0.25;
+  }
+}
+.forma:hover .luz-iso {
+  animation-duration: 1.2s;
+}
+.onda {
+  opacity: 0;
+  animation: onda 2.4s ease-out infinite;
+}
+.onda-1 {
+  animation-delay: 0.3s;
+}
+.onda-2 {
+  animation-delay: 0.6s;
+}
+.forma:hover .onda {
+  animation-duration: 1.2s;
+}
+@keyframes onda {
+  0% {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+}
+.sello-iso,
+.caso-sube {
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.sello-iso {
+  transform: translateY(-14px);
+}
+.forma:hover .sello-iso {
+  transform: translateY(0);
+}
+.forma:hover .caso-sube {
+  transform: translateY(-16px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Botón principal del héroe: anillo de los colores de Quita que gira, y una luz que sigue al cursor. */
+@property --giro {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.boton-halo-anillo {
+  background: conic-gradient(from var(--giro), #0148f6, #19b26b, #f5a524, #e5383b, #3a78ff, #0148f6);
+  animation: giro 4s linear infinite;
+  box-shadow: 0 10px 30px -10px rgb(1 72 246 / 0.55);
+}
+.boton-halo-luz {
+  background: radial-gradient(120px circle at calc(var(--mx, 50%) + 24px) calc(var(--my, 50%) + 24px), rgb(255 255 255 / 0.8), rgb(58 120 255 / 0.35) 45%, transparent 70%);
+}
+@keyframes giro {
+  to {
+    --giro: 360deg;
+  }
+}
+
+/* Curva del héroe: un pulso de luz la recorre de punta a punta. --largo lo pone el componente. */
+.pulso-curva {
+  animation: pulso-curva 3.4s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+  filter: drop-shadow(0 0 6px #fff) drop-shadow(0 0 14px rgb(255 255 255 / 0.7));
+}
+@keyframes pulso-curva {
+  from {
+    stroke-dashoffset: calc(var(--largo) * 1px + 90px);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ---------- Portada: titulares livianos y apretados (referencia: wafer.ai) ----------
+   En @layer components para que las utilidades de Tailwind (text-[..], leading-..) los puedan ajustar. */
+@layer components {
+.portada-h1 {
+  font-family: var(--f-cuerpo), system-ui, sans-serif;
+  font-weight: 500;
+  font-size: clamp(2.6rem, 5.4vw, 4.6rem);
+  line-height: 1;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.portada-h2 {
+  font-family: var(--f-cuerpo), system-ui, sans-serif;
+  font-weight: 500;
+  font-size: clamp(1.9rem, 3.1vw, 2.6rem);
+  line-height: 1.06;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.portada-h3 {
+  font-family: var(--f-cuerpo), system-ui, sans-serif;
+  font-weight: 500;
+  font-size: 1.0625rem;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+}
+.portada-mono {
+  font-family: var(--f-mono), ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+}
+/* Hoja de la portada: canaletas grises con trama de puntos y una columna clara entre dos filetes. */
+.portada-hoja {
+  background-color: #eef0f4;
+  background-image: radial-gradient(rgb(11 16 32 / 0.07) 0.6px, transparent 0.6px);
+  background-size: 5px 5px;
+}

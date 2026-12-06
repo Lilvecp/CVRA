@@ -389,7 +389,7 @@ export function Carcasa({ rol, children }: { rol: Rol; children: React.ReactNode
       >
         <div className="mb-8 flex items-center justify-between gap-2 px-6">
           <Link href={inicio} aria-label="Quita, ir al inicio de tu cuenta" className="-ml-1 rounded-lg p-1">
-            <LogoQuita className="h-6 w-auto" />
+            <LogoQuita className="h-8 w-auto" />
           </Link>
           <DatosSimulados />
         </div>
@@ -402,7 +402,7 @@ export function Carcasa({ rol, children }: { rol: Rol; children: React.ReactNode
         {/* Celular y tablet: barra superior con logo, aviso de datos simulados y menú de la cuenta */}
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-linea bg-fondo/90 px-4 backdrop-blur sm:px-6 lg:hidden">
           <Link href={inicio} className="rounded-lg p-1" aria-label="Quita, ir al inicio de tu cuenta">
-            <LogoQuita className="h-6 w-auto" />
+            <LogoQuita className="h-8 w-auto" />
           </Link>
           <div className="flex items-center gap-2">
             <DatosSimulados />

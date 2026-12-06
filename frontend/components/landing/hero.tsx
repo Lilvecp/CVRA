@@ -1,187 +1,250 @@
 "use client";
 
 /**
- * Hero de la portada (spec 8.1.1): panel de señal azul con el formulario real y un semáforo que se
- * recalcula con nivelLocal en cada tecla. Al enviar guarda el borrador (nunca en la URL) y sigue a /empezar.
- *
- *   <HeroPortada />   ancla ID_HERO; primer campo ID_PRIMER_CAMPO (los usa el CTA del precio)
+ * Héroe de la portada (referencia visual: wafer.ai). El cielo es un mosaico WebGL de
+ * public/portada/cielo.jpg (components/landing/mosaico.tsx) que se mece y responde al mouse.
+ * Encima: rótulo mono, titular liviano, bajada y dos píldoras. Más abajo la curva fina con tres hitos
+ * (components/landing/curva.tsx) y un carrusel de vidrio con hallazgos de casos simulados, con las
+ * tarjetas vecinas asomando a los lados.
  */
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { IconoFlechaDerecha } from "@/components/iconos";
-import { EJEMPLO_NUMEROS, frasePct, PlacasNumeros } from "@/components/inicio/placas";
+import { AnimatePresence, motion } from "motion/react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { IconoEscudo, IconoFlechaDerecha } from "@/components/iconos";
+import { CurvaHeroe } from "@/components/landing/curva";
 import { ID_HERO } from "@/components/landing/estilos";
+import { CieloMosaico } from "@/components/landing/mosaico";
 import { SALIDA } from "@/components/movimiento";
-import { PanelSenal, SenalSemaforo } from "@/components/senal";
-import { Boton, Chip, Cifra } from "@/components/ui";
-import { guardarBorrador, nivelLocal } from "@/lib/quita";
-import { entrar, leerSesionCliente } from "@/lib/sesion";
+import { useReducirMovimiento } from "@/components/landing/reducir";
 
-const LINEAS = ["¿Cuánto de tu sueldo", "se va en deudas?"];
-const NOTA = "Cálculo con tus números. El diagnóstico completo sale de tu informe.";
+/* ---------- Carrusel de hallazgos ---------- */
 
-function Lectura({ pct, nivel, grande }: { pct: number | null; nivel: "verde" | "amarillo" | "rojo" | null; grande?: boolean }) {
-  const tamano = grande ? "cifra-hero" : "font-display text-[2.5rem] leading-none font-extrabold tracking-[-0.045em]";
+const HALLAZGOS = [
+  {
+    cita: "Caja Los Lagos te cobraba intereses sobre la tasa máxima convencional. Pide que te los devuelvan.",
+    cifra: "$832.141",
+    bajo: "cobrados de más",
+    norma: "Ley 18.010 art. 6",
+    tipo: "Crédito de consumo",
+    donde: "Puente Alto",
+  },
+  {
+    cita: "Esta deuda de 2019 está posiblemente prescrita. No firmes nada que la reconozca.",
+    cifra: "5 años",
+    bajo: "sin cobro judicial",
+    norma: "Código Civil art. 2515",
+    tipo: "Tarjeta de casa comercial",
+    donde: "Valparaíso",
+  },
+  {
+    cita: "Repactamos en 24 cuotas que caben en tu sueldo, sin gastos de cobranza de más.",
+    cifra: "$125.584",
+    bajo: "cuota al mes",
+    norma: "Ley 19.496 art. 37",
+    tipo: "Crédito con caja de compensación",
+    donde: "Concepción",
+  },
+  {
+    cita: "Te prometían borrarte de DICOM por $150.000. Eso no existe: era una estafa.",
+    cifra: "$150.000",
+    bajo: "que no pagaste",
+    norma: "Guardia anti-estafa",
+    tipo: "Mensaje por WhatsApp",
+    donde: "Temuco",
+  },
+];
+type Hallazgo = (typeof HALLAZGOS)[number];
+const INTERVALO = 6500;
+const VIDRIO = "bg-[rgba(58,72,80,0.26)] ring-1 ring-white/25 backdrop-blur-xl backdrop-saturate-[1.4]";
+
+function Contenido({ h }: { h: Hallazgo }) {
   return (
-    <div className="grid gap-1">
-      {pct == null ? (
-        // Sin números no hay cifra: una celda vacía del mismo alto (no se lee como un 0% real).
-        <span aria-hidden="true" className={`${tamano} flex items-baseline gap-[0.08em] text-tenue`}>
-          <span className="inline-block h-[0.7em] w-[1.5em] rounded-[0.14em] bg-hundido" />%
-        </span>
-      ) : (
-        <Cifra valor={pct} formato="pct" className={`${tamano} text-texto`} />
-      )}
-      <p className={`font-medium ${grande ? "text-[17px]" : "min-h-[2.6em] text-[15px] leading-[1.3]"} ${pct == null ? "text-tenue" : "text-suave"}`} aria-live="polite">
-        {frasePct(nivel)}
-      </p>
+    <>
+      <blockquote className="grid content-between gap-6">
+        <p className="text-[17px] leading-[1.45] font-normal tracking-[-0.01em] text-pretty text-white sm:text-[19px]">“{h.cita}”</p>
+        <figcaption className="flex items-center gap-3 text-[13px] text-white/80">
+          <span className="grid h-9 w-9 flex-none place-items-center rounded-full bg-white/20 text-white ring-1 ring-white/30">
+            <IconoEscudo className="h-4 w-4" />
+          </span>
+          <span className="grid leading-tight">
+            <span className="text-white">{h.tipo}</span>
+            <span>Caso simulado · {h.donde}</span>
+          </span>
+        </figcaption>
+      </blockquote>
+      <div className="grid content-center gap-2 sm:justify-items-end sm:text-right">
+        <span className="text-[2.5rem] leading-none font-medium tracking-[-0.045em] text-white tabular-nums sm:text-[3.4rem]">{h.cifra}</span>
+        <span className="text-[13px] text-white/80">{h.bajo}</span>
+        <span className="mt-1 w-fit rounded-[4px] bg-white/90 px-2 py-0.5 font-mono text-[10.5px] tracking-[0.06em] text-tinta uppercase">{h.norma}</span>
+      </div>
+    </>
+  );
+}
+
+function Carrusel() {
+  const reducir = useReducirMovimiento();
+  const [i, setI] = useState(0);
+  const [pausa, setPausa] = useState(false);
+  const [dir, setDir] = useState(1);
+  const n = HALLAZGOS.length;
+
+  useEffect(() => {
+    if (pausa || reducir) return;
+    const t = setTimeout(() => {
+      setDir(1);
+      setI((v) => (v + 1) % n);
+    }, INTERVALO);
+    return () => clearTimeout(t);
+  }, [i, pausa, reducir, n]);
+
+  const ir = (d: number) => {
+    setDir(d);
+    setI((v) => (v + d + n) % n);
+  };
+  const vecina = (d: number) => HALLAZGOS[(i + d + n) % n];
+
+  return (
+    <div className="relative w-full" aria-roledescription="carrusel" aria-label="Lo que Quita encontró en casos simulados">
+      <div className="relative mx-auto w-full max-w-[880px] px-4">
+        {/* Vecinas: asoman a los lados, desenfocadas (solo escritorio) */}
+        {[-1, 1].map((d) => (
+          <div
+            key={d}
+            aria-hidden="true"
+            className={`pointer-events-none absolute top-0 bottom-0 hidden w-full max-w-[880px] overflow-hidden rounded-[10px] opacity-55 blur-[1.5px] lg:block ${VIDRIO} ${d < 0 ? "right-[calc(100%+20px)]" : "left-[calc(100%+20px)]"}`}
+          >
+            <div className="grid h-full gap-6 p-8 sm:grid-cols-[1fr_auto] sm:gap-10">
+              <Contenido h={vecina(d)} />
+            </div>
+          </div>
+        ))}
+
+        <div className={`relative overflow-hidden rounded-[10px] shadow-[0_30px_80px_-40px_rgba(30,40,40,0.55)] ${VIDRIO}`} aria-live={pausa ? "polite" : "off"}>
+          <AnimatePresence mode="popLayout" initial={false}>
+            <motion.figure
+              key={i}
+              initial={{ opacity: 0, x: dir * 36 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: dir * -36 }}
+              transition={{ duration: 0.55, ease: SALIDA }}
+              className="grid gap-6 p-6 sm:grid-cols-[1fr_auto] sm:gap-10 sm:p-8"
+            >
+              <Contenido h={HALLAZGOS[i]} />
+            </motion.figure>
+          </AnimatePresence>
+          {!pausa && !reducir && (
+            <motion.span key={`barra-${i}`} className="absolute bottom-0 left-0 h-px w-full origin-left bg-white/80" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: INTERVALO / 1000, ease: "linear" }} />
+          )}
+        </div>
+      </div>
+
+      <div className="relative mt-6 flex items-center justify-center gap-2">
+        <BotonRedondo etiqueta="Anterior" onClick={() => ir(-1)}>
+          <IconoFlechaDerecha className="h-3.5 w-3.5 rotate-180" />
+        </BotonRedondo>
+        <BotonRedondo etiqueta={pausa ? "Reanudar" : "Pausar"} onClick={() => setPausa((p) => !p)}>
+          <svg viewBox="0 0 16 16" className="h-3 w-3" fill="currentColor" aria-hidden="true">
+            <path d={pausa ? "M4 2.5v11l9-5.5z" : "M4 2h3v12H4zM9 2h3v12H9z"} />
+          </svg>
+        </BotonRedondo>
+        <BotonRedondo etiqueta="Siguiente" onClick={() => ir(1)} marcado>
+          <IconoFlechaDerecha className="h-3.5 w-3.5" />
+        </BotonRedondo>
+      </div>
     </div>
   );
 }
 
+function BotonRedondo({ etiqueta, onClick, marcado, children }: { etiqueta: string; onClick: () => void; marcado?: boolean; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-label={etiqueta}
+      onClick={onClick}
+      className={`grid h-9 w-9 place-items-center rounded-full text-white backdrop-blur-md transition-colors duration-150 hover:bg-white/30 ${marcado ? "bg-white/10 ring-1 ring-white/70" : "bg-white/15 ring-1 ring-white/20"}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+/* ---------- Héroe ---------- */
+
 export function HeroPortada() {
-  const router = useRouter();
-  const reducir = useReducedMotion();
-  const [ingreso, setIngreso] = useState<number | null>(null);
-  const [cuotas, setCuotas] = useState<number | null>(null);
-  const [ejemplo, setEjemplo] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [enviando, setEnviando] = useState(false);
-  const [probar, setProbar] = useState(false);
-  const refIngreso = useRef<HTMLInputElement>(null);
+  const reducir = useReducirMovimiento();
 
-  // La prueba de encendido corre cuando el titular ya subió.
-  useEffect(() => {
-    const t = setTimeout(() => setProbar(true), reducir ? 0 : 520);
-    return () => clearTimeout(t);
-  }, [reducir]);
-
-  const calculo = ingreso != null && cuotas != null ? nivelLocal(ingreso, cuotas) : null;
-  const nivel = calculo?.nivel ?? null;
-  const pct = calculo?.pct ?? null;
-
-  function cambiarIngreso(n: number | null) {
-    setIngreso(n);
-    setEjemplo(false);
-    if (n) setError(null);
-  }
-  function cambiarCuotas(n: number | null) {
-    setCuotas(n);
-    setEjemplo(false);
-  }
-  function usarEjemplo() {
-    setIngreso(EJEMPLO_NUMEROS.ingreso);
-    setCuotas(EJEMPLO_NUMEROS.cuotas);
-    setEjemplo(true);
-    setError(null);
-  }
-
-  function enviar(e: React.FormEvent) {
+  const irAPrueba = (e: React.MouseEvent) => {
+    const destino = document.getElementById(ID_HERO);
+    if (!destino) return;
     e.preventDefault();
-    if (!ingreso) {
-      setError("Escribe cuánto ganas al mes.");
-      refIngreso.current?.focus();
-      return;
-    }
-    setEnviando(true);
-    // /empezar pide sesión (proxy.ts): quien llega desde la portada entra como persona sin pasar por el login.
-    if (!leerSesionCliente()) entrar("persona");
-    guardarBorrador({ ingreso_mensual_clp: ingreso, cuotas_mensuales_clp: cuotas ?? 0, ejemplo });
-    router.push("/empezar", { transitionTypes: ["nav-forward"] });
-  }
+    destino.scrollIntoView({ behavior: reducir ? "auto" : "smooth", block: "start" });
+  };
+
+  const entra = (retraso: number) => ({
+    initial: { opacity: 0, y: reducir ? 0 : 10 },
+    animate: { opacity: 1, y: 0 },
+    transition: { duration: 0.7, ease: SALIDA, delay: reducir ? 0 : retraso },
+  });
 
   return (
-    <section id={ID_HERO} aria-labelledby="hero-titulo" className="mx-auto w-full max-w-[1280px] scroll-mt-20 px-3 pt-2 sm:px-6 lg:px-10">
-      <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.4, ease: SALIDA }}>
-        <PanelSenal
-          as="div"
-          className="grid min-h-[min(640px,calc(100dvh-112px))] content-center gap-9 px-6 pt-10 pb-9 sm:px-10 sm:pt-12 lg:grid-cols-[7fr_5fr] lg:items-center lg:gap-12 lg:px-14 lg:py-14"
+    <section aria-labelledby="hero-titulo" className="relative isolate overflow-hidden bg-[#7f98a3] pt-[132px] pb-16 sm:pt-[150px] sm:pb-20">
+      {/* Cielo de mosaico (a sangre completa) y un velo apenas más oscuro arriba para leer el titular */}
+      <div aria-hidden="true" className="absolute inset-0 -z-20">
+        <CieloMosaico tono="color" celda={4} posicion={[0.72, 0.96]} zoom={1.3} zoomMovil={0.85} />
+      </div>
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(38,58,82,0.30)_0%,rgba(38,58,82,0.08)_34%,transparent_52%)]" />
+
+      <div className="mx-auto grid max-w-[880px] justify-items-center gap-6 px-5 text-center">
+        <motion.p
+          {...entra(0)}
+          className="inline-flex items-center gap-2 rounded-[5px] bg-white/10 px-2.5 py-1 font-mono text-[11px] tracking-[0.08em] text-white/95 uppercase ring-1 ring-white/25 backdrop-blur-md"
         >
-          <div className="grid min-w-0 gap-7 lg:gap-9">
-            <div className="grid gap-4">
-              <h1 id="hero-titulo" className="titular-hero text-white">
-                {LINEAS.map((linea, i) => (
-                  <span key={linea} className="lg:block lg:overflow-hidden lg:pb-[0.08em] lg:-mb-[0.08em]">
-                    <motion.span
-                      className="lg:block"
-                      initial={{ y: "110%" }}
-                      animate={{ y: "0%" }}
-                      transition={{ duration: 0.62, ease: SALIDA, delay: 0.12 + i * 0.05 }}
-                    >
-                      {linea}
-                    </motion.span>
-                    {i === 0 && " "}
-                  </span>
-                ))}
-              </h1>
-              <p className="max-w-[40ch] text-lg text-white/85 sm:text-xl">Diagnóstico gratis en 1 minuto. La ley, de tu lado.</p>
-            </div>
+          <span className="h-1.5 w-1.5 rounded-full bg-[#3ee08f] shadow-[0_0_8px_1px_rgba(62,224,143,0.8)]" aria-hidden="true" />
+          4.011.868 personas morosas en Chile
+        </motion.p>
+        <h1 id="hero-titulo" className="portada-h1 text-white [text-shadow:0_1px_24px_rgba(30,45,70,0.18)]">
+          {["Tus deudas,", "con la ley de tu lado"].map((linea, k) => (
+            <span key={linea} className="block overflow-hidden pb-[0.08em]">
+              <motion.span
+                className="block"
+                initial={{ y: reducir ? "0%" : "105%" }}
+                animate={{ y: "0%" }}
+                transition={{ duration: 0.9, ease: SALIDA, delay: reducir ? 0 : 0.12 + k * 0.08 }}
+              >
+                {linea}
+              </motion.span>
+            </span>
+          ))}
+        </h1>
+        <motion.p {...entra(0.32)} className="max-w-[44ch] text-[17px] leading-[1.55] text-pretty text-white/90 sm:text-[19px]">
+          Quita lee tu informe de la CMF, encuentra lo que te cobran de más, negocia por ti y te deja pagar directo al acreedor. El diagnóstico es gratis.
+        </motion.p>
+        <motion.div {...entra(0.42)} className="mt-1 flex flex-col items-center gap-3 sm:flex-row">
+          <a
+            href={`#${ID_HERO}`}
+            onClick={irAPrueba}
+            className="group inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-[15px] font-medium text-tinta shadow-[0_1px_0_rgba(255,255,255,0.6)_inset,0_8px_24px_-12px_rgba(20,30,50,0.45)] transition-transform duration-200 hover:-translate-y-px"
+          >
+            Ver mi semáforo gratis
+            <IconoFlechaDerecha className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+          </a>
+          <Link
+            href="/entrar?rol=persona"
+            className="inline-flex h-11 items-center gap-3 rounded-full bg-white/[0.08] px-5 text-[15px] font-medium text-white ring-1 ring-white/40 backdrop-blur-md transition-colors duration-200 hover:bg-white/20"
+          >
+            Entrar a la demo <span aria-hidden="true" className="text-white/80">↗</span>
+          </Link>
+        </motion.div>
+      </div>
 
-            {/* Móvil: el semáforo va arriba de las placas, con el % al lado. */}
-            <div className="flex items-center gap-4 rounded-[20px] bg-panel p-4 lg:hidden">
-              <SenalSemaforo nivel={nivel} orientacion="horizontal" tamano="md" pruebaEncendido={probar} />
-              <Lectura pct={pct} nivel={nivel} />
-            </div>
+      {/* La curva, a lo ancho */}
+      <div className="relative mt-10 h-[260px] w-full sm:mt-12 sm:h-[320px] lg:h-[340px]">
+        <CurvaHeroe />
+      </div>
 
-            <form onSubmit={enviar} noValidate className="grid gap-5">
-              <div className="relative">
-                <AnimatePresence>
-                  {ejemplo && (
-                    <motion.span
-                      key="ejemplo"
-                      className="absolute -top-3 right-3 z-10"
-                      initial={{ opacity: 0, scale: 0.9, y: 4 }}
-                      animate={{ opacity: 1, scale: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.95 }}
-                      transition={{ duration: 0.2, ease: SALIDA }}
-                    >
-                      <Chip tono="alerta" className="shadow-panel">
-                        Ejemplo simulado
-                      </Chip>
-                    </motion.span>
-                  )}
-                </AnimatePresence>
-                <PlacasNumeros
-                  idBase="hero"
-                  sobreAzul
-                  ingreso={ingreso}
-                  cuotas={cuotas}
-                  onIngreso={cambiarIngreso}
-                  onCuotas={cambiarCuotas}
-                  error={error}
-                  refIngreso={refIngreso}
-                />
-              </div>
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
-                <Boton type="submit" variante="invertido" tamano="lg" cargando={enviando} className="w-full sm:w-auto">
-                  Ver mi semáforo
-                  {!enviando && <IconoFlechaDerecha className="h-5 w-5" />}
-                </Boton>
-                <button
-                  type="button"
-                  onClick={usarEjemplo}
-                  className="self-center rounded-md px-1 py-1 text-[15px] font-medium text-white underline decoration-white/60 decoration-2 underline-offset-4 transition-colors duration-150 hover:decoration-white sm:self-auto"
-                >
-                  Usar un ejemplo
-                </button>
-              </div>
-            </form>
-            <p className="text-sm text-white/85 lg:hidden">{NOTA}</p>
-          </div>
-
-          {/* Escritorio: el semáforo grande a la derecha, con la lectura debajo. */}
-          <div className="hidden min-w-0 items-end gap-5 lg:flex">
-            <SenalSemaforo nivel={nivel} tamano="lg" pruebaEncendido={probar} />
-            <div className="grid min-w-0 flex-1 gap-3">
-              <div className="rounded-[20px] bg-panel px-6 pt-6 pb-5">
-                <Lectura pct={pct} nivel={nivel} grande />
-              </div>
-              <p className="max-w-[34ch] text-sm text-white/85">{NOTA}</p>
-            </div>
-          </div>
-        </PanelSenal>
-      </motion.div>
+      <div className="mt-2 sm:mt-0">
+        <Carrusel />
+      </div>
     </section>
   );
 }
