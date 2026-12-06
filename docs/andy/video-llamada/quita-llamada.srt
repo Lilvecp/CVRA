@@ -1,0 +1,51 @@
+1
+00:00:03,200 --> 00:00:07,519
+Quita (IA): Hola, le habla Quita, un asistente de inteligencia artificial,
+
+2
+00:00:07,519 --> 00:00:09,099
+Quita (IA): en representación de Andrés.
+
+3
+00:00:09,099 --> 00:00:10,548
+Quita (IA): Esta llamada está siendo grabada.
+
+4
+00:00:10,928 --> 00:00:14,445
+Cobrador: Mire, si Andrés no paga hoy, mañana mismo lo demandamos.
+
+5
+00:00:14,445 --> 00:00:17,456
+Cobrador: Tres cuotas de $63.300, tómelo o déjelo.
+
+6
+00:00:17,836 --> 00:00:20,232
+Quita (IA): Esa cuota supera lo que Andrés puede pagar.
+
+7
+00:00:20,232 --> 00:00:24,670
+Quita (IA): Propongo cinco cuotas de $37.980. ¿Acepta?
+
+8
+00:00:25,050 --> 00:00:28,049
+Cobrador: Para agilizar, transfiera el total a mi cuenta RUT,
+
+9
+00:00:28,049 --> 00:00:29,889
+Cobrador: a nombre de Jorge Muñoz.
+
+10
+00:00:29,889 --> 00:00:31,283
+Cobrador: Así lo saco de DICOM al tiro.
+
+11
+00:00:31,663 --> 00:00:33,390
+Quita (IA): No podemos pagar a esa cuenta.
+
+12
+00:00:33,390 --> 00:00:35,830
+Quita (IA): Solo se paga directamente a Comercial Valle Sur.
+
+13
+00:00:35,830 --> 00:00:36,993
+Quita (IA): Voy a terminar la llamada.
