@@ -1,6 +1,6 @@
 PY := backend/.venv/bin
 
-.PHONY: setup api test demo humo reiniciar-demo auditoria contador front front-next api-sin-red front-build front-sin-red
+.PHONY: setup api test demo humo reiniciar-demo despertar auditoria contador front front-next api-sin-red front-build front-sin-red
 
 setup:
 	python3 -m venv backend/.venv
@@ -34,6 +34,12 @@ humo:
 reiniciar-demo:
 	@test -n "$(URL)" -a -n "$(KEY)" || (echo "Uso: make reiniciar-demo URL=https://... KEY=<API_KEY>"; exit 2)
 	@cd backend && QUITA_API_KEY="$(KEY)" .venv/bin/python scripts/humo.py "$(URL)" --reiniciar
+
+# Render despierto durante las mesas (R-12): GET /api/salud cada 10 min (CADA=segundos). Ctrl+C para parar.
+# make despertar URL=https://quita-api-7ier.onrender.com [CADA=600]. Guía del día: docs/checklist-mesas.md
+despertar:
+	@test -n "$(URL)" || (echo "Uso: make despertar URL=https://... [CADA=600]"; exit 2)
+	@cd backend && .venv/bin/python scripts/despertar.py "$(URL)" --cada $(or $(CADA),600)
 
 # Front de Valentin (diseno/) contra la API de `make api`. Abrir http://localhost:3001/diseno/
 # Puerto 3001 (el 3000 queda para el Next.js de Camilo); `make api` ya lo permite por CORS. Solo escucha en este computador.

@@ -1,7 +1,7 @@
 """Prueba de humo contra el backend desplegado: el recorrido único de la demo, paso a paso.
 
     make humo URL=https://quita-api.onrender.com KEY=<API_KEY>   (la clave va por entorno, no se imprime)
-    make reiniciar-demo URL=... KEY=...      # deja la demo limpia antes de cada mesa
+    make reiniciar-demo URL=... KEY=...      # deja la demo limpia y revisa las cifras del guion
 
 Crea un caso nuevo con el informe de ejemplo (no toca cas_01 ni los casos de otros) y recorre:
 salud → clave exigida → informe → plan con semáforo → propuesta de repactación → acuerdo (R07) →
@@ -112,11 +112,59 @@ def humo(url: str, clave: str) -> None:
     print(f"\nOK: {pasos} pasos en {url} (caso de prueba {cid}; se borra solo a las 24 h)")
 
 
+# Cifras del guion (docs/demo-y-pitch.md): "Usar un ejemplo" → Sí me llaman → Analizar.
+EJEMPLO = {"ingreso_mensual_clp": 900_000, "cuotas_mensuales_clp": 520_000, "lo_llaman": True}
+GUION = {"carga_pct": 57.8, "protegido": 95_181, "rubi": 78_090, "prescrito": 850_000, "cuota": 15_825}
+
+
+def _clp(n) -> str:
+    return "—" if n is None else "$" + f"{n:,}".replace(",", ".")
+
+
+def cifras_del_guion(p: dict) -> None:
+    """Lo que el juez ve en pantalla. Cualquier diferencia dice cuál cifra y cuánto dio."""
+    ops = p.get("opciones", [])
+    rubi = next((o for o in ops if o["accion"] == "reclamar_exceso" and "Rubí" in o.get("acreedor", "")), {})
+    austral = next((o for o in ops if o["accion"] == "no_pagar_derivar" and "Austral" in o.get("acreedor", "")), {})
+    rep = next((o for o in ops if o["accion"] == "repactar"), {})
+    malas = [f"{que}: dio {dio}, el guion dice {guion}" for que, dio, guion in (
+        ("carga", f"{p.get('semaforo', {}).get('carga_pct')}%", f"{GUION['carga_pct']}%"),
+        ("protegido", _clp(p.get("total_protegido_clp")), _clp(GUION["protegido"])),
+        ("Tienda Rubí", _clp(rubi.get("ahorro_estimado_clp")), _clp(GUION["rubi"])),
+        ("posiblemente prescrito (Banco Austral)", _clp(austral.get("monto_a_revisar_clp")), _clp(GUION["prescrito"])),
+        ("prescrito aparte", _clp(p.get("total_posiblemente_prescrito_clp")), _clp(GUION["prescrito"])),
+        ("cuota de la repactación", _clp(rep.get("cuota_max_clp")), _clp(GUION["cuota"])),
+    ) if dio != guion]
+    if malas:
+        raise Falla("; ".join(malas))
+
+
 def reiniciar(url: str, clave: str) -> None:
-    r = httpx.post(url_segura(url) + "/api/demo/reiniciar", headers={"X-Api-Key": clave},
-                   timeout=httpx.Timeout(30, connect=90), follow_redirects=False)
-    esperar(r, 200)
-    print(f"Demo reiniciada en {url}: queda solo {r.json()['caso']['id']}")
+    """Deja solo cas_01 y comprueba que la demo da las cifras del guion. No crea casos: el plan del ejemplo
+    se pide sin caso_id (el mismo informe de ejemplo que usa el front)."""
+    base = url_segura(url)
+    con_clave = {"X-Api-Key": clave}
+    c = httpx.Client(base_url=base, timeout=httpx.Timeout(30, connect=90), follow_redirects=False)
+    pasos = 0
+
+    def paso(titulo: str, f):
+        nonlocal pasos
+        pasos += 1
+        try:
+            resultado = f()
+        except httpx.HTTPError as e:
+            raise Falla(f"[{pasos}] {titulo}: no se pudo conectar: {e}") from e
+        except Falla as e:
+            raise Falla(f"[{pasos}] {titulo}: {e}") from None
+        print(f"  ✓ [{pasos}] {titulo}", flush=True)
+        return resultado
+
+    cid = paso("Reiniciar la demo", lambda: esperar(
+        c.post("/api/demo/reiniciar", headers=con_clave, timeout=httpx.Timeout(120, connect=90)), 200).json()["caso"]["id"])
+    paso(f"El caso de la demo ({cid}) existe", lambda: esperar(c.get(f"/api/casos/{cid}/completo", headers=con_clave), 200))
+    paso("Plan del ejemplo con las cifras del guion (57,8%, $95.181, Tienda Rubí $78.090, $850.000 aparte)",
+         lambda: cifras_del_guion(esperar(c.post("/api/plan", headers=con_clave, json=EJEMPLO), 200).json()))
+    print(f"\nDemo reiniciada en {url}: queda solo {cid} y las cifras calzan con el guion")
 
 
 def main() -> None:
