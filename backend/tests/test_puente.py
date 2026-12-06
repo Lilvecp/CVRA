@@ -183,15 +183,6 @@ def test_propuesta_de_repactacion_fuera_de_etapa_1_es_409(client):
     assert r.status_code == 409
 
 
-def test_webhook_elevenlabs_sin_firma_se_rechaza_en_render(client, monkeypatch):
-    """En Render (RENDER=true) el webhook nunca acepta eventos sin firma, aunque falten las claves (D71)."""
-    monkeypatch.setenv("MODO_DEMO", "1")
-    monkeypatch.delenv("ELEVENLABS_WEBHOOK_SECRET", raising=False)
-    monkeypatch.delenv("ELEVENLABS_API_KEY", raising=False)
-    monkeypatch.setenv("RENDER", "true")
-    assert client.post("/api/webhooks/elevenlabs", json={}).status_code == 401
-
-
 def test_plan_fija_el_techo_de_cuota_de_la_voz_en_casos_del_store(client):
     """Del plan a la llamada con casos de Renato: el techo vive en el puente y R11 frena la voz."""
     from app import puente
@@ -216,3 +207,12 @@ def test_detector_publico_sin_api_key(monkeypatch):
         r = c.post("/api/guardia/revisar", json={"texto": "Te borramos de DICOM en 48 horas por $150.000"})
         assert r.status_code == 200 and r.json()["posible_chanta"] is True
         assert c.get("/api/casos").status_code == 401
+
+
+def test_webhook_elevenlabs_sin_firma_se_rechaza_en_render(client, monkeypatch):
+    """En Render (RENDER=true) el webhook nunca acepta eventos sin firma, aunque falten las claves (D71)."""
+    monkeypatch.setenv("MODO_DEMO", "1")
+    monkeypatch.delenv("ELEVENLABS_WEBHOOK_SECRET", raising=False)
+    monkeypatch.delenv("ELEVENLABS_API_KEY", raising=False)
+    monkeypatch.setenv("RENDER", "true")
+    assert client.post("/api/webhooks/elevenlabs", json={}).status_code == 401
