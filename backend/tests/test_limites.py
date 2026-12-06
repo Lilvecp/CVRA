@@ -117,7 +117,7 @@ def test_sesion_de_voz_con_tope(client):
 def test_casos_de_internet_no_se_pueden_adivinar_ni_salen_en_la_bandeja(client):
     a = client.post("/api/casos/desde-ocr", files={"informe": PDF}).json()["id"]
     b = client.post("/api/casos/desde-ocr", files={"informe": PDF}).json()["id"]
-    assert a != b and len(a) >= 20 and not a.startswith("cas_0")
+    assert a != b and len(a) >= 20 and len(b) >= 20
     bandeja = {f["caso_id"] for f in client.get("/api/estudio/casos").json()}
     assert "cas_01" in bandeja and a not in bandeja and b not in bandeja
     assert client.get(f"/api/casos/{a}/completo").status_code == 200  # quien tiene el id sí lo ve

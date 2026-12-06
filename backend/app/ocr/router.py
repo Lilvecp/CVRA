@@ -4,7 +4,7 @@ from fastapi import APIRouter, File, UploadFile
 
 from app.ocr.esquema import ResultadoOCR
 from app.ocr.mistral_ocr import leer_caso
-from app.ocr import whatsapp
+from app.ocr import demanda, whatsapp
 from fastapi import Form, HTTPException
 
 router = APIRouter(prefix="/api/ocr", tags=["ocr"])
@@ -27,6 +27,34 @@ async def ocr_whatsapp(archivo: UploadFile = File(...), nombre_cobrador: str | N
     if not resultado["mensajes"]:
         raise HTTPException(422, "No encontramos mensajes de WhatsApp en el archivo. Exporta el chat sin archivos adjuntos.")
     return resultado
+
+
+# Notificación de demanda (lo que pidió la jueza): plazo para defenderse y derivación a abogado.
+# Gasta Mistral OCR: con el módulo de topes de main (app/limites.py, D73) usa el mismo tope que desde-ocr.
+try:
+    from fastapi import Depends
+    from app import limites as _limites
+    _TOPE_OCR = [Depends(_limites.OCR)]
+except ImportError:  # rama sin app/limites.py
+    _TOPE_OCR = []
+
+
+@router.post("/notificacion", dependencies=_TOPE_OCR)
+async def ocr_notificacion(archivo: UploadFile = File(...), deuda_id: str = Form("")):
+    """Foto (JPG, PNG, WEBP) o PDF de la notificación, máx 6 MB -> {notificacion, plazos, hallazgo, mensaje}.
+    Mistral solo lee el papel; el plazo y la fecha límite los calcula app.ocr.demanda sin LLM."""
+    datos = await archivo.read(demanda.MAX_BYTES + 1)
+    if len(datos) > demanda.MAX_BYTES:
+        raise HTTPException(413, "El archivo supera 6 MB.")
+    nombre = archivo.filename or "notificacion"
+    try:
+        return await anyio.to_thread.run_sync(lambda: demanda.analizar(datos, nombre, deuda_id))
+    except demanda.ArchivoIlegible as e:
+        raise HTTPException(422, str(e)) from e
+    except demanda.ArchivoInvalido as e:
+        raise HTTPException(415, str(e)) from e
+    except Exception as e:  # noqa: BLE001 — Mistral caído o respuesta ilegible
+        raise HTTPException(502, "No pudimos leer la notificación. Prueba con otra foto o súbela en PDF.") from e
 
 
 @router.post("", response_model=ResultadoOCR)

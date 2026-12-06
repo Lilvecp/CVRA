@@ -78,13 +78,15 @@ def chequeo_reglas(texto: str, hechos: dict) -> list[str]:
     return motivos
 
 
-def revisar_texto(texto: str, hechos: dict) -> dict:
-    """{aprobado, revisor: "inkling" | "reglas", motivos}. El chequeo determinista corre siempre primero."""
+def revisar_texto(texto: str, hechos: dict, deadline: float | None = None) -> dict:
+    """{aprobado, revisor: "inkling" | "reglas", motivos}. El chequeo determinista corre siempre primero.
+    `deadline` (time.monotonic()) corta la consulta a Inkling con timeout de httpx; quien llama decide qué
+    hacer si se pasó del presupuesto (explicar() deja la explicación vacía)."""
     motivos = chequeo_reglas(texto, hechos)
     if motivos:
         return {"aprobado": False, "revisor": "reglas", "motivos": motivos}
     usuario = json.dumps({"texto": texto, "hechos": hechos}, ensure_ascii=False, default=str)
-    r = inkling.chat_json(SISTEMA_REVISOR, usuario)
+    r = inkling.chat_json(SISTEMA_REVISOR, usuario, deadline=deadline)
     if not isinstance(r, dict) or "aprobado" not in r:
         return {"aprobado": True, "revisor": "reglas", "motivos": []}
     aprobado = r.get("aprobado") is True or str(r.get("aprobado")).strip().lower() == "true"

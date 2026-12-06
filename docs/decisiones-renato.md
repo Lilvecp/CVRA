@@ -147,6 +147,8 @@ Las reglas necesitaban datos que el contrato original no tenía. Ya están en la
 
 ## Lenguaje
 
+- Al integrar el OCR de notificaciones, la fecha de referencia del juicio ejecutivo se calcula desde la fecha legible del requerimiento de pago. La base de ocho días útiles corresponde al requerimiento dentro del territorio jurisdiccional. La notificación por sí sola activa la revisión jurídica sin fecha calculada. El aviso remite al expediente para confirmar el cómputo. [Código de Procedimiento Civil, arts. 66 y 459–462](https://www.bcn.cl/leychile/navegar?idLey=1552).
+
 | # | Decisión | Por qué |
 | --- | --- | --- |
 | D37 | Nunca "prescrita" a secas, siempre "posiblemente prescrita"; hay un test que lo revisa en todos los textos | Solo un tribunal la declara (art. 2493 CC) |

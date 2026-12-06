@@ -399,6 +399,23 @@ def propuesta_repactacion(caso: Caso, deuda_id: str | None = None, cuotas: int |
     return doc
 
 
+def poder_simple(caso: Caso, deuda_id: str | None = None, mandatario: dict | None = None,
+                 hoy: date | None = None) -> dict:
+    """Borrador de poder simple para que Quita o el abogado negocien esa deuda a nombre de la persona.
+
+    Las cobranzas piden poder simple ante notario (abogado, 5 dic). El art. 2116 CC (mandato) solo se cita si
+    Croma trae su texto literal; si no, el documento va sin norma.
+    """
+    d = caso.deuda(deuda_id or caso.deuda_objetivo or (caso.deudas[0].id if caso.deudas else None))
+    try:
+        cita = citar_ley("Código Civil", "2116", "mandato")
+        citas = [] if cita.demo else [cita.model_dump()]  # el texto de demo no es la norma real
+    except Exception:  # noqa: BLE001 — sin red, el poder sale igual, sin norma
+        citas = []
+    datos = redactor.datos_poder_simple(caso, d.id, citas, mandatario, hoy)
+    return _guardar(caso, "poder_simple", d.id, datos, SALIDA_DIR / caso.id)
+
+
 def documento_acuerdo(caso: Caso, acuerdo_id: str, pago: dict | None = None) -> dict:
     acuerdo = next(a for a in caso.acuerdos if a["id"] == acuerdo_id)
     datos = redactor.datos_acuerdo_pago(caso, acuerdo, caso.citas.get(acuerdo["deuda_id"], []), pago)
