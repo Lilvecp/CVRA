@@ -14,15 +14,15 @@ Del organizador (docs/transcripciones/organizador-2026-12-05.md): evaluación el
 | Valentin | 18:30 | Mesas de Payku, Croma y organización | Hecho | Pitch: 1 a 2 min por mesa, máximo 3 (organizador, docs/transcripciones/organizador-2026-12-05.md). Payku probado por Camilo. |
 | Valentin | 19:15 | Documentos reales del caso | En curso | Falta confirmar quién sube su informe CMF real en la demo. |
 | Valentin | 19:45 | Identidad y pantallas 1 y 2 | Hecho | Nombre Quita, logo y paleta en docs/marca.md. |
-| Valentin | 21:00 | Pantallas del embudo | Falta | Semáforo, plan de opciones, repactación y aviso R12. Diseño para Camilo. |
+| Valentin | 21:00 | Pantallas del embudo | Hecho | Wireframes de las 5 pantallas en docs/wireframes/etapa-1.html, con endpoints y campos reales. |
 | Valentin | 22:30 | Plantillas PDF: demanda de prescripción, reclamo SERNAC y acuerdo | Hecho | Plantillas en backend/app/agente/plantillas. Falta el bloque de fallos de la Corte Suprema en la demanda. |
 | Valentin | 00:00 | Deck del pitch y diagrama | Hecho | Deck nuevo en [Canva](https://www.canva.com/d/TEoI5_VeoH3jZbO): 9 láminas con Quita, $9.990, diagrama "la IA redacta, la ley decide" y preguntas de respaldo. Falta poner el QR del detector de Andy en la lámina 8. |
-| Valentin | 01:30 | Guion, QA visual y prueba de punta a punta | En curso | Guion de 90 s en las notas del deck de Canva (láminas 2, 5 y 6). Falta ensayarlo con cronómetro. |
+| Valentin | 01:30 | Guion, QA visual y prueba de punta a punta | En curso | Guion de 90 s y recorrido de la demo en docs/demo-y-pitch.md. Falta ensayarlo con cronómetro. |
 | Valentin | 06:00 | Deck final, sondeo y video de respaldo | En curso | El deck ya es B2C. Faltan el sondeo y el video de respaldo. |
 | Camilo | 18:30 | Base del front | En curso | Next.js hecho. Falta desplegar en Vercel con BACKEND_URL público. |
 | Camilo | 19:45 | Pantallas 1 y 2 contra el mock | En curso | Bandeja y caso hechos. Falta la pantalla de subir documentos (OCR). |
 | Camilo | 22:00 | Payku sandbox: suscripción y pago | En curso | Pago de la cuota probado en sandbox ($620.000, success). Falta la suscripción de $9.990/mes. |
-| Camilo | 23:30 | Semáforo, plan y repactación | Falta | El backend ya está: POST /api/plan (semáforo y opciones) y la propuesta de repactación. Faltan las pantallas. |
+| Camilo | 23:30 | Semáforo, plan y repactación | Falta | Wireframes listos (docs/wireframes/etapa-1.html) y la API del recorrido completa: /api/plan y /api/casos/{id}/propuesta-repactacion (D68). Faltan las pantallas. |
 | Camilo | 01:30 | Pantalla 5 y animación del split | Hecho | Pantalla de cierre hecha. Alinear el split con el modelo B2C. |
 | Camilo | 02:00 | Conectar a la API real | Hecho | frontend/lib/api.ts contra la API real. |
 | Camilo | 04:00 | Pulido y respaldo | En curso | Bandeja con casos simulados hecha. Falta modo sin conexión y la pantalla de la llamada. |
@@ -46,10 +46,10 @@ Salen de [evaluacion-2026-12-05.md](evaluacion-2026-12-05.md) y de [apis-creativ
 
 | Quién | Hora | Tarea | Detalle | Necesita | Entrega |
 | --- | --- | --- | --- | --- | --- |
-| Valentin | 22:00–22:30 | Encuesta con QR y pedir informes CMF | Google Form de docs/validacion.md con QR en las mesas ahora (meta: n ≥ 50 esta noche). Pedir a 10 a 20 personas su informe CMF, con permiso, para el contador de Renato. |  | Informes a Renato 06:00 |
-| Valentin | 22:40–23:10 | Wireframes de la etapa 1 para Camilo | 3 preguntas, semáforo, plan de 3 opciones y repactación: el recorrido único de docs/evaluacion-2026-12-05.md. |  | Wireframes a Camilo 23:10 |
+| Valentin | 22:00–22:30 | Encuesta con QR y pedir informes CMF | Google Form de docs/validacion.md con QR en las mesas ahora (meta: n ≥ 50 esta noche). Pedir a 10 a 20 personas su informe CMF, con permiso, para el contador de Renato. |  | **En curso:** preguntas en docs/validacion.md; falta crear el Form |
+| Valentin | 22:40–23:10 | Wireframes de la etapa 1 para Camilo | 3 preguntas, semáforo, plan de 3 opciones y repactación: el recorrido único de docs/evaluacion-2026-12-05.md. |  | **Hecho:** docs/wireframes/etapa-1.html |
 | Valentin | 23:10–00:30 | Pitch de 90 s y deck nuevo | Hecho en [Canva](https://www.canva.com/d/TEoI5_VeoH3jZbO): 9 láminas, guion de 90 s en las notas. Lámina de cifras propias cuando lleguen la encuesta y el contador de Renato. |  | Deck en Canva |
-| Valentin | 07:00–08:00 | Preguntas difíciles y video de respaldo | Tarjeta con respuestas: Ley Fintec, datos personales, por qué pagaría alguien apretado, por qué no lo hace el banco, qué pasa si el acreedor no acepta. Video de 60 s del recorrido. |  |  |
+| Valentin | 07:00–08:00 | Preguntas difíciles y video de respaldo | Tarjeta con respuestas: Ley Fintec, datos personales, por qué pagaría alguien apretado, por qué no lo hace el banco, qué pasa si el acreedor no acepta. Video de 60 s del recorrido. |  | **En curso:** 25 respuestas en docs/demo-y-pitch.md; falta el video |
 | Camilo | 01:00–01:30 | Desplegar en Vercel | Front con URL pública apuntando al backend desplegado de Renato. | URL del backend |  |
 | Camilo | 03:00–03:45 | Portada B2C y marca Quita | La app abre en las 3 preguntas, no en la bandeja (la bandeja pasa a etapa 3). Nombre, logo y colores de docs/marca.md; quedan 5 "Defensor" en el front. |  |  |
 | Camilo | 03:45–04:00 | Contador de plata protegida | Número grande en la pantalla del caso que sube cuando el motor detecta un cobro ilegal o una mejor repactación. |  |  |
@@ -65,7 +65,7 @@ Salen de [evaluacion-2026-12-05.md](evaluacion-2026-12-05.md) y de [apis-creativ
 | Andy | 06:15–07:15 | Inkling: historial de WhatsApp con el cobrador | Inkling lee el chat exportado completo (contexto de 1M tokens) y saca cada contacto (fecha, hora, canal, quién) al formato contactos; el motor cuenta con R04 y R05 lo que pasa la Ley 21.320. Chat sintético de 3 meses en backend/fixtures. |  |  |
 | Andy | 07:30–08:00 | Respuestas técnicas y video de la llamada | Tres respuestas de 20 s para la mesa: por qué no alucina (las reglas deciden, Croma cita), qué pasa si el cobrador miente o presiona, y cómo se protege el pago. Grabar la llamada de voz como respaldo. |  | Video a Valentin |
 | Valentin | 04:30–05:00 | QR y cifras propias en el deck | Poner en la lámina 8 el QR de la página de Andy y en la lámina 2 o 3 el número propio (encuesta o contador de Renato). Sumar a la lámina 6 "Inkling revisa" cuando Andy lo integre. | URL del QR de Andy, agregado de Renato | Deck final |
-| Camilo | 23:30–01:00 | Pantallas de la etapa 1 contra la API real | 3 preguntas → `POST /api/plan` (caso_id, ingreso_mensual_clp, cuotas_mensuales_clp, lo_llaman) → semáforo y opciones; la opción repactar trae cuota_max_clp para `POST /api/agente/casos/{id}/propuesta-repactacion`. | Wireframes de Valentin |  |
+| Camilo | 23:30–01:00 | Pantallas de la etapa 1 contra la API real | 3 preguntas → `POST /api/plan` (caso_id, ingreso_mensual_clp, cuotas_mensuales_clp, lo_llaman) → semáforo y opciones; la opción repactar trae cuota_max_clp para `POST /api/casos/{id}/propuesta-repactacion`. | Wireframes de Valentin |  |
 | Todos | 04:00–04:30 | Demo con el recorrido único | Correr los 5 pasos de docs/evaluacion-2026-12-05.md en la URL desplegada, con cronómetro (75 s). |  |  |
 
 ## Hitos
