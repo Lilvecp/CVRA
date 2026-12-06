@@ -1,6 +1,37 @@
-# Tareas del domingo 6 dic (revisiones de las 02:00 y 02:20)
+# Tareas del domingo 6 dic (revisiones de las 02:00, 02:20 y 03:00)
 
 Revisión completa de `main` (34655dc) contra la rúbrica oficial: 659 tests en verde, front compila, recorrido de persona y estudio con la API local, y `/detector` y `/voz` respondiendo en Render. **Corte de la demo: 10:30. Congelar: 11:00. Entrega: 13:00.** Cada uno marca su tarea como hecha en este archivo cuando la suba a `main`.
+
+## Revisión de las 03:00 en la URL pública: 8,25 / 10
+
+Recorrido real en https://quitainfra.vercel.app contra Render, como lo haría un juez.
+
+| Criterio | Peso | Nota | Qué cambió |
+| --- | --- | --- | --- |
+| Impacto | 35% | 8 | Embudo completo en línea y leyes de respaldo (`docs/leyes-que-ayudan.md`). Sigue sin número propio |
+| Creatividad | 25% | 8 | Sin cambios |
+| Funcionalidad | 25% | 8,5 | URL pública con persona, estudio y detector funcionando. Arreglé tres fallas que rompían la demo (abajo) |
+| Complejidad técnica | 15% | 9 | Sin cambios |
+
+**Arreglado en 8a3b226:**
+- **Payku:** rechazaba la suscripción ("Payku no respondió") porque el correo de prueba `demo@quita.cl` ya estaba inscrito. Ahora el correo de prueba cambia por caso y visita.
+- **Caso demo:** desaparecía cuando Render se reiniciaba o se dormía, y la pantalla quedaba muda. Ahora se vuelve a crear solo.
+- **"En simple":** salía mal redactado ("Te tuteo:…", "no doy asesoría"). Ahora la demo usa una explicación revisada en caché, que ya no depende del número de la deuda.
+
+**Críticos antes del corte de las 10:30:**
+
+| Quién | Tarea | Por qué |
+| --- | --- | --- |
+| Valentin + Andy | Una sola puerta para la demo: entrar por **/empezar → "Usar un ejemplo" → Sí me llaman → Analizar**. Ese camino da $95.181 y Tienda Rubí $78.090, igual que el guion | "Entrar con la cuenta demo" lleva a Camila (cas_24), que muestra **$2.617.763** por tasas de 73,8%. Si el presentador entra por ahí, el número no calza con el guion. Opción: que el botón demo de persona lleve a /empezar |
+| Renato | Tasas realistas en los sintéticos (tope cerca de 45%) | Un 73,8% anual en una tienda no se lo cree nadie, y la cifra de $1,6 millones parece inventada |
+| Renato | Mantener Render despierto desde las 13:15 (curl a `/api/salud` cada 10 min) y `make reiniciar-demo` 5 minutos antes de cada mesa | El plan gratis de Render se duerme y la primera carga tarda cerca de un minuto |
+| Camilo | C-9: prueba de punta a punta en la URL pública con el arreglo de Payku: suscripción, repactación, pago y cierre, en celular y escritorio | La suscripción real queda "pendiente" hasta inscribir la tarjeta en el sandbox. Hay que ensayar ese paso o usar el atajo de la demo |
+| Valentin | Ensayar el guion con la URL pública y grabar el video de respaldo nuevo | El video de respaldo tiene pantallas viejas |
+
+**Mejoras si sobra tiempo:**
+- Prompt de "En simple" sin "Te tuteo" ni descargos de asesoría (Renato).
+- Probar `/voz` desde un celular con datos móviles (Andy).
+- Un número propio con su n, del sondeo o del contador (Valentin).
 
 ## Nota de jurado ahora: 7,85 / 10 (antes 7,35)
 
