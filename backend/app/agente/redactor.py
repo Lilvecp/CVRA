@@ -27,8 +27,10 @@ _env = Environment(loader=ChoiceLoader([FileSystemLoader(PLANTILLAS_AGENTE), Fil
 MARCA = {"nombre": "Quita", "bajada": "La ley, de tu lado"}  # docs/marca.md
 # Pivote B2C (docs/embudo.md): Quita trabaja para la persona. Los documentos de etapa 3 (demanda)
 # los firma un abogado verificado al que se deriva el caso; mientras no se asigna, queda el marcador.
+# Correo de contacto de Quita: QUITA_EMAIL_CONTACTO. Sin él los documentos no muestran ningún marcador
+# "[correo…]": la respuesta llega por el mismo medio por el que se envió (D82).
 ESTUDIO = {"nombre": "Quita", "abogado": "Equipo Quita",
-           "email": "[correo de contacto]", "direccion": "Santiago, Chile"}
+           "email": env("QUITA_EMAIL_CONTACTO") or "", "direccion": "Santiago, Chile"}
 ABOGADO_VERIFICADO = {"nombre": "[Abogado verificado por asignar]", "abogado": "[Abogado verificado por asignar]",
                       "email": "[correo del abogado]", "direccion": "[domicilio del abogado]"}
 TIPOS = {"pagare": "Pagaré", "tarjeta": "Tarjeta de crédito", "credito_consumo": "Crédito de consumo", "otro": "Otro"}
@@ -275,7 +277,8 @@ def texto_corto_propuesta(caso: Caso, deuda_id: str, propuesta: dict) -> str:
             + (f" (operación {_operacion(d)})" if _numero_operacion(d) else "") + f" {plan}, "
             f"sin gastos de cobranza ni recargos, y sin que la deuda pase a cobranza externa{morosidad} "
             "mientras se paguen las cuotas. Adjuntamos la propuesta formal. "
-            f"Quedamos atentos a su respuesta en {ESTUDIO['email']}.")
+            + (f"Quedamos atentos a su respuesta en {ESTUDIO['email']}." if ESTUDIO["email"]
+               else "Quedamos atentos a su respuesta por este mismo medio."))
 
 
 # Caché de redacción en memoria y en disco (backend/data/cache/, gitignored): mismos hechos → misma

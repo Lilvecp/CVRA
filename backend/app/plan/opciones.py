@@ -86,19 +86,25 @@ def semaforo(ingreso_clp: int | None, cuotas_clp: int | None) -> Semaforo:
     carga = round(cuotas_clp / ingreso_clp * 100, 1)
     if carga > 50:
         return Semaforo(nivel="rojo", carga_pct=carga,
-                        texto=f"Destinas {carga}% de tu ingreso a cuotas: más de la mitad. Es el grupo de mayor riesgo según la CMF.")
+                        texto=f"Destinas {_pct(carga)} de tu ingreso a cuotas: más de la mitad. Es el grupo de mayor riesgo según la CMF.")
     if carga >= 30:
         return Semaforo(nivel="amarillo", carga_pct=carga,
-                        texto=f"Destinas {carga}% de tu ingreso a cuotas. Todavía hay margen, pero conviene actuar antes de atrasarte.")
-    return Semaforo(nivel="verde", carga_pct=carga, texto=f"Destinas {carga}% de tu ingreso a cuotas: carga sana.")
+                        texto=f"Destinas {_pct(carga)} de tu ingreso a cuotas. Todavía hay margen, pero conviene actuar antes de atrasarte.")
+    return Semaforo(nivel="verde", carga_pct=carga, texto=f"Destinas {_pct(carga)} de tu ingreso a cuotas: carga sana.")
+
+
+def _pct(x: float) -> str:
+    """Porcentaje con coma decimal, formato chileno: 57,8%."""
+    return f"{x:g}".replace(".", ",") + "%"
 
 
 def cuota_que_cabe(ingreso_clp: int | None, cuotas_clp: int | None, capital_clp: int) -> int | None:
-    """Cuota máxima de la repactación: el espacio hasta el 50% de carga (R10). Si ya no hay espacio,
-    la cuota mínima razonable es el capital en 36 cuotas. Sin datos de ingreso: None (el agente usa 12 cuotas)."""
+    """Cuota máxima de la repactación: el espacio hasta el 50% de carga (R10). Si ya no hay espacio, la cuota
+    mínima es el capital en 12 cuotas: un plazo que un acreedor puede aceptar (antes eran 36 cuotas, y salían
+    propuestas como 36 de $5.275, D82). Sin datos de ingreso: None (el agente usa 12 cuotas)."""
     if not ingreso_clp or cuotas_clp is None:
         return None
-    minima = -(-capital_clp // 36)
+    minima = -(-capital_clp // 12)
     espacio = ingreso_clp // 2 - cuotas_clp
     return max(espacio, minima)
 
