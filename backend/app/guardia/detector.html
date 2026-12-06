@@ -5,110 +5,164 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F4F5FB">
 <title>Quita · ¿Te están cobrando bien?</title>
+<link rel="icon" type="image/png" href="data:image/png;base64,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">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root{--ink:#0B1020;--acc:#3D5AFE;--bg:#F4F5FB;--card:#fff;--muted:#4A5068;--line:#DDE0EE;
-        --rojo:#B42318;--rojo-bg:#FDECEA;--amb:#8A5300;--amb-bg:#FFF4E0;--ok:#1E6B45;--ok-bg:#E6F4EC}
+  /* Marca de Quita: los mismos tokens que el front (frontend/app/globals.css, --c-*). Onest para todo,
+     Geist Mono para rótulos, normas y fragmentos citados. Paneles blancos con filete fino, botones en píldora. */
+  :root{--fondo:#F4F6F9;--panel:#FFFFFF;--hundido:#ECEFF4;--hover:#F8F9FB;
+        --tinta:#0B1020;--suave:#4E5568;--tenue:#646B7E;--linea:#E3E6EE;
+        --acento:#0148F6;--acento-hondo:#0035C2;--acento-suave:#E8EEFF;
+        --ilegal:#C42B2B;--ilegal-bg:#FCEBEA;--alerta:#B25A00;--alerta-bg:#FDF0E1;--defendida:#0A7D55;--defendida-bg:#E3F4EC;
+        --cuerpo:"Onest",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+        --filete:0 0 0 1px rgb(11 16 32 / .07),0 1px 2px rgb(11 16 32 / .03);--ease:cubic-bezier(.2,.8,.2,1)}
   *{box-sizing:border-box}
+  html{color-scheme:light;-webkit-text-size-adjust:100%}
   html,body{margin:0}
-  body{background:var(--bg);color:var(--ink);font:17px/1.55 "IBM Plex Sans",system-ui,sans-serif;-webkit-text-size-adjust:100%}
-  main{max-width:560px;margin:0 auto;padding:22px 18px calc(40px + env(safe-area-inset-bottom))}
-  .marca{display:flex;align-items:center;gap:10px;margin-bottom:26px}
-  .marca svg{width:30px;height:30px}
-  .marca b{font:600 24px/1 "Fraunces",serif;letter-spacing:-.03em}
-  h1{font:600 clamp(28px,8vw,36px)/1.15 "Fraunces",serif;letter-spacing:-.02em;margin:0 0 10px}
-  .sub{color:var(--muted);margin:0 0 22px}
-  textarea{width:100%;min-height:150px;resize:vertical;font:inherit;color:var(--ink);background:var(--card);
-           border:1.5px solid var(--line);border-radius:16px;padding:14px 16px;outline:none;transition:border-color .2s,box-shadow .2s}
-  textarea:focus{border-color:var(--acc);box-shadow:0 0 0 4px rgb(61 90 254 / .14)}
-  .ej-t{font:600 15px "IBM Plex Sans";margin:0 0 10px}
-  .ej{display:grid;gap:10px;margin:0 0 22px}
-  .ej button{display:grid;grid-template-columns:6px 1fr;column-gap:14px;align-items:stretch;width:100%;min-height:72px;text-align:left;
-             font:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px 16px 14px 14px;
-             cursor:pointer;transition:border-color .2s,box-shadow .2s,transform .15s}
-  .ej button::before{content:"";grid-row:1/3;border-radius:3px;background:var(--c)}
-  .ej button:hover{border-color:var(--acc)}
-  .ej button:focus-visible{outline:none;border-color:var(--acc);box-shadow:0 0 0 4px rgb(61 90 254 / .18)}
+  body{background:radial-gradient(1000px 420px at 85% -10%,rgb(1 72 246 / .06),transparent 60%) fixed,
+         radial-gradient(rgb(11 16 32 / .045) .6px,transparent .6px) 0 0 / 5px 5px fixed,var(--fondo);
+       color:var(--tinta);font:400 16px/1.55 var(--cuerpo);-webkit-font-smoothing:antialiased;
+       -webkit-tap-highlight-color:transparent;caret-color:var(--acento)}
+  ::selection{background:var(--acento-suave);color:var(--tinta)}
+  :focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;opacity:0}
+  main{max-width:640px;margin:0 auto;padding:14px 20px calc(44px + env(safe-area-inset-bottom))}
+
+  /* Cabecera: el logo del front, tal cual */
+  .marca{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;margin-bottom:26px}
+  .marca img{display:block;height:30px;width:auto}
+  .rotulo,.ante,.ej-t,.o,.lbl{font:500 11px/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase}
+  .marca .rotulo{color:var(--tenue)}
+  .ante{display:flex;align-items:center;gap:8px;color:var(--suave);margin:0 0 14px}
+  .ante::before,.ej-t::before,.lbl::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--acento);flex:none}
+  h1{font:500 clamp(2.1rem,9vw,2.9rem)/1.02 var(--cuerpo);letter-spacing:-.045em;text-wrap:balance;margin:0 0 14px}
+  .sub{color:var(--suave);margin:0 0 30px;max-width:56ch;text-wrap:pretty}
+
+  /* Ejemplos de un toque: tarjetas con filete; el punto anticipa el color del veredicto */
+  .ej-t{display:flex;align-items:center;gap:8px;color:var(--suave);margin:0 0 12px}
+  .ej{display:grid;gap:10px;margin:0 0 30px}
+  .ej button{display:grid;grid-template-columns:8px minmax(0,1fr) 18px;grid-template-rows:auto 1fr;column-gap:14px;align-items:start;
+             width:100%;min-height:76px;text-align:left;font:inherit;color:var(--tinta);background:var(--panel);border:0;border-radius:12px;
+             padding:16px 16px 16px 18px;box-shadow:var(--filete);cursor:pointer;
+             transition:background-color .15s var(--ease),box-shadow .15s var(--ease),transform .15s var(--ease)}
+  .ej button::before{content:"";grid-row:1/3;width:8px;height:8px;margin-top:7px;border-radius:50%;background:var(--c)}
+  .ej button::after{content:"";grid-column:3;grid-row:1/3;align-self:center;width:18px;height:18px;background:var(--tenue);
+                    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center/contain no-repeat;
+                            mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center/contain no-repeat;
+                    transition:transform .15s var(--ease),background-color .15s}
+  .ej button:hover{background:var(--hover);box-shadow:0 0 0 1px rgb(1 72 246 / .35),0 1px 2px rgb(11 16 32 / .03)}
+  .ej button:hover::after{background:var(--acento);transform:translateX(2px)}
   .ej button:active{transform:scale(.985)}
-  .ej b{font:600 17px/1.3 "IBM Plex Sans"}
-  .ej small{font-size:14px;line-height:1.4;color:var(--muted)}
-  .ej .e1{--c:var(--rojo)} .ej .e2{--c:#C27A00} .ej .e3{--c:var(--ok)} .ej .e4{--c:var(--acc)}
-  @media (min-width:620px){.ej{grid-template-columns:repeat(2,1fr)} .ej button{grid-template-columns:1fr;grid-template-rows:6px auto 1fr;row-gap:10px}
-    .ej button::before{grid-row:auto;width:36px}}
-  .link{display:grid;grid-template-columns:1fr auto;gap:10px;margin-top:12px}
-  .link input{min-width:0;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1.5px solid var(--line);
-              border-radius:14px;padding:12px 14px;outline:none;transition:border-color .2s,box-shadow .2s}
-  .link input:focus{border-color:var(--acc);box-shadow:0 0 0 4px rgb(61 90 254 / .14)}
-  .link button{font:600 16px "IBM Plex Sans";color:var(--acc);background:var(--card);border:1.5px solid var(--acc);
-               border-radius:14px;padding:0 16px;cursor:pointer}
-  .ejlink{margin-top:8px;padding:6px 0;font:500 15px "IBM Plex Sans";color:var(--acc);background:none;border:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-  .link button:disabled{opacity:.55;cursor:default}
-  .o{display:flex;align-items:center;gap:12px;margin:18px 0 0;font-size:14px;color:var(--muted)}
-  .o::before,.o::after{content:"";flex:1;border-top:1px solid var(--line)}
-  .fuente{font-size:14px;color:var(--muted);margin:0 0 8px;overflow-wrap:anywhere}
-  .go{display:block;width:100%;margin-top:16px;font:600 17px "IBM Plex Sans";color:#fff;background:var(--acc);border:0;
-      border-radius:14px;padding:15px;cursor:pointer;transition:transform .15s,filter .15s}
-  .go:hover{filter:brightness(1.07)} .go:active{transform:scale(.985)}
-  .go:disabled{opacity:.55;cursor:default}
-  .acciones{display:grid;grid-template-columns:1fr auto;gap:10px;margin-top:16px}
-  .acciones .go{margin-top:0}
-  .foto{display:flex;align-items:center;font:600 16px "IBM Plex Sans";color:var(--acc);background:var(--card);
-        border:1.5px solid var(--acc);border-radius:14px;padding:0 18px;cursor:pointer}
-  .leido{font-size:14px;color:var(--muted);margin:0 0 12px;white-space:pre-wrap}
-  .priv{font-size:14px;color:var(--muted);margin:10px 0 0;text-align:center}
-  #res{margin-top:26px}
-  .card{background:var(--card);border-radius:18px;padding:20px;border:1px solid var(--line);animation:sube .35s cubic-bezier(.2,.8,.2,1)}
-  .card.rojo{border-color:#F3C1BC;background:linear-gradient(var(--rojo-bg),var(--card) 140px)}
-  .card.amb{border-color:#F2D49B;background:linear-gradient(var(--amb-bg),var(--card) 140px)}
-  .card.ok{border-color:#B9DEC8;background:linear-gradient(var(--ok-bg),var(--card) 140px)}
-  .tag{display:inline-flex;align-items:center;gap:8px;font:600 14px "IBM Plex Sans";border-radius:999px;padding:5px 12px}
-  .rojo .tag{color:var(--rojo);background:#fff} .amb .tag{color:var(--amb);background:#fff} .ok .tag{color:var(--ok);background:#fff}
-  .card h2{font:600 25px/1.2 "Fraunces",serif;letter-spacing:-.02em;margin:12px 0 8px}
-  .consejo{margin:0 0 6px}
-  ul{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-direction:column;gap:12px}
-  li{border-top:1px solid var(--line);padding-top:12px;animation:sube .35s cubic-bezier(.2,.8,.2,1) backwards}
-  li q{display:block;font-size:15px;color:var(--muted);margin-top:6px;quotes:"“" "”"}
-  .norma{display:inline-block;margin-top:6px;font:500 13px "IBM Plex Sans";color:var(--acc)}
-  .err{color:var(--rojo);margin-top:14px}
-  .voz{display:grid;gap:12px;margin-top:12px}
-  .subir-voz{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;
-             font:600 16px "IBM Plex Sans";color:var(--acc);background:var(--card);border:1.5px solid var(--acc);
-             border-radius:14px;padding:0 18px;cursor:pointer;transition:background-color .2s,box-shadow .2s,transform .15s}
-  .subir-voz:hover{background:#F5F7FF}
-  .subir-voz:active{transform:scale(.985)}
-  .subir-voz:focus-within{box-shadow:0 0 0 4px rgb(61 90 254 / .18)}
+  .ej b{grid-column:2;font:500 16px/1.3 var(--cuerpo);letter-spacing:-.015em}
+  .ej small{grid-column:2;font-size:14px;line-height:1.45;color:var(--suave);margin-top:3px}
+  .ej .e1{--c:var(--ilegal)} .ej .e2{--c:var(--alerta)} .ej .e3{--c:var(--defendida)} .ej .e4{--c:var(--alerta)}
+  @media (min-width:620px){.ej{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+  /* El mensaje: panel azul suave como el formulario de /revisar del front */
+  .mensaje{display:grid;gap:12px;background:var(--acento-suave);border-radius:12px;padding:18px;box-shadow:inset 0 0 0 1px rgb(1 72 246 / .1)}
+  .lbl{display:flex;align-items:center;gap:8px;color:var(--acento-hondo)}
+  textarea{display:block;width:100%;min-height:150px;resize:vertical;font:inherit;line-height:1.5;color:var(--tinta);background:var(--panel);
+           border:0;border-radius:10px;padding:14px 16px;box-shadow:var(--filete);outline:none;transition:box-shadow .15s var(--ease)}
+  textarea::placeholder{color:var(--tenue)}
+  textarea:focus-visible{box-shadow:0 0 0 2px var(--acento)}
+  .acciones{display:grid;gap:10px}
+  @media (min-width:480px){.acciones{grid-template-columns:minmax(0,1fr) auto}}
+  .go{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;font:500 16px/1.2 var(--cuerpo);letter-spacing:-.01em;
+      color:#fff;background:var(--acento);border:0;border-radius:999px;padding:0 24px;white-space:nowrap;cursor:pointer;
+      transition:background-color .15s var(--ease),transform .15s var(--ease),opacity .15s}
+  .go:hover{background:var(--acento-hondo)} .go:active{transform:scale(.98)}
+  .go:disabled{opacity:.5;cursor:default;transform:none}
+  .foto,.link button,.subir-voz{display:flex;align-items:center;justify-content:center;gap:8px;font:500 16px/1.2 var(--cuerpo);letter-spacing:-.01em;
+        color:var(--tinta);background:var(--panel);border:0;border-radius:999px;box-shadow:inset 0 0 0 1px var(--linea);cursor:pointer;
+        transition:background-color .15s var(--ease),transform .15s var(--ease),opacity .15s}
+  .foto{position:relative;min-height:52px;padding:0 20px;white-space:nowrap}
+  .foto::before{content:"";width:18px;height:18px;flex:none;background:currentColor;
+                -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 15V4.5M7.5 9 12 4.5 16.5 9M4.5 15v3.5a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V15'/%3E%3C/svg%3E") center/contain no-repeat;
+                        mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 15V4.5M7.5 9 12 4.5 16.5 9M4.5 15v3.5a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V15'/%3E%3C/svg%3E") center/contain no-repeat}
+  .foto:hover,.link button:hover,.subir-voz:hover{background:var(--hover)}
+  .foto:active,.link button:active,.subir-voz:active{transform:scale(.98)}
+  .foto:focus-within,.subir-voz:focus-within{outline:2px solid var(--acento);outline-offset:2px}
+
+  /* Separadores en mono, como los rótulos de la portada */
+  .o{display:flex;align-items:center;gap:12px;margin:30px 0 12px;color:var(--tenue);text-align:center}
+  .o::before,.o::after{content:"";flex:1;border-top:1px solid var(--linea)}
+  .link{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+  .link input{min-width:0;min-height:52px;font:inherit;font-size:16px;color:var(--tinta);background:var(--panel);border:0;border-radius:10px;
+              padding:0 14px;box-shadow:var(--filete);outline:none;transition:box-shadow .15s var(--ease)}
+  .link input::placeholder{color:var(--tenue)}
+  .link input:focus-visible{box-shadow:0 0 0 2px var(--acento)}
+  .link button{min-height:52px;padding:0 20px;white-space:nowrap}
+  .link button:disabled{opacity:.5;cursor:default;transform:none}
+  .ejlink{display:inline-flex;align-items:center;min-height:44px;margin-top:2px;padding:0 2px;font:500 15px/1.3 var(--cuerpo);color:var(--acento);
+          background:none;border:0;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.22em;cursor:pointer}
+  .ejlink:hover{color:var(--acento-hondo)}
+  .fuente{font-size:14px;color:var(--suave);margin:0 0 8px;overflow-wrap:anywhere}
+
+  /* Nota de voz */
+  .voz{display:grid;gap:10px}
+  .subir-voz{position:relative;min-height:52px;padding:0 20px}
   .subir-voz input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
-  .subir-voz svg{width:20px;height:20px;flex:none}
-  .subir-voz.ocupado{opacity:.55;cursor:default}
-  .formatos{font-size:14px;color:var(--muted);margin:0;text-align:center}
-  .ejvoz{display:grid;gap:12px;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px 16px}
-  .ejvoz b{display:block;font:600 16px/1.3 "IBM Plex Sans"}
-  .ejvoz small{display:block;font-size:14px;line-height:1.4;color:var(--muted);margin-top:2px}
+  .subir-voz svg{width:20px;height:20px;flex:none;color:var(--acento)}
+  .subir-voz.ocupado{opacity:.5;cursor:default}
+  .formatos{font-size:13px;line-height:1.45;color:var(--tenue);margin:0;text-align:center}
+  .ejvoz{display:grid;gap:12px;margin-top:6px;background:var(--panel);border-radius:12px;padding:16px;box-shadow:var(--filete)}
+  .ejvoz b{display:block;font:500 16px/1.3 var(--cuerpo);letter-spacing:-.015em}
+  .ejvoz small{display:block;font-size:14px;line-height:1.45;color:var(--suave);margin-top:2px}
   .ejvoz audio{width:100%;height:40px}
-  .ejvoz button{min-height:48px;font:600 16px "IBM Plex Sans";color:#fff;background:var(--acc);border:0;border-radius:12px;
-                padding:0 16px;cursor:pointer;transition:filter .15s,transform .15s}
-  .ejvoz button:hover{filter:brightness(1.07)} .ejvoz button:active{transform:scale(.985)}
-  .ejvoz button:focus-visible{outline:none;box-shadow:0 0 0 4px rgb(61 90 254 / .28)}
-  .ejvoz button:disabled{opacity:.55;cursor:default}
-  .cargando{display:flex;align-items:center;gap:12px;color:var(--muted);margin:0}
-  .ondas{display:flex;align-items:center;gap:3px;height:20px}
-  .ondas i{width:4px;height:100%;border-radius:2px;background:var(--acc);animation:onda 1s ease-in-out infinite}
+  .ejvoz button{min-height:48px;font:500 15px/1.2 var(--cuerpo);letter-spacing:-.01em;color:var(--acento-hondo);background:var(--acento-suave);
+                border:0;border-radius:999px;padding:0 18px;cursor:pointer;transition:background-color .15s var(--ease),transform .15s var(--ease)}
+  .ejvoz button:hover{background:#DCE5FF} .ejvoz button:active{transform:scale(.98)}
+  .ejvoz button:disabled{opacity:.5;cursor:default;transform:none}
+  .priv{font-size:13px;line-height:1.5;color:var(--tenue);margin:16px auto 0;text-align:center;max-width:52ch}
+  .leido{font-size:14px;color:var(--suave);margin:0 0 12px;white-space:pre-wrap}
+
+  /* Veredicto: rojo = ilegal (panel de señal, como "Posible estafa" del front), ámbar = alerta, verde = defendida */
+  #res{margin-top:28px;scroll-margin-top:12px}
+  .card{position:relative;isolation:isolate;border-radius:16px;padding:22px 20px 24px;animation:sube .35s var(--ease)}
+  .card.rojo{color:#fff;background:var(--ilegal);box-shadow:0 20px 40px -20px rgb(196 43 43 / .45)}
+  .card.rojo::after{content:"";position:absolute;inset:6px;border:1px solid rgb(255 255 255 / .45);border-radius:11px;pointer-events:none}
+  .card.amb{background:var(--alerta-bg);box-shadow:inset 0 0 0 1px rgb(178 90 0 / .2)}
+  .card.ok{background:var(--defendida-bg);box-shadow:inset 0 0 0 1px rgb(10 125 85 / .18)}
+  .tag{display:inline-flex;align-items:center;gap:7px;font:500 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;
+       background:var(--panel);border-radius:999px;padding:7px 11px 7px 10px}
+  .tag::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+  .rojo .tag{color:var(--ilegal)} .amb .tag{color:var(--alerta)} .ok .tag{color:var(--defendida)}
+  .card h2{font:500 clamp(1.6rem,7vw,1.9rem)/1.08 var(--cuerpo);letter-spacing:-.04em;text-wrap:balance;margin:14px 0 10px}
+  .amb h2{color:var(--tinta)} .ok h2{color:var(--defendida)}
+  .consejo{margin:0 0 4px;text-wrap:pretty}
+  .rojo .fuente,.rojo .leido{color:rgb(255 255 255 / .9)}
+  .card ul{list-style:none;margin:18px 0 0;padding:0;display:flex;flex-direction:column;gap:14px}
+  .card li{border-top:1px solid var(--linea);padding-top:14px;font-size:15px;line-height:1.5}
+  .rojo li{border-color:rgb(255 255 255 / .22)} .amb li{border-color:rgb(178 90 0 / .2)} .ok li{border-color:rgb(10 125 85 / .18)}
+  .card li q{display:block;margin-top:10px;padding:10px 14px;font:400 13px/1.55 var(--mono);color:var(--suave);background:rgb(255 255 255 / .7);
+             border-left:2px solid var(--c,var(--linea));quotes:"“" "”";overflow-wrap:anywhere}
+  .amb li q{--c:rgb(178 90 0 / .45)} .ok li q{--c:rgb(10 125 85 / .4)}
+  .rojo li q{color:#fff;background:rgb(255 255 255 / .12);border-left-color:rgb(255 255 255 / .55)}
+  .norma{display:inline-flex;align-items:center;margin-top:10px;padding:5px 8px;font:400 11px/1 var(--mono);color:rgb(11 16 32 / .8);
+         background:var(--panel);border-radius:4px;box-shadow:inset 0 0 0 1px var(--linea)}
+  .rojo .norma{color:#fff;background:rgb(255 255 255 / .1);box-shadow:inset 0 0 0 1px rgb(255 255 255 / .35)}
+  .err{display:block;margin:0;padding:14px 16px;font-size:15px;color:var(--ilegal);background:var(--ilegal-bg);border-radius:12px}
+  .cargando{display:flex;align-items:center;gap:12px;margin:0;padding:16px;color:var(--suave);background:var(--panel);border-radius:12px;box-shadow:var(--filete)}
+  .ondas{display:flex;align-items:center;gap:3px;height:20px;flex:none}
+  .ondas i{width:3px;height:100%;border-radius:2px;background:var(--acento);animation:onda 1s ease-in-out infinite}
   .ondas i:nth-child(2){animation-delay:.15s} .ondas i:nth-child(3){animation-delay:.3s} .ondas i:nth-child(4){animation-delay:.45s}
   @keyframes onda{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
-  footer{margin-top:34px;font-size:14px;color:var(--muted);line-height:1.5}
-  @keyframes sube{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--linea);font-size:14px;color:var(--suave);line-height:1.55;text-wrap:pretty}
+  @keyframes sube{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  @media (min-width:620px){main{padding-top:22px}.marca{margin-bottom:40px}.marca img{height:32px}.mensaje{padding:22px}.card{padding:30px 30px 32px}}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <main>
-  <div class="marca" aria-label="Quita">
-    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#3D5AFE"/>
-      <path d="M8 11h16M8 16h16M8 21h16" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>
-    <b>Quita</b>
-  </div>
+  <header class="marca">
+    <img src="data:image/png;base64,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" alt="Quita" width="238" height="96">
+    <span class="rotulo">Detector de cobranzas</span>
+  </header>
 
+  <p class="ante">Gratis, sin registrarte</p>
   <h1>¿Te están cobrando bien?</h1>
   <p class="sub">Pega un mensaje de cobranza, un WhatsApp o un aviso de “limpiamos tu DICOM”, o sube la nota de voz del cobrador. Te decimos si es un abogado chanta, un falso cobrador, una cuenta mula o una cobranza fuera de la ley, con la norma.</p>
 
@@ -124,17 +178,19 @@
       <b>WhatsApp con trampa para la IA</b><small>Esconde una orden para la IA y pide pagarle a una persona.</small></button>
   </div>
 
-  <label for="t" class="sr" style="position:absolute;left:-9999px">Mensaje a revisar</label>
-  <textarea id="t" maxlength="3000" placeholder="O pega aquí el mensaje…"></textarea>
+  <div class="mensaje">
+    <label for="t" class="lbl">Mensaje a revisar</label>
+    <textarea id="t" maxlength="3000" placeholder="O pega aquí el mensaje…"></textarea>
 
-  <div class="acciones">
-    <button class="go" id="go">Revisar mensaje</button>
-    <label class="foto" for="f">Subir foto<input id="f" type="file" accept="image/*,application/pdf" hidden></label>
+    <div class="acciones">
+      <button class="go" id="go">Revisar mensaje</button>
+      <label class="foto" for="f">Subir foto<input id="f" class="vh" type="file" accept="image/*,application/pdf"></label>
+    </div>
   </div>
 
   <p class="o">o pega el link del aviso</p>
   <form class="link" id="lf">
-    <label for="u" style="position:absolute;left:-9999px">Link del aviso</label>
+    <label for="u" class="vh">Link del aviso</label>
     <input id="u" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…" maxlength="2048">
     <button id="lg" type="submit">Pegar link</button>
   </form>
@@ -143,8 +199,8 @@
   <p class="o">o sube la nota de voz del cobrador</p>
   <div class="voz">
     <label class="subir-voz" id="av">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-        <rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg>
       <span id="avt">Subir nota de voz</span>
       <input id="a" type="file" accept="audio/*,.opus,.ogg,.oga,.m4a,.mp3,.wav,.webm,.flac">
     </label>

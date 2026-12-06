@@ -331,7 +331,7 @@ def test_detector_de_links_es_publico_y_sin_candado(monkeypatch):
     monkeypatch.setattr(main, "API_KEY", "clave-del-servidor")
     monkeypatch.setattr(firecrawl, "clave", lambda: "")
     monkeypatch.setattr(firecrawl, "_resolver", lambda host: ["93.184.216.34"])
-    c = TestClient(main.app)
-    assert c.post("/api/guardia/revisar-link", json={"url": "https://avisos.ejemplo.cl"}).status_code == 503
-    assert c.get("/detector/ejemplo-aviso").status_code == 200
+    with TestClient(main.app) as c:  # con lifespan: el GET del aviso toma el candado, que crea el lifespan
+        assert c.post("/api/guardia/revisar-link", json={"url": "https://avisos.ejemplo.cl"}).status_code == 503
+        assert c.get("/detector/ejemplo-aviso").status_code == 200
     assert "/api/guardia/revisar-link" in main.RUTAS_CON_RED

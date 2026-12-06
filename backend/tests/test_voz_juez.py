@@ -52,7 +52,7 @@ def test_pagina_publica_con_marca_y_sin_promesas(client, monkeypatch):
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/html")
     html = r.text
     assert "Hablar con Quita" in html and "/api/voz/demo/sesion" in html and "/api/voz/demo/eventos" in html
-    assert "#0B1020" in html and "#3D5AFE" in html and "#F4F5FB" in html and "Fraunces" in html
+    assert "#0B1020" in html and "#0148F6" in html and "Onest" in html  # misma marca que el front (globals.css)
     assert "18.765.432-1" in html and "$63.300" in html  # las tres tarjetas de qué decirle
     visible = re.sub(r"<script.*?</script>|<style.*?</style>|<[^>]+>", " ", html, flags=re.S)
     assert filtro.revisar(visible) == []  # nunca promete borrar deudas ni el DICOM (R12, docs/marca.md)
