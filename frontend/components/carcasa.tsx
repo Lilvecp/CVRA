@@ -12,6 +12,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import {
+  IconoAlerta,
   IconoCasos,
   IconoEscudo,
   IconoInicio,
@@ -36,6 +37,8 @@ interface Item {
   nombre: string;
   Icono: Icono;
   activa: (ruta: string) => boolean;
+  /** En celular la barra inferior muestra solo cinco: el resto queda en el escritorio. */
+  soloEscritorio?: boolean;
 }
 
 const IconoSalir: Icono = ({ className }) => (
@@ -50,6 +53,38 @@ const IconoSalir: Icono = ({ className }) => (
     aria-hidden
   >
     <path d="M14 4.5H6.5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1H14M10 12h10M16.5 8.5 20 12l-3.5 3.5" />
+  </svg>
+);
+
+const IconoAbogado: Icono = ({ className }) => (
+  <svg
+    className={className}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.8}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden
+  >
+    <circle cx="12" cy="8" r="3.5" />
+    <path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5M12 14.5l-1.2 2.5L12 20l1.2-3-1.2-2.5Z" />
+  </svg>
+);
+
+const IconoCalculadora: Icono = ({ className }) => (
+  <svg
+    className={className}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.8}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden
+  >
+    <rect x="5" y="3.5" width="14" height="17" rx="2" />
+    <path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 15.5h.01M12 15.5h.01M15.5 15.5h.01" />
   </svg>
 );
 
@@ -87,10 +122,32 @@ function itemsPersona(caso: string): { principal: Item[]; extra: Item[] } {
           ),
       },
       {
+        href: `/mi/${caso}/alertas`,
+        nombre: "Alertas",
+        Icono: IconoAlerta,
+        activa: en("alertas"),
+      },
+      {
         href: `/mi/${caso}/suscripcion`,
         nombre: "Suscripción",
         Icono: IconoEscudo,
         activa: en("suscripcion"),
+        soloEscritorio: true,
+      },
+    ],
+    extra: [
+      {
+        href: `/mi/${caso}/abogado`,
+        nombre: "Hablar con un abogado",
+        Icono: IconoAbogado,
+        activa: en("abogado"),
+      },
+      {
+        href: `/mi/${caso}/credito`,
+        nombre: "Simular un crédito",
+        Icono: IconoCalculadora,
+        activa: en("credito"),
+        soloEscritorio: true,
       },
       {
         href: "/revisar",
@@ -98,13 +155,12 @@ function itemsPersona(caso: string): { principal: Item[]; extra: Item[] } {
         Icono: IconoMensaje,
         activa: (r) => r.startsWith("/revisar"),
       },
-    ],
-    extra: [
       {
         href: "/empezar",
         nombre: "Nuevo diagnóstico",
         Icono: IconoMas,
         activa: (r) => r.startsWith("/empezar"),
+        soloEscritorio: true,
       },
     ],
   };
@@ -152,7 +208,7 @@ function BotonRiel({
         href={href}
         aria-label={nombre}
         aria-current={on ? "page" : undefined}
-        className={`relative grid h-14 w-14 place-items-center rounded-2xl outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-acento ${
+        className={`relative grid h-12 w-12 place-items-center rounded-xl outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-acento ${
           on ? "text-texto" : "text-suave hover:bg-hundido/60 hover:text-texto"
         }`}
       >
@@ -160,7 +216,7 @@ function BotonRiel({
           <motion.span
             layoutId={`riel-${grupo}`}
             transition={RESORTE}
-            className="absolute inset-0 rounded-2xl bg-hundido"
+            className="absolute inset-0 rounded-xl bg-hundido"
             aria-hidden="true"
           />
         )}
@@ -168,7 +224,7 @@ function BotonRiel({
       </Link>
       <span
         role="tooltip"
-        className="pointer-events-none absolute top-1/2 left-[68px] z-50 -translate-y-1/2 translate-x-[-4px] rounded-lg bg-texto px-2.5 py-1.5 text-[13px] font-medium whitespace-nowrap text-white opacity-0 shadow-lg transition duration-150 group-hover:translate-x-0 group-hover:opacity-100 group-focus-within:translate-x-0 group-focus-within:opacity-100"
+        className="pointer-events-none absolute top-1/2 left-[60px] z-50 -translate-y-1/2 translate-x-[-4px] rounded-lg bg-texto px-2.5 py-1.5 text-[13px] font-medium whitespace-nowrap text-white opacity-0 shadow-lg transition duration-150 group-hover:translate-x-0 group-hover:opacity-100 group-focus-within:translate-x-0 group-focus-within:opacity-100"
       >
         {nombre}
       </span>
@@ -193,7 +249,7 @@ function Seccion({
       <p className="text-[11px] font-semibold tracking-[0.08em] text-tenue uppercase">
         {titulo}
       </p>
-      <ul className="grid gap-2">
+      <ul className="grid gap-1.5">
         {items.map((it) => (
           <BotonRiel
             key={it.href}
@@ -216,9 +272,9 @@ function Riel({ rol }: { rol: Rol }) {
     rol === "persona" ? itemsPersona(caso) : ITEMS_ESTUDIO;
   return (
     <>
-      <nav className="grid gap-7">
+      <nav className="grid gap-5">
         <Seccion titulo="Principal" items={principal} ruta={ruta} grupo={rol} />
-        <Seccion titulo="Más" items={extra} ruta={ruta} grupo={rol} />
+        <Seccion titulo="Ayuda" items={extra} ruta={ruta} grupo={rol} />
       </nav>
       <div className="mt-auto grid justify-items-center gap-3">
         {sesion && (
@@ -244,25 +300,28 @@ function BarraInferior({ rol }: { rol: Rol }) {
     rol === "persona" ? itemsPersona(caso) : ITEMS_ESTUDIO;
   return (
     <ul className="mx-auto flex max-w-[560px] justify-around px-2">
-      {[...principal, ...extra].map(({ href, nombre, Icono, activa }) => {
-        const on = activa(ruta);
-        return (
-          <li key={href}>
-            <Link
-              href={href}
-              aria-current={on ? "page" : undefined}
-              className={`flex w-[72px] flex-col items-center gap-0.5 py-2 text-[11px] font-medium ${on ? "text-acento" : "text-suave"}`}
-            >
-              <Icono className="h-6 w-6" />
-              <span className="truncate">
-                {nombre
-                  .replace("Revisar un mensaje", "Revisar")
-                  .replace("Nuevo diagnóstico", "Nuevo")}
-              </span>
-            </Link>
-          </li>
-        );
-      })}
+      {[...principal, ...extra]
+        .filter((it) => !it.soloEscritorio)
+        .map(({ href, nombre, Icono, activa }) => {
+          const on = activa(ruta);
+          return (
+            <li key={href}>
+              <Link
+                href={href}
+                aria-current={on ? "page" : undefined}
+                className={`flex w-[72px] flex-col items-center gap-0.5 py-2 text-[11px] font-medium ${on ? "text-acento" : "text-suave"}`}
+              >
+                <Icono className="h-6 w-6" />
+                <span className="truncate">
+                  {nombre
+                    .replace("Revisar un mensaje", "Revisar")
+                    .replace("Nuevo diagnóstico", "Nuevo")
+                    .replace("Hablar con un abogado", "Abogado")}
+                </span>
+              </Link>
+            </li>
+          );
+        })}
     </ul>
   );
 }
@@ -291,7 +350,7 @@ export function Carcasa({
         <Link
           href={inicio}
           aria-label="Quita, ir al inicio de tu cuenta"
-          className="mb-7 rounded-lg p-1"
+          className="mb-5 rounded-lg p-1"
         >
           <LogoQuita className="h-5 w-auto" />
         </Link>

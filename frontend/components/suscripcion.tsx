@@ -20,6 +20,7 @@ import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useId, useRef, useState } from "react";
 import { IconoCandado, IconoCheck, IconoExterno, IconoFlechaDerecha } from "@/components/iconos";
+import { AtajoDemo } from "@/components/pago/atajo-demo";
 import { Cambio } from "@/components/movimiento";
 import { Aviso, Boton, Girando, Tarjeta } from "@/components/ui";
 import { api, clp, ErrorApi, mensajeHumano, type Suscripcion } from "@/lib/api";
@@ -252,6 +253,7 @@ export function TarjetaSuscripcion({
                 Esperando la confirmación de Payku…
               </p>
               <PagoSeguro />
+              <AtajoDemo ruta={`/casos/${casoId}/suscripcion/simular-confirmacion`} texto="Simular la inscripción" onListo={recargar} />
             </div>
           )}
 
@@ -281,7 +283,8 @@ export function TarjetaSuscripcion({
                 <div className="grid gap-0.5">
                   <p className="text-[17px] font-semibold text-defendida">Quita está activo</p>
                   <p className="text-sm text-suave">
-                    Confirmado consultando a Payku. {clp(monto)} al mes, cancelas cuando quieras.
+                    {sus?.confirmada_en_demo ? "Activada con el atajo de la demo, sin inscribir tarjeta." : "Confirmado consultando a Payku."} {clp(monto)} al mes, cancelas cuando
+                    quieras.
                   </p>
                 </div>
               </div>

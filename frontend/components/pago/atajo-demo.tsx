@@ -1,0 +1,40 @@
+"use client";
+
+// Atajo de pago de la demo (D81): con MODO_DEMO=1 el backend confirma un pago o activa una suscripción
+// sin pasar por Webpay, también con el sandbox real de Payku, y lo deja marcado como confirmado en demo.
+// Sin MODO_DEMO la ruta responde 404: el botón desaparece y la persona sigue por Payku.
+import { useState } from "react";
+import { Boton } from "@/components/ui";
+import { api, ErrorApi, mensajeHumano } from "@/lib/api";
+
+export function AtajoDemo({ ruta, texto, onListo }: { ruta: string; texto: string; onListo: () => unknown }) {
+  const [oculto, setOculto] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (oculto) return null;
+
+  async function simular() {
+    setOcupado(true);
+    setError(null);
+    try {
+      await api(ruta, { method: "POST" });
+      await onListo();
+    } catch (e) {
+      if (e instanceof ErrorApi && e.status === 404) setOculto(true);
+      else setError(mensajeHumano(e, "pago").motivos.join(" "));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  return (
+    <div className="grid justify-items-start gap-1.5 rounded-2xl border border-dashed border-alerta/50 px-4 py-3">
+      <p className="text-xs font-medium text-alerta">Solo en la demo: no pasa por Webpay ni mueve plata</p>
+      <Boton variante="secundario" cargando={ocupado} onClick={simular}>
+        {texto}
+      </Boton>
+      {error && <p className="text-sm text-ilegal">{error}</p>}
+    </div>
+  );
+}

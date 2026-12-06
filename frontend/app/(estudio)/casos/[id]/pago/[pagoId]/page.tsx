@@ -19,7 +19,7 @@ export default function PagoPage() {
   const [errorPago, setErrorPago] = useState<unknown>(null);
   const [simulando, setSimulando] = useState(false);
   const pago = datos?.pagos.find((p) => p.id === pagoId);
-  const simulado = !pago?.payku_tx || pago.payku_tx.startsWith("mock_");
+  const simulado = !pago?.payku_tx || pago.payku_tx.startsWith("mock_") || !!pago?.confirmado_en_demo;
 
   // En local Payku no puede llamar al webhook, así que se consulta el estado cada 3 s.
   useEffect(() => {

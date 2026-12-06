@@ -22,7 +22,7 @@ export default function CerradoPage() {
   const vistas = datos.deudas.map((d) => vistaDeuda(d, datos.hallazgos));
   const prescritas = vistas.filter((v) => v.hallazgos.some((h) => h.salida === "posiblemente_prescrita"));
   const pendientes = vistas.filter((v) => v.negociable && v.deuda.id !== deuda?.id);
-  const simulado = !pago?.payku_tx || pago.payku_tx.startsWith("mock_");
+  const simulado = !pago?.payku_tx || pago.payku_tx.startsWith("mock_") || !!pago?.confirmado_en_demo;
 
   return (
     <Transicion>

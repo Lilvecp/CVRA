@@ -60,6 +60,8 @@ export interface Pago {
   split: { acreedor_clp: number; honorarios_estudio_clp: number; total_clp: number };
   beneficiario_verificado: boolean;
   url_pago: string | null;
+  /** Confirmado con el atajo de la demo (D81), no por Payku. */
+  confirmado_en_demo?: boolean;
 }
 
 export interface Evento {
@@ -77,6 +79,8 @@ export interface Suscripcion {
   monto_clp: number;
   email: string;
   url_registro: string | null;
+  /** Activada con el atajo de la demo (D81), no por Payku. */
+  confirmada_en_demo?: boolean;
 }
 
 export interface Caso {
