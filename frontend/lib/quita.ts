@@ -15,6 +15,7 @@
 //   reglaHumana(codigo)                nombre en castellano de una regla (R01..R12)
 import { useCallback, useEffect, useState } from "react";
 import { api, type Tono } from "@/lib/api";
+import { CASO_EJEMPLO, EJEMPLO_RESPUESTAS } from "@/lib/sesion";
 
 export type NivelSemaforo = "verde" | "amarillo" | "rojo" | "sin_datos";
 export type Accion = "no_pagar_derivar" | "reclamar_exceso" | "repactar" | "revisar_abogado" | "superir" | "pagar_al_dia" | "no_hacer";
@@ -289,9 +290,21 @@ function leer<T>(casoId: string, que: string): T | null {
   return leerJson<T>(clave(casoId, que));
 }
 
-/** Respuestas de la persona para este caso (ingreso, cuotas), si las dio en esta sesión. */
+/**
+ * Respuestas de la persona para este caso (ingreso, cuotas), si las dio en esta sesión. El caso de ejemplo
+ * (cas_24) siempre tiene las suyas: si se abre su link directo sin pasar por "Entrar con la cuenta demo"
+ * (que es quien las carga), se dejan las de ejemplo en la sesión y la demo no cae en "Nos faltan tus números".
+ */
 export function leerRespuestas(casoId: string): Respuestas | null {
-  return leer<Respuestas>(casoId, "respuestas");
+  const r = leer<Respuestas>(casoId, "respuestas");
+  if (r || casoId !== CASO_EJEMPLO) return r;
+  const ejemplo: Respuestas = { ...EJEMPLO_RESPUESTAS };
+  try {
+    sessionStorage.setItem(clave(casoId, "respuestas"), JSON.stringify(ejemplo));
+  } catch {
+    // sin almacenamiento: igual se usan las de ejemplo en esta carga.
+  }
+  return ejemplo;
 }
 
 export function guardarBorrador(b: Borrador): void {
@@ -299,6 +312,19 @@ export function guardarBorrador(b: Borrador): void {
     sessionStorage.setItem(CLAVE_BORRADOR, JSON.stringify(b));
   } catch {
     // sessionStorage lleno o bloqueado: el recorrido sigue, solo se pierde el borrador.
+  }
+}
+
+/**
+ * Olvida el borrador cuando ya sirvió (el caso quedó creado con esos números). Sin esto, la pestaña
+ * guardaba el último borrador para siempre y /empezar arrancaba en "cobradores" con los informes de
+ * ejemplo cargados, sin el paso "Tus números" ni el botón "Usar un ejemplo".
+ */
+export function olvidarBorrador(): void {
+  try {
+    sessionStorage.removeItem(CLAVE_BORRADOR);
+  } catch {
+    // sin sesión disponible: no hay nada que olvidar.
   }
 }
 
@@ -416,7 +442,7 @@ export function usePlan(casoId: string) {
   const [respuestas, setRespuestas] = useState<Respuestas | null>(null);
 
   const cargar = useCallback(async () => {
-    const r = leer<Respuestas>(casoId, "respuestas");
+    const r = leerRespuestas(casoId);
     setRespuestas(r);
     setSinRespuestas(!r);
     if (!r) {

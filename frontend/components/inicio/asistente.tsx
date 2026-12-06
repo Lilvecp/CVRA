@@ -19,7 +19,7 @@ import { Antetitulo } from "@/components/quita";
 import { SenalSemaforo } from "@/components/senal";
 import { Aviso, Boton, Chip, Esqueleto } from "@/components/ui";
 import { ErrorApi, mensajeHumano, type Caso } from "@/lib/api";
-import { guardarBorrador, guardarRespuestas, leerBorrador, marcarCasoReciente, nivelLocal, precargarPlan } from "@/lib/quita";
+import { guardarBorrador, guardarRespuestas, leerBorrador, marcarCasoReciente, nivelLocal, olvidarBorrador, precargarPlan } from "@/lib/quita";
 import { CASO_EJEMPLO, leerSesionCliente } from "@/lib/sesion";
 
 // Informe de ejemplo: sin clave de Mistral el backend devuelve el caso simulado (Comercial Valle Sur,
@@ -148,7 +148,8 @@ export function Asistente() {
       setNumerosEjemplo(!!b.ejemplo);
       setEjemplo(!!b.ejemplo);
       if (typeof b.lo_llaman === "boolean") setLoLlaman(b.lo_llaman);
-      setFlujo(["cobradores", "informe", "analisis"]);
+      // Con números ya escritos se parte en "cobradores", pero "Volver" lleva a "Tus números" (con "Usar un ejemplo").
+      setFlujo(["numeros", "cobradores", "informe", "analisis"]);
       setPaso("cobradores");
     } else {
       setFlujo(["numeros", "cobradores", "informe", "analisis"]);
@@ -256,6 +257,8 @@ export function Asistente() {
       await t(MINIMO.cierre);
       if (!vivo.current) return;
       marcarCasoReciente(id);
+      // El caso ya tiene sus números: la próxima visita a /empezar parte de cero.
+      olvidarBorrador();
       router.replace(`/mi/${id}/semaforo`, { transitionTypes: ["nav-forward"] });
     } catch (e) {
       if (!vivo.current) return;
