@@ -228,7 +228,7 @@ export function HeroPortada() {
           ))}
         </h1>
         <motion.p {...entra(0.32)} className="max-w-[42ch] text-[17px] leading-[1.5] text-balance text-white/90 sm:text-[18px]">
-          Quita lee tu informe de la CMF, encuentra lo que te cobran de más, negocia por ti y te deja pagar directo al acreedor. El diagnóstico es gratis.
+          Quita lee tu informe de la CMF, encuentra lo que te cobran de más, negocia por ti y bloquea cualquier pago a quien no sea tu acreedor. El diagnóstico es gratis.
         </motion.p>
         <motion.div {...entra(0.42)} className="mt-1 flex flex-col items-center gap-3 sm:flex-row">
           <a

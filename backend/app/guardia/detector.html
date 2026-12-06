@@ -153,6 +153,8 @@
   .ondas i{width:3px;height:100%;border-radius:2px;background:var(--acento);animation:onda 1s ease-in-out infinite}
   .ondas i:nth-child(2){animation-delay:.15s} .ondas i:nth-child(3){animation-delay:.3s} .ondas i:nth-child(4){animation-delay:.45s}
   @keyframes onda{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+  #uso{margin:36px 0 0;font-size:14px;line-height:1.5;color:var(--suave)}
+  #uso b{color:var(--texto,#0B1020);font-weight:600}
   footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--linea);font-size:14px;color:var(--suave);line-height:1.55;text-wrap:pretty}
   @keyframes sube{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
   @media (min-width:620px){main{padding-top:22px}.marca{margin-bottom:40px}.marca img{height:32px}.mensaje{padding:22px}.card{padding:30px 30px 32px}}
@@ -219,6 +221,7 @@
 
   <div id="res" aria-live="polite"></div>
 
+  <p id="uso" aria-live="polite" hidden></p>
   <footer>Quita no promete borrar deudas ni DICOM: eso es justo lo que hace un chanta. Negociamos lo que corresponde por ley.</footer>
 </main>
 
@@ -230,6 +233,17 @@ document.addEventListener("DOMContentLoaded", () => {
 // Veredicto desconocido o "muy_corto" (texto con muy pocas palabras): tono neutro, ni verde ni ámbar.
 const TONO = { chanta: "rojo", falso_cobrador: "rojo", cobranza_ilegal: "amb", manipulacion: "amb", sin_alertas: "ok", muy_corto: "neutro" };
 const ETIQUETA = { rojo: "Alerta", amb: "Cuidado", ok: "Tranquilo", neutro: "Falta texto" };
+// Contador anónimo (GET /api/guardia/estadisticas): solo cuántas revisiones lleva el detector, nunca qué se revisó.
+function contar() {
+  fetch("/api/guardia/estadisticas").then((r) => (r.ok ? r.json() : null)).then((j) => {
+    if (!j || !j.revisiones) return;
+    const n = (x) => Number(x).toLocaleString("es-CL");
+    $("#uso").innerHTML = `Este detector lleva <b>${n(j.revisiones)}</b> ${j.revisiones === 1 ? "mensaje revisado" : "mensajes revisados"}` +
+      (j.chanta_o_ilegal ? `, <b>${n(j.chanta_o_ilegal)}</b> con alerta de chanta o de cobranza ilegal` : "") + ". No guarda ninguno.";
+    $("#uso").hidden = false;
+  }).catch(() => {});
+}
+document.addEventListener("DOMContentLoaded", contar);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 document.querySelectorAll(".ej button").forEach((b) => b.onclick = () => { $("#t").value = b.dataset.t; revisar(); });
@@ -332,6 +346,7 @@ function sinMarkdown(s) {
 const corto = (s, n) => (s.length > n ? s.slice(0, n).replace(/\s+\S*$/, "") + "…" : s);
 
 function pintar(v, como = "Leímos", largo = 220) {
+  contar();
   const tono = TONO[v.veredicto] || "neutro";
   const leido = sinMarkdown(v.texto_leido);
   const items = (v.alertas || []).map((a, i) => {

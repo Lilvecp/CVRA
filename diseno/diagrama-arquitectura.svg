@@ -100,19 +100,19 @@
   <rect class="caja" x="1220" y="230" width="350" height="110" rx="10"/>
   <text class="t" x="1240" y="266">Repactación</text>
   <text class="s" x="1240" y="290">Propuesta validada por el motor (R07)</text>
-  <text class="s" x="1240" y="310">por correo, WhatsApp o voz</text>
+  <text class="s" x="1240" y="310">la envía la persona, o voz</text>
   <text class="s" x="1240" y="330">(ElevenLabs, se identifica como IA)</text>
 
   <rect class="caja" x="1220" y="360" width="350" height="110" rx="10" style="stroke:#C62828"/>
   <text class="t" x="1240" y="396">Guardia de pago (R08)</text>
-  <text class="s" x="1240" y="420">Solo paga al RUT del acreedor que</text>
-  <text class="s" x="1240" y="440">aparece en el informe de la CMF</text>
+  <text class="s" x="1240" y="420">Solo crea el cobro si el RUT es el</text>
+  <text class="s" x="1240" y="440">del acreedor del informe de la CMF</text>
 
   <rect class="caja" x="1220" y="490" width="350" height="110" rx="10" style="stroke:#3D5AFE"/>
   <text class="t" x="1240" y="526">Payku</text>
-  <text class="s" x="1240" y="550">Cuota directo al acreedor: Quita no</text>
-  <text class="s" x="1240" y="570">toca la plata. Suscripción de</text>
-  <text class="s" x="1240" y="590">$9.990 al mes (diagnóstico gratis)</text>
+  <text class="s" x="1240" y="550">Sandbox: cobro de la cuota y</text>
+  <text class="s" x="1240" y="570">suscripción de $9.990 al mes.</text>
+  <text class="s" x="1240" y="590">Split al acreedor: siguiente paso</text>
 
   <rect class="caja" x="1220" y="620" width="350" height="110" rx="10"/>
   <text class="t" x="1240" y="656">Abogado verificado</text>
@@ -147,5 +147,5 @@
   <text x="30" y="796" style="font-size:13px;fill:#55607F">motor y tests, detector en línea,</text>
   <text x="30" y="814" style="font-size:13px;fill:#55607F">Payku sandbox, OCR, Croma</text>
   <text x="30" y="840" style="font-size:13px;font-weight:700;fill:#0B1020">Simulado</text>
-  <text x="30" y="860" style="font-size:13px;fill:#55607F">caso de la demo, red de abogados, aceptación del acreedor</text>
+  <text x="30" y="860" style="font-size:13px;fill:#55607F">caso de la demo, red de abogados, aceptación del acreedor y confirmación del pago con el atajo</text>
 </svg>

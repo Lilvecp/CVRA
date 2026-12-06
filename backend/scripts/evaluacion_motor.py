@@ -148,11 +148,16 @@ def main() -> int:
     ap.add_argument("--n", type=int, default=100)
     ap.add_argument("--semilla", type=int, default=42)
     ap.add_argument("--fecha", default=None, help="AAAA-MM-DD (por defecto, hoy en Chile)")
+    ap.add_argument("--salida", default=None, help="JSON de salida (por defecto config/evaluacion_motor.json)")
     a = ap.parse_args()
+    salida = Path(a.salida).resolve() if a.salida else SALIDA
     hoy = date.fromisoformat(a.fecha) if a.fecha else casos.hoy()
+    inicio = time.perf_counter()
     r = evaluar(a.n, a.semilla, hoy)
+    # Tiempo de punta a punta: generar los casos, cargarlos y diagnosticarlos (sin red ni LLM).
+    r["segundos_total"] = round(time.perf_counter() - inicio, 2)
     r["casos_limite"] = bordes(hoy)
-    SALIDA.write_text(json.dumps(r, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    salida.write_text(json.dumps(r, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"{r['casos']} casos, {r['deudas']} deudas (semilla {r['semilla']}, {r['fecha']})")
     print(f"{'regla':6} {'con problema':>12} {'detectadas':>10} {'detección':>9} {'disparos':>8} {'precisión':>9}")
     for t in r["reglas"]:
@@ -163,11 +168,12 @@ def main() -> int:
     print(f"Falsas alarmas en deudas limpias: {f['con_hallazgo']} de {f['deudas']}")
     print(f"Pagarés a días de prescribir marcados como prescritos: {p['marcados']} de {p['deudas']}")
     print(f"Tiempo por caso: mediana {r['ms_por_caso']['mediana']} ms, p95 {r['ms_por_caso']['p95']} ms (sin red ni LLM)")
+    print(f"Tiempo total: {r['segundos_total']} s para {r['casos']} casos (generar, cargar y diagnosticar)")
     pesos = lambda n: f"${n:,}".replace(",", ".")
     print(f"Cobros de más: {pesos(r['cobros_de_mas_clp'])} · aparte, posiblemente prescrito: {pesos(r['posiblemente_prescrito_clp'])}")
     for b in r["casos_limite"]:
         print(f"{'OK ' if b['ok'] else 'MAL'} {b['caso']}: {b['regla']} {'disparó' if b['disparo'] else 'no disparó'}")
-    print(f"Escrito en {SALIDA.relative_to(SALIDA.parents[1])}")
+    print(f"Escrito en {salida}")
     return 0 if all(b["ok"] for b in r["casos_limite"]) else 1
 
 

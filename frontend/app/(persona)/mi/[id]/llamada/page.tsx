@@ -189,7 +189,7 @@ function Negociacion() {
 
   async function simular() {
     if (!propuesta || !deuda) {
-      setError({ titulo: "Falta tu propuesta", motivos: ["Vuelve a tu propuesta y toca otra vez “Que Quita llame por mí”."] });
+      setError({ titulo: "Falta tu propuesta", motivos: ["Vuelve a tu propuesta y toca otra vez “Que Quita negocie por voz”."] });
       setFase("lista");
       return;
     }
@@ -263,7 +263,7 @@ function Negociacion() {
 
   const atras = `/mi/${id}/repactacion?deuda=${encodeURIComponent(deudaId)}&cuota=${cuotaMax}`;
 
-  if (!deudaId) return <PersonaError titulo="Elige la deuda a negociar desde tu plan" mensaje="Desde tu plan, toca “Que Quita negocie por mí” en la deuda a repactar." accion={{ href: `/mi/${id}/plan`, texto: "Volver a mi plan" }} />;
+  if (!deudaId) return <PersonaError titulo="Elige la deuda a negociar desde tu plan" mensaje="Desde tu plan, toca Repactar y luego “Que Quita negocie por voz”." accion={{ href: `/mi/${id}/plan`, texto: "Volver a mi plan" }} />;
   if (errorCarga) {
     const { titulo, motivos } = mensajeHumano(errorCarga, "voz");
     return <PersonaError titulo={titulo} mensaje={motivos[0]} accion={{ href: atras, texto: "Volver a mi propuesta" }} />;

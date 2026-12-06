@@ -112,8 +112,8 @@ Límite semanal verificado ([Carey](https://www.carey.cl/ml/newsalert/405_nueva-
 | Mistral OCR | Leer informe CMF y capturas | `document_annotation_format` con el esquema de Deuda |
 | Mistral Large | Orquestar, redactar cartas y reclamos | Function calling; nunca decide una regla |
 | Croma | Citar ley y fallos | Base `https://api.croma.run`, POST con `Authorization: Bearer`. `/cl/leychile/articles-search/v1` y `/cl/pjud/supreme-court-rulings-search/v1`. No filtra por número de artículo: buscar y confirmar. |
-| ElevenLabs + Twilio | Llamada saliente | `POST https://api.elevenlabs.io/v1/convai/twilio/outbound-call` con `agent_id`, `agent_phone_number_id`, `to_number` y `dynamic_variables` (`caso_id`, `techo_clp`, `deudas_resumen`). Devuelve `conversation_id` y `callSid`. |
-| Payku | Cobro y split | Header `Sign` = HMAC-SHA256 hex con el token privado sobre `urlencode(path)&k1=v1&...` (claves en orden alfabético). El pago se confirma con `GET /api/transaction/{id}`, no solo con el webhook. Sandbox `des.payku.cl`. |
+| ElevenLabs + Twilio | Llamada saliente (diseño original: no se usa en la demo, la voz corre en el navegador) | `POST https://api.elevenlabs.io/v1/convai/twilio/outbound-call` con `agent_id`, `agent_phone_number_id`, `to_number` y `dynamic_variables` (`caso_id`, `techo_clp`, `deudas_resumen`). Devuelve `conversation_id` y `callSid`. |
+| Payku | Cobro (el split al acreedor quedó diseñado, no construido) | Header `Sign` = HMAC-SHA256 hex con el token privado sobre `urlencode(path)&k1=v1&...` (claves en orden alfabético). El pago se confirma con `GET /api/transaction/{id}`, no solo con el webhook. Sandbox `des.payku.cl`. |
 
 ## 4. Agente de voz
 

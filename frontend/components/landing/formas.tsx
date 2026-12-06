@@ -309,7 +309,7 @@ const FORMAS = [
   {
     nombre: "Quita negocia",
     precio: `${clp(PRECIO_SUSCRIPCION)} al mes`,
-    texto: "Propuesta revisada con la ley, una negociación por voz con nuestro agente y el pago directo al acreedor con Payku.",
+    texto: "Propuesta revisada con la ley, una negociación por voz con nuestro agente y el pago con Payku, solo si el RUT es el del acreedor.",
     cta: { href: "/entrar?rol=persona", texto: "Empezar" },
     Dibujo: IsoTelefono,
   },

@@ -100,7 +100,7 @@ export function PanelCaso() {
     <>
       <FechasQueImportan caso={caso} />
       <AyudaRapida caso={caso} />
-      <p className="px-1 text-[12.5px] leading-relaxed text-tenue">Quita no toca tu plata ni vende créditos: los pagos van directo a tu acreedor.</p>
+      <p className="px-1 text-[12.5px] leading-relaxed text-tenue">Quita no vende créditos y solo crea un cobro si el RUT es el del acreedor de tu informe CMF.</p>
     </>
   );
 }

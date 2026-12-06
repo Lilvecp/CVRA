@@ -26,9 +26,9 @@ const MENSAJES: Record<Rol, { titulo: string; texto: string }[]> = {
         "Negociamos una repactación cuando todavía hay opciones y no hay gastos de cobranza grandes.",
     },
     {
-      titulo: "Pagas solo al acreedor",
+      titulo: "Pagos con guardia",
       texto:
-        "La cuota va directo al acreedor de tu informe CMF. Nunca a un intermediario.",
+        "Quita solo crea el cobro de tu cuota si el RUT es el del acreedor de tu informe CMF.",
     },
   ],
   estudio: [
@@ -45,7 +45,7 @@ const MENSAJES: Record<Rol, { titulo: string; texto: string }[]> = {
     {
       titulo: "Cierre con Payku",
       texto:
-        "Registra el acuerdo y la primera cuota se paga con Payku, directo al acreedor.",
+        "Registra el acuerdo y cobra la primera cuota con Payku, con el RUT del acreedor verificado.",
     },
   ],
 };

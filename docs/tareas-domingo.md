@@ -30,6 +30,7 @@ Decisión de Valentin: él y Andy dejan listas y robustas las mejores funcionali
 | T-6 | Hecho 07:15, falta el link | Lámina 6 en Canva: 717 tests y "0 cifras inventadas en 1.199 textos auditados con IA real"; notas con la evaluación (240 deudas, 0 falsas alarmas). Diagrama `diseno/diagrama-arquitectura.png` al día (717 tests) para mostrarlo si lo piden. Falta solo el link público del deck (V-10), que lo abre Valentin | Complejidad técnica (15%) mostrada sin código |
 | T-8 | — | `make fallos` (el motor contra el juez): listo, pero Croma marca los 120 fallos como no descargables y solo da un extracto de ~700 letras, sin las fechas del pagaré. Queda para después de la hackathon | No se menciona en el pitch |
 | T-7 | Andy | Solo si T-1 a T-6 están listas: las dos puertas de prevención en /empezar | Es una decisión de producto que toca el flujo en vivo. Si entra tarde, mejor no |
+| T-9 | Andy (con Valentin) | **Prueba de la voz en sala antes de las 10:00** (decisión de Valentin 07:24): abrir https://quita-api-7ier.onrender.com/voz en el celular y en el notebook, con audífonos y con el ruido real del salón. Decir los trucos 1 y 3 de la página (amenaza y "transfiera a mi cuenta personal"). Pasa si: el agente responde en menos de 3 s, cita la norma, `verificar_destino` aparece bloqueado en "Lo que hace el motor en vivo" y no se corta. **Tres pruebas seguidas sin falla → entra al pitch (variante con voz de demo-y-pitch.md). Una falla → queda para preguntas.** Avisar el resultado a las 10:00 | Es el mayor momento wow y apunta al premio ElevenLabs |
 
 ### Pitch: Camilo y Renato
 
@@ -85,7 +86,7 @@ Recorrido completo en https://quitainfra.vercel.app contra Render, con las cuatr
 - La propuesta es de $189.900 en 12 cuotas de $15.825. El pago muestra el RUT del acreedor y "Quita bloqueó un pago a una cuenta que no es del acreedor" (R08). "Simular el pago" da "Comercial Valle Sur SpA recibió tu pago".
 - La bandeja del estudio tiene 100 casos y los filtros cuentan bien.
 
-**Puerta de la demo (decidido):** el presentador abre **https://quitainfra.vercel.app/empezar**. Esa URL pide entrar; "Entrar con la cuenta demo" vuelve a /empezar y de ahí se sigue con "Usar un ejemplo". No entrar desde la portada, porque la cuenta demo lleva al caso de Camila (cas_24), que tiene otras cifras.
+**Puerta de la demo (decidido):** el presentador abre **https://quitainfra.vercel.app/empezar**. Esa URL pide entrar; "Entrar con la cuenta demo" vuelve a /empezar y de ahí se sigue con "Usar un ejemplo". Desde la portada también sirve (6 dic, Andy): "Entrar con la cuenta demo" sin ruta de vuelta abre el ejemplo del guion y lo analiza solo ($95.181, Tienda Rubí $78.090); ya no lleva al caso de Camila.
 
 | Quién | # | Tipo | Tarea | Por qué |
 | --- | --- | --- | --- | --- |
@@ -121,7 +122,7 @@ Recorrido real en https://quitainfra.vercel.app contra Render, como lo haría un
 
 | Quién | Tarea | Por qué |
 | --- | --- | --- |
-| Valentin + Andy | Una sola puerta para la demo: entrar por **/empezar → "Usar un ejemplo" → Sí me llaman → Analizar**. Ese camino da $95.181 y Tienda Rubí $78.090, igual que el guion | "Entrar con la cuenta demo" lleva a Camila (cas_24), que muestra **$2.617.763** por tasas de 73,8%. Si el presentador entra por ahí, el número no calza con el guion. Opción: que el botón demo de persona lleve a /empezar |
+| Valentin + Andy | Una sola puerta para la demo: entrar por **/empezar → "Usar un ejemplo" → Sí me llaman → Analizar**. Ese camino da $95.181 y Tienda Rubí $78.090, igual que el guion | "Entrar con la cuenta demo" lleva a Camila (cas_24), que muestra **$2.617.763** por tasas de 73,8%. Si el presentador entra por ahí, el número no calza con el guion. **Hecho 6 dic (Andy):** el botón demo de persona abre /empezar con el ejemplo del guion y lo analiza solo; cas_24 ya tiene tasas bajo 45% (R-13) |
 | Renato | **Hecho 03:50 (Andy):** Tasas realistas en los sintéticos (tope cerca de 45%). Camila (cas_24) ahora muestra $676.899 | Un 73,8% anual en una tienda no se lo cree nadie, y la cifra de $1,6 millones parece inventada |
 | Renato | Mantener Render despierto desde las 13:15 (curl a `/api/salud` cada 10 min) y `make reiniciar-demo` 5 minutos antes de cada mesa | El plan gratis de Render se duerme y la primera carga tarda cerca de un minuto |
 | Camilo | C-9: prueba de punta a punta en la URL pública con el arreglo de Payku: suscripción, repactación, pago y cierre, en celular y escritorio | La suscripción real queda "pendiente" hasta inscribir la tarjeta en el sandbox. Hay que ensayar ese paso o usar el atajo de la demo |
@@ -223,7 +224,7 @@ Recorrido completo en https://quitainfra.vercel.app como persona, más landing, 
 | A-13 | Mejora | Video de respaldo nuevo | El de `docs/entrega/` muestra pantallas viejas. Regrabar 60 s con el front nuevo y la cifra grande |
 | A-14 | Hecho | Landing sin promesas que no hacemos | En `frontend/components/landing/agente.tsx`, la tarjeta "Negocia por voz" dice "Un agente llama al acreedor" y muestra el chip "Twilio". Cambiarla a lo que hace: negociación por voz en el navegador con el tope del motor. Revisar también los espacios en blanco que dejan las animaciones al bajar y la letra del logo del pie (distinta a la del logo). **Hecho 6 dic (Andy):** la tarjeta dice que el agente negocia por voz en el navegador sin pasar tu tope (chip "En el navegador", sin Twilio), la tarjeta de planes dice lo mismo y el pie dibuja en puntos el logo real de Quita |
 | A-15 | Crítico | Detector con la marca nueva | En `quita-api-7ier.onrender.com/detector`: logo y letra de Quita actuales (hoy tiene ícono morado y otra letra), bajar solo al resultado en celular y no cortar los fragmentos marcados a mitad de palabra. Es lo que el juez abre con el QR |
-| A-16 | Mejora | Un solo nombre para la persona | La demo usa "Camila" y el caso de voz "Andrés V.". Elegir uno y usarlo en el front, la voz y el guion |
+| A-16 | Hecho | Un solo nombre para la persona | La demo usa "Camila" y el caso de voz "Andrés V.". Elegir uno y usarlo en el front, la voz y el guion. **Hecho 6 dic (Andy):** la voz del QR (/voz) usa "Camila S.", la misma persona del ejemplo del front |
 
 ## Camilo · prueba de punta a punta y pantallas
 

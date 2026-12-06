@@ -100,7 +100,7 @@ export default function PagoPersona() {
                 <SelloCheck />
                 <div className="grid gap-2">
                   <h1 id="pago-titulo" className="titular">
-                    {deuda?.acreedor ?? "El acreedor"} recibió tu pago
+                    {pago.confirmado_en_demo || simulado ? "Pago registrado en la demo" : "Payku confirmó tu pago"}
                   </h1>
                   <p className="max-w-[52ch] text-[15px] leading-relaxed text-suave">
                     <span className="cifra font-medium text-texto">{clp(total_clp)}</span>
@@ -118,7 +118,7 @@ export default function PagoPersona() {
             <div className="grid gap-4">
               <p className="rotulo flex items-center gap-2">
                 <span className={`h-1.5 w-1.5 rounded-full ${pago.estado === "failed" ? "bg-alerta" : "bg-acento"}`} aria-hidden="true" />
-                {cuotas > 1 ? `Cuota 1 de ${cuotas}` : "Pago único"} · directo al acreedor
+                {cuotas > 1 ? `Cuota 1 de ${cuotas}` : "Pago único"} · RUT del acreedor verificado
               </p>
               <h1 className="titular">Paga tu primera cuota</h1>
               <div className="grid gap-2">

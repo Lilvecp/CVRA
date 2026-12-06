@@ -13,26 +13,26 @@ Para aprenderse de memoria antes de las 13:45. El guion exacto de 3 minutos est�
 
 Hay que saber explicar cada una en una frase y con su número:
 
-1. **La ley convertida en código.** Trece reglas (prescripción, gastos de cobranza, horarios, tasa máxima) escritas como datos, con más de 700 tests. Un cambio de ley es un cambio en un archivo, no en el programa.
-2. **El motor evaluado con verdad conocida.** En 100 casos con 240 deudas a las que les pusimos problemas a propósito, el motor no dio **ni una falsa alarma** en las 24 deudas limpias. Además, **no marcó como prescrito ninguno de los 22 pagarés** a los que les faltaban días para prescribir, y toda regla que disparó era correcta. Cuando no hay tasa máxima oficial para un mes, no adivina: se abstiene. Analiza un caso en **0,05 milisegundos**. (`make evaluacion`)
-3. **Dos IA que se vigilan.** Mistral redacta e Inkling revisa con instrucciones distintas. Encima va un chequeo determinista: si un texto trae una cifra o una ley que el motor no calculó, se descarta. Auditado con la IA real: **1.199 textos de 101 casos, 0 cifras inventadas y 0 normas inventadas**.
+1. **La ley convertida en código.** Trece reglas (prescripción, gastos de cobranza, horarios, tasa máxima), con más de 700 tests. Las nueve del informe están escritas como datos (`reglas.yaml`): un cambio de ley es un cambio en un archivo, no en el programa.
+2. **El motor evaluado con verdad conocida.** En 100 casos con 240 deudas a las que les pusimos problemas a propósito, el motor no dio **ni una falsa alarma** en las 24 deudas limpias. Además, **no marcó como prescrito ninguno de los 22 pagarés** a los que les faltaban días para prescribir, y toda regla que disparó era correcta. Cuando no hay tasa máxima oficial para un mes, no adivina: se abstiene. Analiza un caso en unos **0,02 milisegundos** (mediana) y 10.000 casos en menos de un segundo. (`make evaluacion`, `make escala`)
+3. **Dos IA que se vigilan.** Mistral redacta y un chequeo determinista descarta cualquier texto con una cifra que el motor no calculó. Inkling revisa con otras instrucciones las explicaciones en simple (plan, contrato y simulador). Auditado con la IA real: **1.199 textos de 101 casos, 0 cifras inventadas y 0 normas inventadas**.
 4. **Lectura de documentos reales.** Mistral OCR lee el informe de deudas de la CMF y el de DICOM.
 5. **Citas que no se inventan.** Cada ley y cada fallo viene de Croma (LeyChile y Poder Judicial). El chip de la norma abre el texto vigente del artículo.
-6. **Plata que no se desvía.** El pago va por Payku directo al acreedor que aparece en el informe de la CMF. Si alguien pide pagar a otra cuenta, Quita lo bloquea (regla R08). Quita nunca toca la plata.
+6. **Plata que no se desvía.** Quita solo crea el cobro con Payku si el RUT es el del acreedor que aparece en el informe de la CMF; si alguien pide pagar a otra cuenta, lo bloquea (regla R08). En la demo el cobro corre en el sandbox de Payku, en la cuenta de Quita; el pago directo al acreedor (split) es el paso siguiente.
 7. **Un agente que no se deja engañar.** Si un cobrador esconde instrucciones para la IA en un mensaje, la guardia las detecta. En la voz, el agente no puede aceptar un acuerdo que la ley no permite: el motor lo bloquea en vivo (R07).
 
 ## Las preguntas que siempre hacen
 
 | Pregunta | Respuesta para memorizar |
 | --- | --- |
-| ¿Qué es real y qué es simulado? | Real: el motor con sus tests, la lectura de documentos, las citas de Croma, la redacción y la revisión con IA, y el pago con Payku en modo de prueba. Simulado: el caso de la demo, los 100 casos de la bandeja y la respuesta del acreedor. Lo decimos al empezar. |
+| ¿Qué es real y qué es simulado? | Real: el motor con sus tests, la lectura de documentos, las citas de Croma, la redacción y la revisión con IA, y el cobro creado en el sandbox de Payku. Simulado: el caso de la demo, los 99 casos sintéticos de la bandeja, la respuesta del acreedor y la confirmación del pago con el atajo. Quita no llama ni escribe al acreedor. Lo decimos al empezar. |
 | ¿Por qué no es un wrapper de ChatGPT? | Porque la IA no decide nada. Los montos y los plazos los calcula un motor de reglas con más de 700 tests. La IA solo redacta, y otra IA más un chequeo revisan que no invente. |
 | ¿Cómo saben que el motor acierta? | Lo evaluamos con 100 casos y 240 deudas con problemas puestos a propósito: cero falsas alarmas en deudas limpias y ningún pagaré marcado como prescrito antes de tiempo. Los casos límite (un día antes y un día después del plazo) también están probados. |
 | ¿Qué pasa si se equivoca? | Ante la duda dice "posiblemente prescrita", no negocia esa deuda y la deriva a un abogado. Ninguna oferta sale sin pasar por el motor. Lo peor que puede pasar es que derive de más, nunca que te haga reconocer una deuda prescrita. |
 | ¿Quién paga? | La persona: $9.990 al mes con Payku, y el diagnóstico es gratis. Un solo cobro ilegal suele valer más que eso: en la demo, $78.090 de Tienda Rubí. Después, empleadores y cajas que lo pagan por sus trabajadores. |
 | ¿Por qué no lo hace el banco? | Porque el banco es el que cobra. Su incentivo es cobrar lo máximo. |
 | ¿Es legal? | Negociar a nombre de alguien solo requiere un mandato. La parte temprana es asesoría crediticia: antes de cobrar nos inscribimos en la CMF (Ley Fintec). |
-| ¿Tocan la plata? | No. Payku le paga directo al acreedor del informe de la CMF. |
+| ¿Tocan la plata? | Hoy el cobro corre en el sandbox de Payku, en la cuenta de Quita, y solo se crea si el RUT es el del acreedor del informe de la CMF (R08). El paso siguiente es el split de Payku, para que llegue al acreedor sin pasar por Quita. |
 | ¿Tienen alianzas? | Ninguna firmada. Validamos con un abogado que defiende deudores y con una jueza de cobranza. |
 | ¿Qué fue lo más difícil? | Que nada reconozca una deuda prescrita, porque reconocerla hace que vuelva a correr el plazo. Por eso hay reglas con tests, validación de cada acuerdo y frases prohibidas en todo lo que se escribe. |
 | ¿Por qué Payku? | Para la suscripción y para pagar la cuota directo al acreedor, sin que Quita custodie plata. |
