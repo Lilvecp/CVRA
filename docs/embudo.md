@@ -54,4 +54,4 @@ Marca como señal de alerta, en mensajes, avisos o propuestas que la persona sub
 
 ## Ruta de insolvencia (6 dic)
 
-Si el plan detecta que la persona califica para la Superir (dos o más deudas con más de 90 días de mora, sobre 80 UF), le muestra la renegociación gratis y, si no hay acuerdo, la liquidación simplificada con los saldos extinguidos al final. A esa persona Quita no le cobra (`plan.tarifa.gratis`). El detalle legal y las fuentes están en [leyes-que-ayudan.md](leyes-que-ayudan.md).
+Si el plan detecta que la persona califica para la Superir (dos o más deudas con más de 90 días de mora, sobre 80 UF), le muestra la renegociación gratis y, si no hay acuerdo, la liquidación simplificada con los saldos extinguidos al final. La tarifa gratis para esa persona existe en el código, apagada (`TARIFA_SOCIAL=1`); no va en el pitch. El detalle legal y las fuentes están en [leyes-que-ayudan.md](leyes-que-ayudan.md).

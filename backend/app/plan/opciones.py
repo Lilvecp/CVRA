@@ -67,6 +67,10 @@ RUTA_SUPERIR = ("Se pide en línea con ClaveÚnica y no necesitas abogado. Si no
 NORMAS_RUTA_SUPERIR = [Norma(norma="Ley 20.720", art="255"), Norma(norma="Código del Trabajo", art="57")]
 
 
+# Apagada por defecto (decisión del 6 dic: no va en el pitch ni en la demo). TARIFA_SOCIAL=1 la prende.
+TARIFA_SOCIAL = os.getenv("TARIFA_SOCIAL", "0") == "1"
+
+
 class Tarifa(BaseModel):
     """Si Quita le cobra la suscripción a esta persona. Gratis cuando califica para la Superir: no se le cobra
     a quien ya no puede pagar sus deudas (docs/leyes-que-ayudan.md)."""
@@ -271,7 +275,7 @@ def armar_plan(deudas: list[Deuda], contactos: list[Contacto], hallazgos: list[d
                "No encontramos cobros fuera de la ley ni deudas por repactar. Sigue al día y revisa tu informe cada mes.")
     tarifa = (Tarifa(gratis=True, motivo="Calificas para renegociar en la Superir: mientras tengas deudas que no "
                                          "puedes pagar, Quita no te cobra.")
-              if any(o.accion == "superir" for o in opciones) else Tarifa())
+              if TARIFA_SOCIAL and any(o.accion == "superir" for o in opciones) else Tarifa())
     return Plan(semaforo=sem, tarifa=tarifa, opciones=opciones, no_hacer=no_hacer, resumen=resumen,
                 prevencion=prevencion(ingreso_mensual_clp, cuotas_mensuales_clp, sem),
                 total_protegido_clp=total - prescrito, total_posiblemente_prescrito_clp=prescrito,

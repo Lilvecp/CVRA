@@ -1,6 +1,6 @@
 # Tareas del domingo 6 dic (revisiones de las 02:00 y 02:20)
 
-Revisión completa de `main` (34655dc) contra la rúbrica oficial: 658 tests en verde, front compila, recorrido de persona y estudio con la API local, y `/detector` y `/voz` respondiendo en Render. **Corte de la demo: 10:30. Congelar: 11:00. Entrega: 13:00.** Cada uno marca su tarea como hecha en este archivo cuando la suba a `main`.
+Revisión completa de `main` (34655dc) contra la rúbrica oficial: 659 tests en verde, front compila, recorrido de persona y estudio con la API local, y `/detector` y `/voz` respondiendo en Render. **Corte de la demo: 10:30. Congelar: 11:00. Entrega: 13:00.** Cada uno marca su tarea como hecha en este archivo cuando la suba a `main`.
 
 ## Nota de jurado ahora: 7,85 / 10 (antes 7,35)
 
@@ -9,7 +9,7 @@ Revisión completa de `main` (34655dc) contra la rúbrica oficial: 658 tests en 
 | Impacto | 35% | 7,5 | Embudo completo construido: prevenir (semáforo, simulador, revisión de contrato), alertar, proteger (detector de texto, foto, link y audio) y derivar con consentimiento. Validación con abogado y jueza | Ningún número propio todavía (sondeo sin n, contador sin correr) y la demo usa un caso inventado |
 | Creatividad | 25% | 8 | El juez prueba Quita en su celular (`/voz` y detector), demandas colectivas del SERNAC contra tu acreedor, "Escuchar mi plan", anti abogados chantas | El guion todavía dice "en el track Payku cubrimos tres problemas" (suena a lámina del track) y la portada dice en el código que imita a wafer.ai |
 | Funcionalidad | 25% | 7,5 | Flujo completo en local, 11 pasos del humo, `/voz` y detector vivos en Render | Front sin URL pública, claves de Inkling y Firecrawl sin verificar en Render, prueba de punta a punta sin hacer, video de respaldo con pantallas viejas |
-| Complejidad técnica | 15% | 9 | Motor R01–R13 con 658 tests, dos LLM que se vigilan, guardia anti-mula y anti-inyección, Payku con webhook, voz con herramientas del motor | Nada importante: hay que mostrarla con el diagrama |
+| Complejidad técnica | 15% | 9 | Motor R01–R13 con 659 tests, dos LLM que se vigilan, guardia anti-mula y anti-inyección, Payku con webhook, voz con herramientas del motor | Nada importante: hay que mostrarla con el diagrama |
 
 **Para llegar a 9:** URL pública que funcione en el celular del juez, un número propio con su n, un informe real en la demo, un guion de 2 minutos ensayado con las pantallas nuevas y cero pantallas de error durante las mesas.
 

@@ -117,13 +117,20 @@ def test_endpoint_plan_responde_rapido_con_y_sin_explicar(monkeypatch):
     assert j["explicacion"] == "" and j["explicacion_modelo"] == "" and j["opciones"] and j["resumen"]
 
 
-def test_tarifa_gratis_si_califica_superir():
+def test_tarifa_gratis_si_califica_superir(monkeypatch):
+    from app.plan import opciones
+    monkeypatch.setattr(opciones, "TARIFA_SOCIAL", True)
     deudas, contactos, hallazgos = _caso()
     p = armar_plan(deudas, contactos, hallazgos, 900_000, 520_000, HOY)
     sup = next(o for o in p.opciones if o.accion == "superir")
     assert p.tarifa.gratis and "Superir" in p.tarifa.motivo
     assert [n.art for n in sup.normas] == ["260"] and [n.art for n in sup.normas_ruta] == ["255", "57"]
     assert "posiblemente prescrita" in sup.ruta      # avisa antes de declarar una deuda que puede estar prescrita
+
+
+def test_tarifa_apagada_por_defecto():
+    deudas, contactos, hallazgos = _caso()
+    assert not armar_plan(deudas, contactos, hallazgos, 900_000, 520_000, HOY).tarifa.gratis
 
 
 def test_tarifa_normal_sin_superir():

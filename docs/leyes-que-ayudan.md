@@ -37,7 +37,7 @@ La Superir tiene 10 días hábiles para declarar la solicitud admisible. Despué
 
 ## Cómo cobra Quita a quien no puede pagar
 
-Si el plan detecta que la persona califica para la Superir, la suscripción es gratis (`plan.tarifa.gratis`). Esa persona ya no puede pagar sus deudas, y cobrarle iría contra lo que defendemos.
+Decisión del 6 de diciembre: esto no va en el pitch ni en la demo. Queda en el código apagado (`TARIFA_SOCIAL=1` lo prende) y como respaldo si el jurado pregunta. Con la tarifa prendida, si el plan detecta que la persona califica para la Superir, la suscripción es gratis (`plan.tarifa.gratis`). Esa persona ya no puede pagar sus deudas, y cobrarle iría contra lo que defendemos.
 
 Quita le arma la ruta: la renegociación gratis, la liquidación con la Corporación de Asistencia Judicial o con un abogado verificado de precio fijo, y la protección de su sueldo. El ingreso viene de quienes todavía pueden prevenir (semáforo amarillo, mora de 1 a 89 días), que es la etapa donde Quita ahorra más de lo que cuesta.
 
