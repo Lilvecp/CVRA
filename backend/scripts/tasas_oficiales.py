@@ -22,7 +22,8 @@ Uso (desde backend/):
 
 Claves en backend/.env, nunca se imprimen:
   CMF_API_KEY             se pide en https://api.cmfchile.cl (Contacto / solicitud de API Key)
-  BCCH_USER, BCCH_PASS    usuario y clave de la BDE (si3.bcentral.cl), con "Activar el uso de la API"
+  BCCH_TOKEN              API Key Token de la BDE (si3.bcentral.cl, "Mi Cuenta" > "Apikey Token"), vigente un año
+  BCCH_USER, BCCH_PASS    alternativa antigua: email y contraseña de la BDE, si no hay token
 """
 from __future__ import annotations
 
@@ -87,7 +88,7 @@ def _ocultar(texto: str, secretos: list[str]) -> str:
 def pedir_json(url: str, params: dict) -> object:
     """GET con los parámetros; los errores nunca muestran la clave (ni la URL con la clave)."""
     url = _url_permitida(url)
-    secretos = [str(v) for k, v in params.items() if k in ("apikey", "user", "pass")]
+    secretos = [str(v) for k, v in params.items() if k in ("apikey", "token", "user", "pass")]
     destino = f"{urlsplit(url).hostname}{urlsplit(url).path}"
     try:
         r = httpx.get(url, params=params, timeout=TIMEOUT_S, headers={"Accept": "application/json"})
@@ -245,7 +246,14 @@ def _respuesta_bcch(cuerpo) -> dict:
 
 
 def _credenciales_bcch() -> dict:
-    return {"user": _clave("BCCH_USER"), "pass": _clave("BCCH_PASS")}
+    """El API Key Token si está (recomendado por el Banco Central); si no, email y contraseña de la BDE."""
+    from app.config import env
+
+    if env("BCCH_TOKEN"):
+        return {"token": env("BCCH_TOKEN")}
+    if env("BCCH_USER") and env("BCCH_PASS"):
+        return {"user": env("BCCH_USER"), "pass": env("BCCH_PASS")}
+    raise FuenteNoResponde("Falta BCCH_TOKEN (o BCCH_USER y BCCH_PASS) en backend/.env")
 
 
 def buscar_series(texto: str, pedir: Pedir | None = None) -> list[dict]:

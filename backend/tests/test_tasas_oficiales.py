@@ -204,3 +204,25 @@ def test_resumen_junta_la_tmc_con_el_promedio_del_mes_de_los_datos():
     assert filas[-1]["tmc"]["2.a"] == ultimo["tramos"][0]["tmc_anual_pct"]
     assert filas[-1]["promedio_bcch"] == {"S1": 28.9}
     assert filas[0]["promedio_bcch"] == {"S1": None}
+
+
+def test_bcch_usa_el_token_si_esta_y_si_no_usuario_y_clave(monkeypatch):
+    monkeypatch.setenv("BCCH_TOKEN", "tok-1")
+    monkeypatch.setenv("BCCH_USER", "a@b.cl")
+    monkeypatch.setenv("BCCH_PASS", "x")
+    assert tasas._credenciales_bcch() == {"token": "tok-1"}
+    monkeypatch.delenv("BCCH_TOKEN")
+    assert tasas._credenciales_bcch() == {"user": "a@b.cl", "pass": "x"}
+    monkeypatch.delenv("BCCH_PASS")
+    with pytest.raises(tasas.FuenteNoResponde):
+        tasas._credenciales_bcch()
+
+
+def test_un_error_de_la_bde_no_muestra_el_token(monkeypatch):
+    def falso_get(url, params, **kw):
+        return httpx.Response(500, text=f"token={params['token']} inválido", request=httpx.Request("GET", url, params=params))
+
+    monkeypatch.setattr(httpx, "get", falso_get)
+    with pytest.raises(tasas.FuenteNoResponde) as e:
+        tasas.pedir_json(tasas.URL_BCCH, {"token": "tok-secreto", "function": "GetSeries"})
+    assert "tok-secreto" not in str(e.value)
