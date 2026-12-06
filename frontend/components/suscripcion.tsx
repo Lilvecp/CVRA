@@ -8,7 +8,7 @@
  *   INCLUYE_SUSCRIPCION       lo que incluye, en cuatro frases
  *   <TarjetaSuscripcion casoId suscripcion recargar continuar? simulado? autoContinuar?>
  *       sin suscripción: correo (etiqueta arriba) y "Activar por $9.990 al mes".
- *         simulado: chip "Usar correo de prueba" (llena demo@quita.cl).
+ *         simulado: chip "Usar correo de prueba" (llena demo+<caso><hora>@quita.cl, único para Payku).
  *       pending real: QR (escritorio) y "Inscribir mi tarjeta en Payku"; verifica cada 3 s.
  *       pending simulada (payku_id "mock_…"): se confirma sola a los 900 ms; botón de respaldo.
  *       active: "Quita está activo"; con continuar + autoContinuar avanza solo a los 1.200 ms,
@@ -34,7 +34,8 @@ export const INCLUYE_SUSCRIPCION = [
   "Alerta si alguien te pide pagar a una cuenta que no es del acreedor",
 ];
 
-const CORREO_PRUEBA = "demo@quita.cl";
+/** Payku rechaza un correo que ya está inscrito en el plan ("registered in any plan"): uno distinto por caso y visita. */
+const correoPrueba = (casoId: string) => `demo+${casoId.slice(-6)}${Date.now().toString(36).slice(-4)}@quita.cl`;
 const ESPERA_AUTOCONFIRMAR_MS = 900;
 const ESPERA_CONTINUAR_MS = 1200;
 const VERIFICAR_CADA_MS = 3000;
@@ -176,7 +177,7 @@ export function TarjetaSuscripcion({
                     <button
                       type="button"
                       onClick={() => {
-                        setEmail(CORREO_PRUEBA);
+                        setEmail(correoPrueba(casoId));
                         setErrorCorreo(null);
                       }}
                       className="inline-flex h-7 items-center rounded-full bg-acentosuave px-3 text-xs font-semibold text-acento transition-colors duration-150 hover:bg-acento hover:text-white active:scale-[0.98]"

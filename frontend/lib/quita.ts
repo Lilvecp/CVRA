@@ -162,7 +162,7 @@ export const ACCION: Record<Accion, InfoAccion> = {
   superir: {
     etiqueta: "Renegociación en la Superir",
     tono: "neutro",
-    queHace: "La Superintendencia de Insolvencia cita a todos tus acreedores a un acuerdo conjunto. Es gratis, en línea con ClaveÚnica y sin abogado. Y mientras califiques, Quita tampoco te cobra.",
+    queHace: "La Superintendencia de Insolvencia cita a todos tus acreedores a un acuerdo conjunto. Es gratis, en línea con ClaveÚnica y sin abogado.",
   },
   pagar_al_dia: { etiqueta: "Sigue al día", tono: "defendida", queHace: "Mantén tus pagos y revisa tu informe cada mes." },
   no_hacer: { etiqueta: "No hagas esto", tono: "neutro", queHace: "" },

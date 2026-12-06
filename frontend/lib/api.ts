@@ -170,13 +170,24 @@ export class ErrorApi extends Error {
   }
 }
 
+/** Igual que CASO_EJEMPLO de lib/sesion (sin importarlo, para no crear un ciclo). */
+const CASO_DEMO = "cas_24";
+
 export async function api<T>(ruta: string, init?: { method?: "GET" | "POST"; body?: unknown }): Promise<T> {
-  const r = await fetch(`/api/backend${ruta}`, {
-    method: init?.method ?? "GET",
-    headers: init?.body !== undefined ? { "Content-Type": "application/json" } : undefined,
-    body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
-    cache: "no-store",
-  });
+  const pedir = () =>
+    fetch(`/api/backend${ruta}`, {
+      method: init?.method ?? "GET",
+      headers: init?.body !== undefined ? { "Content-Type": "application/json" } : undefined,
+      body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
+      cache: "no-store",
+    });
+  let r = await pedir();
+  // Render gratis se duerme y pierde los casos en memoria: si el caso demo no existe, se vuelve a sembrar
+  // (mismos sintéticos, mismo cas_24) y se reintenta una vez. Así un link directo a /mi/cas_24 no queda mudo.
+  if (r.status === 404 && ruta.startsWith(`/casos/${CASO_DEMO}/`)) {
+    await fetch("/api/backend/demo/sinteticos?n=99", { method: "POST", cache: "no-store" }).catch(() => null);
+    r = await pedir();
+  }
   const datos = await r.json().catch(() => ({}));
   if (!r.ok) {
     // 400 = pediste mal · 422 = la ley no lo permite · 502 = Payku · 503 = API caída (C13, D08)

@@ -327,7 +327,9 @@ def clave_cache(plan: Plan) -> str:
     """Hash del contenido del plan que se explica: semáforo y opciones con sus montos."""
     contenido = plan.model_dump(mode="json", include={
         "semaforo": True,
-        "opciones": {"__all__": {"accion", "deuda_id", "titulo", "detalle", "ahorro_estimado_clp", "cuota_max_clp"}},
+        # Sin deuda_id: el id depende de cuántos casos se crearon antes en el servidor, y la caché de la demo
+        # dejaba de calzar después de un reinicio. El título ya nombra al acreedor.
+        "opciones": {"__all__": {"accion", "titulo", "detalle", "ahorro_estimado_clp", "cuota_max_clp"}},
     })
     crudo = json.dumps([_VERSION_CACHE, contenido], ensure_ascii=False, sort_keys=True)
     return hashlib.sha256(crudo.encode()).hexdigest()[:24]
