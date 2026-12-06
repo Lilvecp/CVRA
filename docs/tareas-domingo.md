@@ -191,6 +191,8 @@ Recorrido real en https://cvra.vercel.app contra Render, como lo haría un juez.
 
 - **Vercel solo despliega commits de Valentin** (plan Hobby, también en la cuenta nueva de cvra.vercel.app: bloquea los de otros autores de git, como los de Andy). Si el último commit de `main` es de otra persona, el front no se actualiza: Valentin sube un commit encima. Render no tiene esta restricción, pero exige el check "backend" en verde.
 
+**Vercel ya no despliega solo (6 dic, 09:35):** `frontend/vercel.json` apaga los despliegues automáticos de git en todas las ramas, para no gastar el cupo diario. El front se publica solo cuando Valentin lo pide desde el panel de Vercel (proyecto cvra → Deployments → Create Deployment con la rama `main`). Render sigue igual: despliega cada push a `main` con el CI en verde.
+
 **Último push a `main`: 11:00. Entre 13:00 y 15:45, cero pushes a `main`** (trabajar en ramas). Cada push redespliega Render y borra los casos de la demo: el juez quedaría en un 404.
 
 ## Orden de trabajo (actualizado 02:35)
