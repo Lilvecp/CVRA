@@ -20,11 +20,13 @@ import { SenalSemaforo } from "@/components/senal";
 import { Aviso, Boton, Chip, Esqueleto } from "@/components/ui";
 import { ErrorApi, mensajeHumano, type Caso } from "@/lib/api";
 import { guardarBorrador, guardarRespuestas, leerBorrador, marcarCasoReciente, nivelLocal, precargarPlan } from "@/lib/quita";
-import { CASO_EJEMPLO } from "@/lib/sesion";
+import { CASO_EJEMPLO, leerSesionCliente } from "@/lib/sesion";
 
 // Informe de ejemplo: sin clave de Mistral el backend devuelve el caso simulado (Comercial Valle Sur,
 // que se puede repactar). Con clave, la lectura del PDF de ejemplo falla (spec D10): entonces se ofrece
 // seguir con CASO_EJEMPLO, un caso ya leído que también tiene repactación.
+/** Nombre de la persona del ejemplo (Camila, como la cuenta demo de /entrar). */
+const NOMBRE_EJEMPLO = "Camila";
 const PDF_EJEMPLO = () => new Blob(["%PDF-1.4\n% ejemplo Quita\n"], { type: "application/pdf" });
 
 type Paso = "numeros" | "cobradores" | "informe" | "analisis";
@@ -203,7 +205,11 @@ export function Asistente() {
     datos.append("informe", informe ?? PDF_EJEMPLO(), informe?.name ?? "informe_cmf.pdf");
     if (dicom || usarEjemplo) datos.append("dicom", dicom ?? PDF_EJEMPLO(), dicom?.name ?? "dicom.pdf");
     capturas.forEach((c) => datos.append("capturas", c, c.name));
-    datos.append("nombre", "Demo");
+    // La propuesta dice "les escribe Quita en representación de <nombre>": va el nombre de la sesión.
+    // Con los informes de ejemplo y sin nombre en la sesión, el de la persona del ejemplo; sin ninguno de
+    // los dos no se manda y el backend usa una fórmula neutra ("su cliente"), nunca "Demo".
+    const nombre = leerSesionCliente()?.nombre?.trim() || (usarEjemplo ? NOMBRE_EJEMPLO : "");
+    if (nombre) datos.append("nombre", nombre);
     let r: Response;
     try {
       r = await fetch("/api/backend/casos/desde-ocr", { method: "POST", body: datos });

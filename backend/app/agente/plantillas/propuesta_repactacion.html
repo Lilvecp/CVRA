@@ -51,7 +51,7 @@
 <p>Atentamente,</p>
 
 <div class="firmas">
-  <div><div class="linea-firma">{{ cliente.nombre }}<span>RUT {{ cliente.rut }}</span></div></div>
+  <div><div class="linea-firma">{{ cliente.firma or cliente.nombre }}<span>RUT {{ cliente.rut }}</span></div></div>
   <div><div class="linea-firma">{{ estudio.abogado }}<span>{{ estudio.nombre }} · en representación de {{ cliente.nombre }}</span></div></div>
 </div>
 {% endblock %}
