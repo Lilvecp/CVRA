@@ -8,6 +8,7 @@ import { CasoDerivado, LineaDeTiempo } from "@/components/estudio/linea-tiempo";
 import { BandaMetricas } from "@/components/estudio/metricas";
 import { CabeceraPanel, Entra, Opciones, Punto } from "@/components/estudio/piezas";
 import { PruebasDemo, type Prueba } from "@/components/estudio/pruebas";
+import { RegistrarSinAcuerdo, SiguientesPasos, ultimoSinAcuerdo } from "@/components/estudio/sin-acuerdo";
 import { CodigoRegla, ListaReglas, Regla } from "@/components/estudio/reglas";
 import { IconoCheck, IconoFlechaDerecha } from "@/components/iconos";
 import { Cambio, RESORTE, Revelar, Transicion } from "@/components/movimiento";
@@ -65,6 +66,8 @@ export default function CasoPage() {
   const [cuotas, setCuotas] = useState<(typeof CUOTAS)[number]>("1");
   const [mensaje, setMensaje] = useState<Mensaje | null>(null);
   const [ocupado, setOcupado] = useState<string | null>(null);
+  // D105: tras un "sin acuerdo" se ven los siguientes pasos; "Nueva oferta" vuelve al formulario.
+  const [otraOferta, setOtraOferta] = useState(false);
 
   if (status === 404)
     return (
@@ -95,6 +98,7 @@ export default function CasoPage() {
   const pago: Pago | undefined = pagos[pagos.length - 1];
   const deudaAcuerdo = acuerdo ? datos.deudas.find((d) => d.id === acuerdo.deuda_id) : undefined;
   const paso = pago?.estado === "success" ? 3 : pago ? 2 : acuerdo ? 1 : 0;
+  const sinAcuerdo = !acuerdo && seleccion ? ultimoSinAcuerdo(datos.eventos, seleccion.deuda.id) : undefined;
 
   const cobrado = vistas.reduce((s, v) => s + v.antes, 0);
   const corresponde = vistas.reduce((s, v) => s + v.despues, 0);
@@ -186,6 +190,7 @@ export default function CasoPage() {
     if (negociables.some((v) => v.deuda.id === d)) {
       setDeudaId(d);
       setMonto("");
+      setOtraOferta(false);
       limpiar();
     }
   };
@@ -365,7 +370,20 @@ export default function CasoPage() {
               </Tarjeta>
             )}
 
-            {!acuerdo && seleccion && !prescritaElegida && (
+            {!acuerdo && seleccion && !prescritaElegida && sinAcuerdo && !otraOferta && (
+              <Tarjeta as="div" className="overflow-hidden">
+                <SiguientesPasos
+                  casoId={id}
+                  resultado={sinAcuerdo}
+                  telefono={caso.derivacion?.telefono_contacto}
+                  condiciones={CONDICIONES}
+                  alOtraOferta={() => (setOtraOferta(true), limpiar())}
+                  alAceptar={recargar}
+                />
+              </Tarjeta>
+            )}
+
+            {!acuerdo && seleccion && !prescritaElegida && (!sinAcuerdo || otraOferta) && (
               <Tarjeta as="div" className="overflow-hidden">
                 <form
                   aria-labelledby="titulo-acuerdo"
@@ -390,7 +408,7 @@ export default function CasoPage() {
                           etiqueta="Deuda a negociar"
                           grupo="deuda-acuerdo"
                           valor={seleccion.deuda.id}
-                          onCambio={(d) => (setDeudaId(d), setVistaId(d), setMonto(""), limpiar())}
+                          onCambio={(d) => (setDeudaId(d), setVistaId(d), setMonto(""), setOtraOferta(false), limpiar())}
                           opciones={negociables.map((v) => ({
                             id: v.deuda.id,
                             nombre: v.deuda.acreedor,
@@ -460,6 +478,7 @@ export default function CasoPage() {
                     <Resultado mensaje={mensaje} origen="accion" />
                   </div>
                 </form>
+                <RegistrarSinAcuerdo casoId={id} deudaId={seleccion.deuda.id} alRegistrar={() => (setOtraOferta(false), limpiar(), recargar())} />
               </Tarjeta>
             )}
 

@@ -8,6 +8,7 @@
  *   <Historial datos limite? />   limite: muestra solo los últimos N (en orden)
  */
 import { CodigoRegla } from "@/components/estudio/reglas";
+import { textoMotivo, type ResultadoSinAcuerdo } from "@/components/estudio/sin-acuerdo";
 import { TONO } from "@/components/ui";
 import { clp, fecha, hora, SALIDA, type CasoCompleto, type Evento, type Tono } from "@/lib/api";
 import { reglaHumana } from "@/lib/quita";
@@ -63,6 +64,10 @@ export function describir(e: Evento, { acreedor, tonoHallazgo, pagoDePrueba }: C
     }
     case "acuerdo_registrado":
       return { texto: `Acuerdo registrado: ${clp(Number(p.monto_clp ?? 0))} en ${cuotas(Number(p.cuotas ?? 1))}`, tono: "defendida" };
+    case "negociacion_sin_acuerdo": {
+      const r = p as unknown as ResultadoSinAcuerdo;
+      return { texto: `Sin acuerdo con ${r.acreedor ?? "el acreedor"}. ${textoMotivo(r)}`, tono: "alerta" };
+    }
     case "guardia_bloqueo": {
       if (regla === "R08") {
         const rut = typeof p.beneficiario_rut === "string" ? ` a ${p.beneficiario_rut}` : "";
