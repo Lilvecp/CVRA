@@ -86,6 +86,27 @@ SENALES_ILEGAL = {
         "Cobra honorarios judiciales o de abogado. Si no hay una demanda notificada, no corresponde pagarlos.",
         "Ley 19.496, art. 37",
     ),
+    # R05: la cobranza extrajudicial solo puede contactarte de lunes a sábado entre 08:00 y 20:00.
+    "horario": (
+        # Un plazo ("paga hasta las 23:59", "antes de las 21:00") no es un contacto fuera de horario.
+        r"(?<!hasta las )(?<!hasta la )(?<!antes de las )"
+        r"(\b(2[1-3]|0[0-7]):[0-5]\d\b(?<!23:59)|\b20:(0[1-9]|[1-5]\d)\b"
+        r"|\b[1-7]:[0-5]\d\s*(a\.?\s*m\b|hrs?\b|horas\b)|\b12:[0-5]\d\s*a\.?\s*m\b|\b(8:(0[1-9]|[1-5]\d)|(9|1[01]):[0-5]\d)\s*p\.?\s*m\b)"
+        r"|\b(a|son)\s+las\s+(2[1-3](?!:59)|0?[0-7]\s*(hrs?|horas))\b"
+        r"|\b(9|10|11|12|nueve|diez|once|doce)\s+de\s+la\s+noche\b"
+        r"|\b([1-7]|una|dos|tres|cuatro|cinco|seis|siete)\s+de\s+la\s+manana\b"
+        r"|\bde\s+madrugada\b|\bmedianoche\b",
+        "Te contactan fuera del horario permitido: la cobranza solo puede comunicarse de lunes a sábado, "
+        "entre 08:00 y 20:00.",
+        "Ley 19.496, art. 37 (Ley 21.320)",
+    ),
+    "embargo_sin_juicio": (
+        r"\b(embargo|embargar(emos)?|embargamos|embargaremos|embargaran|rematar(emos)?|remataremos)\b"
+        r"|\b(lo|la|los|las|le|les)\s+(demandamos|demandaremos)\s+(hoy|ahora|manana|ya|de\s+inmediato|esta\s+semana)\b",
+        "Te presiona con embargo o una demanda inmediata. Un embargo solo lo ordena un tribunal después de una "
+        "demanda notificada; un cobrador no puede embargar por su cuenta.",
+        "Ley 19.496, art. 37",
+    ),
 }
 
 
@@ -213,7 +234,8 @@ class Revision(BaseModel):
     titulo: str = ""
     alertas: list[Alerta] = []
     consejo: str = ""
-    texto_leido: str = ""  # solo en revisar-imagen: lo que leyó el OCR
+    texto_leido: str = ""  # solo en revisar-imagen y revisar-link: lo que se leyó
+    fuente: str = ""  # solo en revisar-link: la URL revisada
 
 
 MAX_TEXTO = 3000

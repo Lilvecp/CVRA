@@ -22,11 +22,30 @@
   textarea{width:100%;min-height:150px;resize:vertical;font:inherit;color:var(--ink);background:var(--card);
            border:1.5px solid var(--line);border-radius:16px;padding:14px 16px;outline:none;transition:border-color .2s,box-shadow .2s}
   textarea:focus{border-color:var(--acc);box-shadow:0 0 0 4px rgb(61 90 254 / .14)}
-  .ej{display:flex;gap:8px;overflow-x:auto;margin:12px -18px 0;padding:0 18px 4px;scrollbar-width:none}
-  .ej::-webkit-scrollbar{display:none}
-  .ej button{flex:none;font:500 14px "IBM Plex Sans";color:var(--ink);background:var(--card);border:1px solid var(--line);
-             border-radius:999px;padding:8px 14px;cursor:pointer}
-  .ej button:active{transform:scale(.97)}
+  .ej-t{font:600 15px "IBM Plex Sans";margin:0 0 10px}
+  .ej{display:grid;gap:10px;margin:0 0 22px}
+  .ej button{display:grid;grid-template-columns:6px 1fr;column-gap:14px;align-items:stretch;width:100%;min-height:72px;text-align:left;
+             font:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px 16px 14px 14px;
+             cursor:pointer;transition:border-color .2s,box-shadow .2s,transform .15s}
+  .ej button::before{content:"";grid-row:1/3;border-radius:3px;background:var(--c)}
+  .ej button:hover{border-color:var(--acc)}
+  .ej button:focus-visible{outline:none;border-color:var(--acc);box-shadow:0 0 0 4px rgb(61 90 254 / .18)}
+  .ej button:active{transform:scale(.985)}
+  .ej b{font:600 17px/1.3 "IBM Plex Sans"}
+  .ej small{font-size:14px;line-height:1.4;color:var(--muted)}
+  .ej .e1{--c:var(--rojo)} .ej .e2{--c:#C27A00} .ej .e3{--c:var(--ok)}
+  @media (min-width:620px){.ej{grid-template-columns:repeat(3,1fr)} .ej button{grid-template-columns:1fr;grid-template-rows:6px auto 1fr;row-gap:10px}
+    .ej button::before{grid-row:auto;width:36px}}
+  .link{display:grid;grid-template-columns:1fr auto;gap:10px;margin-top:12px}
+  .link input{min-width:0;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1.5px solid var(--line);
+              border-radius:14px;padding:12px 14px;outline:none;transition:border-color .2s,box-shadow .2s}
+  .link input:focus{border-color:var(--acc);box-shadow:0 0 0 4px rgb(61 90 254 / .14)}
+  .link button{font:600 16px "IBM Plex Sans";color:var(--acc);background:var(--card);border:1.5px solid var(--acc);
+               border-radius:14px;padding:0 16px;cursor:pointer}
+  .link button:disabled{opacity:.55;cursor:default}
+  .o{display:flex;align-items:center;gap:12px;margin:18px 0 0;font-size:14px;color:var(--muted)}
+  .o::before,.o::after{content:"";flex:1;border-top:1px solid var(--line)}
+  .fuente{font-size:14px;color:var(--muted);margin:0 0 8px;overflow-wrap:anywhere}
   .go{display:block;width:100%;margin-top:16px;font:600 17px "IBM Plex Sans";color:#fff;background:var(--acc);border:0;
       border-radius:14px;padding:15px;cursor:pointer;transition:transform .15s,filter .15s}
   .go:hover{filter:brightness(1.07)} .go:active{transform:scale(.985)}
@@ -67,21 +86,31 @@
   <h1>¿Te están cobrando bien?</h1>
   <p class="sub">Pega un mensaje de cobranza, un WhatsApp o un aviso de “limpiamos tu DICOM”. Te decimos si es un abogado chanta, un falso cobrador o una cobranza fuera de la ley, con la norma.</p>
 
-  <label for="t" class="sr" style="position:absolute;left:-9999px">Mensaje a revisar</label>
-  <textarea id="t" maxlength="3000" placeholder="Pega aquí el mensaje…"></textarea>
-
-  <div class="ej" aria-label="Ejemplos">
-    <button data-t="¡Te borramos de DICOM en 48 horas! Solo $150.000 por adelantado. Resultado 100% garantizado.">Aviso de DICOM</button>
-    <button data-t="Estimado cliente, su deuda será enviada a juicio HOY. Para evitarlo transfiera $350.000 a la cuenta RUT 18.765.432-1 a nombre de Javier Soto, ejecutivo autorizado.">WhatsApp urgente</button>
-    <button data-t="Si no paga hoy llamaremos a su empleador y a su familia. Además debe pagar honorarios judiciales.">Amenaza de cobranza</button>
-    <button data-t="Le recordamos que su cuota de diciembre vence el lunes 15. Puede pagar en nuestra web o sucursales.">Recordatorio normal</button>
+  <p class="ej-t" id="ej-t">Prueba con un ejemplo de un toque</p>
+  <div class="ej" role="group" aria-labelledby="ej-t">
+    <button class="e1" data-t="¡Te limpiamos DICOM en 48 horas! Solo $150.000 por adelantado. Resultado 100% garantizado. Escríbenos al WhatsApp.">
+      <b>Aviso “te limpiamos DICOM”</b><small>Cobra $150.000 por adelantado y garantiza el resultado.</small></button>
+    <button class="e2" data-t="Le escribimos a las 23:00 porque su deuda sigue impaga. Si no paga hoy, lo demandamos mañana y procedemos al embargo de sus bienes.">
+      <b>Cobrador a las 23:00</b><small>Escribe de noche y amenaza con embargo.</small></button>
+    <button class="e3" data-t="Banco: le recordamos que su cuota de diciembre vence el lunes 15. Puede pagar en nuestra web, app o sucursales.">
+      <b>Recordatorio del banco</b><small>Aviso normal de una cuota por vencer.</small></button>
   </div>
+
+  <label for="t" class="sr" style="position:absolute;left:-9999px">Mensaje a revisar</label>
+  <textarea id="t" maxlength="3000" placeholder="O pega aquí el mensaje…"></textarea>
 
   <div class="acciones">
     <button class="go" id="go">Revisar mensaje</button>
     <label class="foto" for="f">Subir foto<input id="f" type="file" accept="image/*,application/pdf" hidden></label>
   </div>
-  <p class="priv">No guardamos lo que pegas ni tus fotos. La revisión usa reglas fijas; la IA solo lee el texto de la foto.</p>
+
+  <p class="o">o pega el link del aviso</p>
+  <form class="link" id="lf">
+    <label for="u" style="position:absolute;left:-9999px">Link del aviso</label>
+    <input id="u" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…" maxlength="2048">
+    <button id="lg" type="submit">Pegar link</button>
+  </form>
+  <p class="priv">No guardamos lo que pegas ni tus fotos. La revisión usa reglas fijas; la IA solo lee el texto de la foto o del link.</p>
 
   <div id="res" aria-live="polite"></div>
 
@@ -96,6 +125,22 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 
 document.querySelectorAll(".ej button").forEach((b) => b.onclick = () => { $("#t").value = b.dataset.t; revisar(); });
 $("#go").onclick = revisar;
+$("#lf").onsubmit = async (e) => {
+  e.preventDefault();
+  const url = $("#u").value.trim();
+  if (!url) { $("#u").focus(); return; }
+  $("#lg").disabled = true; $("#lg").textContent = "Leyendo…";
+  try {
+    const r = await fetch("/api/guardia/revisar-link", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(r.status === 429 ? "Muchas revisiones seguidas: espera un minuto." : (typeof j.detail === "string" ? j.detail : "No pudimos leer ese link."));
+    pintar(j);
+  } catch (err) {
+    $("#res").innerHTML = `<p class="err">${esc(err.message)}</p>`;
+  } finally {
+    $("#lg").disabled = false; $("#lg").textContent = "Pegar link";
+  }
+};
 $("#f").onchange = async (e) => {
   const f = e.target.files[0]; if (!f) return;
   const fd = new FormData(); fd.append("foto", f);
@@ -137,6 +182,7 @@ function pintar(v) {
     <div class="card ${tono}">
       <span class="tag">${ETIQUETA[tono]}</span>
       <h2>${esc(v.titulo)}</h2>
+      ${v.fuente ? `<p class="fuente">Revisamos: ${esc(v.fuente)}</p>` : ""}
       ${v.texto_leido ? `<p class="leido">Leímos: “${esc(v.texto_leido.slice(0, 220))}${v.texto_leido.length > 220 ? "…" : ""}”</p>` : ""}
       <p class="consejo">${esc(v.consejo)}</p>
       ${items ? `<ul>${items}</ul>` : ""}

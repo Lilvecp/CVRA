@@ -1,7 +1,7 @@
 """Plan de opciones (etapa 1 del embudo, docs/embudo.md): semáforo de carga financiera (R10) y
 opciones ordenadas por plata ahorrada, cada una con su norma.
 
-Determinista: las opciones, montos y normas salen de las reglas, nunca de un LLM. Mistral solo
+Determinista: las opciones, montos y normas salen de las reglas, nunca de un LLM. Inkling (o Mistral) solo
 puede reescribir el resumen en lenguaje simple (explicar=True) y no puede agregar normas.
 Copy según docs/marca.md: nunca prometer borrar o eliminar deudas ni DICOM.
 """
@@ -50,6 +50,8 @@ class Plan(BaseModel):
     no_hacer: list[Opcion]
     resumen: str
     explicacion: str = ""
+    explicacion_modelo: str = ""  # "inkling" | "mistral" | "" (sin explicación: queda el resumen determinista)
+    revisado_por: list[str] = []  # quién aprobó la explicación: "reglas" y, si respondió, "inkling"
 
 
 NO_HACER = [
@@ -190,14 +192,54 @@ def armar_plan(deudas: list[Deuda], contactos: list[Contacto], hallazgos: list[d
                 total_protegido_clp=total - prescrito, total_posiblemente_prescrito_clp=prescrito)
 
 
-def explicar(plan: Plan) -> str:
-    """Resumen en lenguaje simple con Mistral. Solo reescribe; si falla, devuelve "" y el plan sigue igual."""
-    from app.agente.mistral import chat_json
+SISTEMA_EXPLICAR = (
+    "Eres Quita. Explicas un plan de deudas a una persona chilena sin estudios de derecho, en 4 frases simples, "
+    "tuteando. No agregues cifras, normas ni promesas que no estén en el plan. Nunca digas 'prescrita' sin "
+    "'posiblemente'. Nunca prometas borrar, eliminar ni quitar deudas ni DICOM: habla de rebaja negociada o de lo que "
+    'corresponde por ley. Responde JSON: {"explicacion": "..."}'
+)
 
-    sistema = ("Eres Quita. Explica en español de Chile, en 3 o 4 frases simples y cercanas, el plan que te paso. "
-               "No agregues normas, montos ni opciones que no estén en el plan. Nunca prometas borrar, eliminar ni quitar "
-               "deudas ni DICOM: habla de rebaja negociada o de lo que corresponde por ley. "
-               'Responde JSON: {"explicacion": "..."}')
-    datos = plan.model_dump_json(include={"semaforo": True, "opciones": {"__all__": {"titulo", "ahorro_estimado_clp"}}})
-    r = chat_json(sistema, datos)
-    return (r or {}).get("explicacion", "") if isinstance(r, dict) else ""
+
+def _datos_explicar(plan: Plan) -> str:
+    return plan.model_dump_json(include={"semaforo": True, "opciones": {"__all__": {"titulo", "ahorro_estimado_clp"}}})
+
+
+def hechos_plan(plan: Plan) -> dict:
+    """Lo que calculó el motor: el revisor compara la explicación contra esto."""
+    return plan.model_dump(include={
+        "semaforo": True, "resumen": True, "total_protegido_clp": True, "total_posiblemente_prescrito_clp": True,
+        "opciones": {"__all__": {"titulo", "detalle", "acreedor", "ahorro_estimado_clp", "cuota_max_clp", "normas"}},
+        "no_hacer": {"__all__": {"titulo", "normas"}},
+    })
+
+
+def explicar_con_modelo(plan: Plan) -> tuple[str, str]:
+    """(texto, modelo). Inkling primero, luego Mistral; si ninguno responde, ("", "")."""
+    from app.agente import mistral
+    from app.llm import inkling
+
+    datos = _datos_explicar(plan)
+    for modelo, chat in (("inkling", inkling.chat_json), ("mistral", mistral.chat_json)):
+        r = chat(SISTEMA_EXPLICAR, datos)
+        texto = r.get("explicacion", "") if isinstance(r, dict) else ""
+        if isinstance(texto, str) and texto.strip():
+            return texto.strip(), modelo
+    return "", ""
+
+
+def explicar(plan: Plan) -> str:
+    """Resumen en lenguaje simple (Inkling, si no Mistral) que pasa por el segundo revisor. Solo reescribe: si
+    falla o el revisor lo rechaza devuelve "" y queda el resumen determinista. Deja en el plan explicacion_modelo
+    y revisado_por."""
+    from app.llm.revisor import revisar_texto
+
+    texto, modelo = explicar_con_modelo(plan)
+    plan.explicacion_modelo, plan.revisado_por = "", []
+    if not texto:
+        return ""
+    rev = revisar_texto(texto, hechos_plan(plan))
+    if not rev["aprobado"]:
+        return ""
+    plan.explicacion_modelo = modelo
+    plan.revisado_por = ["reglas", "inkling"] if rev["revisor"] == "inkling" else ["reglas"]
+    return texto

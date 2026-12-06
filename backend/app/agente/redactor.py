@@ -16,7 +16,8 @@ from jinja2 import ChoiceLoader, Environment, FileSystemLoader, StrictUndefined
 from app.agente.casos import Caso, clp
 from app.agente.mistral import chat_json
 from app.agente.reglas_adapter import UF_CLP, tope_gastos
-from app.config import PLANTILLAS_DIR, env
+from app.config import PLANTILLAS_DIR, env, modo_demo
+from app.croma import cliente as croma
 
 # Plantillas propias del agente (borrador de demanda) + las compartidas de plantillas/ (base, macros, cartas).
 PLANTILLAS_AGENTE = Path(__file__).parent / "plantillas"
@@ -112,6 +113,87 @@ def _meses(desde_iso: str, hoy: date) -> int:
     return (hoy.year - d.year) * 12 + hoy.month - d.month - (hoy.day < d.day)
 
 
+# Jurisprudencia de la demanda: fallos reales de la Corte Suprema (PJUD vía Croma) sobre prescripción de pagarés.
+# Consulta fija y sin datos de la persona: queda en la caché de disco (backend/cache/croma) y la demo corre sin red.
+CONSULTA_FALLOS_PAGARE = "prescripción acción cambiaria pagaré artículo 98 Ley 18.092"
+_LIMITE_FALLOS_PAGARE = 20
+_EXCLUIR_FALLOS = ("fisco de chile", "crédito con aval del estado", "tesorería general")  # CAE: régimen aparte
+
+
+def _puntaje_fallo_pagare(f: dict) -> int:
+    normas = " ".join(f.get("cited_norms") or []).upper()
+    descriptores = " ".join(f.get("descriptors") or []).lower()
+    extracto = (f.get("excerpt") or "").lower()
+    puntos = 5 if "LEY 18092 ART. 98" in normas else 0
+    puntos += 2 if "prescripci" in descriptores else 0
+    puntos += 2 if "pagar" in extracto or "pagar" in descriptores else 0
+    puntos += 1 if "cómputo del plazo" in descriptores or "plazo de prescripción" in descriptores else 0
+    puntos -= 1 if "REEMPLAZO" in (f.get("outcome") or "").upper() else 0  # mejor el fallo de casación que la explica
+    return puntos
+
+
+def _extracto(texto: str, largo: int = 420) -> str:
+    plano = " ".join((texto or "").split())
+    # Fuera el encabezado de fecha y fórmulas ("Santiago, ... VISTOS Y TENIENDO PRESENTE: Primero:").
+    plano = re.sub(r"^Santiago,[^.]*\.\s*", "", plano)
+    plano = re.sub(r"^(VISTOS?(\s+Y\s+TENIENDO\s+PRESENTE)?\s*:?\s*)", "", plano, flags=re.I)
+    plano = re.sub(r"^(Primero|1\s*°\s*\.?-?)\s*:?\s*", "", plano, flags=re.I).rstrip(". ")
+    if len(plano) <= largo:
+        return plano + "…" if (texto or "").rstrip().endswith("...") else plano + "."
+    return plano[:largo].rsplit(" ", 1)[0].rstrip(",;:") + "…"
+
+
+def jurisprudencia_prescripcion_pagare(maximo: int = 3) -> list[dict]:
+    """1 a 3 fallos de la Corte Suprema sobre prescripción de pagarés (art. 98 Ley 18.092), desde Croma.
+
+    Sin Croma ni caché devuelve [] y la plantilla omite el bloque: nunca se inventa un rol.
+    """
+    if modo_demo("CROMA_API_KEY") and not croma._ruta_cache(croma.RUTA_FALLOS, CONSULTA_FALLOS_PAGARE,
+                                                             _LIMITE_FALLOS_PAGARE).exists():
+        return []
+    try:
+        resultados = croma._post(croma.RUTA_FALLOS, CONSULTA_FALLOS_PAGARE, _LIMITE_FALLOS_PAGARE)
+    except Exception:  # red caída, clave inválida o respuesta rara: el bloque se omite
+        return []
+    candidatos = []
+    for f in resultados:
+        texto = " ".join([f.get("case_title") or "", " ".join(f.get("descriptors") or []), f.get("excerpt") or ""]).lower()
+        if not f.get("case_number") or not f.get("excerpt") or (f.get("court") or "Corte Suprema") != "Corte Suprema":
+            continue
+        if any(x in texto for x in _EXCLUIR_FALLOS):
+            continue
+        if "pagar" not in texto or "prescripci" not in texto:
+            continue
+        candidatos.append(f)
+    candidatos.sort(key=lambda f: (_puntaje_fallo_pagare(f), f.get("ruling_date") or ""), reverse=True)
+    fallos, roles = [], set()
+    for f in candidatos:
+        if f["case_number"] in roles or _puntaje_fallo_pagare(f) < 3:
+            continue
+        roles.add(f["case_number"])
+        fecha = f.get("ruling_date") or ""
+        try:
+            fecha = date.fromisoformat(fecha).strftime("%d-%m-%Y") if fecha else ""
+        except ValueError:
+            pass
+        sala = (f.get("chamber") or "").split(",")[0].strip().capitalize()
+        fallos.append({
+            "rol": f["case_number"],
+            "fecha": fecha,
+            "tribunal": "Corte Suprema" + (f", {sala} Sala" if sala else ""),
+            "caratula": f.get("case_title") or "Carátula anonimizada",
+            "recurso": " ".join((f.get("appeal_type") or "").replace("(CIVIL)", "").split()).capitalize(),
+            "resultado": (f.get("outcome") or "").capitalize(),
+            "extracto": _extracto(f.get("excerpt") or ""),
+            "fuente": "PJUD vía Croma",
+            "fecha_consulta": date.today().strftime("%d-%m-%Y"),
+            "url": f.get("document_url") or "",
+        })
+        if len(fallos) == maximo:
+            break
+    return fallos
+
+
 def datos_demanda_prescripcion(caso: Caso, deuda_id: str, citas: list, hoy: date | None = None) -> dict:
     """Borrador de demanda declarativa de prescripción: el abogado alega la prescripción en juicio, no por carta.
 
@@ -154,6 +236,7 @@ def datos_demanda_prescripcion(caso: Caso, deuda_id: str, citas: list, hoy: date
                         "peticiones": peticiones},
             "revision": revision,
             "citas": _citas(citas),
+            "jurisprudencia": jurisprudencia_prescripcion_pagare() if es_pagare else [],
             "adjuntos": ["Informe Conoce tu Deuda de la CMF", "Copia del pagaré o documento de la deuda, si se dispone",
                          "Mandato judicial"]}
 

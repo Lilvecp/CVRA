@@ -1,11 +1,14 @@
 """POST /api/guardia/verificar: corre R08 y R12 antes de crear el pago Payku.
 POST /api/guardia/revisar: revisa un aviso o mensaje (R12, R08, cobranza ilegal), sin pago.
+POST /api/guardia/revisar-link: lee una página con Firecrawl (anti-SSRF) y la revisa igual.
 GET  /detector: página móvil del detector (QR para el juez). Pensada para ser pública:
      /api/guardia/revisar no guarda el texto, lo corta a 3.000 caracteres y limita peticiones por IP.
 """
 import time
 from collections import defaultdict, deque
 from pathlib import Path
+
+import anyio
 
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
@@ -20,12 +23,12 @@ LIMITE_POR_MINUTO = 20
 _pedidos: dict[str, deque] = defaultdict(deque)
 
 
-def _limitar(ip: str) -> None:
+def _limitar(ip: str, limite: int = LIMITE_POR_MINUTO) -> None:
     ahora = time.monotonic()
     q = _pedidos[ip]
     while q and ahora - q[0] > 60:
         q.popleft()
-    if len(q) >= LIMITE_POR_MINUTO:
+    if len(q) >= limite:
         raise HTTPException(429, "Demasiadas revisiones seguidas. Espera un minuto.")
     q.append(ahora)
     if len(_pedidos) > 5000:  # no crecer sin fin
@@ -72,12 +75,47 @@ async def revisar_imagen(request: Request, foto: UploadFile = File(...)) -> Revi
     if len(contenido) > MAX_FOTO:
         raise HTTPException(413, "La foto pesa más de 6 MB.")
     try:
-        texto = texto_de_imagen(contenido, foto.filename or "foto.jpg")
+        texto = await anyio.to_thread.run_sync(texto_de_imagen, contenido, foto.filename or "foto.jpg")
     except Exception as e:  # noqa: BLE001
         raise HTTPException(502, "No pudimos leer la foto. Prueba pegando el texto.") from e
     if not texto:
         raise HTTPException(422, "No encontramos texto en la foto.")
     r = revisar_propuesta(texto)
+    r.texto_leido = texto[:600]
+    return r
+
+
+LIMITE_LINKS_GLOBAL_POR_MINUTO = 30
+
+
+class SolicitudLink(BaseModel):
+    url: str = Field(max_length=2048)
+
+
+@router.post("/api/guardia/revisar-link", response_model=Revision)
+def revisar_link(s: SolicitudLink, request: Request) -> Revision:
+    """Link de un aviso o página: Firecrawl saca el texto principal y se revisa igual. No se guarda."""
+    _limitar(_ip(request))
+    # Tope global además del por IP: x-forwarded-for lo puede inventar el cliente y cada link gasta crédito de Firecrawl.
+    _limitar("_firecrawl_global", LIMITE_LINKS_GLOBAL_POR_MINUTO)
+    from app.guardia import firecrawl
+    try:
+        url = firecrawl.validar_url(s.url)
+    except firecrawl.LinkBloqueado as e:
+        raise HTTPException(400, str(e)) from e
+    except firecrawl.LinkInvalido as e:
+        raise HTTPException(422, str(e)) from e
+    clave = firecrawl.clave()
+    if not clave:
+        raise HTTPException(503, "La lectura de links necesita la clave de Firecrawl. Pega el texto del aviso.")
+    try:
+        texto = firecrawl.leer_link(url, clave)
+    except firecrawl.LecturaFallida as e:
+        raise HTTPException(502, str(e)) from e
+    if not texto:
+        raise HTTPException(422, "No encontramos texto en esa página.")
+    r = revisar_propuesta(texto)
+    r.fuente = url
     r.texto_leido = texto[:600]
     return r
 
