@@ -13,7 +13,7 @@ import { useState } from "react";
 import { TIPO_DOCUMENTO } from "@/components/estudio/documentos";
 import { CabeceraPanel, Mono, Punto } from "@/components/estudio/piezas";
 import { CodigoRegla } from "@/components/estudio/reglas";
-import { IconoEscudo, IconoMensaje } from "@/components/iconos";
+import { IconoEscudo, IconoWhatsApp } from "@/components/iconos";
 import { Boton, Tarjeta, TONO } from "@/components/ui";
 import { clp, motivoDerivacion, type Derivacion, type Evento, type Tono } from "@/lib/api";
 import { reglaHumana } from "@/lib/quita";
@@ -77,8 +77,8 @@ export function CasoDerivado({ derivacion, accion, acreedores = {} }: { derivaci
       {derivacion.comentario && <blockquote className="border-l border-linea pl-4 text-[15px] leading-relaxed italic">“{derivacion.comentario}”</blockquote>}
       {derivacion.telefono_contacto ? (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <Boton variante="secundario" href={enlaceWhatsApp(derivacion.telefono_contacto, SALUDO_DEL_ESTUDIO)} externo>
-            <IconoMensaje className="h-4 w-4" />
+          <Boton variante="whatsapp" href={enlaceWhatsApp(derivacion.telefono_contacto, SALUDO_DEL_ESTUDIO)} externo>
+            <IconoWhatsApp className="h-4 w-4" />
             Escribirle por WhatsApp
           </Boton>
           <span className="text-sm text-suave">

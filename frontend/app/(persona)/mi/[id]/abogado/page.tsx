@@ -9,7 +9,7 @@
 // Solo se deriva con consentimiento: el botón lo aprieta la persona, nunca la pantalla sola.
 import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { IconoCheck, IconoEscudo, IconoExterno, IconoMensaje } from "@/components/iconos";
+import { IconoCheck, IconoEscudo, IconoExterno, IconoWhatsApp } from "@/components/iconos";
 import { Aparecer } from "@/components/movimiento";
 import { FechasQueImportan } from "@/components/panel-caso";
 import { Antetitulo, PantallaPersona, PersonaCargando, PersonaError } from "@/components/quita";
@@ -283,7 +283,7 @@ export default function AbogadoPage() {
               </div>
               <ul className="grid overflow-hidden rounded-xl bg-panel shadow-panel xl:grid-cols-2">
                 {d.opciones.red_quita.map((a, i) => (
-                  <li key={a.id} className={`grid content-start gap-2.5 p-5 sm:p-6 ${i > 0 ? "border-t border-linea" : ""} ${i % 2 === 1 ? "xl:border-l" : ""} ${i === 1 ? "xl:border-t-0" : ""}`}>
+                  <li key={a.id} className={`flex flex-col gap-2.5 p-5 sm:p-6 ${i > 0 ? "border-t border-linea" : ""} ${i % 2 === 1 ? "xl:border-l" : ""} ${i === 1 ? "xl:border-t-0" : ""}`}>
                     <div className="flex items-start justify-between gap-4">
                       <div className="grid gap-1">
                         <h3 className="text-[16px] font-medium tracking-[-0.015em]">{a.nombre}</h3>
@@ -299,8 +299,9 @@ export default function AbogadoPage() {
                     <p className="text-sm leading-relaxed">{a.incluye}</p>
                     <p className="text-xs text-tenue">{a.cobro}</p>
                     {a.whatsapp && (
-                      <Boton variante="secundario" href={enlaceWhatsApp(a.whatsapp, mensajeAlEstudio(a))} externo className="mt-1 w-full sm:w-fit">
-                        <IconoMensaje className="h-4 w-4" />
+                      // mt-auto: el botón queda abajo, a la misma altura en las dos tarjetas de la fila.
+                      <Boton variante="whatsapp" href={enlaceWhatsApp(a.whatsapp, mensajeAlEstudio(a))} externo className="mt-auto w-full sm:w-fit">
+                        <IconoWhatsApp className="h-4 w-4" />
                         Escribir por WhatsApp
                       </Boton>
                     )}
