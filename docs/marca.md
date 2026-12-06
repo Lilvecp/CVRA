@@ -23,6 +23,7 @@ Decisión del 5 dic (noche), elegida por Valentin en el probador de logos: el pr
 | --- | --- |
 | [quita-logo.png](marca/quita-logo.png) | Fondo claro (fondo transparente, 1110×475) |
 | [quita-logo-blanco.png](marca/quita-logo-blanco.png) | Fondo oscuro: "quit" en blanco, la "a" y la flecha en azul (el deck) |
+| [quita-logo-todo-blanco.png](marca/quita-logo-todo-blanco.png) | Fondo azul (lámina de la demo, botones): todo en blanco, si no la "a" desaparece |
 
 Cuidados: es una imagen, no un vector. Para el favicon y el ícono de app de 16 a 32 px no se lee la palabra completa: ahí va la "a" azul con la flecha, o el ícono Respiro anterior hasta que tengamos uno recortado. El azul del logo es `#0148F6`, más intenso que el acento `#3D5AFE` del front y que el `#2552FB` del deck: alinear los tres es una decisión pendiente.
 
