@@ -178,7 +178,7 @@ export function HeroPortada() {
   useEffect(() => {
     const el = curva.current;
     if (!el?.parentElement) return;
-    const ro = new ResizeObserver(() => setHorizonte(el.offsetTop + 64));
+    const ro = new ResizeObserver(() => setHorizonte(el.offsetTop + 96));
     ro.observe(el.parentElement);
     return () => ro.disconnect();
   }, []);

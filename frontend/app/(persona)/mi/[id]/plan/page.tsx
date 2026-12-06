@@ -64,11 +64,11 @@ export default function PlanPage() {
       )}
 
       {gratis && (
-        <section aria-labelledby="sin-costo" className="grid gap-1 rounded-[20px] bg-defendidabg p-5 sm:p-6">
-          <h2 id="sin-costo" className="text-[15px] font-semibold text-defendida">
+        <section aria-labelledby="sin-costo" className="grid gap-2 rounded-xl bg-defendidabg/70 p-5 ring-1 ring-defendida/15 sm:p-6">
+          <Antetitulo as="h2" id="sin-costo" punto="verde" className="text-defendida">
             Para ti, Quita es gratis
-          </h2>
-          <p className="max-w-[60ch] text-[15px] text-texto">{plan.tarifa?.motivo}</p>
+          </Antetitulo>
+          <p className="max-w-[60ch] text-[15px] leading-relaxed text-texto">{plan.tarifa?.motivo}</p>
         </section>
       )}
 
