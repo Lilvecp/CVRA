@@ -297,11 +297,11 @@ export function Contraoferta({
             <CampoCifra etiqueta="Número de cuotas" valor={cuotas} onCambio={(v) => setCuotas(String(Math.min(solo(v), 120) || ""))} />
             <CampoCifra etiqueta="Valor de cada cuota" prefijo="$" valor={cuota} onCambio={(v) => setCuota(miles(solo(v)))} />
             <CampoCifra
-              etiqueta="Seguros y comisiones al mes"
+              etiqueta="Seguros y comisiones"
               prefijo="$"
               valor={costos}
               onCambio={(v) => setCostos(miles(solo(v)))}
-              ayuda="Opcional. Están en la hoja resumen."
+              ayuda="Al mes. Opcional: están en la hoja resumen."
             />
           </div>
           <Boton type="submit" variante="secundario" cargando={ocupado} className="w-full sm:w-fit">

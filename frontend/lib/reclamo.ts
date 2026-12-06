@@ -31,15 +31,22 @@ export function excesoTotal(hallazgos: Hallazgo[]): number {
 /** "Ley 19496" → "Ley 19.496"; "37 (Ley 21320)" → "37 (Ley 21.320)". */
 const conPuntos = (t: string) => t.replace(/\b(\d{2})(\d{3})\b/g, "$1.$2");
 
-/** Normas citadas, sin repetir: "artículo 37 de la Ley 19.496". */
+/** Normas citadas, sin repetir: "artículo 37 de la Ley 19.496, modificado por la Ley 21.320". Un mismo
+ * artículo con y sin su ley modificatoria se cita una vez (antes salía "artículo 37 de la Ley 19.496 y el
+ * artículo 37, modificado por la Ley 21.320 de la Ley 19.496"). */
 export function normasCitadas(hallazgos: Hallazgo[]): string[] {
-  const vistas = new Set<string>();
+  const porArticulo = new Map<string, string>();
   for (const h of hallazgos) {
-    const art = conPuntos(h.articulo.art).replace(/\s*\(([^)]+)\)/, ", modificado por la $1");
-    const plural = /\d+\s*(y|,)\s*\d+/.test(art) ? "artículos" : "artículo";
-    vistas.add(`${plural} ${art} de la ${conPuntos(h.articulo.norma)}`);
+    const art = conPuntos(h.articulo.art);
+    const modificatoria = art.match(/\(([^)]+)\)/)?.[1];
+    const base = art.replace(/\s*\([^)]+\)/, "").trim();
+    const norma = conPuntos(h.articulo.norma);
+    const plural = /\d+\s*(y|,)\s*\d+/.test(base) ? "artículos" : "artículo";
+    const clave = `${base}|${norma}`;
+    if (!porArticulo.has(clave) || modificatoria)
+      porArticulo.set(clave, `${plural} ${base} de la ${norma}${modificatoria ? `, modificado por la ${modificatoria}` : ""}`);
   }
-  return [...vistas];
+  return [...porArticulo.values()];
 }
 
 export function textoReclamo({
