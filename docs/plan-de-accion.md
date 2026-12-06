@@ -21,7 +21,7 @@ Del organizador (docs/transcripciones/organizador-2026-12-05.md): evaluación el
 | Valentin | 06:00 | Deck final, sondeo y video de respaldo | Falta | La lámina "Quién recibe valor" ya no es B2B: el pivote es B2C. |
 | Camilo | 18:30 | Base del front | En curso | Next.js hecho. Falta desplegar en Vercel con BACKEND_URL público. |
 | Camilo | 19:45 | Pantallas 1 y 2 contra el mock | En curso | Bandeja y caso hechos. Falta la pantalla de subir documentos (OCR). |
-| Camilo | 22:00 | Payku sandbox: suscripción y pago | En curso | Pago de la cuota probado en sandbox ($620.000, success). Falta la suscripción de $4.990/mes. |
+| Camilo | 22:00 | Payku sandbox: suscripción y pago | En curso | Pago de la cuota probado en sandbox ($620.000, success). Falta la suscripción de $9.990/mes. |
 | Camilo | 23:30 | Semáforo, plan y repactación | Falta | No hay pantallas de semáforo, plan ni repactación todavía. |
 | Camilo | 01:30 | Pantalla 5 y animación del split | Hecho | Pantalla de cierre hecha. Alinear el split con el modelo B2C. |
 | Camilo | 02:00 | Conectar a la API real | Hecho | frontend/lib/api.ts contra la API real. |
@@ -38,6 +38,25 @@ Del organizador (docs/transcripciones/organizador-2026-12-05.md): evaluación el
 | Andy | 06:00 | Guardrails y plan B de voz | Hecho | Filtro de salida de la voz y voz por navegador (WebRTC). |
 | Andy | 07:00 | Guardia de pagos anti-estafa | Hecho | R08 y R12 antes de cada pago. |
 | Todos | 08:00 | Tres ensayos con juez falso | Falta | El pitch es de 1 a 2 min por mesa, no 3. Ensayar la demo en vivo. |
+
+## Tareas nuevas (evaluación del sáb 22:00)
+
+Salen de [evaluacion-2026-12-05.md](evaluacion-2026-12-05.md). Lo más urgente sigue siendo la etapa 1 (Renato 22:00, Andy 22:00, Camilo 23:30): sin eso, la demo no calza con el pitch.
+
+| Quién | Hora | Tarea | Detalle | Necesita | Entrega |
+| --- | --- | --- | --- | --- | --- |
+| Valentin | 22:00–22:30 | Encuesta con QR y pedir informes CMF | Google Form de docs/validacion.md con QR en las mesas ahora (meta: n ≥ 50 esta noche). Pedir a 10 a 20 personas su informe CMF, con permiso, para el contador de Renato. |  | Informes a Renato 06:00 |
+| Valentin | 22:40–23:10 | Wireframes de la etapa 1 para Camilo | 3 preguntas, semáforo, plan de 3 opciones y repactación: el recorrido único de docs/evaluacion-2026-12-05.md. |  | Wireframes a Camilo 23:10 |
+| Valentin | 23:10–00:30 | Pitch de 90 s y deck nuevo | Pitch sin jerga que abre con un caso real. Deck con Quita y $9.990, lámina de diagrama "la IA redacta, la ley decide" y lámina de cifras propias. |  |  |
+| Valentin | 07:00–08:00 | Preguntas difíciles y video de respaldo | Tarjeta con respuestas: Ley Fintec, datos personales, por qué pagaría alguien apretado, por qué no lo hace el banco, qué pasa si el acreedor no acepta. Video de 60 s del recorrido. |  |  |
+| Camilo | 01:00–01:30 | Desplegar en Vercel | Front con URL pública apuntando al backend desplegado de Renato. | URL del backend |  |
+| Camilo | 03:00–03:45 | Portada B2C y marca Quita | La app abre en las 3 preguntas, no en la bandeja (la bandeja pasa a etapa 3). Nombre, logo y colores de docs/marca.md; quedan 5 "Defensor" en el front. |  |  |
+| Camilo | 03:45–04:00 | Contador de plata protegida | Número grande en la pantalla del caso que sube cuando el motor detecta un cobro ilegal o una mejor repactación. |  |  |
+| Renato | 01:00–02:00 | Desplegar el backend | URL pública (Render, Railway o Fly) con MODO_DEMO, base persistente y PAYKU_URL_PUBLICA para el webhook (C10). |  | URL a Camilo y Andy |
+| Renato | 06:15–07:30 | Contador con informes reales | Script que pasa 10 a 20 informes CMF reales por el motor sin guardar datos personales y saca el agregado: deudas, % con cobro ilegal o posible prescripción y $ en exceso (docs/validacion.md). | Informes de Valentin | Cifra para el pitch 08:00 |
+| Andy | 02:15–03:00 | QR detector de chantas | Página móvil pública: el juez pega un mensaje o aviso de cobranza y ve si es chanta (R12), falso cobrador (R08) o cobro ilegal, con su norma. Usa /api/guardia/revisar. | Backend desplegado | QR para la mesa |
+| Andy | 03:00–03:30 | Inkling de Velum (opcional) | Solo si Velum tiene premio o mención: que la explicación del plan la redacte Inkling 2 Mini. Si no, seguir con Mistral. |  |  |
+| Todos | 04:00–04:30 | Demo con el recorrido único | Correr los 5 pasos de docs/evaluacion-2026-12-05.md en la URL desplegada, con cronómetro (75 s). |  |  |
 
 ## Hitos
 
@@ -68,7 +87,7 @@ Del organizador (docs/transcripciones/organizador-2026-12-05.md): evaluación el
 | 18:30–19:15 | Mesas de Payku, Croma y organización | Payku: ¿marketplace activo en sandbox? ¿pago real de $1.000 en producción? Croma: endpoints de LeyChile y fallos PJUD. Organización: duración exacta del pitch. Lanzar la encuesta con QR en mesas (docs/validacion.md). Preguntar a mentores por 2 o 3 abogados que defiendan deudores y validar precio ($15.000 al mes por caso) y proceso real de cobranza. |  | Respuestas a Renato y Andy |
 | 19:15–19:45 | Documentos reales del caso | Alguien del equipo descarga su "Conoce tu Deuda" de la CMF con Clave Única. Conseguir capturas de cobranza reales (con permiso) o armarlas y anotarlo. |  | PDF y capturas a Andy |
 | 19:45–21:00 | Identidad y pantallas 1 y 2 | Nombre, logo, colores, tipografía. Pantalla 1: subir caso. Pantalla 2: diagnóstico con una tarjeta por deuda (prescrita, ilegal, recalculada, a negociar). |  | Diseño a Camilo 21:00 |
-| 21:00–22:30 | Pantallas del embudo | Pivote 20:26 (docs/embudo.md). 3: semáforo de carga financiera y alertas. 4: plan de opciones con plata ahorrada y norma citada. 5: repactación y pago Payku (cuota + suscripción $4.990). Aviso "abogado chanta" marcado. |  | Diseño a Camilo 22:30 |
+| 21:00–22:30 | Pantallas del embudo | Pivote 20:26 (docs/embudo.md). 3: semáforo de carga financiera y alertas. 4: plan de opciones con plata ahorrada y norma citada. 5: repactación y pago Payku (cuota + suscripción $9.990). Aviso "abogado chanta" marcado. |  | Diseño a Camilo 22:30 |
 | 22:30–00:00 | Plantillas PDF: demanda de prescripción, reclamo SERNAC y acuerdo | Diseño de los 3 documentos que genera el agente (la demanda es el entregable principal para el estudio), con espacios para la norma y el fallo citados. Andy los llena. |  | Plantillas a Andy 00:00 |
 | 00:00–01:30 | Deck del pitch y diagrama | 5 a 6 slides: gancho, problema, demo, negocio, cierre. Diagrama de arquitectura limpio para la slide y el README. |  |  |
 | 01:30–04:00 | Guion, QA visual y prueba de punta a punta | Guion de 3 minutos con tiempos. Revisar cada pantalla en el proyector. Estar en la prueba de las 04:00. | Demo integrada de Camilo |  |
@@ -81,7 +100,7 @@ Del organizador (docs/transcripciones/organizador-2026-12-05.md): evaluación el
 | --- | --- | --- | --- | --- |
 | 18:30–19:45 | Base del front | Next.js + Tailwind, layout, despliegue en Vercel, estados globales del caso. |  |  |
 | 19:45–22:00 | Pantallas 1 y 2 contra el mock | Subida con arrastrar y soltar, tabla de deudas y tarjetas de diagnóstico usando el JSON de ejemplo de Renato. | Contrato JSON de Renato 19:30 |  |
-| 22:00–23:30 | Payku sandbox: suscripción y pago | Suscripción de $4.990/mes y pago de la primera cuota del acuerdo al acreedor del informe CMF. Firma HMAC, confirmar con GET /api/transaction/{id}. Preguntar a Payku si hay split (ya no es crítico). | Respuesta de la mesa de Payku | QR funcionando 23:30 |
+| 22:00–23:30 | Payku sandbox: suscripción y pago | Suscripción de $9.990/mes y pago de la primera cuota del acuerdo al acreedor del informe CMF. Firma HMAC, confirmar con GET /api/transaction/{id}. Preguntar a Payku si hay split (ya no es crítico). | Respuesta de la mesa de Payku | QR funcionando 23:30 |
 | 23:30–01:30 | Semáforo, plan y repactación | Pantalla de 3 preguntas (ingreso, cuotas, si lo llaman), semáforo, plan de opciones ordenado y estado de la repactación. La bandeja y la demanda quedan como etapa 3 (ya hechas). | Diseños de Valentin 22:30 |  |
 | 01:30–02:00 | Pantalla 5 y animación del split | Caso cerrado: barra que se divide entre acreedor y Defensor, descarga del PDF del acuerdo. |  |  |
 | 02:00–04:00 | Conectar a la API real | Reemplazar mocks por endpoints reales y probar el flujo completo. | API de Renato y stream de Andy | Demo integrada 04:00 |

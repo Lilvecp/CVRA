@@ -67,7 +67,7 @@ Quita sobrevive con cinco ajustes obligatorios.
 
 ## Qué no somos
 
-No somos debt settlement. Nunca le pedimos al deudor que deje de pagar ni le cobramos nada. Hacemos cumplir la ley que ya existe, a través de quien ya defiende deudores.
+No somos debt settlement. Nunca le pedimos al deudor que deje de pagar, no cobramos un porcentaje de lo que ahorra ni cobramos por adelantado por "borrar" deudas: el diagnóstico es gratis y la suscripción es fija ($9.990 al mes). Hacemos cumplir la ley que ya existe.
 
 ## Lo que aprendimos de un abogado (5 dic)
 
