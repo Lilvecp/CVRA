@@ -92,7 +92,7 @@ export default function PagoPersona() {
               <div className="flex items-center justify-between gap-3 border-b border-linea px-5 py-2.5 sm:px-7">
                 <p className="rotulo flex items-center gap-2 !text-defendida">
                   <span className="h-1.5 w-1.5 rounded-full bg-defendida" aria-hidden="true" />
-                  Pago confirmado
+                  {pago.confirmado_en_demo || simulado ? "Pago simulado" : "Pago confirmado"}
                 </p>
                 <span className="rotulo">{cuotas > 1 ? `Cuota 1 de ${cuotas}` : "Pago único"}</span>
               </div>
