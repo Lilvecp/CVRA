@@ -69,12 +69,70 @@ def test_voz_usa_el_techo_y_el_r07_de_renato(client):
 def test_rutas_de_elevenlabs_sin_api_key_y_llamadas_con_key():
     from app.main import ruta_publica
 
-    assert ruta_publica("/api/voz/casos/cas_01")  # tools: X-Defensor-Secret
-    assert ruta_publica("/api/webhooks/elevenlabs")  # firma HMAC
-    assert not ruta_publica("/api/voz/llamadas")  # la usa el front
-    assert not ruta_publica("/api/voz/sesion-web")  # token WebRTC: la usa el front
-    assert not ruta_publica("/api/casos/cas_01/documentos")
-    assert not ruta_publica("/api/ocr")
+    assert ruta_publica("GET", "/api/voz/casos/{caso_id}")
+    assert ruta_publica("POST", "/api/webhooks/elevenlabs")
+    assert not ruta_publica("POST", "/api/voz/casos/{caso_id}")
+    assert not ruta_publica("GET", "/api/voz/casos/{caso_id}/documentos")
+    assert not ruta_publica("POST", "/api/voz/llamadas")
+    assert not ruta_publica("GET", "/api/voz/sesion-web")
+
+
+def test_voz_fuera_de_demo(client, monkeypatch):
+    from app import main
+
+    monkeypatch.setattr(main, "API_KEY", "estudio")
+    monkeypatch.setattr(main, "MODO_DEMO", False)
+    monkeypatch.setenv("MODO_DEMO", "0")
+    monkeypatch.setenv("DEFENSOR_MOCK", "1")
+    monkeypatch.delenv("VOZ_WEBHOOK_SECRET", raising=False)
+    monkeypatch.delenv("ELEVENLABS_WEBHOOK_SECRET", raising=False)
+    assert client.get("/api/voz/casos/cas_01").status_code == 500
+    assert client.post("/api/webhooks/elevenlabs", json={}).status_code == 401
+    monkeypatch.setenv("VOZ_WEBHOOK_SECRET", "voz")
+    assert client.get("/api/voz/casos/cas_01").status_code == 401
+    assert client.get("/api/voz/casos/cas_01", headers={"X-Defensor-Secret": "voz"}).status_code == 200
+    assert client.get("/api/voz/sesion-web", params={"caso_id": "cas_01"}).status_code == 401
+
+
+def test_webhook_con_firma_en_modo_real(client, monkeypatch):
+    import hashlib
+    import hmac
+    import time
+
+    monkeypatch.setenv("MODO_DEMO", "0")
+    monkeypatch.setenv("ELEVENLABS_WEBHOOK_SECRET", "prueba-firma")
+    cuerpo = b'{"data":{"conversation_initiation_client_data":{"dynamic_variables":{"caso_id":"cas_01"}}}}'
+    instante = str(int(time.time()))
+    firma = hmac.new(b"prueba-firma", instante.encode() + b"." + cuerpo, hashlib.sha256).hexdigest()
+    cabecera = {"ElevenLabs-Signature": f"t={instante},v0={firma}"}
+    ruta = "/api/webhooks/elevenlabs"
+    assert client.post(ruta, headers=cabecera, content=cuerpo).json() == {"ok": True}
+    assert client.post(ruta, headers=cabecera, content=cuerpo + b" ").status_code == 401
+
+
+def test_api_responde_mientras_espera_ocr(client, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+    from app import puente
+
+    inicio, continuar = Event(), Event()
+    leer = puente.leer_caso
+
+    def leer_con_espera(*args):
+        inicio.set()
+        assert continuar.wait(5)
+        return leer(*args)
+
+    monkeypatch.setattr(puente, "leer_caso", leer_con_espera)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        creacion = pool.submit(client.post, "/api/casos/desde-ocr")
+        try:
+            assert inicio.wait(2)
+            consulta = pool.submit(client.get, "/api/casos/cas_01")
+            assert consulta.result(timeout=2).status_code == 200
+        finally:
+            continuar.set()
+        assert creacion.result(timeout=2).status_code == 201
 
 
 def test_rutas_con_red_no_toman_el_candado_global():

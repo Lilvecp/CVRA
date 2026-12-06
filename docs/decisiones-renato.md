@@ -102,7 +102,7 @@ Las reglas necesitaban datos que el contrato original no tenía. Ya están en la
 
 | # | Decisión | Por qué |
 | --- | --- | --- |
-| D48 | **Sin autenticación de usuarios** en el demo: una sola `API_KEY` compartida (header `X-Api-Key`) para todo salvo `/api/salud` y `/api/payku/notificacion` (Payku no manda la key; el webhook solo dispara un GET a Payku, C08). **Fuera de `MODO_DEMO` es obligatoria: sin ella la API no arranca** (falla cerrado). En modo demo local puede faltar | *Endurecido el 5 dic*. La key se usa desde el servidor de Next.js, no desde el navegador. Login, dueño por caso y un rol aparte para la bandeja (`/api/estudio/*` ve todos los casos) quedan fuera del demo ⚠ |
+| D48 | **Sin autenticación de usuarios** en el demo: una sola `API_KEY` compartida (header `X-Api-Key`) para todo salvo las rutas autenticadas por ElevenLabs (D66), `/api/salud` y `/api/payku/notificacion` (Payku no manda la key; el webhook solo dispara un GET a Payku, C08). **Fuera de `MODO_DEMO` es obligatoria: sin ella la API no arranca** (falla cerrado). En modo demo local puede faltar | *Endurecido el 5 dic*. La key se usa desde el servidor de Next.js, no desde el navegador. Login, dueño por caso y un rol aparte para la bandeja (`/api/estudio/*` ve todos los casos) quedan fuera del demo ⚠ |
 | D49 | Los IDs siguen siendo correlativos (`cas_01`) | Se leen bien en el demo; con `API_KEY` puesta no se pueden recorrer desde afuera. Cambiar a IDs aleatorios si hay usuarios reales |
 | D50 | R07 **falla cerrado**: una deuda que no pasó por el diagnóstico no se puede validar ni acordar (400) | Si se cargaban deudas después del diagnóstico, no tenían hallazgos y R07 las aprobaba a ciegas, aunque estuvieran posiblemente prescritas |
 | D51 | En los eventos y mensajes de R08 el RUT de destino se muestra enmascarado: solo el dígito verificador (`***-6`) | La línea de tiempo se muestra en el panel y se exporta |
@@ -119,7 +119,12 @@ Las reglas necesitaban datos que el contrato original no tenía. Ya están en la
 | # | Decisión | Por qué |
 | --- | --- | --- |
 | D65 | La parte de Andy (OCR, Croma, redacción, guardia, voz) se monta en `main.py` a través de `app/puente.py`. **Una sola fuente de verdad: este store.** `POST /api/casos/desde-ocr` crea el caso aquí; los documentos y la voz trabajan sobre una copia del caso en el formato de Andy armada desde aquí; `validar_oferta` y `registrar_acuerdo` de la voz usan `casos.validar_oferta`/`registrar_acuerdo` (R07, D29, D30). Las rutas de casos de `app/agente/router.py` **no se montan** (repetían `/api/casos`, `/api/casos/{id}` y `/timeline`). El fixture de Andy pasó a `fixtures/ocr_mock_andy.json`; `fixtures/ocr_mock.json` sigue siendo el `cas_01` de D07 Candado (D64): `desde-ocr`, `documentos` y el documento del acuerdo van en `RUTAS_CON_RED`; leen el caso con `en_candado`, llaman a Mistral y Croma sin candado y escriben eventos con `en_candado`. `/api/ocr`, `/api/voz/citas`, `fallos`, `llamadas` y `sesion-web` también van sin candado global (las dos últimas leen el caso sin candado, solo lectura) | Las dos ramas tenían almacén y esquema propios. Con el puente no se reescribió el código de ninguno: Andy sigue usando sus módulos y sus tests; el puente traduce `monto_recalculado_clp` (aquí, gastos recalculados; en Andy, capital + gastos), los medios de contacto (`email` ↔ `correo`) y enmascara RUT en los eventos de la guardia (D51). Los documentos generados viven en memoria (no en SQLite): se regeneran con un POST |
-| D66 | ⚠ Las tools de voz que llama ElevenLabs (`/api/voz/casos/{id}`, `citas`, `fallos`, `ofertas/validar`, `acuerdos`, `destino/verificar`) y `/api/webhooks/elevenlabs` no piden `X-Api-Key` (`RUTAS_ELEVENLABS` y `ruta_publica()` en `main.py`). Lista explícita: `/api/voz/llamadas`, `/api/voz/sesion-web` y cualquier ruta nueva sí la piden | Los llama ElevenLabs, que no manda la key. Las tools exigen `X-Defensor-Secret` (fallan cerrado sin `VOZ_WEBHOOK_SECRET` salvo con `DEFENSOR_MOCK=1`) y el webhook verifica la firma HMAC. **Renato: revisar** |
+
+### D66 · Autenticación de ElevenLabs (aprobada por Renato el 5 de diciembre de 2026)
+
+- La excepción a `X-Api-Key` se concede por método y plantilla exacta. Comprende `GET /api/voz/casos/{caso_id}` y los POST de `/api/voz/citas`, `/api/voz/fallos`, `/api/voz/ofertas/validar`, `/api/voz/acuerdos`, `/api/voz/destino/verificar` y `/api/webhooks/elevenlabs`. Iniciar llamadas, abrir sesiones web y agregar rutas nuevas requiere la clave general.
+- Las herramientas verifican `X-Defensor-Secret` contra `VOZ_WEBHOOK_SECRET`. Solo se permite simularlas sin secreto cuando coinciden `MODO_DEMO=1` y `DEFENSOR_MOCK=1`.
+- El webhook verifica la firma HMAC con `ELEVENLABS_WEBHOOK_SECRET` antes de procesar el evento. Fuera del modo demo explícito rechaza la petición si falta el secreto o la firma es inválida. La ausencia de `ELEVENLABS_API_KEY` no habilita el modo demo.
 
 ## Lenguaje
 
@@ -132,6 +137,6 @@ Las reglas necesitaban datos que el contrato original no tenía. Ya están en la
 - Agregar el certificado de febrero de 2025 a la TMC (D41) y el de diciembre de 2026 cuando se publique (~14-dic).
 - Verificar los feriados (D40).
 - Contar la prescripción desde la **exigibilidad** (consulta a la jueza): campos `clausula_aceleracion` y `fecha_primera_cuota_impaga`, con "requiere revisión" cuando hay cláusula.
-- ~~Integrar la rama de Andy con `app.casos` y el motor~~: hecho vía `app/puente.py` (D65). Revisar D66.
+- ~~Integrar la rama de Andy con `app.casos` y el motor~~: hecho vía `app/puente.py` (D65). Ver D66.
 
 Si cambias una de estas decisiones, actualiza este archivo en el mismo commit.

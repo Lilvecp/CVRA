@@ -1,4 +1,5 @@
 """POST /api/ocr: sube informe CMF (PDF) + capturas y devuelve ResultadoOCR. Renato lo incluye en main."""
+import anyio
 from fastapi import APIRouter, File, UploadFile
 
 from app.ocr.esquema import ResultadoOCR
@@ -11,4 +12,4 @@ router = APIRouter(prefix="/api/ocr", tags=["ocr"])
 async def ocr(informe: UploadFile | None = File(None), capturas: list[UploadFile] = File(default=[])):
     inf = (await informe.read(), informe.filename or "informe.pdf") if informe else None
     caps = [(await c.read(), c.filename or "captura.png") for c in capturas]
-    return leer_caso(inf, caps)
+    return await anyio.to_thread.run_sync(leer_caso, inf, caps)

@@ -189,10 +189,12 @@ def _documentos_deuda(caso: Caso, d, destino, hoy: date | None) -> list[dict]:
 
 def _guardar(caso: Caso, plantilla: str, deuda_id: str, datos: dict, destino) -> dict:
     html = redactor.render(plantilla, datos)
-    ruta = destino / f"{plantilla}_{deuda_id}.html"
+    doc_id = casos.nuevo_id("doc")
+    destino.mkdir(parents=True, exist_ok=True)
+    ruta = destino / f"{plantilla}_{deuda_id}_{doc_id}.html"
     ruta.write_text(html, encoding="utf-8")
     pdf = redactor.a_pdf(html, ruta.with_suffix(".pdf"))
-    doc = {"id": casos.nuevo_id("doc"), "tipo": plantilla, "deuda_id": deuda_id,
+    doc = {"id": doc_id, "tipo": plantilla, "deuda_id": deuda_id,
            "html": str(ruta), "pdf": str(ruta.with_suffix(".pdf")) if pdf else ""}
     caso.documentos.append(doc)
     casos.evento(caso, "carta_generada", "agente_llm", {k: doc[k] for k in ("id", "tipo", "deuda_id")})

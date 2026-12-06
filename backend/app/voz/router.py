@@ -8,6 +8,7 @@ import hmac
 import json
 import time
 
+import anyio
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel
 
@@ -24,7 +25,7 @@ router = APIRouter(tags=["voz"])
 def _secreto(x_defensor_secret: str = Header(default="")) -> None:
     esperado = env("VOZ_WEBHOOK_SECRET")
     if not esperado:
-        if env("DEFENSOR_MOCK") == "1":
+        if env("MODO_DEMO") == "1" and env("DEFENSOR_MOCK") == "1":
             return
         raise HTTPException(500, "VOZ_WEBHOOK_SECRET no configurado")
     if not hmac.compare_digest(x_defensor_secret, esperado):
@@ -36,6 +37,14 @@ def _caso(caso_id: str) -> casos.Caso:
         return casos.obtener(caso_id)
     except KeyError as e:
         raise HTTPException(404, str(e)) from None
+
+
+async def _con_estado(request: Request, fn, *args):
+    # La API integrada comparte el candado del store. El router autónomo usa su almacén en memoria.
+    candado = getattr(request.app.state, "en_candado", None)
+    if candado:
+        return await candado(request.app, fn, *args)
+    return await anyio.to_thread.run_sync(fn, *args)
 
 
 # ---------- tools ----------
@@ -76,11 +85,11 @@ def consultar_caso(caso_id: str):
 
 
 @router.post("/api/voz/citas", dependencies=[Depends(_secreto)])
-def tool_citar_ley(body: CitaIn):
-    c = citar_ley(body.norma, body.articulo)
+async def tool_citar_ley(request: Request, body: CitaIn):
+    c = await anyio.to_thread.run_sync(citar_ley, body.norma, body.articulo)
     if body.caso_id:
         try:
-            casos.evento(casos.obtener(body.caso_id), "cita_obtenida", "agente_voz", {"norma": c.norma, "articulo": c.articulo, "demo": c.demo})
+            await _con_estado(request, lambda: casos.evento(casos.obtener(body.caso_id), "cita_obtenida", "agente_voz", {"norma": c.norma, "articulo": c.articulo, "demo": c.demo}))
         except KeyError:
             pass
     # El agente solo necesita norma, artículo y un extracto corto para leer.
@@ -129,9 +138,10 @@ class LlamadaIn(BaseModel):
 
 
 @router.post("/api/voz/llamadas")
-def iniciar_llamada(body: LlamadaIn):
+async def iniciar_llamada(request: Request, body: LlamadaIn):
     try:
-        return llamada.iniciar(_caso(body.caso_id), body.telefono)
+        caso = await _con_estado(request, _caso, body.caso_id)
+        return await anyio.to_thread.run_sync(llamada.iniciar, caso, body.telefono)
     except llamada.TelefoniaNoConfigurada as e:
         raise HTTPException(501, str(e)) from None
     except ValueError as e:
@@ -139,10 +149,11 @@ def iniciar_llamada(body: LlamadaIn):
 
 
 @router.get("/api/voz/sesion-web")
-def sesion_web(caso_id: str):
+async def sesion_web(request: Request, caso_id: str):
     """Token para que el front hable con el agente por el navegador (ver app/voz/README.md)."""
     try:
-        return llamada.sesion_web(_caso(caso_id))
+        caso = await _con_estado(request, _caso, caso_id)
+        return await anyio.to_thread.run_sync(llamada.sesion_web, caso)
     except ValueError as e:
         raise HTTPException(409, str(e)) from None
 
@@ -153,16 +164,17 @@ def _firma_valida(cuerpo: bytes, cabecera: str) -> bool:
     """Header ElevenLabs-Signature: t=<ts>,v0=<hmac_sha256(secret, f'{t}.{body}')>."""
     secreto = env("ELEVENLABS_WEBHOOK_SECRET")
     if not secreto:
-        return modo_demo("ELEVENLABS_API_KEY")
+        return env("MODO_DEMO") == "1" and modo_demo("ELEVENLABS_API_KEY")
     try:
         partes = dict(p.split("=", 1) for p in cabecera.split(","))
         t, v0 = partes["t"], partes["v0"]
+        timestamp = int(t)
     except (ValueError, KeyError):
         return False
-    if abs(time.time() - int(t)) > 30 * 60:
+    if abs(time.time() - timestamp) > 30 * 60:
         return False
-    esperado = hmac.new(secreto.encode(), f"{t}.{cuerpo.decode()}".encode(), hashlib.sha256).hexdigest()
-    return hmac.compare_digest(esperado, v0)
+    esperado = hmac.new(secreto.encode(), t.encode() + b"." + cuerpo, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(esperado.encode(), v0.encode())
 
 
 @router.post("/api/webhooks/elevenlabs")

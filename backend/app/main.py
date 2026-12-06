@@ -92,27 +92,23 @@ async def lifespan(app_: FastAPI):
 
 # Lo que llama ElevenLabs (no manda X-Api-Key). Lista explícita: una ruta nueva de voz pide la key por defecto.
 RUTAS_ELEVENLABS = {
-    "/api/webhooks/elevenlabs",
-    "/api/voz/citas",
-    "/api/voz/fallos",
-    "/api/voz/ofertas/validar",
-    "/api/voz/acuerdos",
-    "/api/voz/destino/verificar",
+    ("GET", "/api/voz/casos/{caso_id}"),
+    ("POST", "/api/webhooks/elevenlabs"),
+    ("POST", "/api/voz/citas"),
+    ("POST", "/api/voz/fallos"),
+    ("POST", "/api/voz/ofertas/validar"),
+    ("POST", "/api/voz/acuerdos"),
+    ("POST", "/api/voz/destino/verificar"),
 }
 
 
-def ruta_publica(ruta: str) -> bool:
-    """Rutas sin X-Api-Key: salud, webhook de Payku y lo que llama ElevenLabs (D66).
-
-    Las tools de voz exigen su propio secreto (X-Defensor-Secret) y el webhook de ElevenLabs
-    verifica su firma HMAC. `/api/voz/llamadas` y `/api/voz/sesion-web` las usa el front y sí piden la key.
-    """
-    return ruta in RUTAS_PUBLICAS or ruta in RUTAS_ELEVENLABS or ruta.startswith("/api/voz/casos/")
+def ruta_publica(metodo: str, plantilla: str) -> bool:
+    return plantilla in RUTAS_PUBLICAS or (metodo, plantilla) in RUTAS_ELEVENLABS
 
 
 def requiere_api_key(request: Request, x_api_key: Annotated[str | None, Header()] = None) -> None:
     # El webhook de Payku no manda X-Api-Key; es seguro porque solo dispara un GET a Payku (C08).
-    if ruta_publica(request.url.path) or (API_KEY is None and MODO_DEMO):
+    if ruta_publica(request.method, request.scope["route"].path) or (API_KEY is None and MODO_DEMO):
         return
     if API_KEY is None:
         raise HTTPException(status_code=401, detail="API sin API_KEY configurada")
@@ -126,8 +122,15 @@ RUTAS_CON_RED = {
     "/api/casos/{caso_id}/pagos",
     "/api/casos/{caso_id}/pagos/{pago_id}/verificar",
     "/api/payku/notificacion",
+    "/api/ocr",
+    "/api/casos/desde-ocr",
+    "/api/casos/{caso_id}/documentos",
+    "/api/casos/{caso_id}/acuerdos/{acuerdo_id}/documento",
+    "/api/voz/citas",
+    "/api/voz/fallos",
+    "/api/voz/llamadas",
+    "/api/voz/sesion-web",
 }
-# Las de Andy (OCR, Croma, redacción, ElevenLabs) se suman al montarlas, al final del archivo (D65).
 ESPERA_MAXIMA_CANDADO_S = 15
 
 
@@ -157,7 +160,7 @@ async def serializar(request: Request):
     Candado de asyncio: quien espera no ocupa un hilo del pool (sin deadlock), con espera acotada
     (503). Las rutas que hablan con Payku lo toman por tramos, nunca durante la llamada de red."""
     ruta = request.scope.get("route")
-    if getattr(ruta, "path", None) in RUTAS_CON_RED:
+    if getattr(ruta, "path", None) in RUTAS_CON_RED and (request.method == "POST" or ruta.path == "/api/voz/sesion-web"):
         yield
         return
     await _tomar_candado(request.app)
@@ -390,6 +393,7 @@ def generar_sinteticos(trace_id: Trace, n: int = Query(100, ge=1, le=500), semil
 @app.post("/api/demo/reiniciar", dependencies=[Depends(solo_demo)])
 def reiniciar_demo() -> CasoCompleto:
     """Borra todo y vuelve a cargar el caso simulado (queda como cas_01)."""
+    puente.limpiar_documentos()
     store.reiniciar()
     return casos.completo(store, sembrar_demo())
 
@@ -401,10 +405,7 @@ from app.guardia.router import router as guardia_router  # noqa: E402
 from app.ocr.router import router as ocr_router  # noqa: E402
 from app.voz.router import router as voz_router  # noqa: E402
 
+app.state.en_candado = en_candado
 puente.conectar()
-# Llaman a Mistral, Croma o ElevenLabs: sin candado global; el puente lo toma por tramos (D64, D65).
-RUTAS_CON_RED |= puente.RUTAS_CON_RED | {
-    "/api/ocr", "/api/voz/citas", "/api/voz/fallos", "/api/voz/llamadas", "/api/voz/sesion-web",
-}
 for _r in (puente.router, ocr_router, guardia_router, voz_router):
     app.include_router(_r)

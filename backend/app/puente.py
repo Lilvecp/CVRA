@@ -11,19 +11,15 @@ store de Renato (`app.eventos.store`). Lo de Andy se usa como servicio:
   y registran acuerdos con el R07 de Renato (`conectar()` redirige esas tres funciones).
 
 Las rutas de casos propias de Andy (`app/agente/router.py`) no se montan: repetían las de Renato.
-
-Candado (D64): OCR, Croma y la redacción hablan por la red, así que estas rutas van en
-`RUTAS_CON_RED` y tocan el store solo en tramos cortos con `en_candado` (D65).
 """
 from __future__ import annotations
 
 import re
-
-import anyio
 import uuid
 from pathlib import Path
 from typing import Annotated
 
+import anyio
 from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel
@@ -50,19 +46,6 @@ def _trace(x_trace_id: Annotated[str | None, Header()] = None) -> str:
 
 
 Trace = Annotated[str, Depends(_trace)]
-
-# Rutas de este módulo que llaman servicios externos: main.py las suma a RUTAS_CON_RED (D64).
-RUTAS_CON_RED = {
-    "/api/casos/desde-ocr",
-    "/api/casos/{caso_id}/documentos",
-    "/api/casos/{caso_id}/acuerdos/{acuerdo_id}/documento",
-}
-
-
-async def _en_candado(request: Request, fn, *args):
-    from app.main import en_candado  # main importa este módulo al final: import tardío
-
-    return await en_candado(request.app, fn, *args)
 
 _MEDIO_A_RENATO = {"correo": "email"}
 _MEDIO_A_ANDY = {"email": "correo"}
@@ -149,28 +132,25 @@ async def crear_desde_ocr(
     """Informe CMF + capturas -> OCR de Andy -> caso en el store de Renato, diagnosticado."""
     archivo = (await informe.read(), informe.filename or "informe.pdf") if informe else None
     imagenes = [(await c.read(), c.filename or "captura.png") for c in capturas]
-    ocr = await anyio.to_thread.run_sync(leer_caso, archivo, imagenes)  # Mistral, sin candado
+    ocr = await anyio.to_thread.run_sync(leer_caso, archivo, imagenes)
     deudas = deudas_desde_ocr(ocr)
     if not deudas:
         raise HTTPException(422, "El OCR no encontró deudas en el informe.")
     datos = CasoCrear(usuario=Usuario(nombre=nombre, rut=rut, telefono=telefono), techo_clp=techo_clp, deudas=deudas)
+    return await request.app.state.en_candado(request.app, _guardar_ocr, datos, ocr, trace_id)
 
-    def guardar() -> Caso:
-        caso = casos_r.crear_caso(store, datos, trace_id)
-        _guardia_capturas(caso, ocr, trace_id)
-        return casos_r.diagnosticar_caso(store, caso, trace_id)
 
-    return await _en_candado(request, guardar)
+def _guardar_ocr(datos: CasoCrear, ocr: esquema.ResultadoOCR, trace_id: str) -> Caso:
+    caso = casos_r.crear_caso(store, datos, trace_id)
+    _guardia_capturas(caso, ocr, trace_id)
+    return casos_r.diagnosticar_caso(store, caso, trace_id)
 
 
 # --- Caso de Renato -> caso de Andy (documentos y voz) ------------------------
 
 
-def caso_para_andy(caso_id: str, con_citas: bool = True) -> casos_a.Caso:
-    """Copia del caso en el formato de Andy, armada desde el store de Renato.
-
-    Las citas salen de Croma (red): con `con_citas=False` se dejan para `completar_citas`,
-    que se llama sin el candado."""
+def caso_para_andy(caso_id: str) -> casos_a.Caso:
+    """Copia del caso en el formato de Andy, armada desde el store de Renato."""
     caso = store.caso(caso_id)
     deudas = store.deudas_de(caso)
     hallazgos = store.hallazgos_de(caso)
@@ -204,17 +184,14 @@ def caso_para_andy(caso_id: str, con_citas: bool = True) -> casos_a.Caso:
             **a.model_dump(), "condiciones_texto": [orquestador.CONDICIONES.get(c, c) for c in a.condiciones],
             "rut_destino": store.deudas[a.deuda_id].rut_acreedor,
         } for a in (store.acuerdos[i] for i in caso.acuerdos)],
-        documentos=_DOCUMENTOS.get(caso.id, []),
         trace_id=uuid.uuid4().hex[:16],
         plata_defendida_clp=caso.plata_defendida_clp,
     )
     copia.deuda_objetivo = orquestador.elegir_deuda_a_negociar(copia)
-    if con_citas:
-        completar_citas(copia)
     return copia
 
 
-def completar_citas(copia: casos_a.Caso) -> None:
+def _cargar_citas(copia: casos_a.Caso) -> None:
     for d in copia.deudas:
         reglas = {h["regla"] for h in copia.hallazgos_de(d.id)}
         if reglas & set(orquestador.NORMAS):
@@ -232,32 +209,39 @@ def _salida(doc: dict) -> DocumentoOut:
     return DocumentoOut(id=doc["id"], tipo=doc["tipo"], deuda_id=doc["deuda_id"], pdf=bool(doc["pdf"]))
 
 
+def limpiar_documentos() -> None:
+    _DOCUMENTOS.clear()
+
+
+def _comprobar_caso(caso: Caso) -> None:
+    if store.casos.get(caso.id) is not caso:
+        raise HTTPException(409, "El caso cambió durante la generación.")
+
+
 @router.post("/api/casos/{caso_id}/documentos", status_code=201)
-async def generar_documentos(caso_id: str, request: Request, trace_id: Trace) -> list[DocumentoOut]:
-    """Demanda de prescripción, carta y reclamo SERNAC con citas de Croma (redacción de Andy).
+async def generar_documentos(request: Request, caso_id: str, trace_id: Trace) -> list[DocumentoOut]:
+    candado = request.app.state.en_candado
+    caso, copia = await candado(request.app, lambda: (store.caso(caso_id), caso_para_andy(caso_id)))
 
-    Copia del caso con candado; Croma y Mistral sin candado; eventos con candado (D64)."""
-    copia = await _en_candado(request, caso_para_andy, caso_id, False)
-    copia.documentos = []
-
-    def redactar() -> list[dict]:
-        completar_citas(copia)
+    def generar():
+        _cargar_citas(copia)
         return orquestador.generar_documentos_caso(copia, casos_r.hoy())
 
-    docs = await anyio.to_thread.run_sync(redactar)
+    docs = await anyio.to_thread.run_sync(generar)
 
-    def guardar() -> list[DocumentoOut]:
-        caso = store.caso(caso_id)
+    def publicar():
+        _comprobar_caso(caso)
+        acuerdos = [d for d in _DOCUMENTOS.get(caso_id, []) if d["tipo"] == "acuerdo_pago"]
+        _DOCUMENTOS[caso_id] = acuerdos + copia.documentos
         for deuda_id, citas in copia.citas.items():
             store.evento(caso, "cita_obtenida", "sistema", trace_id,
                          {"deuda_id": deuda_id, "normas": [f"{c['norma']} art. {c['articulo']}" for c in citas]})
-        _DOCUMENTOS[caso_id] = copia.documentos
         for doc in docs:
             store.evento(caso, "carta_generada", "agente_llm", trace_id,
-                         {"id": doc["id"], "tipo": doc["tipo"], "deuda_id": doc["deuda_id"]})
+                         {k: doc[k] for k in ("id", "tipo", "deuda_id")})
         return [_salida(d) for d in copia.documentos]
 
-    return await _en_candado(request, guardar)
+    return await candado(request.app, publicar)
 
 
 @router.get("/api/casos/{caso_id}/documentos")
@@ -280,31 +264,27 @@ def ver_documento(caso_id: str, doc_id: str, formato: str = "html"):
 
 
 @router.post("/api/casos/{caso_id}/acuerdos/{acuerdo_id}/documento", status_code=201)
-async def documento_acuerdo(caso_id: str, acuerdo_id: str, request: Request, trace_id: Trace) -> DocumentoOut:
-    """Acuerdo de pago firmado, con el último pago del acuerdo si existe. Redacción sin candado (D64)."""
-
-    def leer():
+async def documento_acuerdo(request: Request, caso_id: str, acuerdo_id: str, trace_id: Trace) -> DocumentoOut:
+    def preparar():
         caso = store.caso(caso_id)
         if acuerdo_id not in caso.acuerdos:
             raise NoEncontrado(f"Acuerdo {acuerdo_id} no existe en el caso {caso_id}.")
         pagos = [store.pagos[p] for p in caso.pagos if store.pagos[p].acuerdo_id == acuerdo_id]
-        return caso_para_andy(caso_id, False), pagos[-1].model_dump() if pagos else None
+        return caso, caso_para_andy(caso_id), pagos[-1].model_dump() if pagos else None
 
-    copia, pago = await _en_candado(request, leer)
+    candado = request.app.state.en_candado
+    caso, copia, pago = await candado(request.app, preparar)
+    await anyio.to_thread.run_sync(_cargar_citas, copia)
+    doc = await anyio.to_thread.run_sync(orquestador.documento_acuerdo, copia, acuerdo_id, pago)
 
-    def redactar() -> dict:
-        completar_citas(copia)
-        return orquestador.documento_acuerdo(copia, acuerdo_id, pago)
-
-    doc = await anyio.to_thread.run_sync(redactar)
-
-    def guardar() -> DocumentoOut:
-        _DOCUMENTOS[caso_id] = copia.documentos
-        store.evento(store.caso(caso_id), "carta_generada", "agente_llm", trace_id,
-                     {"id": doc["id"], "tipo": doc["tipo"], "deuda_id": doc["deuda_id"]})
+    def publicar():
+        _comprobar_caso(caso)
+        _DOCUMENTOS.setdefault(caso_id, []).append(doc)
+        store.evento(caso, "carta_generada", "agente_llm", trace_id,
+                     {k: doc[k] for k in ("id", "tipo", "deuda_id")})
         return _salida(doc)
 
-    return await _en_candado(request, guardar)
+    return await candado(request.app, publicar)
 
 
 # --- Voz: tools leen y escriben en el store de Renato -------------------------
@@ -354,7 +334,7 @@ def conectar() -> None:
                 condiciones=codigos, conversation_id=conversation_id or None,
             ), "voz", "agente_voz")
         except casos_r.Rechazado as e:
-            v = e.args[0]
+            v = e.validacion
             return {"ok": False, "regla": "R07", "motivo": " ".join(v.motivos), **v.model_dump()}
         textos = [orquestador.CONDICIONES[c] for c in codigos]
         return {"ok": True, "acuerdo": {**a.model_dump(), "condiciones_texto": textos},
