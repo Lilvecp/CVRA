@@ -28,7 +28,8 @@ class Falla(Exception):
 
 def _detalle(r: httpx.Response) -> str:
     try:
-        return str(r.json().get("detail", r.json()))[:300]
+        j = r.json()
+        return str(j.get("detail", j) if isinstance(j, dict) else j)[:300]  # una lista no tiene .get
     except ValueError:
         return r.text[:300]
 

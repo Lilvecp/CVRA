@@ -10,7 +10,7 @@ import time
 
 import anyio
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app import limites
 from app.agente import casos, orquestador
@@ -63,8 +63,9 @@ class FalloIn(BaseModel):
 
 class OfertaIn(BaseModel):
     caso_id: str
-    monto_clp: int
-    cuotas: int = 1
+    # Mismos límites que app.modelos.OfertaIn: sin ellos, cuotas 0 o monto negativo daban 500 adentro.
+    monto_clp: int = Field(ge=0)
+    cuotas: int = Field(default=1, ge=1)
 
 
 class AcuerdoIn(OfertaIn):
@@ -223,7 +224,13 @@ async def webhook_post_llamada(request: Request):
     cuerpo = await request.body()
     if not _firma_valida(cuerpo, request.headers.get("elevenlabs-signature", "")):
         raise HTTPException(401, "Firma inválida")
-    datos = json.loads(cuerpo or b"{}").get("data", {})
+    try:
+        raiz = json.loads(cuerpo or b"{}")
+    except ValueError:
+        raise HTTPException(422, "El cuerpo no es JSON válido") from None
+    datos = raiz.get("data", {}) if isinstance(raiz, dict) else None
+    if not isinstance(datos, dict):
+        raise HTTPException(422, "El cuerpo no trae el objeto data")
     variables = (datos.get("conversation_initiation_client_data") or {}).get("dynamic_variables") or {}
     caso_id = variables.get("caso_id", "")
     try:
