@@ -44,6 +44,9 @@ class Caso(BaseModel):
     deuda_objetivo: str = ""  # deuda que negocia la voz
     trace_id: str = ""
     plata_defendida_clp: int = 0
+    # Cuota mensual máxima que la persona puede pagar (opción "repactar" del plan, R10/R11).
+    # La voz la usa como techo de cuota y validar/registrar la exigen. None = sin dato.
+    cuota_max_clp: int | None = None
 
     def deuda(self, deuda_id: str | None = None) -> Deuda:
         buscado = deuda_id or self.deuda_objetivo

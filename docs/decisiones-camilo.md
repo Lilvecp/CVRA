@@ -36,12 +36,30 @@ Las marcadas con ⚠ están pendientes de confirmar.
 | C13 | Si Payku falla al crear el cobro, la API responde **502** y deja un evento `pago_error` | El front distingue "Payku caído" de un error nuestro (400/422) |
 | C14 | Monto enviado a Payku = `split.total_clp` (cuota + honorarios); medio de pago Webpay (`payment: 1`) | Probado el 5 dic: $620.000 con la VISA de prueba → `success` y caso `pagado` |
 | C15 | Variables: `PAYKU_BASE_URL`, `PAYKU_TOKEN_PUBLICO`, `PAYKU_TOKEN_PRIVADO`, `PAYKU_URL_PUBLICA`, `PAYKU_URL_RETORNO`, `PAYKU_EMAIL_PAGADOR`. `make api` carga `backend/.env` si existe | Los tokens nunca van al repo |
+| C23 | Suscripción de Quita: **$9.990 al mes** (embudo.md). El plan de monto fijo se crea **a mano en el panel de Payku** (la API solo crea planes de consumo) y su id va en `PAYKU_PLAN_ID`. Por API: `POST /api/suclient` (idempotente por email, probado el 5 dic) → `POST /api/sususcription` → la persona inscribe su tarjeta en `url` → activa solo si `GET /api/sususcription/{id}` dice `active`. Guardado en `Caso.suscripcion`. Sin `PAYKU_PLAN_ID` queda simulada y se confirma solo con `MODO_DEMO=1`. Pantalla `/casos/[id]/suscripcion` | Mismo criterio que el pago (C08, D52, D64): nunca se confía en el webhook. `SUSCRIPCION_MONTO_CLP` (9990) solo se muestra: tiene que coincidir con el plan |
+| C24 | El front abre en la **etapa 1 para la persona** (pivote B2C): `/` inicio (informes + 3 preguntas → `POST /api/casos/desde-ocr`), `/mi/[id]/semaforo`, `/mi/[id]/plan`, `/mi/[id]/repactacion?deuda=&cuota=` y `/revisar` (guardia). La bandeja del abogado pasa a `/estudio`; `/casos/…` sigue igual y el pago reutiliza `/casos/[id]/pago/[pagoId]`. Sigue los wireframes de `docs/wireframes/etapa-1.html` | El inicio era la bandeja del estudio y el producto ahora se vende a la persona |
+| C25 | Las 3 respuestas (ingreso, cuotas, si lo llaman) y el plan calculado viven en `sessionStorage` (`quita:{caso}:…`), no en el caso | El wireframe dice que no se guardan; así no se llama al modelo (explicar) en cada pantalla |
+| C26 | Sin informe elegido, el inicio sube "informes de ejemplo" (PDF mínimos): sin clave de Mistral el OCR devuelve el caso simulado de la demo. Con clave hay que subir los PDF reales | La demo no depende de tener el informe a mano |
+| C27 | El proxy `app/api/backend` reenvía el cuerpo tal cual con su `Content-Type` (antes forzaba JSON) | La subida multipart a `desde-ocr` no pasaba |
+| C28 | Marca Quita en el front: logo Respiro, botón principal azul `#3D5AFE`, aviso "Datos simulados" fijo en la barra, sin "Defensor" | docs/marca.md y wireframes |
 | C11 | ⚠ El split es entre el acreedor y los honorarios del estudio, con comisión de Defensor en $0 | D33 y demo-y-pitch.md. Alinear con Valentin la animación de la pantalla 5 |
 
 ## Pendiente de mi parte
 
-- Marketplace (split real) en sandbox, o el plan B con payout.
-- Pantalla de la llamada (voz de Andy) y subir documentos (OCR).
-- Desplegar en Vercel con `BACKEND_URL` público.
+Revisado el 5 dic a las 22:45, al integrar main.
+
+Hecho: suscripción de $9.990/mes (C23, probada hasta `active` con la cuenta sandbox nueva), pago de la cuota con la cuenta nueva (`success`), las 5 pantallas de la etapa 1 (C24), portada B2C y marca Quita sin "Defensor" (C28), subir documentos al OCR desde el inicio (C26).
+
+1. **La suscripción en el recorrido de la persona.** Hoy solo se llega desde la pantalla del caso del abogado. Ofrecerla en el plan o antes de proponer la repactación: el diagnóstico es gratis, negociar cuesta $9.990 al mes.
+2. **Del plan a la llamada.** Botón "Que Quita negocie por mí" en la repactación y pantalla de la llamada (voz de Andy con `cuota_max_clp` como techo).
+3. **Desplegar en Vercel** con `BACKEND_URL` público (espera la URL de Renato). Con esa URL, cambiar las URLs de relleno del plan de Payku (`https://quita.example.com/...`): el panel no acepta `localhost` ni IP con puerto. Mientras tanto el front consulta el estado cada 3 s.
+4. **Contador de plata protegida** en la pantalla del caso. El semáforo ya usa `total_protegido_clp` si viene.
+5. **Foto en "Revisar mensaje"** con `POST /api/guardia/revisar-imagen`.
+6. **Pago y cierre con cara de persona:** hoy muestran la vista del estudio ("Plata defendida", reparto con el estudio).
+7. **Modo sin conexión** del front.
+8. **"¿Por qué?"** con el texto del artículo, cuando esté el endpoint de Croma de Renato.
+9. Marketplace (split real) o plan B con payout: ya no es crítico en el modelo B2C.
+
+Cuenta sandbox de Payku: la nueva (plan `QUITA-MENSUAL`, id en `PAYKU_PLAN_ID`). Los pagos de prueba anteriores al 5 dic, 22:00, quedaron en la cuenta anterior.
 
 Si cambias una de estas decisiones, actualiza este archivo en el mismo commit.

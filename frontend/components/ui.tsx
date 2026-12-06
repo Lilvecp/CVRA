@@ -20,7 +20,7 @@ export const TONO: Record<Tono, { texto: string; suave: string; punto: string; b
 type Variante = "principal" | "secundario" | "texto" | "peligro";
 
 const VARIANTE: Record<Variante, string> = {
-  principal: "bg-acento text-acentotexto hover:bg-[#252d3f]",
+  principal: "bg-acento text-acentotexto hover:bg-[#2f49e0]",
   secundario: "bg-hundido text-texto hover:bg-[#e0e2e6]",
   texto: "text-texto hover:underline underline-offset-4 !h-auto !px-0 py-1 text-left !justify-start !whitespace-normal",
   peligro: "bg-ilegalbg text-ilegal hover:bg-[#f8dcda]",
@@ -77,7 +77,7 @@ export function AccionRedonda({
   disabled?: boolean;
 }) {
   const circulo = `grid h-12 w-12 place-items-center rounded-full transition-[background-color,transform] duration-150 group-active:scale-95 ${
-    principal ? "bg-acento text-acentotexto group-hover:bg-[#252d3f]" : "bg-panel text-texto group-hover:bg-hover"
+    principal ? "bg-acento text-acentotexto group-hover:bg-[#2f49e0]" : "bg-panel text-texto group-hover:bg-hover"
   }`;
   const contenido = (
     <>

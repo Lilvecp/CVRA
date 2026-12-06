@@ -39,6 +39,8 @@ from app.modelos import (
     Pago,
     PagoIn,
     ResumenCaso,
+    Suscripcion,
+    SuscripcionIn,
     Validacion,
 )
 
@@ -50,7 +52,10 @@ FECHA_DEMO = "2026-12-06"
 # - API_KEY: toda ruta salvo /api/salud exige el header X-Api-Key. Fuera de MODO_DEMO es
 #   obligatoria: sin ella la API no arranca (falla cerrado).
 MODO_DEMO = os.getenv("MODO_DEMO", "0") == "1"
-RUTAS_PUBLICAS = {"/api/salud", "/api/payku/notificacion"}
+# El detector del QR es público (D69): no guarda el texto, lo corta y limita por IP.
+# El webhook de la suscripción también (D70, C23): solo dispara un GET a Payku.
+RUTAS_PUBLICAS = {"/api/salud", "/api/payku/notificacion", "/api/payku/suscripcion", "/detector",
+                  "/api/guardia/revisar", "/api/guardia/revisar-imagen"}
 API_KEY = os.getenv("API_KEY")
 # DB_PATH: archivo SQLite donde se guarda el estado tras cada escritura. Sin él, solo memoria.
 DB_PATH = os.getenv("DB_PATH")
@@ -122,8 +127,12 @@ RUTAS_CON_RED = {
     "/api/casos/{caso_id}/pagos",
     "/api/casos/{caso_id}/pagos/{pago_id}/verificar",
     "/api/payku/notificacion",
+    "/api/casos/{caso_id}/suscripcion",
+    "/api/casos/{caso_id}/suscripcion/verificar",
+    "/api/payku/suscripcion",
     "/api/ocr",
     "/api/plan",
+    "/api/guardia/revisar-imagen",
     "/api/casos/desde-ocr",
     "/api/casos/{caso_id}/documentos",
     "/api/casos/{caso_id}/acuerdos/{acuerdo_id}/documento",
@@ -361,6 +370,66 @@ async def notificacion_payku(request: Request, caso: str, pago: str, trace_id: T
         return {"ok": True}
     _ultima_consulta_webhook[pago] = ahora
     await _verificar(request.app, caso, pago, trace_id, origen="webhook")
+    return {"ok": True}
+
+
+# --- Suscripción de Quita (C23) ----------------------------------------------
+
+
+@app.post("/api/casos/{caso_id}/suscripcion", status_code=201)
+async def crear_suscripcion(request: Request, caso_id: str, datos: SuscripcionIn, trace_id: Trace) -> Suscripcion:
+    """Crea la suscripción mensual en Payku y devuelve `url_registro`, donde la persona inscribe su tarjeta.
+    Sin `PAYKU_PLAN_ID` (o sin tokens) queda simulada y pendiente."""
+    params = await en_candado(request.app, lambda: casos.preparar_suscripcion(store, store.caso(caso_id), datos))
+    resp, error = None, None
+    if params:
+        try:
+            resp = await anyio.to_thread.run_sync(casos.pedir_suscripcion_payku, params)
+        except casos.ErrorPasarela as e:
+            error = str(e)
+    return await en_candado(
+        request.app, lambda: casos.registrar_suscripcion(store, store.caso(caso_id), datos, resp, error, trace_id)
+    )
+
+
+async def _verificar_suscripcion(app_: FastAPI, caso_id: str, trace_id: str) -> Suscripcion:
+    sus_id = await en_candado(app_, lambda: casos.suscripcion_pendiente(store.caso(caso_id)))
+    if sus_id is None:
+        return await en_candado(app_, lambda: store.caso(caso_id).suscripcion)
+    estado = await anyio.to_thread.run_sync(casos.consultar_suscripcion_payku, sus_id)
+    return await en_candado(app_, lambda: casos.confirmar_suscripcion(store, store.caso(caso_id), estado, trace_id))
+
+
+@app.post("/api/casos/{caso_id}/suscripcion/verificar")
+async def verificar_suscripcion(request: Request, caso_id: str, trace_id: Trace) -> Suscripcion:
+    """Consulta el estado real en Payku y lo aplica. El front lo usa al volver de Payku (polling)."""
+    return await _verificar_suscripcion(request.app, caso_id, trace_id)
+
+
+@app.post("/api/casos/{caso_id}/suscripcion/simular-confirmacion", dependencies=[Depends(solo_demo)])
+def simular_suscripcion(caso_id: str, trace_id: Trace) -> Suscripcion:
+    """MOCK (MODO_DEMO=1, D52): activa una suscripción simulada."""
+    return casos.confirmar_suscripcion(store, store.caso(caso_id), "active", trace_id)
+
+
+@app.post("/api/payku/suscripcion")
+async def notificacion_suscripcion(request: Request, trace_id: Trace) -> dict:
+    """Webhook `url_notify_suscription` del plan (se configura en el panel de Payku). Público: del cuerpo
+    solo toma el id `su…` para encontrar el caso; el estado se consulta por GET (C08). Frecuencia limitada."""
+    try:
+        cuerpo = await request.json()
+    except ValueError:
+        return {"ok": True}
+    sus_id = cuerpo.get("id") if isinstance(cuerpo, dict) else None
+    if not isinstance(sus_id, str) or not sus_id.startswith("su"):
+        return {"ok": True}
+    ahora = time.monotonic()
+    if ahora - _ultima_consulta_webhook.get(sus_id, 0.0) < INTERVALO_WEBHOOK_S:
+        return {"ok": True}
+    _ultima_consulta_webhook[sus_id] = ahora
+    caso = await en_candado(request.app, lambda: casos.caso_de_suscripcion(store, sus_id))
+    if caso is not None:
+        await _verificar_suscripcion(request.app, caso.id, trace_id)
     return {"ok": True}
 
 

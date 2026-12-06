@@ -1,0 +1,125 @@
+"""Suscripción mensual de Quita con Payku (C23). Usa un Payku falso (sin red)."""
+
+import pytest
+from fastapi.testclient import TestClient
+
+import app.main as m
+from app.main import app
+from app.payku import cliente as payku
+
+
+@pytest.mark.parametrize(
+    "status,esperado",
+    [("register", "pending"), ("active", "active"), ("ACTIVE", "active"), ("cancel", "cancelled"),
+     ("suspended", "cancelled"), ("finish", "cancelled"), ("delete", "cancelled"), (None, "pending"), ("raro", "pending")],
+)
+def test_mapa_de_estados(status, esperado):
+    assert payku.estado_suscripcion(status) == esperado
+
+
+class PaykuFalso:
+    estado = "register"
+    llamadas: list[tuple] = []
+
+    def __init__(self, *a, **k):
+        pass
+
+    def crear_cliente(self, **datos):
+        PaykuFalso.llamadas.append(("cliente", datos))
+        return {"id": "cl_falso_1", "status": "active"}
+
+    def crear_suscripcion(self, **datos):
+        PaykuFalso.llamadas.append(("suscripcion", datos))
+        return {"id": "su_falsa_1", "status": "register", "url": "https://des.payku.cl/gateway/registrosuscripcion?x=1"}
+
+    def obtener_suscripcion(self, suscripcion_id):
+        assert suscripcion_id == "su_falsa_1"
+        return {"id": suscripcion_id, "status": PaykuFalso.estado}
+
+
+@pytest.fixture
+def client(monkeypatch):
+    monkeypatch.setattr(payku, "configurado", lambda: True)
+    monkeypatch.setattr(payku, "plan_suscripcion", lambda: "pl_quita")
+    monkeypatch.setattr(payku, "Payku", PaykuFalso)
+    PaykuFalso.estado, PaykuFalso.llamadas = "register", []
+    m._ultima_consulta_webhook.clear()
+    with TestClient(app) as c:
+        c.post("/api/demo/reiniciar")
+        yield c
+
+
+def _suscribir(client):
+    r = client.post("/api/casos/cas_01/suscripcion", json={"email": "persona@example.com"})
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+def test_crear_suscripcion_usa_el_plan_y_devuelve_url(client):
+    sus = _suscribir(client)
+    assert sus["payku_id"] == "su_falsa_1" and sus["payku_cliente"] == "cl_falso_1"
+    assert sus["estado"] == "pending" and sus["monto_clp"] == 9990
+    assert sus["url_registro"].startswith("https://des.payku.cl/")
+    assert PaykuFalso.llamadas[0][1]["email"] == "persona@example.com"
+    assert PaykuFalso.llamadas[1][1] == {"plan": "pl_quita", "cliente": "cl_falso_1"}
+    assert client.get("/api/casos/cas_01").json()["suscripcion"]["payku_id"] == "su_falsa_1"
+
+
+def test_email_invalido_responde_422(client):
+    assert client.post("/api/casos/cas_01/suscripcion", json={"email": "no-es-email"}).status_code == 422
+
+
+def test_verificar_activa_solo_si_payku_dice_active(client):
+    _suscribir(client)
+    assert client.post("/api/casos/cas_01/suscripcion/verificar").json()["estado"] == "pending"
+    PaykuFalso.estado = "active"
+    assert client.post("/api/casos/cas_01/suscripcion/verificar").json()["estado"] == "active"
+    tipos = [e["tipo"] for e in client.get("/api/casos/cas_01/timeline").json()]
+    assert "suscripcion_creada" in tipos and "suscripcion_confirmada" in tipos
+    # ya activa: no se crea otra
+    assert client.post("/api/casos/cas_01/suscripcion", json={"email": "persona@example.com"}).status_code == 400
+
+
+def test_webhook_no_confia_en_el_cuerpo(client, monkeypatch):
+    _suscribir(client)
+    monkeypatch.setattr(m, "API_KEY", "secreta")
+    r = client.post("/api/payku/suscripcion", json={"id": "su_falsa_1", "status": "active"})
+    assert r.status_code == 200 and r.json() == {"ok": True}
+    monkeypatch.setattr(m, "API_KEY", None)
+    assert client.get("/api/casos/cas_01").json()["suscripcion"]["estado"] == "pending"
+
+
+def test_webhook_activa_cuando_payku_dice_active(client):
+    _suscribir(client)
+    PaykuFalso.estado = "active"
+    client.post("/api/payku/suscripcion", json={"id": "su_falsa_1"})
+    assert client.get("/api/casos/cas_01").json()["suscripcion"]["estado"] == "active"
+
+
+def test_webhook_desconocido_no_escribe_nada(client):
+    antes = len(client.get("/api/casos/cas_01/timeline").json())
+    for cuerpo in ({"id": "su_otra"}, {"id": 5}, {}, [1]):
+        assert client.post("/api/payku/suscripcion", json=cuerpo).status_code == 200
+    assert client.post("/api/payku/suscripcion", content=b"no json").status_code == 200
+    assert len(client.get("/api/casos/cas_01/timeline").json()) == antes
+
+
+def test_error_de_payku_responde_502(client, monkeypatch):
+    def falla(self, **datos):
+        raise payku.PaykuError("caído")
+
+    monkeypatch.setattr(PaykuFalso, "crear_suscripcion", falla)
+    r = client.post("/api/casos/cas_01/suscripcion", json={"email": "persona@example.com"})
+    assert r.status_code == 502
+    assert "suscripcion_error" in [e["tipo"] for e in client.get("/api/casos/cas_01/timeline").json()]
+
+
+def test_sin_plan_queda_simulada_y_se_confirma_en_demo(client, monkeypatch):
+    monkeypatch.setattr(payku, "plan_suscripcion", lambda: None)
+    sus = _suscribir(client)
+    assert sus["payku_id"].startswith("mock_") and sus["url_registro"] is None
+    assert PaykuFalso.llamadas == []
+    # verificar no consulta Payku para una simulada
+    assert client.post("/api/casos/cas_01/suscripcion/verificar").json()["estado"] == "pending"
+    r = client.post("/api/casos/cas_01/suscripcion/simular-confirmacion")
+    assert r.json()["estado"] == "active"

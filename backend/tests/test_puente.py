@@ -184,9 +184,35 @@ def test_propuesta_de_repactacion_fuera_de_etapa_1_es_409(client):
 
 
 def test_webhook_elevenlabs_sin_firma_se_rechaza_en_render(client, monkeypatch):
-    """En Render (RENDER=true) el webhook nunca acepta eventos sin firma, aunque falten las claves (D70)."""
+    """En Render (RENDER=true) el webhook nunca acepta eventos sin firma, aunque falten las claves (D71)."""
     monkeypatch.setenv("MODO_DEMO", "1")
     monkeypatch.delenv("ELEVENLABS_WEBHOOK_SECRET", raising=False)
     monkeypatch.delenv("ELEVENLABS_API_KEY", raising=False)
     monkeypatch.setenv("RENDER", "true")
     assert client.post("/api/webhooks/elevenlabs", json={}).status_code == 401
+
+
+def test_plan_fija_el_techo_de_cuota_de_la_voz_en_casos_del_store(client):
+    """Del plan a la llamada con casos de Renato: el techo vive en el puente y R11 frena la voz."""
+    from app import puente
+    from app.agente import orquestador
+    caso = client.post("/api/casos/desde-ocr", files={
+        "informe": ("cmf.pdf", b"%PDF-1.4", "application/pdf"),
+        "dicom": ("dicom.pdf", b"%PDF-1.4", "application/pdf")}).json()
+    plan = client.post("/api/plan", json={"caso_id": caso["id"], "ingreso_mensual_clp": 900_000,
+                                          "cuotas_mensuales_clp": 400_000}).json()
+    rep = next(o for o in plan["opciones"] if o["accion"] == "repactar")
+    copia = puente.caso_para_andy(caso["id"])
+    assert copia.cuota_max_clp == rep["cuota_max_clp"]
+    v = orquestador.validar(copia, 189_900, 2, rep["deuda_id"])
+    assert v["ok"] is False and v["regla"] == "R11"
+
+
+def test_detector_publico_sin_api_key(monkeypatch):
+    from app import main
+    monkeypatch.setattr(main, "API_KEY", "clave-de-prueba")
+    with TestClient(main.app) as c:
+        assert c.get("/detector").status_code == 200
+        r = c.post("/api/guardia/revisar", json={"texto": "Te borramos de DICOM en 48 horas por $150.000"})
+        assert r.status_code == 200 and r.json()["posible_chanta"] is True
+        assert c.get("/api/casos").status_code == 401

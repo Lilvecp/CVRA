@@ -5,7 +5,9 @@ Reglas que no se rompen:
 - Mistral Large solo reescribe la prosa de los hallazgos del reclamo; si su texto dice "prescrita"
   sin "posiblemente" o agrega cifras que no venían, se descarta y queda el texto determinista.
 """
+import json
 import re
+import threading
 from datetime import date
 from pathlib import Path
 
@@ -192,17 +194,47 @@ def texto_corto_propuesta(caso: Caso, deuda_id: str, propuesta: dict) -> str:
             f"Quedamos atentos a su respuesta en {ESTUDIO['email']}.")
 
 
+# Caché de redacción en memoria y en disco (backend/data/cache/, gitignored): mismos hechos → misma
+# redacción. Persistida, la demo funciona sin internet una vez que el caso se redactó con Mistral.
+CACHE_DIR = Path(env("QUITA_CACHE_DIR") or (Path(__file__).resolve().parents[2] / "data" / "cache"))
+CACHE_REDACCION_ARCHIVO = CACHE_DIR / "redaccion.json"
 _CACHE_REDACCION: dict[str, list[dict]] = {}
+_CACHE_LOCK = threading.Lock()
+
+
+def _cargar_cache() -> None:
+    try:
+        _CACHE_REDACCION.update(json.loads(CACHE_REDACCION_ARCHIVO.read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        pass
+
+
+def _guardar_cache() -> None:
+    try:
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        ignorar = CACHE_DIR / ".gitignore"
+        if not ignorar.exists():
+            ignorar.write_text("*\n", encoding="utf-8")  # la caché nunca entra al repo
+        tmp = CACHE_REDACCION_ARCHIVO.with_suffix(".tmp")
+        tmp.write_text(json.dumps(_CACHE_REDACCION, ensure_ascii=False, indent=1), encoding="utf-8")
+        tmp.replace(CACHE_REDACCION_ARCHIVO)  # atómico: nunca queda un JSON a medias
+    except OSError:
+        pass  # sin disco escribible la caché sigue en memoria
+
+
+_cargar_cache()
 
 
 def _hallazgos_redactados(hallazgos: list[dict], deuda_acreedor: str) -> list[dict]:
     base = [{"titulo": TITULOS.get(h["regla"], h["regla"]), "texto": h["texto"]} for h in hallazgos]
-    clave = repr((deuda_acreedor, base))
+    clave = json.dumps([deuda_acreedor, base], ensure_ascii=False, sort_keys=True)
     if clave in _CACHE_REDACCION:  # mismos hechos → misma redacción (la demo no espera dos veces)
         return _CACHE_REDACCION[clave]
     salida = _redactar(base, deuda_acreedor)
-    if salida is not base:
-        _CACHE_REDACCION[clave] = salida
+    if salida != base:  # solo se guarda lo que Mistral redactó y pasó los controles
+        with _CACHE_LOCK:
+            _CACHE_REDACCION[clave] = salida
+            _guardar_cache()
     return salida
 
 

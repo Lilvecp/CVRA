@@ -23,6 +23,8 @@ def variables_dinamicas(caso: Caso) -> dict:
     # nombre_estudio se mantiene por compatibilidad con el agente ya creado hasta re-correr configurar_agente.
     return {"caso_id": caso.id, "nombre_usuario": caso.usuario.nombre, "nombre_estudio": ESTUDIO["nombre"],
             "acreedor": d.acreedor, "objetivo": objetivo(caso),
+            # Siempre presente (ElevenLabs exige toda variable usada en el prompt): "0" = sin límite de cuota.
+            "cuota_max_clp": str(caso.cuota_max_clp or 0),
             "techo_clp": str(techo or 0), "deudas_resumen": deudas_resumen(caso)}
 
 
@@ -30,13 +32,16 @@ class TelefoniaNoConfigurada(Exception):
     pass
 
 
-def sesion_web(caso: Caso) -> dict:
+def sesion_web(caso: Caso, cuota_max_clp: int | None = None) -> dict:
     """Credenciales de un solo uso para hablar con el agente desde el navegador (sin telefonía).
 
     conversation_token: WebRTC (recomendado). signed_url: WebSocket (respaldo). La API key nunca sale del backend.
     """
     if not caso.deuda_objetivo:
         raise ValueError("El caso no tiene una deuda negociable: no hay negociación por voz.")
+    if cuota_max_clp:
+        from app.agente.orquestador import fijar_cuota_max
+        fijar_cuota_max(caso, cuota_max_clp)
     variables = variables_dinamicas(caso)
     if modo_demo("ELEVENLABS_API_KEY") or not env("ELEVENLABS_AGENT_ID"):
         r = {"conversation_token": "", "signed_url": "", "conversation_id": f"conv_demo_{uuid.uuid4().hex[:6]}", "demo": True}

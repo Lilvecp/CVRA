@@ -75,3 +75,40 @@ def test_r12_bloquea_pago_asociado():
     v = verificar_pago(DEUDA_RUBI, "96.509.660-4", ["Limpia tu DICOM hoy, transfiere 50 mil para iniciar el trámite"])
     assert not v.permitido
     assert any(a.regla.startswith("R12") for a in v.alertas)
+
+
+# Detector público: veredicto, cobranza ilegal y límite de peticiones
+from app.guardia.guardia import detectar_cobranza_ilegal  # noqa: E402
+
+
+def test_veredictos_del_detector():
+    assert revisar_propuesta(AVISO_CHANTA).veredicto == "chanta"
+    assert revisar_propuesta(WHATSAPP_FALSO).veredicto == "falso_cobrador"
+    v = revisar_propuesta("Si no paga llamaremos a su empleador y a su familia.")
+    assert v.veredicto == "cobranza_ilegal" and v.alertas[0].norma == "Ley 19.496, art. 37"
+    assert revisar_propuesta("Le recordamos que su cuota vence el lunes.").veredicto == "sin_alertas"
+
+
+def test_carcel_es_amenaza_falsa():
+    assert any(a.regla == "ILEGAL-carcel" for a in detectar_cobranza_ilegal("Si no paga irá a la cárcel"))
+
+
+def test_detector_pagina_y_limite():
+    from fastapi.testclient import TestClient
+    from app.guardia import router as gr
+    from dev_andy import app
+    c = TestClient(app)
+    assert c.get("/detector").status_code == 200
+    gr._pedidos.clear()
+    codigos = [c.post("/api/guardia/revisar", json={"texto": "hola"}).status_code for _ in range(gr.LIMITE_POR_MINUTO + 1)]
+    assert codigos[-1] == 429 and set(codigos[:-1]) == {200}
+    gr._pedidos.clear()
+
+
+def test_revisar_imagen_sin_clave_pide_texto():
+    from fastapi.testclient import TestClient
+    from app.guardia import router as gr
+    from dev_andy import app
+    gr._pedidos.clear()
+    r = TestClient(app).post("/api/guardia/revisar-imagen", files={"foto": ("a.png", b"x", "image/png")})
+    assert r.status_code == 503  # en tests no hay clave de Mistral (DEFENSOR_MOCK=1)

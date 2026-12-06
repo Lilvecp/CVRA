@@ -11,13 +11,14 @@ async function reenviar(req: NextRequest, ctx: RouteContext<"/api/backend/[...ru
   if (API_KEY) headers["X-Api-Key"] = API_KEY;
   const trace = req.headers.get("x-trace-id");
   if (trace) headers["X-Trace-Id"] = trace;
-  let body: string | undefined;
+  // El cuerpo va tal cual, con su Content-Type: JSON o multipart (subida de informes a desde-ocr).
+  let body: ArrayBuffer | undefined;
   if (req.method === "POST") {
-    body = await req.text();
-    headers["Content-Type"] = "application/json";
+    body = await req.arrayBuffer();
+    headers["Content-Type"] = req.headers.get("content-type") ?? "application/json";
   }
   try {
-    const r = await fetch(destino, { method: req.method, headers, body: body || undefined, cache: "no-store" });
+    const r = await fetch(destino, { method: req.method, headers, body: body?.byteLength ? body : undefined, cache: "no-store" });
     return new Response(await r.text(), {
       status: r.status,
       headers: { "Content-Type": r.headers.get("content-type") ?? "application/json" },
