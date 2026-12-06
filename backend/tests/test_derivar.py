@@ -91,3 +91,44 @@ def test_caso_de_internet_derivado_aparece_sin_nombre(client):
 
 def test_caso_inexistente_404(client):
     assert client.post("/api/casos/cas_no_existe/derivar").status_code == 404
+
+
+def test_la_red_trae_whatsapp_del_estudio(client):
+    red = client.post("/api/casos/cas_01/derivar").json()["opciones"]["red_quita"]
+    assert red and all(derivar.celular_chileno(a["whatsapp"]) == a["whatsapp"] for a in red)
+
+
+@pytest.mark.parametrize("escrito", ["+56 9 5015 5569", "56950155569", "950155569", "+56-9-5015-5569"])
+def test_celular_chileno_se_normaliza(escrito):
+    assert derivar.celular_chileno(escrito) == "+56950155569"
+
+
+@pytest.mark.parametrize("escrito", ["", "   ", None])
+def test_celular_vacio_es_none(escrito):
+    assert derivar.celular_chileno(escrito) is None
+
+
+@pytest.mark.parametrize("escrito", ["22345678", "+1 555 123 4567", "+56 2 2345 6789", "9501555", "hola"])
+def test_celular_invalido_responde_422(client, escrito):
+    r = client.post("/api/casos/cas_01/derivar", json={"acepta": True, "telefono": escrito})
+    assert r.status_code == 422
+    assert client.get("/api/casos/cas_01").json().get("derivacion") is None
+
+
+def test_el_telefono_queda_solo_con_consentimiento_y_fuera_de_la_bandeja(client):
+    sin = client.post("/api/casos/cas_01/derivar", json={"telefono": "950155569"}).json()
+    assert sin["registrado"] is False and sin["telefono_contacto"] is None
+    assert client.get("/api/casos/cas_01").json().get("derivacion") is None
+
+    con = client.post("/api/casos/cas_01/derivar", json={"acepta": True, "telefono": "+56 9 5015 5569"}).json()
+    assert con["registrado"] is True and con["telefono_contacto"] == "+56950155569"
+    assert client.get("/api/casos/cas_01").json()["derivacion"]["telefono_contacto"] == "+56950155569"
+    assert "50155569" not in client.get("/api/estudio/casos").text
+    evento = next(e for e in client.get("/api/casos/cas_01/timeline").json() if e["tipo"] == "caso_derivado")
+    assert evento["payload"]["dejo_telefono"] is True and "50155569" not in str(evento)
+
+
+def test_derivar_sin_telefono_sigue_igual(client):
+    r = client.post("/api/casos/cas_01/derivar", json={"acepta": True}).json()
+    assert r["registrado"] is True and r["telefono_contacto"] is None
+    assert client.get("/api/casos/cas_01").json()["derivacion"]["telefono_contacto"] is None

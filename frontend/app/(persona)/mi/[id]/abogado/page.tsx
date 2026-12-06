@@ -4,10 +4,12 @@
 //   Sin cuerpo: solo motivos y opciones (registrado: false). Nada se guarda ni se comparte.
 //   { acepta: true }: la persona acepta la derivación que se le mostró → el caso aparece en /estudio.
 //   { pide: true, comentario }: la persona pide un abogado aunque el motor no lo vea necesario.
+//   telefono (opcional, en los dos): su WhatsApp, para que el estudio que tome el caso le escriba.
+// Cada estudio de la red trae su WhatsApp: "Escribir por WhatsApp" abre el chat (wa.me) con un mensaje listo.
 // Solo se deriva con consentimiento: el botón lo aprieta la persona, nunca la pantalla sola.
 import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { IconoCheck, IconoEscudo, IconoExterno } from "@/components/iconos";
+import { IconoCheck, IconoEscudo, IconoExterno, IconoMensaje } from "@/components/iconos";
 import { Aparecer } from "@/components/movimiento";
 import { FechasQueImportan } from "@/components/panel-caso";
 import { Antetitulo, PantallaPersona, PersonaCargando, PersonaError } from "@/components/quita";
@@ -15,6 +17,7 @@ import { PanelSenal } from "@/components/senal";
 import { Aviso, Boton, Chip } from "@/components/ui";
 import { api, clp, mensajeHumano } from "@/lib/api";
 import type { Derivacion } from "@/lib/quita";
+import { TELEFONO_DEMO, celularChileno, enlaceWhatsApp, telefonoLegible } from "@/lib/whatsapp";
 
 type Opciones = NonNullable<Derivacion["opciones"]>;
 type Motivo = Derivacion["motivos"][number];
@@ -66,6 +69,48 @@ function AsistenciaJudicial({ opciones }: { opciones: Opciones }) {
   );
 }
 
+/** "Tu WhatsApp (opcional)": para que el estudio que tome el caso le escriba a la persona. */
+function CampoWhatsApp({ valor, cambiar, error }: { valor: string; cambiar: (v: string) => void; error: string | null }) {
+  return (
+    <div className="grid max-w-[420px] gap-2">
+      <div className="flex min-h-7 flex-wrap items-center justify-between gap-2">
+        <label htmlFor="telefono" className="text-sm font-medium text-texto">
+          Tu WhatsApp <span className="font-normal text-suave">(opcional)</span>
+        </label>
+        <button
+          type="button"
+          onClick={() => cambiar(telefonoLegible(TELEFONO_DEMO))}
+          className="inline-flex h-7 max-w-full items-center rounded-full bg-acentosuave px-3 text-xs font-medium text-acento transition-colors duration-150 hover:bg-acento hover:text-white active:scale-[0.98]"
+        >
+          Usar número de prueba
+        </button>
+      </div>
+      <input
+        id="telefono"
+        type="tel"
+        inputMode="tel"
+        autoComplete="tel"
+        maxLength={20}
+        value={valor}
+        onChange={(e) => cambiar(e.target.value)}
+        placeholder="+56 9 1234 5678"
+        aria-invalid={error ? true : undefined}
+        aria-describedby="telefono-ayuda"
+        className={`h-12 w-full rounded-[10px] bg-panel px-3.5 text-[16px] text-texto ring-1 transition-shadow duration-150 ring-inset outline-none placeholder:text-tenue hover:ring-tinta/25 focus-visible:ring-2 focus-visible:ring-acento ${
+          error ? "ring-ilegal" : "ring-linea"
+        }`}
+      />
+      <p id="telefono-ayuda" className={`text-[13px] ${error ? "font-medium text-ilegal" : "text-suave"}`}>
+        {error ?? "Escríbelo si quieres que el estudio te contacte por WhatsApp. Solo lo ve el estudio que recibe tu caso."}
+      </p>
+    </div>
+  );
+}
+
+/** Mensaje con el que la persona abre el chat con un estudio: el servicio y el precio, sin datos suyos. */
+const mensajeAlEstudio = (a: { nombre: string; servicio: string; precio_fijo_clp: number }) =>
+  `Hola, ${a.nombre}. Vengo de Quita y quiero consultar por: ${a.servicio} (precio fijo ${clp(a.precio_fijo_clp)}). ¿Me pueden orientar?`;
+
 export default function AbogadoPage() {
   const { id } = useParams<{ id: string }>();
   const [d, setD] = useState<Derivacion | null>(null);
@@ -73,6 +118,8 @@ export default function AbogadoPage() {
   const [errorEnvio, setErrorEnvio] = useState<{ titulo: string; motivos: string[] } | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [comentario, setComentario] = useState("");
+  const [telefono, setTelefono] = useState("");
+  const [errorTelefono, setErrorTelefono] = useState<string | null>(null);
   const pedido = useRef(false);
   const ruta = `/casos/${encodeURIComponent(id)}/derivar`;
 
@@ -84,11 +131,22 @@ export default function AbogadoPage() {
       .catch(setFallo);
   }, [ruta]);
 
+  function cambiarTelefono(v: string) {
+    setTelefono(v);
+    if (errorTelefono) setErrorTelefono(null);
+  }
+
   async function enviar(cuerpo: { acepta: true } | { pide: true; comentario?: string }) {
+    // El WhatsApp es opcional; si lo escribió, tiene que ser un celular chileno (el backend valida lo mismo).
+    const tel = telefono.trim() ? celularChileno(telefono) : null;
+    if (telefono.trim() && !tel) {
+      setErrorTelefono("Escribe un celular chileno: +56 9 y 8 dígitos.");
+      return;
+    }
     setEnviando(true);
     setErrorEnvio(null);
     try {
-      setD(await api<Derivacion>(ruta, { method: "POST", body: cuerpo }));
+      setD(await api<Derivacion>(ruta, { method: "POST", body: tel ? { ...cuerpo, telefono: tel } : cuerpo }));
     } catch (e) {
       setErrorEnvio(mensajeHumano(e, "general"));
     } finally {
@@ -134,6 +192,15 @@ export default function AbogadoPage() {
           <p className="max-w-[56ch] text-[15px] leading-relaxed text-white/85">
             Un abogado lo ve en su bandeja con tu informe ya leído. Tú eliges con quién seguir: abajo están los precios y la asistencia judicial gratuita.
           </p>
+          <p className="max-w-[56ch] text-[15px] leading-relaxed text-white/85">
+            {d.telefono_contacto ? (
+              <>
+                El estudio te puede escribir al WhatsApp <span className="num font-medium text-white">{telefonoLegible(d.telefono_contacto)}</span>. También puedes escribirle tú.
+              </>
+            ) : (
+              "No dejaste tu WhatsApp: escríbele tú al estudio que elijas."
+            )}
+          </p>
         </PanelSenal>
       ) : (
         d.motivos.length > 0 && (
@@ -163,7 +230,8 @@ export default function AbogadoPage() {
 
       {!d.registrado &&
         (d.derivado ? (
-          <div className="grid gap-3">
+          <div className="grid gap-4">
+            <CampoWhatsApp valor={telefono} cambiar={cambiarTelefono} error={errorTelefono} />
             <Boton tamano="lg" cargando={enviando} onClick={() => enviar({ acepta: true })} className="w-full sm:w-fit">
               Acepto que me deriven
             </Boton>
@@ -188,6 +256,7 @@ export default function AbogadoPage() {
               placeholder="Por ejemplo: me llegó una carta de un juzgado"
               className="w-full resize-none rounded-[10px] bg-panel px-4 py-3 text-[15px] leading-relaxed shadow-panel outline-none placeholder:text-tenue focus-visible:ring-2 focus-visible:ring-acento"
             />
+            <CampoWhatsApp valor={telefono} cambiar={cambiarTelefono} error={errorTelefono} />
             <div className="flex flex-wrap items-center justify-between gap-3">
               <Boton cargando={enviando} onClick={() => enviar({ pide: true, ...(comentario.trim() ? { comentario: comentario.trim() } : {}) })} className="w-full sm:w-fit">
                 Quiero hablar con un abogado
@@ -229,6 +298,12 @@ export default function AbogadoPage() {
                     </div>
                     <p className="text-sm leading-relaxed">{a.incluye}</p>
                     <p className="text-xs text-tenue">{a.cobro}</p>
+                    {a.whatsapp && (
+                      <Boton variante="secundario" href={enlaceWhatsApp(a.whatsapp, mensajeAlEstudio(a))} externo className="mt-1 w-full sm:w-fit">
+                        <IconoMensaje className="h-4 w-4" />
+                        Escribir por WhatsApp
+                      </Boton>
+                    )}
                   </li>
                 ))}
               </ul>

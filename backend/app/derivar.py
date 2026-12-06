@@ -16,15 +16,20 @@ A quién:
 
 El caso derivado queda marcado (`Caso.derivacion`) y aparece en la bandeja del estudio, también si se creó
 desde internet: la persona lo pidió o aceptó. En la bandeja, esos casos no muestran el nombre.
+
+WhatsApp (D95): cada abogado trae su `whatsapp` para que la persona le escriba (wa.me, sin API), y la persona
+puede dejar su `telefono` al derivarse para que el estudio le escriba. Ese número se guarda solo con su
+consentimiento y sale en la ficha del caso, nunca en la bandeja.
 """
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime, timezone
 from functools import lru_cache
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app import limites
 from app.config import BACKEND_DIR
@@ -51,6 +56,24 @@ class SolicitudDerivar(BaseModel):
     pide: bool = Field(default=False, description="La persona pide un abogado aunque no haga falta según el motor.")
     acepta: bool = Field(default=False, description="La persona acepta la derivación que propone el motor.")
     comentario: str | None = Field(default=None, max_length=500)
+    telefono: str | None = Field(default=None, max_length=20,
+                                 description="WhatsApp de la persona para que el estudio la contacte (opcional, celular chileno).")
+
+    @field_validator("telefono")
+    @classmethod
+    def _celular_chileno(cls, v: str | None) -> str | None:
+        return celular_chileno(v)
+
+
+def celular_chileno(v: str | None) -> str | None:
+    """'+56 9 5015 5569', '56950155569' o '950155569' → '+56950155569'. Vacío → None. Otro formato: error."""
+    if v is None or not v.strip():
+        return None
+    digitos = re.sub(r"[\s().-]", "", v.strip())
+    m = re.fullmatch(r"(?:\+?56)?(9\d{8})", digitos)
+    if not m:
+        raise ValueError("Escribe un celular chileno: +56 9 y 8 dígitos.")
+    return f"+56{m.group(1)}"
 
 
 class Motivo(BaseModel):
@@ -92,6 +115,7 @@ class Abogado(BaseModel):
     precio_fijo_clp: int
     cobro: str
     incluye: str
+    whatsapp: str | None = None  # para que la persona le escriba directo (wa.me); en la demo, un número del equipo
     simulado: bool = True
 
 
@@ -106,6 +130,7 @@ class Resultado(BaseModel):
     caso_id: str
     derivado: bool  # hace falta un abogado (hay motivos o la persona lo pidió)
     registrado: bool = False  # la persona aceptó o pidió: el caso queda derivado y aparece en /estudio
+    telefono_contacto: str | None = None  # el WhatsApp que dejó la persona al derivarse, si dejó uno
     motivos: list[Motivo]
     resumen: str
     ficha: Ficha | None = None
@@ -203,9 +228,12 @@ async def endpoint_derivar(request: Request, caso_id: str, s: SolicitudDerivar |
         if r.derivado and (s.acepta or s.pide):
             r.registrado = True
             c.derivacion = Derivacion(fecha=datetime.now(timezone.utc), motivos=[m.tipo for m in ms],
-                                      pedido_por_persona=s.pide, comentario=s.comentario)
+                                      pedido_por_persona=s.pide, comentario=s.comentario,
+                                      telefono_contacto=s.telefono)
+            r.telefono_contacto = s.telefono
             store.evento(c, "caso_derivado", "usuario" if s.pide else "sistema", "derivar",
-                         {"motivos": sorted({m.tipo for m in ms}), "abogados_ofrecidos": len(r.opciones.red_quita)})
+                         {"motivos": sorted({m.tipo for m in ms}), "abogados_ofrecidos": len(r.opciones.red_quita),
+                          "dejo_telefono": s.telefono is not None})
         return r
 
     try:

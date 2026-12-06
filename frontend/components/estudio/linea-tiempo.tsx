@@ -4,7 +4,8 @@
  * Para el estudio (C-4): la marca de caso derivado con consentimiento y la línea de tiempo del caso,
  * hecha con los `eventos` de GET /casos/{id}/completo.
  *
- *   <CasoDerivado derivacion accion? />   de dónde viene el caso y por qué (D84); `accion`, p. ej. abrir la demanda
+ *   <CasoDerivado derivacion accion? />   de dónde viene el caso y por qué (D84); `accion`, p. ej. abrir la demanda.
+ *                                   Si la persona dejó su WhatsApp, "Escribirle por WhatsApp" abre el chat (wa.me).
  *   <LineaDeTiempo eventos />       lo que pasó, del más nuevo al más antiguo; las reglas, citas y
  *                                   documentos seguidos se agrupan en una sola fila
  */
@@ -12,10 +13,13 @@ import { useState } from "react";
 import { TIPO_DOCUMENTO } from "@/components/estudio/documentos";
 import { CabeceraPanel, Mono, Punto } from "@/components/estudio/piezas";
 import { CodigoRegla } from "@/components/estudio/reglas";
-import { IconoEscudo } from "@/components/iconos";
-import { Tarjeta, TONO } from "@/components/ui";
+import { IconoEscudo, IconoMensaje } from "@/components/iconos";
+import { Boton, Tarjeta, TONO } from "@/components/ui";
 import { clp, motivoDerivacion, type Derivacion, type Evento, type Tono } from "@/lib/api";
 import { reglaHumana } from "@/lib/quita";
+import { enlaceWhatsApp, telefonoLegible } from "@/lib/whatsapp";
+
+const SALUDO_DEL_ESTUDIO = "Hola, te escribimos del estudio de abogados que recibió tu caso desde Quita. ¿Podemos conversar sobre tu deuda?";
 
 // 24 horas: con "a. m." el punto final de la abreviatura chocaba con el de la frase ("04:06 a. m..").
 const FORMATO = new Intl.DateTimeFormat("es-CL", { timeZone: "America/Santiago", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
@@ -71,6 +75,19 @@ export function CasoDerivado({ derivacion, accion, acreedores = {} }: { derivaci
         })}
       </ul>
       {derivacion.comentario && <blockquote className="border-l border-linea pl-4 text-[15px] leading-relaxed italic">“{derivacion.comentario}”</blockquote>}
+      {derivacion.telefono_contacto ? (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <Boton variante="secundario" href={enlaceWhatsApp(derivacion.telefono_contacto, SALUDO_DEL_ESTUDIO)} externo>
+            <IconoMensaje className="h-4 w-4" />
+            Escribirle por WhatsApp
+          </Boton>
+          <span className="text-sm text-suave">
+            Dejó su WhatsApp para que la contacten: <span className="num">{telefonoLegible(derivacion.telefono_contacto)}</span>
+          </span>
+        </div>
+      ) : (
+        <p className="text-sm text-suave">No dejó un WhatsApp: puede escribirle ella al estudio.</p>
+      )}
       {accion}
     </Tarjeta>
   );

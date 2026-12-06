@@ -158,6 +158,9 @@ class Derivacion(BaseModel):
     motivos: list[str]  # prescripcion | demanda | no_cabe | persona
     pedido_por_persona: bool = False
     comentario: str | None = None
+    # WhatsApp que la persona dejó para que el estudio la contacte (opcional, con su consentimiento).
+    # Formato +569XXXXXXXX. Solo sale en la ficha del caso, nunca en la bandeja.
+    telefono_contacto: str | None = None
 
 
 class Caso(BaseModel):

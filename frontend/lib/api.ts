@@ -103,6 +103,8 @@ export interface Derivacion {
   motivos: string[];
   pedido_por_persona: boolean;
   comentario: string | null;
+  /** WhatsApp que dejó la persona para que el estudio la contacte (+569…). */
+  telefono_contacto?: string | null;
 }
 
 /** Documento generado para el caso: POST/GET /casos/{id}/documentos (C-2). */
